@@ -309,7 +309,7 @@ Due with the first change to `scripts/branch_cleanup.py` after M04 merges ([the 
 
 - **What it is** (M05 E3; PF01 A04): before P09 and P11B, a list of each account and service completion needs (Apple and Google developer accounts, Railway app services, the Stream production plan, Cloudflare R2 for photos (OD-62) and any service that processes them, mail and push), each with its published price rechecked and dated.
 - **Research only:** no account is created and nothing is spent before Nathan approves its line, when its phase needs it; OD-12's $0 stands until then (DM-31, on N2).
-- **The Stream line** depends on the Maker application, pending since 25 September 2026 (OD-22; confirmed pending in OD-50).
+- **The Stream line** depends on the Maker application, submitted on 25 September 2026 (OD-22) and approved on 9 December 2026 (OD-85): price it on the Maker plan's terms, its revenue limit among them.
 - **Its environment** must read public price pages (OD-40, OD-43), as the matrix's must.
 - **GitHub Actions minutes** (OD-51): the repository is public for now only for budget reasons, and Nathan intends to make it private again. Private, it gets GitHub Free's 2,000 Actions minutes a month, then $0.006 a minute on Linux, and CI is blocked once they are used if no payment method is on file (GitHub's documentation, read on 26 October 2026). October's use was past 2,000 minutes (DM-32 3.4's estimate). So the list carries an Actions line, priced from the month's measured use, with the cheaper options beside it: fewer runs, or a paid plan.
 - **From P09.3a's matrix** ([the matrix](store-legal-safety-requirements.md), section 8; DM-37 2.5 and 5.4):
