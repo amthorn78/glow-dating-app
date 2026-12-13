@@ -192,6 +192,17 @@ D14's rules are frozen from `07d8de3` (DM-78). Two record nits from B-C6's short
 - **Moved from SV4 by its brief** (D12; DM-96): rematch is not built in SV4, and stays off and unbuilt until Nathan wants it (M09's P-07).
 - **From SV3's brief (DM-60): rematch** (OD-60, R). The F09 transition from `unmatched` to `active`, the chat binding after an unmatch, what the pair sees of their old conversation under `chat.history`, and lifting the fixed limit `rematch_not_built` while keeping `rematch_never_after_block_or_report`; the contract's sentence "Rematch is absent from legal transitions until its policy is selected" is rewritten with it. P07's console offers `discovery.rematch` only after it.
 
+## Carried to SV3-P (Magic-10 discovery preferences; OD-87)
+
+The item has no brief yet; its brief folds these in. The scope is PF01 §8, "Server slices", SV3-P; the decisions D1 to D7 and the evidence are in glow-docs, `docs/ephemeral/CRD-candidate-20-PO-decisions-20261213-v1.0.md` and `docs/ephemeral/CRD-candidate-20-feasibility-evaluation-20261213-v1.0.md` (merged with amthorn78/glow-docs#523 at `836055b`), read at the app's `main` `1310896`.
+
+- **Confirm the touch points the evaluation names:** `services/api/glow_discovery/pages.py` ranks a ready pair by one band, then a random tie-break drawn per batch; `policy.py` returns one fixture band. The rank key changes to the fit, then the seeded per-viewer tie-break, and the fixtures carry ten bands per pair.
+- **The preference set is new:** ten importances and ten desired levels, stored and versioned, with discovery refreshed on change. OD-60's taxonomy (gender, orientation, looking-for, relationship status, age and location) does not cover it; the brief says how the two sit together, and whether either is served to anyone but the member.
+- **Design in the brief:** the separate control for excluding people (the record's D3); the stored form of "no desired level", distinct from importance 0 (D4); the seed of the per-viewer tie-break and when it changes (D5); the defaults for a member who sets nothing; and which fixture states (pending, unavailable, partial batch) leave a category without a band.
+- **Check against §5 and the boundary:** ranking on bands only, no number served; `glow_persistence/models.py`, line 788, permits no HDE payload, score or band cache until A01's cache rights exist, so the brief keeps bands and fits unstored unless A01 grants that right; no preference sent to HDE; the band cut valid only while HDE's governed 30/35/25/10 target mix stands.
+- **The screen:** twenty controls, built in AC3 (PF01 1.21). The brand's interface standard in glow-docs `docs/brand/` does not yet cover it; under PF01 §8, "Design system", it is added there by the brand's own process before AC3 is briefed.
+- **Not this item:** score-level ranking inside HDE (variant B) and HDE's canon wording on preference ranking, both HDE's own process (D08; OD-80); mutual fit, which the record leaves out of the initial scope.
+
 ## Carried to AC3 (the app's real client: discovery to conversation)
 
 - **From SV4's brief (DM-96; AG17):** the real client shows a read-only conversation (`ConversationSummary.state` `read_only`) with its history and OD-60 H's one neutral line, and no send; the fixture-era client shows any state but `open` as unavailable (`apps/mobile/src/chat/rows.ts`, line 13).

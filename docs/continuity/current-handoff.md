@@ -11,15 +11,15 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `1310896` (PR60, SV4 B1 with B1-C1); before it `988a36a` (PR59, SV4 A2), `43e794a` (PR58, SV4 A1) and `499ccbb` (PR57, SV4 A0). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now; legal entity deferred), OD-78 (the whole system working together first), OD-79 (the database on HDE's PostgreSQL service; Railway to analyze and retire), OD-80 (no HDE design decision now), OD-81 (`glow-frontend-v2` deprecated); the repository public for now (OD-51).
-- **The order** (PF01 1.20): stage 1, the pre-integration build: SV4 (two stages), SV5, SV2-L, AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration, which Nathan starts; stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
+- **The order** (PF01 1.21, in PR62): stage 1: SV4, SV5, SV2-L, SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV3, SV2-R.
-- **Owner directions:** OD-01 to OD-86. **Review log:** DM-01 to DM-103. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-87. **Review log:** DM-01 to DM-103. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (27 November 2026, App Manager 13)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 14 | Nathan | B2's exact-head review report (a relay, since 27 November): the prompt (`docs/ephemeral/2026-11-27-sv4-b2-review-prompt.md`, revision 1, from `bd1c1ae`) was given to Nathan on 27 November 2026 | Nothing starts; then record it ("Exact-head review of B2") and DM-104, which also decides D24's words |
+| App Manager 14 | Nathan | B2's exact-head review report (a relay, since 27 November): the prompt (`docs/ephemeral/2026-11-27-sv4-b2-review-prompt.md`, revision 1, from `bd1c1ae`) was given to Nathan on 27 November 2026 | Nothing starts; then record it ("Exact-head review of B2") and DM-104, which also decides D24's words and reads PF01 1.21 |
 
 ## Next actions (App Manager 13)
 
