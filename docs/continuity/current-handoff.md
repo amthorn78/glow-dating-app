@@ -1,4 +1,4 @@
-# Current handoff — App Manager 13 (27 November 2026; SV4 B2 built; its review next)
+# Current handoff — App Manager 14 (13 December 2026; SV4 B2's review with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`, the last as [P06.2 to its merge](history/p06-2-handoff.md).
 
@@ -6,20 +6,20 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 13** (OD-83), in `Glow App - No Stream`, on `claude/magical-wozniak-yfmmx2` (on the keep-list).
+- **Manager: App Manager 14** (OD-86), created by App Manager 13 on 13 December 2026 in `Glow App - No Stream`, with `claude/magical-wozniak-yfmmx2` (PR61's head, on the keep-list) as its outcome branch. App Manager 13's handover commit is this file's commit; it pushes nothing after it.
 - **Dev Manager 7** (`session_01Q789u3mBCcA1Fu21CMJKbS`; OD-84; start note `532e9d0`) holds `claude/dev-manager`; Nathan carries each consultation (OD-25). DM-103 answered (`2a619de`, merged at `1a0abb1`); new condition labels start at AP.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a failure that seems to need a re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only: most sessions since 22 November have had no GitHub tools (C2's delta review's session had them).
 - **`main`** is at `1310896` (PR60, SV4 B1 with B1-C1); before it `988a36a` (PR59, SV4 A2), `43e794a` (PR58, SV4 A1) and `499ccbb` (PR57, SV4 A0). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now; legal entity deferred), OD-78 (the whole system working together first), OD-79 (the app's database on HDE's PostgreSQL service; Railway components to analyze and retire), OD-80 (no HDE design decision now), OD-81 (`glow-frontend-v2` deprecated); the repository public for now (OD-51).
 - **The order** (PF01 1.20): stage 1, the pre-integration build: SV4 (two stages), SV5, SV2-L, AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration, which Nathan starts; stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV3, SV2-R.
-- **Owner directions:** OD-01 to OD-85 (OD-85: Stream's Maker plan approved, 9 December). **Review log:** DM-01 to DM-103. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-86 (OD-85: Stream's Maker plan approved; OD-86: App Manager 14). **Review log:** DM-01 to DM-103. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (27 November 2026, App Manager 13)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| Nathan | App Manager 13 | B2's exact-head review prompt, revision 1 (committed with this handoff), after PR61's run and Codex's pass on that commit (R39); Codex found nothing on `674a6bf` | Nothing starts |
+| App Manager 14 | Nathan | B2's exact-head review report: the prompt (`docs/ephemeral/2026-11-27-sv4-b2-review-prompt.md`, revision 1, from `bd1c1ae`) was given to Nathan on 27 November 2026; Codex found nothing on `674a6bf`, `bd1c1ae` or `debcc1f` | Nothing starts; when it arrives, record it in the SV4 record ("Exact-head review of B2") and dispose of each finding; then DM-104, Dev Manager 7's pre-merge read, which also decides D24's words (the session's deviation) |
 
 ## Next actions (App Manager 13)
 
