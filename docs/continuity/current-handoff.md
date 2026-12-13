@@ -6,7 +6,7 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 14** (OD-86), created by App Manager 13 on 13 December 2026 in `Glow App - No Stream`, with `claude/magical-wozniak-yfmmx2` (PR61's head, on the keep-list) as its outcome branch. App Manager 13 pushes nothing after this file's commit.
+- **Manager: App Manager 14** (OD-86), which Nathan starts by hand in `Glow App - No Stream` from the next-manager start prompt (App Manager 13 could not create it: its session is at the remote-session lineage limit). It starts its own branch from `claude/magical-wozniak-yfmmx2` and replaces PR61 ("Branches and pushes"). App Manager 13 pushes nothing after this commit.
 - **Dev Manager 7** (`session_01Q789u3mBCcA1Fu21CMJKbS`; OD-84; start note `532e9d0`) holds `claude/dev-manager`; Nathan carries each consultation (OD-25). DM-103 answered (`2a619de`, merged at `1a0abb1`); new condition labels start at AP.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a failure that seems to need a re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only: most sessions since 22 November have had no GitHub tools (C2's delta review's session had them).
 - **`main`** is at `1310896` (PR60, SV4 B1 with B1-C1); before it `988a36a` (PR59, SV4 A2), `43e794a` (PR58, SV4 A1) and `499ccbb` (PR57, SV4 A0). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
