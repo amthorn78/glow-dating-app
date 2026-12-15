@@ -3123,3 +3123,13 @@ These B2 tests read source text or constants rather than run the behaviour; each
   - **the window, the refusal settled as `delivered`, the logout that can dead-letter behind a conflicting pending row, and `deliver_due` draining the whole outbox,** as the session's limits state them;
   - the reversal caught offline only (v40), and the structure tests' "Substring pins, not semantics".
 - **Routed from the session's limits:** `glow_notifications/providers.py`, line 44 ("SV4 B1 has no caller"), stale since B2, is carried to the next change of that file (the carried-items file). The rest wait on the review and DM-104.
+
+### Merge before its gates (15 December 2026)
+
+- **What happened:** Nathan merged PR62 (SV4 B2 with the manager's records, head `06b6e27`) by accident at 01:00:42 UTC; `main` is `5dde5e3` (*"I accidentally merged your branch"*).
+- **Gates met:** PR run 49094797791 on `06b6e27`, all twelve jobs, the gate's `Application checks passed`; Codex's code review of `06b6e27` complete with no findings and no thread; `git diff --name-only 9dbb0c9 5dde5e3 -- . ':!*.md'` empty.
+- **Gates not met:** B2's exact-head review (revision 1 from `bd1c1ae`, no report; its start gate now fails, since `bd1c1ae` is an ancestor of `main`) and the Dev Manager's pre-merge read, with PF01 1.21 (DM-104 as planned).
+- **After it:** the branch cleanup (run 49434371815) deleted `claude/fervent-cannon-68k6t6` and `claude/practical-wozniak-vu08z1`; GitHub's restore pushed `claude/fervent-cannon-68k6t6` again at `06b6e27`; GitHub's revert button created `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, tree equal to `1310896`), with no pull request.
+- **Effect:** none live. B2 is sealed (D16, D31) and nothing is deployed.
+- **Disposition:** DM-104 (`docs/ephemeral/2026-12-15-dm-104-sv4-b2-merged-before-review.md`) asks Dev Manager 7 to keep the merge, with a post-merge review and read (recommended), or to revert it. Until it answers, B2's review prompt, revision 1, is withdrawn, and SV4 stays open.
+
