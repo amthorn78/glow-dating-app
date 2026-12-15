@@ -21,7 +21,12 @@ from branch_cleanup import cell, deletes, main
 
 TOKEN = "test-token-0123456789abcdef"
 # D5, by name: the test checks these, not the script's own list.
-KEEP = ("main", "claude/magical-wozniak-yfmmx2", "claude/dev-manager")
+KEEP = (
+    "main",
+    "claude/fervent-cannon-68k6t6",
+    "claude/magical-wozniak-yfmmx2",
+    "claude/dev-manager",
+)
 ROW = re.compile(r"^\| ` (\S+) ` \| `([0-9a-f]{40})` \| ([a-z ]+) \| (.*) \|$")
 
 

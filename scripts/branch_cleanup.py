@@ -19,7 +19,12 @@ import urllib.request
 # D5: the keep-list is held on main, so a change to it is full scope. The manager and
 # Dev Manager branches are always fully merged after integration (DM-13 item 10).
 MAIN = "main"
-KEEP = (MAIN, "claude/magical-wozniak-yfmmx2", "claude/dev-manager")
+KEEP = (
+    MAIN,
+    "claude/fervent-cannon-68k6t6",
+    "claude/magical-wozniak-yfmmx2",
+    "claude/dev-manager",
+)
 
 API = "https://api.github.com"
 PER_PAGE = 100
