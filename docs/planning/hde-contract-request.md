@@ -78,8 +78,6 @@ HDE's contract answers each question below. **"Not supported" is a complete answ
 | C15 | Which output fields and granularity are supported? What band values exist, and what do they mean? Is any finer ordering authorized (A07)? |
 | C16 | Is the output for (A, B) the same as for (B, A)? The app keeps direction until symmetry is guaranteed. |
 | C17 | Which fields and wording may users see, and which must stay internal? |
-
-**The app's launch answer to C15 and A07** (13 December 2026; OD-87; PF01 1.21): band ordering. SV3-P ranks discovery on Reader v2's ten category bands (one pair read per candidate, up to 100 per batch), with the member's Magic-10 preferences kept in the app. For launch the app asks HDE for no finer ordering and no number; this changes none of C14 to C17's questions, which the delivered contract still answers.
 | C18 | What does HDE mean by "eligible"? The app runs its own eligibility first and rechecks it; a compatibility result never creates a match or permits chat. |
 
 ### 2.5 Reliability and throughput
