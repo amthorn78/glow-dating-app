@@ -1,7 +1,7 @@
 # SV4 B2 exact-head review — post-merge message to the running session (DM-104's AP2)
 
 - **Owner:** App Manager 14. Nathan pastes this into the B2 exact-head review session that is already running from the review prompt, revision 1 (`docs/ephemeral/2026-11-27-sv4-b2-review-prompt.md`, from `bd1c1ae`). That session is waiting on model capacity.
-- **Revision 1, 15 December 2026.**
+- **Revision 1, 15 December 2026** (corrected before it was given: item 4 names PR63's latest run, AM14-03).
 - **Why a message and not revision 2 of the prompt.** Nathan, 15 December 2026: *"the SV2 B2 review is still under way, pending additional fable token availability. I don't want to lose the work done on it."* DM-104 (Dev Manager 7, `0753aad`) approved a revision 2 of the prompt with AP2's six changes. This message gives the running session those same six changes, so it keeps its work. AP5 adds two code lines to its scope, which DM-104 asks a review to read. The form is listed for DM-105.
 - **Model and reasoning setting:** no new reading. This message continues the session the review prompt started (its reading: TypeSafe v8.2, Fable 5.1 at extra high). It starts no new session.
 - **Environment:** the session's own, `Glow App - No Stream`.
@@ -68,6 +68,9 @@ Under AP1 (a), the manager reverts PR62 first.
 - **Read** `git diff 5dde5e34bc477ac4cce060d476aa6bb2b128dffd <RECORDS_COMMIT> -- scripts/`, and both files whole.
 - **Run** `python3.12 -I -m unittest discover -s scripts -p 'test_branch_cleanup.py' -v` under `env -i` in a scratch copy of `<RECORDS_COMMIT>`.
 - **Say** whether the change only adds that branch to the list and its pin, and whether anything else in the cleanup's selection changes.
-- **Also read** the draft pull request that carries it: its run on `<RECORDS_COMMIT>` and Codex's pass if one has run. A pull request stays a draft until its gates are met (DM-104's AP3), so Codex runs on a draft only if asked by comment. Say whether a pass ran.
+- **Also read** the draft pull request that carries it, PR63 (amthorn78/glow-dating-app#63):
+  - its latest `pull_request` run on `claude/fervent-cannon-68k6t6`, whose head's non-Markdown paths equal `<RECORDS_COMMIT>`'s. The runs on `7b769b1` were cancelled by a later records push (AM14-03);
+  - Codex's pass on that head, asked for by an `@codex review` comment, since a draft starts none on its own (DM-104's AP3). Codex took up such a comment on `7b769b1`.
+  - Say whether a pass ran.
 
 Everything else in the review prompt, revision 1, stands as written. Name in your report the commit of this message: `<RECORDS_COMMIT>`.
