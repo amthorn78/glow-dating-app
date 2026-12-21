@@ -31,10 +31,16 @@ Each step is its own short transactions, bounded per run (``ROWS_PER_STEP``), in
    and discards nothing, so the holder keeps its token and its later retire succeeds. **Last,** it
    calls the store; if the discard fails, it writes the row again under a new key, so no command
    still holding the old key can save that reference. A read of the registrations that fails is
-   answered as a failed discard (nothing discarded; the row written again under a new key), and a
-   delete that fails leaves its row for the next run. A process stop between the delete and the
-   store's answer, or a failed read or discard and a failed rewrite, can leave a token in no row:
-   the sweep's custody exception, beside D18's. The sweep writes no non-null ``token_secret_ref``.
+   answered as a failed discard (nothing discarded; the row written again under a new key). A delete
+   that fails may still have removed the row (its commit can take effect with its answer lost), so
+   nothing is discarded on it: the sweep reads the registrations, taking no lock, and stops if one
+   holds the reference; otherwise, or if that read fails, it writes the row again. The reference is
+   unique among the pending discards, so a refusal of that write as a duplicate means the delete
+   removed nothing and the row stays for the next run; a written row holds the reference under a new
+   key for the next run (DM-105). A process stop after the delete and before the store's answer or
+   the row's rewrite, or a failed read, discard or delete followed by a failed rewrite, can leave a
+   token in no row: the sweep's custody exception, beside D18's. The sweep writes no non-null
+   ``token_secret_ref``.
 
 Nothing here logs or returns a token, a reference or an installation; the report holds counts only.
 """
@@ -48,7 +54,7 @@ from functools import partial
 from typing import Any
 from uuid import UUID
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models.functions import Now
 from django.utils import timezone
 
@@ -76,6 +82,11 @@ DISCARD_AGE = timedelta(minutes=15)
 # (delivered or dead-lettered). Provisional: A05 owns retention, beside SV2's 24 hours for the
 # request keys. A settled event is never delivered again, so a removed row cannot cause a repeat.
 LEDGER_RETENTION = timedelta(days=30)
+# DM-105: PostgreSQL's unique violation, and its name for the pending discards' unique reference
+# (made with the table by migration 0014): the one refusal of a rewrite read as "the row is still
+# there". The API installs no driver, so both are read from the ``IntegrityError``'s cause.
+UNIQUE_VIOLATION = "23505"
+PENDING_REFERENCE_UNIQUE = "glow_persistence_pendingtokendiscard_token_secret_ref_key"
 
 # Step 2's candidates, read with no lock: every active registration whose session is not current.
 INERT = (
@@ -102,16 +113,21 @@ class SweepReport:
     ledger_removed: int = 0
     # The pending discards: taken (the sweep's delete removed the row), gone (it removed none: a
     # save or another discard took it), held (a registration holds the reference: nothing
-    # discarded), discarded, rewritten (a failed discard written again under a new key), lost (a
-    # failed discard and a failed rewrite: the custody exception).
+    # discarded), discarded, rewritten (a failed read, discard or delete answered by the row
+    # written again under a new key), lost (a failed read, discard or delete and a failed rewrite:
+    # the custody exception).
     discards_taken: int = 0
     discards_gone: int = 0
     discards_held: int = 0
     discarded: int = 0
     rewritten: int = 0
     lost: int = 0
-    # A pending discard whose delete failed (left as it was, for the next run).
+    # A pending discard whose delete failed (DM-105): nothing discarded on it, and its end counted
+    # once more, as held, rewritten, left or lost.
     discards_failed: int = 0
+    # A failed delete's rewrite refused as the reference's duplicate: the delete removed nothing,
+    # and the row is left under its old key for the next run.
+    discards_left: int = 0
 
 
 def run_sweeps() -> SweepReport:
@@ -252,6 +268,47 @@ def _again(value: str, counts: dict[str, int]) -> None:
     counts["rewritten"] += 1
 
 
+def _duplicate(error: Exception) -> bool:
+    """Whether ``error`` is PostgreSQL's unique violation of the pending discards' reference
+    (DM-105), reached through Django's ``IntegrityError``: its cause's SQLSTATE and the constraint
+    it names. Any other error, another integrity error included, is not."""
+    if not isinstance(error, IntegrityError):
+        return False
+    cause = error.__cause__
+    return (
+        getattr(cause, "sqlstate", None) == UNIQUE_VIOLATION
+        and getattr(getattr(cause, "diag", None), "constraint_name", None)
+        == PENDING_REFERENCE_UNIQUE
+    )
+
+
+def _after_failed_delete(value: str, counts: dict[str, int]) -> None:
+    """A delete that failed may still have removed the row (its commit can take effect with its
+    answer lost), so nothing is discarded on it (DM-105). The registrations are read, taking no
+    lock, and a holder keeps its token. Otherwise, or if that read fails, the row is written again:
+    a refusal of that write as the reference's duplicate means the delete removed nothing, and the
+    row is left under its old key for the next run; a written row holds the reference under a new
+    key for the next run; any other failure leaves the reference in no row (the custody exception),
+    which one fixed line records, never the reference."""
+    try:
+        held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()
+    except Exception:  # noqa: BLE001 - a result by type only; the row is written again
+        held = False
+    if held:
+        counts["discards_held"] += 1
+        return
+    try:
+        PendingTokenDiscard.objects.create(token_secret_ref=value)
+    except Exception as error:  # noqa: BLE001 - only the reference's duplicate is told apart
+        if _duplicate(error):
+            counts["discards_left"] += 1
+            return
+        logger.warning("notification sweep: a reference held by no row: its rewrite failed")
+        counts["lost"] += 1
+        return
+    counts["rewritten"] += 1
+
+
 def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
     cutoff = timezone.now() - DISCARD_AGE
     found = list(
@@ -268,18 +325,21 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
             "rewritten",
             "lost",
             "discards_failed",
+            "discards_left",
         ),
         0,
     )
     for key, value in found:
         # First: the row deleted by its key, in its own committed transaction, which takes no
-        # account, session or registration lock. A failed delete leaves the row as it was.
+        # account, session or registration lock. A failed delete may still have removed the row,
+        # so nothing is discarded on it: the row is written again unless a holder is found.
         try:
             with transaction.atomic(durable=True):
                 deleted, _ = PendingTokenDiscard.objects.filter(pk=key).delete()
-        except Exception:  # noqa: BLE001 - a result by type only; the row stays for the next run
+        except Exception:  # noqa: BLE001 - a result by type only; never the reference
             logger.warning("notification sweep: a pending discard not taken: its delete failed")
             counts["discards_failed"] += 1
+            _after_failed_delete(str(value), counts)
             continue
         if deleted != 1:
             # A save consumed it first, or another discard took it: stop.

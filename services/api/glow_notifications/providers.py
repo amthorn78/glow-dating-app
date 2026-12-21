@@ -40,7 +40,7 @@ def token_store() -> TokenStore | None:
 
 
 def push_transport() -> PushTransport | None:
-    """The push transport the setting's factory returns, or ``None`` when no factory is named. SV4
-    B1 has no caller; SV4 B2's deliverer takes it here."""
+    """The push transport the setting's factory returns, or ``None`` when no factory is named. Its
+    one caller is SV4 B2's deliverer (``glow_notifications.delivery``), which refuses without it."""
     transport: PushTransport | None = _made(PUSH_TRANSPORT_SETTING)
     return transport
