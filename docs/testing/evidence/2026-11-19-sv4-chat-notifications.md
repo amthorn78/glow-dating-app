@@ -3086,7 +3086,7 @@ These B2 tests read source text or constants rather than run the behaviour; each
 
 - **No stop.** No owned path, served route, design point, import, token, dependency, timeout, earlier test or provider condition of the prompt's stop rule held, with the judgments below.
 - **A judgment: the sweep reaches `expire_session` through SV1's `glow_identity.revocation.expire_found`.** D24 says the sweep marks a session by `expire_session`, which is `glow_chat`'s writer, and the stop rule forbids any `glow_notifications` module to import from `glow_chat`. `expire_found` is SV1's reviewed entry point for exactly this ("marks an expired `AccountSession` when it is found", SV1's D6): it calls `glow_chat`'s `expire_session` unchanged, refuses inside a transaction and raises a coded `RevocationError` on a refusal, which the sweep counts. So no `glow_notifications` module imports `glow_chat` or `glow_discovery` (B1's test and B2's new one, which reads plain imports and module names too), while `glow_identity.revocation` itself imports `glow_chat.contact`: the dependency is transitive, through SV1's layer, and no module of the package names `glow_chat`. The manager may prefer another route at integration (SV5), for example a port.
-- **A deviation, from the session's own review: a failed read of the registrations in the sweep's second step writes the row again under a new key** (`sweeps._pending_discards`), as a failed discard does, and **a failed delete in its first step leaves the row and goes to the next** (`discards_failed`). D24's three steps say what a failed discard does, not what a failed read or delete does. Without the first, a read that raised after the delete had committed left the reference in no row and aborted the run, a third way out of custody that D24 does not state (the session's background review found it, and its skeptic confirmed it). Written again, the row is taken afresh by the next run, and if a registration did hold the reference, that run stops at the holder, as case 18 shows. The custody exception's words in the code, `data-model.md` and `production-contracts.md` therefore read "a failed read or discard and a failed rewrite"; the brief's D24 says "a failed discard and a failed write" (manager-owned, for the manager to bring into line). Case 21 and reversals v38 and v39 show it.
+- **A deviation, from the session's own review: a failed read of the registrations in the sweep's second step writes the row again under a new key** (`sweeps._pending_discards`), as a failed discard does, and **a failed delete in its first step leaves the row and goes to the next** (`discards_failed`). *(Superseded, 21 December 2026: a failed delete can follow a commit that took effect, so the row is not always left (F1 of B2's post-merge review). DM-105's AQ1 replaces the rule, and B2-C1 applies it.)* D24's three steps say what a failed discard does, not what a failed read or delete does. Without the first, a read that raised after the delete had committed left the reference in no row and aborted the run, a third way out of custody that D24 does not state (the session's background review found it, and its skeptic confirmed it). Written again, the row is taken afresh by the next run, and if a registration did hold the reference, that run stops at the holder, as case 18 shows. The custody exception's words in the code, `data-model.md` and `production-contracts.md` therefore read "a failed read or discard and a failed rewrite"; the brief's D24 says "a failed discard and a failed write" (manager-owned, for the manager to bring into line). Case 21 and reversals v38 and v39 show it.
 - **A judgment: B2's cases take their own prefixes and run before B1's F12 cases.** `test_each_b1_item_has_its_case_before_the_hidden_ones`, an earlier test not on the prompt's list, requires B1's nineteen `notifications.*` cases to be contiguous and to end just before the three hidden cases; so B2's twenty-three cases are `triggers.*`, `deliverer.*`, `logout.*`, `sweeps.*`, `d26.*`, `g04.*`, `ledger.*` and `locks.*`, placed just before B1's block, and that test is unchanged. B1's final token query thereby runs after the deliverer and the sweeps, which the prompt asks for.
 - **A judgment: a refusal settles its event as `delivered`.** The outbox's states are `pending`, `leased`, `delivered` and `dead_letter`; a notification its checks refuse is consumed, never retried, so its event is `delivered` with no push (as chat's deliverer settles a plan with no call as `delivered`, "skipped"), and the delivery answers `refused` with the reason; only a failed call is retried or dead-lettered.
 - **A judgment: an event is delivered when no call of its attempt failed.** D22's "every fixed device recorded or no longer active": a fixed device not current at an attempt's check gets no call, and the attempt's own calls are recorded or failed, so the two readings agree; a device that becomes current again later (registered again after a revoke) gets nothing once its event is settled.
@@ -3175,4 +3175,34 @@ The reviewer read the code at F2 to F4 as correct at this head; App Manager 14 r
   - `providers.py` line 44 is a stale line (B2-C1, words).
 - **On the deviation (focus item 7):** the failed-read rewrite is safe and the smallest safe behaviour; "a failed delete leaves the row" is not always true (F1). It proposes words for D24, for DM-105.
 - **On the AP2 message form:** the message reached the running session, and every check it asked for ran.
+
+#### The review's narrowed reading and its nit, in its own words (DM-105's AQ7)
+
+From the review's report (Nathan's relay, 21 December 2026), its section 9, "Not read or run":
+
+> - **Sub-reviewers lost to usage limits, twice:** the readers for `logout` and the sweeps, custody, the seal, the cases and both records parts, plus all four runners. I did their work inline, more narrowly.
+> - **Not read whole by me:**
+>   - `glow_chat/contact.py`, `reads.py`, SV2's and SV3's writers;
+>   - `persistence.py` beyond its diff, custody handler and lock sequence;
+>   - `chat_support.py`, `chat_suite.py`, `chat_scan.py`, `row_locks.py`;
+>   - 18 of the 23 B2 cases (judged by their reversals instead);
+>   - DM-101 to DM-103, P06.3's brief, the carried-items file;
+>   - the record's "B1-C1" section;
+>   - the record's "What was built, by item", "Follow-ups" and "New cases and tests", sentence by sentence.
+> - **Resting on a reader's work, not repeated:** the lock-cycle and phantom analysis, F3's runs, and the carried items marked as the readers' above.
+> - **Not run:**
+>   - a concurrent deadlock search;
+>   - a sign-out racing a register (B1's case and the trace stand for it);
+>   - 19 of the 48 recorded reversals;
+>   - the job-level `chat_scan` locally.
+
+The nit, in its words: "`logout.py`'s docstring says nothing there returns a reference, but `revoke` does, inside the package (nit)."
+
+**The narrowed focus items at a security boundary,** by App Manager 14's reading of that list:
+- focus 2, who is told: the lock-cycle and phantom analysis rests on a reader's trace, with no deadlock search run;
+- focus 5, `logout` (revocation): its reader was lost, and a sign-out racing a register was not run;
+- focus 6 and 7, the sweeps and custody: their readers were lost, and `persistence.py` was read only in part;
+- focus 10, the seal: its reader was lost, though the review ran the seal probes itself.
+
+Under AQ9 and AQ7, B2-C1's review reads these items in full, whatever B2-C1's size.
 

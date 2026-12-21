@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 14** (OD-86), started by hand by Nathan in `Glow App - No Stream`. It holds `claude/fervent-cannon-68k6t6`; PR62 (which replaced PR61) merged on 15 December. App Manager 13 pushes nothing after `73f50f5`.
-- **Dev Manager 7** (`session_01Q789u3mBCcA1Fu21CMJKbS`; OD-84; start note `532e9d0`) holds `claude/dev-manager`; Nathan carries each consultation (OD-25). DM-104 answered (`0753aad`); DM-105 with Nathan; new labels start at AP.
+- **Dev Manager 7** (`session_01Q789u3mBCcA1Fu21CMJKbS`; OD-84; start note `532e9d0`) holds `claude/dev-manager`; Nathan carries each consultation (OD-25). DM-105 answered (`f6ac847`); new labels start at AR.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `5dde5e3` (PR62, SV4 B2, merged by accident before its review and pre-merge read); before it `1310896` (PR60, SV4 B1), `988a36a` (PR59, SV4 A2). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now; legal entity deferred), OD-78 (the whole system working together first), OD-79 (the database on HDE's PostgreSQL service; Railway to analyze and retire), OD-80 (no HDE design decision now), OD-81 (`glow-frontend-v2` deprecated); the repository public for now (OD-51).
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 14 | Dev Manager 7, by Nathan's relay (since 21 December) | DM-105 (`docs/ephemeral/2026-12-21-dm-105-sv4-b2-post-merge-read.md`): the post-merge read, F1's fix, D24's words, B2-C1's scope | Nothing merges or starts (AP1 (b)); then B2-C1's prompt |
+| Nobody waits | | PR63's gates (run, Codex last), its merge and receipt; then B2-C1's prompt | Nothing else starts |
 
 ## Next actions (App Manager 14)
 
-1. **SV4 Stage A merged:** A0 (PR57, `499ccbb`), A1 (PR58, `43e794a`), A2 with A2-C1 (PR59, `988a36a`). **Now: SV4 Stage B** (the M09 record, section 4.3, item 2), the brief's revision 14 (D16 to D31). **B1 merged** with PR60 at `1310896` (B1 `e7e7e84` and its correction B1-C1 `48f0801`, DM-102's form (b); DM-103's pre-merge read; the SV4 record, "Merge (27 November 2026)"). **B2 built** (code `9dbb0c9`, run 45974990880, the chat suite 60/60), verified and merged into the manager branch at `aa11c83`; PR62 merged it at `5dde5e3` before its gates (the SV4 record, "Merge before its gates"). DM-104 kept it (AP1). B2's post-merge review asked for B2-C1 (F1 custody; F2 to F4 tests), no revert. **Next:** DM-105; PR63; B2-C1's prompt, its own PR and review. Carried items: "Carried to SV4".
+1. **SV4 Stage A merged:** A0 (PR57, `499ccbb`), A1 (PR58, `43e794a`), A2 with A2-C1 (PR59, `988a36a`). **Now: SV4 Stage B** (the M09 record, section 4.3, item 2), the brief's revision 15 (D16 to D31). **B1 merged** with PR60 at `1310896` (B1 `e7e7e84` and its correction B1-C1 `48f0801`, DM-102's form (b); DM-103's pre-merge read; the SV4 record, "Merge (27 November 2026)"). **B2 built** (code `9dbb0c9`, run 45974990880, the chat suite 60/60), verified and merged into the manager branch at `aa11c83`; PR62 merged it at `5dde5e3` before its gates (the SV4 record, "Merge before its gates"). DM-104 kept it (AP1). B2's post-merge review asked for B2-C1 (F1 custody; F2 to F4 tests), no revert. DM-105 settled B2 with B2-C1 (revision 15). **Next:** PR63's merge; B2-C1's prompt, its own draft PR, its review (AQ9). Carried items: "Carried to SV4".
 2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-23; AM12-49's proposed rule: a prompt names both GitHub routes; DM-98's wording of the false-claim class); the manager workflow's next revision: DM-100's AL9 (the delta review's line count), for the Dev Manager's read; the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
