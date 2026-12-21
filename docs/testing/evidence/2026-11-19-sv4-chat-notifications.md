@@ -3131,12 +3131,12 @@ These B2 tests read source text or constants rather than run the behaviour; each
 - **Gates not met:** B2's exact-head review (revision 1 from `bd1c1ae`, no report; its start gate now fails, since `bd1c1ae` is an ancestor of `main`) and the Dev Manager's pre-merge read, with PF01 1.21 (DM-104 as planned).
 - **After it:** the branch cleanup (run 49434371815) deleted `claude/fervent-cannon-68k6t6` and `claude/practical-wozniak-vu08z1`; GitHub's restore pushed `claude/fervent-cannon-68k6t6` again at `06b6e27`; GitHub's revert button created `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, tree equal to `1310896`), with no pull request.
 - **Effect:** none live. B2 is sealed (D16, D31) and nothing is deployed.
-- **Disposition:** DM-104 (`docs/ephemeral/2026-12-15-dm-104-sv4-b2-merged-before-review.md`) asks Dev Manager 7 to keep the merge, with a post-merge review and read (recommended), or to revert it. Until it answers, B2's review prompt, revision 1, is withdrawn, and SV4 stays open.
+- **Disposition:** DM-104 ([`docs/ephemeral/2026-12-15-dm-104-sv4-b2-merged-before-review.md`](https://github.com/amthorn78/glow-dating-app/blob/5b7b021bf4f5b0e3749416ad78bb4cbf3d645a5b/docs/ephemeral/2026-12-15-dm-104-sv4-b2-merged-before-review.md)) asks Dev Manager 7 to keep the merge, with a post-merge review and read (recommended), or to revert it. Until it answers, B2's review prompt, revision 1, is withdrawn, and SV4 stays open.
 - **DM-104's answer** (Dev Manager 7, `0753aad`, 15 December 2026): keep the merge, with AP1.
   - **(a) Revert first** only if the review finds the seal broken, a token, secret or credential in the tree, or HDE's boundary crossed. Any other correction is SV4 B2-C1, in its own pull request, before SV5.
   - **(b) Nothing else merges** into `main` but SV4's own pull requests until the review and DM-105 are disposed.
   - **(c) DM-105 is the post-merge read,** after the review.
-- **The review continues post-merge.** It was already running from revision 1 when the merge happened (Nathan: *"I don't want to lose the work done on it"*). So it receives AP2's six changes as a message (`docs/ephemeral/2026-12-15-sv4-b2-review-post-merge-message.md`) instead of a revision 2 prompt. The message also adds AP5's code change to its scope.
+- **The review continues post-merge.** It was already running from revision 1 when the merge happened (Nathan: *"I don't want to lose the work done on it"*). So it receives AP2's six changes as a message ([`docs/ephemeral/2026-12-15-sv4-b2-review-post-merge-message.md`](https://github.com/amthorn78/glow-dating-app/blob/5b7b021bf4f5b0e3749416ad78bb4cbf3d645a5b/docs/ephemeral/2026-12-15-sv4-b2-review-post-merge-message.md)) instead of a revision 2 prompt. The message also adds AP5's code change to its scope.
 - **AP3 to AP5** are applied in the manager pull request that follows PR62, a draft until its gates are met (AM14-02).
 
 ### Exact-head review of B2 (post-merge; 21 December 2026)
@@ -3205,4 +3205,16 @@ The nit, in its words: "`logout.py`'s docstring says nothing there returns a ref
 - focus 10, the seal: its reader was lost, though the review ran the seal probes itself.
 
 Under AQ9 and AQ7, B2-C1's review reads these items in full, whatever B2-C1's size.
+
+### PR63's merge (21 December 2026)
+
+- **PR63** (the records after PR62's merge, with DM-104's AP3 to AP5 and DM-105's AQ1, AQ5 and AQ6) merged into `main` at `5b7b021` on 21 December 2026. It was the first pull request under AP3: a draft until its gates were met, then marked ready.
+- **The gates, on the final head `f04dbbc`:**
+  - PR run 50897956566 passed all twelve jobs, and the gate printed "Application checks passed";
+  - B2's post-merge review read AP5's two lines, and the non-Markdown paths equal `7b769b1`'s;
+  - DM-105 read AP3 to AP5 and gave AQ1, AQ5 and AQ6, applied as given;
+  - Codex's review of `f04dbbc`, started by marking the pull request ready, completed with no findings and no thread.
+- **The branch cleanup** (run 50900243203) kept `claude/fervent-cannon-68k6t6`, now on `KEEP` (AP5). It also kept `claude/magical-wozniak-yfmmx2`, `claude/dev-manager` and `main`, and kept `revert-62-claude/fervent-cannon-68k6t6` as unmerged. It deleted nothing.
+- **Pruned:** B2's prompt, B2's review prompt, the post-merge message and the DM-104 consultation. Their links are pinned at `5b7b021`.
+- **Next:** SV4 B2-C1, from the brief's revision 15 and DM-105, in its own draft pull request.
 
