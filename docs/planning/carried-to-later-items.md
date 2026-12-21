@@ -207,7 +207,8 @@ Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exa
   - The default `repr` of `_Push`, `_Lease`, `logout.Row` and `PushRequest` would show a reference or an installation; no path renders one today.
 - **For P07.2:** G-04's `answered` means "has an accepted message in that match", whatever the order.
 - **For the next change to the chat job's scan summary** (DM-105, item 4): the value-scan line names three kinds of value ("member values, message texts, provider identifiers"), but the ledger also holds the installation identifiers and the token store's references (`ChatContext.installation`, `hold_provider_ids`). Only the label is short; the count is right.
-- **For the next change to `glow_persistence/models.py`** (B2-C1's record): `PendingTokenDiscard`'s docstring states the sweep's old custody exception; it leaves out the failed delete and a stop before the row's rewrite (D24, revision 15).
+- **For the next change to `glow_persistence/models.py`** (B2-C1's record): `PendingTokenDiscard`'s docstring states the sweep's old custody exception; it leaves out the failed delete and a stop before the row's rewrite (D24, revision 15). `glow_notifications/persistence.py`'s "Custody" paragraph (lines 58 to 63 at `b3629fc`) states the same old exception (B2-C1's review, N3).
+- **From B2-C1's exact-head review, for SV5** (S1, N1 and N2; the SV4 record; S1's disposition waits on DM-106): a usable connection before each of the sweep's rewrites, an honest count or wording when the database is down, lock or statement timeouts, a database case for a real drop and one for the holder's stop after a failed delete, and the same connection rule for the worker's own loop.
 
 ## Carried to SV3-P (Magic-10 discovery preferences; OD-87)
 

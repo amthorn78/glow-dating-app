@@ -3377,3 +3377,39 @@ Under P06.DB's D4, with a scratch emulator of the chat job's database steps (out
 - **The count** (AQ9): 90 non-test lines, pasted from `git diff --numstat`, so a full exact-head review, with AQ7's narrowed areas.
 - **A point the suite does not reach, given to the review** (its focus item 2): `commit_answer_lost` raises on a healthy connection. By the manager's reading of Django 5.2.17's `Atomic.__exit__`, a really dropped connection is closed when its rollback fails, so the holder read and the rewrite reconnect. Not run.
 - **The session's items, each routed:** `PendingTokenDiscard`'s stale docstring is carried to the next change of `glow_persistence/models.py` (the carried-items file; AM14-06), its class for the review to say; the `b2c1.` prefix is accepted; the inferred selection in case 5 and the constraint's default name go to the review's focus; `providers.py`'s carried line is closed.
+
+### Exact-head review of B2-C1 (21 December 2026)
+
+- **Identity:** the review prompt, revision 1, from `fa25be1`; code head `b3629fc`. The environment check, the start gate and the classification (`"full": true`, `behavior-or-empty`) passed. No sub-reviewer was used, so no usage limit narrowed anything.
+- **Verdict: approve with nits.** No blocking finding, and none the review places in a correction class.
+
+| # | Severity | Where (at `b3629fc`) | Finding | Class | Disposition (App Manager 15; DM-106 confirms) |
+|---|---|---|---|---|---|
+| S1 | Should fix | `glow_notifications/sweeps.py`, `_again` (262 to 268) and `_after_failed_delete` (293 to 308) | A connection that dies under an autocommit statement, or during the store's call, is never reopened, so the rewrite and every later row of the run fail while the database is up: one token in no row, and `lost` counted for every later row too (4 for 1 real loss), each with a log line that says no row holds it | None by the letter (D24 excepts a failed rewrite); custody, if D24's exception was not meant to cover one dropped connection | To Dev Manager 8 (DM-106). Recommended: merge, with the fix a precondition of SV5 scheduling the sweep |
+| N1 | Nit | the rewrite, on a half-open connection | The rewrite waits on the abandoned server-side transaction (over two minutes in the probe); no timeout is set; no token lost | None | SV5: lock or statement timeouts |
+| N2 | Nit | `_after_failed_delete`, the holder's stop | No test fails when the `return` after `discards_held` is removed; the effect is a redundant row that blocks the holder's own revoke until a later sweep | None | SV5, a database case with S1's fix |
+| N3 | Nit | `glow_notifications/persistence.py`, 58 to 63 | A second docstring states the old custody exception, beside `PendingTokenDiscard`'s; the manager's verification named only the latter (AM15-02) | None | The next change of each file (SV5) |
+
+- **The connection probes** (real terminations and a proxy that drops sockets, on a throwaway database), as the review reports them:
+
+| Drop | The sweep reports | Where the token is |
+|---|---|---|
+| At the delete's commit, its answer lost | failed 1, rewritten 1 | a row, under a new key |
+| The backend killed before the commit | failed 1, left 1 | the row, its old key |
+| The backend killed at the `DELETE` (3 rows) | failed 1, left 1, discarded 2 | the row kept, the others discarded |
+| The answer lost, a registration holding it | failed 1, held 1 | the registration |
+| After the delete's commit, before the holder read (4 rows) | taken 1, failed 3, lost 4 | row 1 in no row; rows 2 to 4 still there |
+| During a store call that fails (4 rows) | taken 1, failed 3, lost 4 | the same |
+| The answer lost, then the new connection killed | failed 1, lost 1 | in no row |
+
+- **So the manager's reading of `Atomic.__exit__`** ("Manager verification of B2-C1") holds only for a drop inside the delete's transaction. App Manager 15 then read Django 5.2.17's `Atomic.__enter__` and `set_autocommit` and agrees with S1: `ensure_connection` does nothing while the dead connection object is set. The review says `main` loses the same token, and that the overcount is new with B2-C1.
+- **A prototype on a copy:** `connection.close_if_unusable_or_obsolete()` before each of the two rewrites removed the loss in the three losing rows; 48 offline tests and the 10 sweep and failed-delete cases passed. A full outage still overcounts `lost`.
+- **The focus:** F1's fix correct; `_duplicate` exact on the migrated database; the five cases each able to fail for the reason they name, case 5's inference sound; r3, r5 and r12 caught offline only, with no correction needed; AQ1 to AQ4 applied exactly, by script; no earlier test weakened; the keep list one name in the list and its pin.
+- **AQ7's narrowed areas, read in full:**
+  - **who is told:** a deadlock search of 33,063 operations on 16 threads found 0 deadlocks, no wrong recipient and no push accepted twice; the same search with one lock order inverted found 56. SV3's like ran only to its stale-batch refusal; SV2's field, staff and media writers were read for lock order, not run;
+  - **`logout`:** a sign-out against a register, and a logout against a rotation and a transfer, each in both orders, ended correctly;
+  - **the sweeps and custody:** sound apart from S1;
+  - **the seal:** holds; the image copies only `glow_api` and `glow_domain`.
+- **Checks re-run by the review:** the API's 760 tests, the proof's 431 offline tests and the cleanup's 18, each clean, with Ruff, format and mypy; the chat suite 65/65 on a throwaway database; reversals r1 to r9 and r12 as recorded.
+- **Runs and Codex:** 50906459232 (`4a8d20a`) and PR64's 50911351286 (`fa25be1`), twelve of twelve jobs and the gate's line in each; Codex completed on `fa25be1` with no findings and no thread.
+- **Not read whole, by its own list:** `reads.py`, `glow_domain/notifications.py`, `notification_fixtures.py`, `models.py`, `chat_cases.py`, `chat_support.py` and `row_locks.py`, and part of this record's section "B2"; `services/api/README.md` only searched. **Not run:** r10, r11, the other database suites, and the mobile and contract checks, which CI ran.
