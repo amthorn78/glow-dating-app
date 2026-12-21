@@ -3139,3 +3139,40 @@ These B2 tests read source text or constants rather than run the behaviour; each
 - **The review continues post-merge.** It was already running from revision 1 when the merge happened (Nathan: *"I don't want to lose the work done on it"*). So it receives AP2's six changes as a message (`docs/ephemeral/2026-12-15-sv4-b2-review-post-merge-message.md`) instead of a revision 2 prompt. The message also adds AP5's code change to its scope.
 - **AP3 to AP5** are applied in the manager pull request that follows PR62, a draft until its gates are met (AM14-02).
 
+### Exact-head review of B2 (post-merge; 21 December 2026)
+
+- **Identity:** the review prompt, revision 1 (`bd1c1ae`), with App Manager 14's post-merge message (`b00a430`; DM-104's AP2). It reviews code head `9dbb0c9`, unchanged on `main` (`5dde5e3`). The session started on 27 November and finished on 21 December; usage limits stopped its sub-reviewers twice, and it did their work inline, more narrowly (its section 9).
+- **Gates:** revision 1's gate passed on 27 November, and the replaced gate on 21 December. Classification `"full": true`, `behavior-or-empty`, for `1310896..bd1c1ae` and `1310896..5dde5e3`. The environment check was by names only, with the AWS and GitHub names present and unread.
+- **Runs and Codex,** read with `gh api` GET calls: 45974990880, 49094797791, 49434371829 and PR63's 49438329065 each passed 12 of 12 jobs. Codex completed with no findings on `06b6e27`, `73f50f5` and `b00a430` (the last on the draft, by comment), with no threads.
+- **Its own checks at `9dbb0c9`:**
+  - the API's 759 tests and lint clean;
+  - the proof's 431 offline tests clean;
+  - the chat suite 60/60 on a throwaway PostgreSQL under D4;
+  - seal probes under the runtime's settings: no command, and no B2 module loaded or loadable;
+  - no secret-like literal, HDE name or network client in 3,669 added lines;
+  - 34 reversals: 32 caught as expected, 2 not (F2 and F4); 29 of the record's 48 re-run, all as recorded;
+  - AP5's two lines: they change only the list and its pin, and `test_branch_cleanup.py` passes 18 tests.
+- **Verdict: changes requested.** There is no blocking finding and nothing meets AP1 (a): the seal holds, no secret or credential is in the tree, and HDE is untouched. So there is no revert.
+
+| # | Severity | Where (at `9dbb0c9`) | Finding | Class | Disposition (App Manager 14; DM-105 confirms) |
+|---|---|---|---|---|---|
+| F1 | Should fix | `glow_notifications/sweeps.py`, the delete's handler (lines 277 to 284) | If the delete's commit takes effect and its answer is lost, the handler counts a failed delete and continues. The row is gone and the token is still held, so a token is left in no row; a database probe showed it. The claim "a delete that fails leaves its row" (the module docstring, `data-model.md` line 176, `production-contracts.md` line 243, this record's B2 section) is false for that case | Security boundary (a custody rule left open); false claim | **B2-C1**, the fix's form and D24's words to Dev Manager 7 first (DM-105), as a custody decision |
+| F2 | Should fix | `glow_notifications/delivery.py`, `current` (line 517) | No test fails when the current-session rule is dropped | Missing test at a security boundary | **B2-C1:** a case |
+| F3 | Should fix | `delivery.py`, the registrations read between attempts | No test covers a transfer between attempts | Missing test at a security boundary | **B2-C1:** a case |
+| F4 | Should fix (small) | `delivery.py`, the setting check (line 512) | Only the message kind's setting is exercised | Missing test at a security boundary | **B2-C1:** one case with F2's |
+
+The reviewer read the code at F2 to F4 as correct at this head; App Manager 14 read F1's handler and F2's and F4's lines and agrees.
+
+- **Recorded by the review, no correction asked;** the manager's proposed homes, for DM-105:
+  - the inert registration's re-judgement under the locks is untested (revocation: DM-105 item 3 asks whether B2-C1 takes it);
+  - the two lease guards are untested (DM-105 item 3);
+  - a lapsed lease can send a push after a later attempt settled the event as refused, and nothing bounds the call's length (SV5, P11B);
+  - `MAX_ATTEMPTS` bounds only failed calls, and a lease that errors stops every pass (SV5);
+  - default `repr`s that would show a reference or an installation, though no path renders one (P11B);
+  - `logout.py`'s docstring nit, and "before the block is read" in `data-model.md` and `production-contracts.md` (B2-C1, words);
+  - G-04's `answered` means "has an accepted message", whatever the order (P07.2);
+  - no offline test reads either trigger's writer, and the lower-account-first order is pinned only live (SV5);
+  - `providers.py` line 44 is a stale line (B2-C1, words).
+- **On the deviation (focus item 7):** the failed-read rewrite is safe and the smallest safe behaviour; "a failed delete leaves the row" is not always true (F1). It proposes words for D24, for DM-105.
+- **On the AP2 message form:** the message reached the running session, and every check it asked for ran.
+
