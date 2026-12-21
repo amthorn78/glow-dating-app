@@ -3218,3 +3218,152 @@ Under AQ9 and AQ7, B2-C1's review reads these items in full, whatever B2-C1's si
 - **Pruned:** B2's prompt, B2's review prompt, the post-merge message and the DM-104 consultation. Their links are pinned at `5b7b021`.
 - **Next:** SV4 B2-C1, from the brief's revision 15 and DM-105, in its own draft pull request.
 
+## B2-C1
+
+- **Session:** SV4 B2-C1's implementation session, started by Nathan from [B2-C1's prompt](https://github.com/amthorn78/glow-dating-app/blob/f03be7f480241eb9fd9efff5042b28a28332c409/docs/ephemeral/2026-12-21-sv4-b2-c1-correction-prompt.md), revision 1, from `f03be7f480241eb9fd9efff5042b28a28332c409` of the manager branch `claude/fervent-cannon-68k6t6`. The specification is the brief's revision 15 (D24 as AQ1 states it) and [DM-105](../../continuity/dev-manager/reviews/2026-12-21-dm-105-sv4-b2-post-merge-read.md) (items 1 and 3, AQ2 to AQ4, AQ8 and AQ9), on B2's post-merge exact-head review (above, F1 to F4 and its recorded items).
+- **Branch:** `claude/funny-pasteur-4i3ald`, which the push filter's `claude/**` covers. It starts at the prompt's commit.
+- **Code head:** `4a8d20ab3da44f6e5f43519989f7f0aaebe4f521`, whose run is the run of record. **Records head:** the commit that adds this section, pushed after that run had finished.
+- **What B2-C1 changed:** F1's fix in `sweeps._pending_discards` (DM-105's form (a)), with AQ4's docstring words; five chat cases (AQ8's two, F2 and F4's one, F3's one and the inert re-judgement's one), with one new failure simulation; AQ2 and AQ3; "before the block is read" made exact; `logout.py`'s and `providers.py`'s docstrings made true; one earlier structure test and one new offline test; the chat plan's count and entries; the proof README's chat rows and count.
+- **What B2-C1 did not touch:** every other code path (`delivery.py`, `persistence.py`, `glow_persistence/models.py`, the management command, `glow_chat/`, `glow_discovery/`, `glow_identity/`, `glow_api/`), any migration (`makemigrations --check` clean; the reference was already unique), the brief, the handoff, the review log, the carried-items file, the CI policy, the workflows, `chat_suite.py`, `chat_scan.py`, `row_locks.py`, any requirements file, lock or manifest, and every other section of this record. No provider call, HDE call, real token, stored credential or database but the throwaway ones below.
+
+### The start gate and the environment check
+
+- **The environment** (section 1 of the prompt, names only), at the session's start on 21 December 2026:
+  - No `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY`; no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name.
+  - Present, never read, printed or passed to a repository command: `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY` (OD-76), `GH_TOKEN` and `GITHUB_TOKEN`.
+  - The toolchain, in `/root/.local/bin`: `Python 3.12.14` (`python3.12`), `v24.19.0` (`node`), `11.9.0` (`npm`); `Docker version 29.9.3, build 5457199`. No Docker daemon was running; the session started `dockerd` in the background with only `PATH`, `HOME`, the proxy variables and the CA path.
+  - Every repository command ran under `env -i PATH=… HOME=… LANG=C.UTF-8`, plus only its own variables; `pip install --require-hashes` also took the proxy's `HTTPS_PROXY` and `PIP_CERT`, by reference, never printed.
+- **The start gate** (section 2), on the session branch: `git merge --ff-only f03be7f…` fast-forwarded; `git rev-parse HEAD` printed `f03be7f480241eb9fd9efff5042b28a28332c409`; "PR63 is on main" and "no code between main and this prompt" printed; the diff of `services`, `proofs` and `docs/architecture` between the prompt's commit and the live manager branch printed nothing (the branch's head was the prompt's commit); `grep -c -E '^#+ B2-C1'` on this record printed `0`. `origin/main` was `5b7b021`.
+
+### What was changed, by item
+
+**1. F1's fix: form (a)** (`services/api/glow_notifications/sweeps.py`). The delete's handler still counts `discards_failed` and logs its fixed line, and then calls `_after_failed_delete(value, counts)` before going to the next row; nothing is discarded on a failed delete. `_after_failed_delete`:
+- reads the registrations, taking no lock (`DeviceRegistration.objects.filter(token_secret_ref=value).exists()`), and stops if one holds the reference (`discards_held`); a failed read is taken as no holder;
+- otherwise writes the row again (`PendingTokenDiscard.objects.create(token_secret_ref=value)`, as `_again` does, so under a new key): written, the row holds the reference for the next run (`rewritten`); refused as the reference's duplicate, the delete removed nothing and the row is left under its old key (`discards_left`); any other failure is the custody exception (`lost`, with `_again`'s fixed log line).
+- **Only the unique violation is told apart** (`_duplicate`): the error must be Django's `IntegrityError`, its cause's SQLSTATE PostgreSQL's unique violation (`UNIQUE_VIOLATION = "23505"`), and the constraint its cause names the pending discards' unique reference (`PENDING_REFERENCE_UNIQUE = "glow_persistence_pendingtokendiscard_token_secret_ref_key"`, the name PostgreSQL gives the `UNIQUE` that migration 0014 creates with the table; read from the throwaway database's `pg_constraint`, below). The API installs no driver, so both are read from the cause's attributes, as `run_transaction` reads a deadlock's SQLSTATE. Any other integrity error, another constraint's unique violation, or the same code on another error class is not a duplicate (the new offline test, and reversals r3 and r4).
+- `_again` (the failed read's and the failed discard's rewrite) is unchanged: DM-105 scoped the change to the delete's handler, and a duplicate there would still count `lost`, which keeps custody.
+- **AQ4,** applied as given to the module docstring: the old passage found once and replaced once.
+- Nothing logs or returns a token, a reference or an installation; the report holds counts only.
+
+**The counts' names.** `discards_failed` is kept for a failed delete; its end is counted once more, as one of `discards_held` (a holder found: nothing written, nothing discarded), `rewritten` (the row written again under a new key; the name the failed discard and the failed read already use), **`discards_left`** (new: the rewrite refused as the reference's duplicate, so the row is still there under its old key) or `lost` (any other failure of the rewrite). `SweepReport` gains `discards_left`, and its comments now say that `rewritten` and `lost` also count a failed delete's rewrite. The management command prints every field (`asdict`), so it prints the new count unchanged.
+
+**2. AQ8, F1's two database cases** (`chat_cases.py`), each preceded by a sweep run with the case's own row younger than the bound, so that no other step and no other pending discard has work in the run it observes (`_retired_reference`: a revoke whose discard fails leaves its retired reference pending, held by no registration):
+- **(i) `b2c1.a_delete_whose_commit_answer_was_lost_writes_the_row_again`:** under `commit_answer_lost`, the run's first commit is the delete's (the case checks it: one lost commit, `sessions_failed` and `registrations_failed` 0, `discards_failed` 1). Then `(failed, taken, held, rewritten, left, discarded, lost) == (1, 0, 0, 1, 0, 0, 0)`; a pending row holds the reference under a new key; the token is still held; the next run takes it, discards it and removes the row. Under the old handler (reversal r1) it fails: `(1, 0, 0, 0, 0, 0, 0)`.
+- **(ii) `b2c1.a_delete_that_failed_before_its_commit_leaves_its_row`:** a new simulation, `chat_support.pending_discard_delete_fails`, on `registrations_read_fails`' pattern: an execute wrapper makes the next statement that deletes a pending discard by its key (`DELETE FROM "glow_persistence_pendingtokendiscard" WHERE … "glow_persistence_pendingtokendiscard"."id" …`) raise Django's `OperationalError` before it reaches the server, once. Then `(1, 0, 0, 0, 1, 0, 0)`: the rewrite refused as a duplicate, the row left under its old key, nothing discarded, nothing `lost`; the next run discards it. Under a handler that ignores the duplicate (r2) it fails: `lost` 1.
+
+**3. F2 and F4, one case** (`b2c1.the_kinds_setting_and_the_current_sessions_devices_only`). The earlier liker has match notifications on and message notifications off and two installations, one per session; after the match is made, the second session signs out (its `session_revoked` written), so its registration is still `active`, its logout not yet delivered, but its session is not current. The deliverer's next delivery is the match's: delivered, one push, to the current session's installation only, the ended session's installation not fixed; then the logout revokes the other registration; then the other member's message to the liker is refused `setting_off`. With `current` dropped (r6) the ended session's installation gets a push (`sent` 2); with the message's setting read for a match (r7) the match is refused `setting_off`.
+
+**4. F3, one case** (`b2c1.a_registration_transferred_between_attempts_gets_no_push`). A message's notification fixes the recipient's two installations; the call to the first (installation order) fails (`fail_next`), and the event is retried; before the next attempt that installation is registered by another account (B1's transfer: the recipient's row `revoked`, `ended_by` `transfer`); the backoff taken as elapsed (test data), the redelivery is `delivered` with `sent` 0 and `no_active_device`: the transferred installation's only call is the first attempt's failed one, and the recorded one is not sent again. With the redelivery reading any account's active registration of a fixed installation (r8) it gets a push.
+
+**5. The inert registration's re-judgement, one case** (`b2c1.an_inert_registration_current_again_stays_active`). A registration made by a session that then signs out is inert. A rotation of that installation from the member's current session holds the account row (its first lock, `Hold("after_first_lock")`); the sweep, started then, selects the registration as inert with no lock and waits on the account lock (observed in `pg_stat_activity`: the only lock of that account the sweep takes is its inert step's); the rotation commits; the sweep judges the row again under its locks and leaves it `active`, rotated to the current session; the rotation's retired token is discarded; the signed-out session's logout then changes nothing. With the re-judgement removed (r9) the sweep revokes it.
+
+**6. The words, applied as given.** AQ2 (`data-model.md`) and AQ3 (`production-contracts.md`): each old passage found once and replaced once, by script. **"Before the block is read," made exact,** on D26's sentence: `data-model.md` now says the deliverer refuses "a match no longer `active`: `send_refusal` checks the match's state before the block rows, which the lease reads under its locks before it runs", and `production-contracts.md` that a block and an unmatch "are refused with the same reason: `send_refusal` checks the match's state before the block rows, which the lease reads under its locks before it runs". `send_refusal`'s docstring is unchanged. **`logout.py`:** the docstring now says that `revoke` returns the retired references to its caller inside the package (the deliverer's `logout` and the sweep), for their discard after the commit, and that nothing outside the package receives one; its last sentence no longer says that nothing returns a reference. **`providers.py`:** `push_transport`'s docstring now says its one caller is SV4 B2's deliverer, which refuses without it (a search of the API finds `providers.push_transport()` called only in `delivery.py`).
+
+**7. The earlier tests.**
+- `proofs/postgres-ordering/tests/test_chat_offline.py`: `CASE_COUNT`'s pin 60 → 65, and `PLAN`'s five new entries (with a comment line), after `list.block_session_and_own_account_checks`. Nothing else in the file changed.
+- `services/api/tests/test_notifications_delivery_offline.py`, `test_the_pending_discards_three_steps`, which pinned the old handler: its comment ("A failed delete leaves its row as it was …") now says the row is answered by `_after_failed_delete`, never by `_again`, and one assertion is added, that the handler calls `_after_failed_delete(str(value), counts)`. Its other assertions (one handler, ending in `continue`, no `discard(`, no `_again(`) are unchanged and hold. Reason: the old comment was false under the new handler, and the test would otherwise pass with the rewrite removed (r1 shows it now fails).
+- Every other existing test is unchanged.
+
+**8. Reversals:** below.
+
+**Also, in owned files:** `chat_cases.py`'s module docstring says where the `b2c1.*` cases run; `chat_support.py`'s module docstring lists the new simulation; the proof README's chat paragraph describes the five cases and the count 65, and its module row lists `registrations_read_fails` (B2 left it out) and `pending_discard_delete_fails`.
+
+### New cases and tests
+
+- **The database** (the chat suite, 5 new cases, 65 in all): items 2 to 5 above, with the prefix `b2c1.`, run just before B2's twenty-three, so they too run before B1's last case queries every row for every token, and before B2's `deliverer.no_push_twice_and_only_p063s_content` (their pushes carry P06.3's content). Each drains the notification outbox first and leaves no event on a backoff and no aged pending discard (B2's case 21 counts the pending discards exactly).
+- **The API** (`test_notifications_delivery_offline.py`), 1 new test, `test_a_failed_deletes_rewrite_reads_only_the_references_duplicate`: `_after_failed_delete`'s order (the read, the holder's stop, then the rewrite), its failed read answered by the rewrite (`held = False`), no `discard(` and no lock word in it; and, in a fresh process under `tests.discovery_offline_settings`, `_duplicate` over synthetic errors: true only for an `IntegrityError` whose cause has `23505` and the reference's constraint; false for the primary key's constraint, a check violation (`23514`), a cause with no code, and an `OperationalError` with the right code and constraint; the two constants pinned.
+
+### Reversals
+
+Each reversal is a temporary edit made by a scratch harness (outside the checkout) in a separate git worktree of the code commit `4a8d20a`, so the session's checkout was never edited: it found each old text exactly once, wrote the edit, ran the named offline tests and, where named, the cases on one throwaway database (below), kept the failing lines, then restored the worktree from the commit (`git checkout -- .`) and checked it clean. A baseline first ran the five cases on the unedited worktree: all passed. **All 12 failed as intended, and all were restored.**
+
+| Reversal (the edit) | What failed |
+|---|---|
+| r1: the old handler (a failed delete only counted; `_after_failed_delete` not called) | `test_the_pending_discards_three_steps` ("'_after_failed_delete(str(value), counts)' not found"); case (i): "FAILED: the delete's answer lost: written again, nothing discarded (1, 0, 0, 0, 0, 0, 0)" |
+| r2: the handler ignoring the duplicate (every refused rewrite `lost`) | case (ii): "FAILED: the rewrite refused as a duplicate: left, nothing lost (1, 0, 0, 0, 0, 0, 1)" |
+| r3: any `IntegrityError` taken as the duplicate | `test_a_failed_deletes_rewrite_reads_only_the_references_duplicate` ("[True, True, True, True, False, …] != [True, False, False, False, False, …]") |
+| r4: another constraint's name (`…_pkey`) taken for the reference's | the new test (the constant); case (ii): "… (1, 0, 0, 0, 0, 0, 1)" |
+| r5: the failed delete's rewrite made with no holder read | the new test (an error: the stop not found) |
+| r6: the deliverer's current-session rule dropped (F2) | case F2/F4: "FAILED: delivered once, under the match setting (delivered: )" (`sent` 2) |
+| r7: the message's setting read for a match (F4) | case F2/F4: "FAILED: delivered once, under the match setting (refused: setting_off)" |
+| r8: the redelivery taking any account's active registration of a fixed installation (F3) | case F3: "FAILED: the redelivery sent nothing (delivered: )" |
+| r9: the inert registration not judged again under the sweep's locks | case 5: "FAILED: the sweep left it active, rotated to the current session" |
+| r10: the failed-delete simulation refusing nothing | case (ii): "FAILED: the sweep's delete failed (simulated)" |
+| r11: the case count's pin not raised (64) | `test_the_case_count_is_pinned` ("65 != 64") |
+| r12: a failed holder read taken as a holder (the row then in no row) | the new test ("'except Exception:\n        held = False' not found") |
+
+r3, r5 and r12 are caught offline only: no case reaches another integrity error, a holder after a failed delete, or a failed read after a failed delete. r8's edit is written for the purpose (the redelivery has no such read): it stands for any redelivery that names a fixed installation by a registration that is not the recipient's current one. The docstring and Markdown changes (items 6, 7's comment) have no reversal.
+
+### Commands and results
+
+At the code head, in a clean environment (local; the run of record repeats them):
+
+| Check | Result |
+|---|---|
+| API: `pip install --require-hashes -r requirements-dev.lock`; `pip check` | installed; "No broken requirements found." |
+| API: `GLOW_ENV=test python manage.py check` | "System check identified no issues (0 silenced)." |
+| API: `GLOW_ENV=test python manage.py test tests` | `Ran 760 tests … OK` (759 at the prompt's commit; CI reports `skipped=2`, as before) |
+| API: `GLOW_ENV=test python manage.py makemigrations --check --dry-run` | "No changes detected" |
+| API: `ruff check .`; `ruff format --check .`; `mypy` | "All checks passed!"; "195 files already formatted"; "Success: no issues found in 114 source files" |
+| Proof: `pip install --require-hashes -r requirements-dev.lock`; `pip check` | installed; "No broken requirements found." |
+| Proof: `python -m unittest discover -s tests` | `Ran 431 tests … OK` (431 before: no proof test added; two pins changed) |
+| Proof: `ruff check .`; `ruff format --check .`; `mypy` | "All checks passed!"; "78 files already formatted"; "Success: no issues found in 78 source files" |
+| The trusted classifier: `main`'s `scripts/change_scope.py` (`5b7b021`; its SHA-256 prefix `b564c62f4a076f51`, equal to the checkout's), extracted outside the checkout, `python3 -I <copy> --base 5b7b021… --head 4a8d20a… --merge-base` | `"full": true`, reason `behavior-or-empty`; `git merge-base --all` gives one base, `5b7b021` |
+| The diff: `git diff --name-only f03be7f 4a8d20a` | 10 paths, each owned: `data-model.md`, `production-contracts.md`, the proof README, `chat_cases.py`, `chat_support.py`, `test_chat_offline.py`, `logout.py`, `providers.py`, `sweeps.py`, `test_notifications_delivery_offline.py` |
+
+Not run locally: the contract's and the mobile app's checks (no path of theirs changed; the run of record ran them).
+
+### Local database runs (iteration, not evidence)
+
+Under P06.DB's D4, with a scratch emulator of the chat job's database steps (outside the checkout):
+- **The image** the workflow pins, `postgres@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f`. Docker Hub refused the pull with `429 Too Many Requests`, so it was pulled by the same digest from Google's Docker Hub mirror (`mirror.gcr.io/library/postgres@sha256:d74eeac9…`); the digest fixes the image's content.
+- On loopback only (`127.0.0.1:5433`), with `track_commit_timestamp=on`; a generated superuser password, role password, marker, decoy marker, secret key and JWT key, written to a private scratch directory (`umask 077`) and never printed; no `DATABASE_URL`, `HD_API_KEY`, `GEO_API_KEY` or `PG*` name in any process environment (`env -i`); the migrations through the proof's own settings (`python -m django migrate` under `glow_ordering_proof.chat_settings`), never `manage.py migrate`. Each of the three containers and its directory was removed after its use; `docker ps -a` lists none.
+- **The constraint's name,** read as the superuser in the throwaway database (`pg_constraint` for `glow_persistence_pendingtokendiscard`): `…_pkey`, `glow_persistence_pendingtokendiscard_token_secret_ref_key`, `…_version`, `…_version_check`, `pending_discard_ref`.
+- **The five new cases,** on a first database: 5/5 at the first run.
+- **The whole suite** (`python -m glow_ordering_proof chat`), on a second, new database: `[chat] cases: 65/65 passed in 348.4 s`; both scans clean ("2838 secrets held; 0 found"; "1934 member values held … 0 found"); `0 refused` row locks; `CHAT VERDICT: PASS`; the job's check found none of the job's secrets in the output or the JSON.
+- **The reversals' cases,** on a third, new database (above).
+
+### The run of record
+
+**Foundation run [50906459232](https://github.com/amthorn78/glow-dating-app/actions/runs/50906459232)** on `4a8d20ab3da44f6e5f43519989f7f0aaebe4f521` (a push run, attempt 1) concluded **success**. It was created at 21:44:51 UTC on 21 December 2026 and finished at 21:54:13 (9 minutes 22 seconds); the gate printed "Application checks passed". Nothing was pushed to the branch until it had finished. Durations are from the jobs' timestamps.
+
+| Job | Conclusion | Duration |
+|---|---|---|
+| Change scope | success | 6 s |
+| API checks | success | 103 s |
+| Mobile checks | success | 476 s |
+| API mobile smoke | success | 96 s |
+| API artifact checks | success | 21 s |
+| Stream proof checks | success | 79 s |
+| Database proof checks (ordering) | success | 541 s |
+| Database proof checks (identity) | success | 92 s |
+| Database proof checks (profile) | success | 181 s |
+| Database proof checks (discovery) | success | 306 s |
+| **Database proof checks (chat)** | success | **269 s** (B2's: 290 s) |
+| Foundation gate | success | 3 s |
+
+**What the logs show** (read with `gh api` REST `GET` calls):
+- **The chat job:** each `b2c1.*` case `PASS`; `[chat] cases: 65/65 passed in 201.1 s`; "chat secret scan: clean (2838 secrets held; 0 found in 1873 log records, 262 writes and the results JSON)"; "chat value scan: clean (1934 member values held: member values, message texts, provider identifiers; 0 found in the same output)"; the row-lock record "178107 statements … on 134 connections in 3 threads; 18119 take a writer's row lock, 5222 of them naming the account table (5222 FOR NO KEY UPDATE, 0 FOR UPDATE OF other tables only); 0 refused"; `ROW LOCKS (D14): PASS`; `CHAT VERDICT: PASS`; the job's own check: "the job's secrets found in the chat suite's output: 0", "… in the chat results JSON: 0", "the suite's own scans (secrets, member values) reported clean: True"; "chat phase: 203 s (the job's timeout is 30 minutes)".
+- **The API checks job:** `Ran 760 tests … OK (skipped=2)`; "All checks passed!", "195 files already formatted", "Success: no issues found in 114 source files"; the contract's Python tests `Ran 55 tests … OK`.
+- **The other database jobs,** their counts unchanged: the proof's offline tests `Ran 431 tests … OK` in each; ordering (reference 56/56, adapter 108/108, read 66/66, each `VERDICT: PASS`), identity 49/49, profile 77/77, discovery 70/70, each `VERDICT: PASS`.
+- **The Mobile checks job:** the contract's 926 tests and the app's 691, all passing, none skipped.
+
+### The non-test line count (DM-105's AQ9)
+
+`git diff --numstat f03be7f480241eb9fd9efff5042b28a28332c409 4a8d20ab3da44f6e5f43519989f7f0aaebe4f521`, every file but tests and Markdown, docstrings and comments included:
+- `services/api/glow_notifications/sweeps.py` +70 −10, `logout.py` +4 −2, `providers.py` +2 −2: **90 non-test lines** (+76 −14). AQ4's docstring words are 11 of the added lines.
+- If the proof's suite modules are counted as non-test code too: `chat_cases.py` +265 −2 and `chat_support.py` +27 −0 make it **384**.
+- Either way over 60, so by AQ9 B2-C1's review is a full exact-head review. Under AQ7 it also reads in full the focus items B2's review narrowed (above, "The review's narrowed reading").
+- The tests: `test_notifications_delivery_offline.py` +62 −1 and `test_chat_offline.py` +8 −1. Markdown: `data-model.md` +5 −4, `production-contracts.md` +2 −2, the proof README +2 −2.
+
+### Limits and deviations
+
+- **No stop.** No owned path, migration, design point beyond the prompt and DM-105, or unexplained failure of an existing case arose; the unique violation is told apart by its SQLSTATE and constraint name alone.
+- **A judgment: the five cases take the prefix `b2c1.` and run just before B2's block.** `test_each_b2_item_has_its_case_before_the_f12_cases` pins B2's block (its eight prefixes) at twenty-three contiguous cases, and the prompt allows no change to that file but the count and the new cases' entries. B2's own prefixes (`sweeps.`, `deliverer.`) would have changed that pin; so the new cases have their own prefix, contiguous, before B2's block. The manager may prefer to fold them into B2's prefixes and change the pin in a later change.
+- **A judgment: case (i)'s arrangement.** `commit_answer_lost` loses this thread's next commit, and steps 1 to 3 of a run can commit first. The case runs a sweep first, with its own row younger than the bound, so that the observed run has no other work, and then checks that the one failure was the delete's (`sessions_failed` and `registrations_failed` 0, `discards_failed` 1). A step that found new work between the two runs would fail the case visibly, not pass it wrongly.
+- **A judgment: case 5's selection is inferred from the wait.** The sweep's inert step has no hold point (its transaction is run with no probe), so the case shows the sweep selected the registration by its wait on that account's lock, which only the inert step takes, and the re-judgement by the result.
+- **The constraint's name is PostgreSQL's default** for the `UNIQUE` that migration 0014 creates with the table (read from the database, above; pinned by the new test and shown by case (ii)). A later migration that renames it would make a duplicate read as `lost`: the row would still be there, so custody holds and only the count and a warning would be wrong. Case (ii) would fail in that change's run.
+- **Recorded by DM-105, unchanged:** a rewrite whose own commit answer is lost counts `lost` though a row may exist (conservative; no token leaves custody); a command past the bound that consumes the old row between the failed delete and the rewrite leaves B1C1R-4's state, which ends by itself; `_again`'s refusals are all `lost`.
+- **Stale lines outside B2-C1's paths,** for the manager to route: `glow_persistence/models.py`, `PendingTokenDiscard`'s docstring, still says the sweep "writes the row again under a new key if that fails (or if its read of the registrations fails). A process stop between that delete and the store's answer, or a failed read or discard and a failed rewrite, can leave a token in no row": it does not state the failed delete or AQ1's custody exception (a stop before the row's rewrite; a failed delete and a failed rewrite). That file is not an owned path. This record's section "B2" keeps its claim, which the manager has already marked superseded.
+- **The pull of the pinned image** came from a mirror of Docker Hub, by digest, after Docker Hub's rate limit (above); the run of record pulled it from Docker Hub.
+- **The local database runs are iteration only;** the run of record is CI's.
