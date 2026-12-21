@@ -163,7 +163,7 @@ The [store, legal and safety requirements matrix](store-legal-safety-requirement
   - **a failed re-read** (`_held_since`) leaves its handle with no discard; in a race with a store that breaks AN11, a later retire of that reference would fail until the row is removed, which the sweep's rule (no registration holds it) refuses to do. B1-C1's exact-head review (B1C1R-4, probe P1) found that removing such a row without a discard is safe, and the holder's revoke then succeeds. D24 (revision 14, DM-103's AO1) now says which path removes it: the sweep deletes the row, finds a holder, and discards nothing;
   - **the handle's `created_at`** is the application's clock (`timezone.now()`), which B2's sweep bound compares against.
 - **From B1-C1's exact-head review (the SV4 record, "Exact-head review of B1-C1"), for SV4 B2's design and prompt** (the lines are as at `48f0801`):
-  - **B1C1R-1, the sweep's four rules,** now D24's words (revision 14, DM-103's AO1), which B2 builds: (a) the sweep discards only a reference whose row its own delete removed (the review's probe P3: a save that commits first leaves the sweep's delete removing no row, and a sweep that discarded anyway would destroy a live token); (b) it takes no account, session or registration lock while it holds a pending row; (c) every writer of a non-null `token_secret_ref` consumes that reference's handle, which `_held_since` relies on; (d) it writes a row again under a new key;
+  - **B1C1R-1, the sweep's four rules,** now D24's words (revision 14, DM-103's AO1; revision 15 states each step's failure, DM-105's AQ1), which B2 builds: (a) the sweep discards only a reference whose row its own delete removed (the review's probe P3: a save that commits first leaves the sweep's delete removing no row, and a sweep that discarded anyway would destroy a live token); (b) it takes no account, session or registration lock while it holds a pending row; (c) every writer of a non-null `token_secret_ref` consumes that reference's handle, which `_held_since` relies on; (d) it writes a row again under a new key;
   - **B1C1R-3, the test reach:** with the handle's `NOT EXISTS` removed, or with a failed re-read made to discard, all 19 F12 cases pass (a substring pin catches the first, nothing the second); both matter only with a store that breaks AN11. B2 adds the cases if it changes those paths, and its prompt adds an offline check that fails under v8 (DM-103, item 4);
   - **B1C1R-2 and B1C1R-6, words:** a failed re-read is a known outcome that saved nothing and leaves its handle, which the adapter's custody paragraph, `PendingTokenDiscard`'s docstring, AN3 and AN7 do not say (the record does); and `_write_handle`'s docstring and the record's B1-C1 item 2 say "nothing written" for a failed write, where an error raised after the server ran the insert can leave the row (the code's response, an immediate discard, is still safe). AN3's and AN7's words, and D18's, are corrected by DM-103's AO2 to AO4; B2's prompt brings the code's docstrings into line with AO1 and AO2 (the adapter's custody paragraph, `PendingTokenDiscard`'s docstring, `_write_handle`'s "nothing written", and `_held_since`'s last sentence).
 
@@ -192,6 +192,22 @@ D14's rules are frozen from `07d8de3` (DM-78). Two record nits from B-C6's short
 - **Moved from SV4 by its brief** (D12; DM-96): rematch is not built in SV4, and stays off and unbuilt until Nathan wants it (M09's P-07).
 - **From SV3's brief (DM-60): rematch** (OD-60, R). The F09 transition from `unmatched` to `active`, the chat binding after an unmatch, what the pair sees of their old conversation under `chat.history`, and lifting the fixed limit `rematch_not_built` while keeping `rematch_never_after_block_or_report`; the contract's sentence "Rematch is absent from legal transitions until its policy is selected" is rewritten with it. P07's console offers `discovery.rematch` only after it.
 
+## Carried from B2's post-merge exact-head review (SV4; 21 December 2026; DM-105)
+
+Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exact-head review of B2 (post-merge; 21 December 2026)".
+
+- **For SV5 (the composed server and the worker):**
+  - the deliverer's two lease guards are untested: a stale receipt's `lost_lease`, and a lapsed lease taken again;
+  - the worker's lease ordering, including a lapsed lease's push sent after a later attempt settled the event as refused;
+  - `MAX_ATTEMPTS` bounds only failed calls, and a lease that errors stops every pass at the head (head-of-line);
+  - no offline test reads either trigger's writer;
+  - the lower-account-first order is pinned only by the live case.
+- **For P11B:**
+  - **A precondition of its first real push:** a transport call bounded below the lease. With a real provider an unbounded call makes D22's window unbounded.
+  - The default `repr` of `_Push`, `_Lease`, `logout.Row` and `PushRequest` would show a reference or an installation; no path renders one today.
+- **For P07.2:** G-04's `answered` means "has an accepted message in that match", whatever the order.
+- **For the next change to the chat job's scan summary** (DM-105, item 4): the value-scan line names three kinds of value ("member values, message texts, provider identifiers"), but the ledger also holds the installation identifiers and the token store's references (`ChatContext.installation`, `hold_provider_ids`). Only the label is short; the count is right.
+
 ## Carried to SV3-P (Magic-10 discovery preferences; OD-87)
 
 The item has no brief yet; its brief folds these in. The scope is PF01 §8, "Server slices", SV3-P; the decisions D1 to D7 and the evidence are in glow-docs, `docs/ephemeral/CRD-candidate-20-PO-decisions-20261213-v1.0.md` and `docs/ephemeral/CRD-candidate-20-feasibility-evaluation-20261213-v1.0.md` (merged with amthorn78/glow-docs#523 at `836055b`), read at the app's `main` `1310896`.
@@ -202,6 +218,7 @@ The item has no brief yet; its brief folds these in. The scope is PF01 §8, "Ser
 - **Check against §5 and the boundary:** ranking on bands only, no number served; `glow_persistence/models.py`, line 788, permits no HDE payload, score or band cache until A01's cache rights exist, so the brief keeps bands and fits unstored unless A01 grants that right; no preference sent to HDE; the band cut valid only while HDE's governed 30/35/25/10 target mix stands.
 - **The screen:** twenty controls, built in AC3 (PF01 1.21). The brand's interface standard in glow-docs `docs/brand/` does not yet cover it; under PF01 §8, "Design system", it is added there by the brand's own process before AC3 is briefed.
 - **Not this item:** score-level ranking inside HDE (variant B) and HDE's canon wording on preference ranking, both HDE's own process (D08; OD-80); mutual fit, which the record leaves out of the initial scope.
+- **HDE's canon wording, when SV3-P starts** (DM-105): the decisions record (§2) says HDE's canon wording on preference ranking (its PF01, and PF14 §0.3 and §11) needs a route in HDE's own process when variant A is built. SV3-P builds variant A, so when its brief is written the manager tells Nathan that HDE's route is due; the app does not route it (D08; OD-80).
 
 ## Carried to AC3 (the app's real client: discovery to conversation)
 

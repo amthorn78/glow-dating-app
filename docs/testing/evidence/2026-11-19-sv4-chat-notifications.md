@@ -3086,7 +3086,7 @@ These B2 tests read source text or constants rather than run the behaviour; each
 
 - **No stop.** No owned path, served route, design point, import, token, dependency, timeout, earlier test or provider condition of the prompt's stop rule held, with the judgments below.
 - **A judgment: the sweep reaches `expire_session` through SV1's `glow_identity.revocation.expire_found`.** D24 says the sweep marks a session by `expire_session`, which is `glow_chat`'s writer, and the stop rule forbids any `glow_notifications` module to import from `glow_chat`. `expire_found` is SV1's reviewed entry point for exactly this ("marks an expired `AccountSession` when it is found", SV1's D6): it calls `glow_chat`'s `expire_session` unchanged, refuses inside a transaction and raises a coded `RevocationError` on a refusal, which the sweep counts. So no `glow_notifications` module imports `glow_chat` or `glow_discovery` (B1's test and B2's new one, which reads plain imports and module names too), while `glow_identity.revocation` itself imports `glow_chat.contact`: the dependency is transitive, through SV1's layer, and no module of the package names `glow_chat`. The manager may prefer another route at integration (SV5), for example a port.
-- **A deviation, from the session's own review: a failed read of the registrations in the sweep's second step writes the row again under a new key** (`sweeps._pending_discards`), as a failed discard does, and **a failed delete in its first step leaves the row and goes to the next** (`discards_failed`). D24's three steps say what a failed discard does, not what a failed read or delete does. Without the first, a read that raised after the delete had committed left the reference in no row and aborted the run, a third way out of custody that D24 does not state (the session's background review found it, and its skeptic confirmed it). Written again, the row is taken afresh by the next run, and if a registration did hold the reference, that run stops at the holder, as case 18 shows. The custody exception's words in the code, `data-model.md` and `production-contracts.md` therefore read "a failed read or discard and a failed rewrite"; the brief's D24 says "a failed discard and a failed write" (manager-owned, for the manager to bring into line). Case 21 and reversals v38 and v39 show it.
+- **A deviation, from the session's own review: a failed read of the registrations in the sweep's second step writes the row again under a new key** (`sweeps._pending_discards`), as a failed discard does, and **a failed delete in its first step leaves the row and goes to the next** (`discards_failed`). *(Superseded, 21 December 2026: a failed delete can follow a commit that took effect, so the row is not always left (F1 of B2's post-merge review). DM-105's AQ1 replaces the rule, and B2-C1 applies it.)* D24's three steps say what a failed discard does, not what a failed read or delete does. Without the first, a read that raised after the delete had committed left the reference in no row and aborted the run, a third way out of custody that D24 does not state (the session's background review found it, and its skeptic confirmed it). Written again, the row is taken afresh by the next run, and if a registration did hold the reference, that run stops at the holder, as case 18 shows. The custody exception's words in the code, `data-model.md` and `production-contracts.md` therefore read "a failed read or discard and a failed rewrite"; the brief's D24 says "a failed discard and a failed write" (manager-owned, for the manager to bring into line). Case 21 and reversals v38 and v39 show it.
 - **A judgment: B2's cases take their own prefixes and run before B1's F12 cases.** `test_each_b1_item_has_its_case_before_the_hidden_ones`, an earlier test not on the prompt's list, requires B1's nineteen `notifications.*` cases to be contiguous and to end just before the three hidden cases; so B2's twenty-three cases are `triggers.*`, `deliverer.*`, `logout.*`, `sweeps.*`, `d26.*`, `g04.*`, `ledger.*` and `locks.*`, placed just before B1's block, and that test is unchanged. B1's final token query thereby runs after the deliverer and the sweeps, which the prompt asks for.
 - **A judgment: a refusal settles its event as `delivered`.** The outbox's states are `pending`, `leased`, `delivered` and `dead_letter`; a notification its checks refuse is consumed, never retried, so its event is `delivered` with no push (as chat's deliverer settles a plan with no call as `delivered`, "skipped"), and the delivery answers `refused` with the reason; only a failed call is retried or dead-lettered.
 - **A judgment: an event is delivered when no call of its attempt failed.** D22's "every fixed device recorded or no longer active": a fixed device not current at an attempt's check gets no call, and the attempt's own calls are recorded or failed, so the two readings agree; a device that becomes current again later (registered again after a revoke) gets nothing once its event is settled.
@@ -3123,3 +3123,86 @@ These B2 tests read source text or constants rather than run the behaviour; each
   - **the window, the refusal settled as `delivered`, the logout that can dead-letter behind a conflicting pending row, and `deliver_due` draining the whole outbox,** as the session's limits state them;
   - the reversal caught offline only (v40), and the structure tests' "Substring pins, not semantics".
 - **Routed from the session's limits:** `glow_notifications/providers.py`, line 44 ("SV4 B1 has no caller"), stale since B2, is carried to the next change of that file (the carried-items file). The rest wait on the review and DM-104.
+
+### Merge before its gates (15 December 2026)
+
+- **What happened:** Nathan merged PR62 (SV4 B2 with the manager's records, head `06b6e27`) by accident at 01:00:42 UTC; `main` is `5dde5e3` (*"I accidentally merged your branch"*).
+- **Gates met:** PR run 49094797791 on `06b6e27`, all twelve jobs, the gate's `Application checks passed`; Codex's code review of `06b6e27` complete with no findings and no thread; `git diff --name-only 9dbb0c9 5dde5e3 -- . ':!*.md'` empty.
+- **Gates not met:** B2's exact-head review (revision 1 from `bd1c1ae`, no report; its start gate now fails, since `bd1c1ae` is an ancestor of `main`) and the Dev Manager's pre-merge read, with PF01 1.21 (DM-104 as planned).
+- **After it:** the branch cleanup (run 49434371815) deleted `claude/fervent-cannon-68k6t6` and `claude/practical-wozniak-vu08z1`; GitHub's restore pushed `claude/fervent-cannon-68k6t6` again at `06b6e27`; GitHub's revert button created `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, tree equal to `1310896`), with no pull request.
+- **Effect:** none live. B2 is sealed (D16, D31) and nothing is deployed.
+- **Disposition:** DM-104 (`docs/ephemeral/2026-12-15-dm-104-sv4-b2-merged-before-review.md`) asks Dev Manager 7 to keep the merge, with a post-merge review and read (recommended), or to revert it. Until it answers, B2's review prompt, revision 1, is withdrawn, and SV4 stays open.
+- **DM-104's answer** (Dev Manager 7, `0753aad`, 15 December 2026): keep the merge, with AP1.
+  - **(a) Revert first** only if the review finds the seal broken, a token, secret or credential in the tree, or HDE's boundary crossed. Any other correction is SV4 B2-C1, in its own pull request, before SV5.
+  - **(b) Nothing else merges** into `main` but SV4's own pull requests until the review and DM-105 are disposed.
+  - **(c) DM-105 is the post-merge read,** after the review.
+- **The review continues post-merge.** It was already running from revision 1 when the merge happened (Nathan: *"I don't want to lose the work done on it"*). So it receives AP2's six changes as a message (`docs/ephemeral/2026-12-15-sv4-b2-review-post-merge-message.md`) instead of a revision 2 prompt. The message also adds AP5's code change to its scope.
+- **AP3 to AP5** are applied in the manager pull request that follows PR62, a draft until its gates are met (AM14-02).
+
+### Exact-head review of B2 (post-merge; 21 December 2026)
+
+- **Identity:** the review prompt, revision 1 (`bd1c1ae`), with App Manager 14's post-merge message (`b00a430`; DM-104's AP2). It reviews code head `9dbb0c9`, unchanged on `main` (`5dde5e3`). The session started on 27 November and finished on 21 December; usage limits stopped its sub-reviewers twice, and it did their work inline, more narrowly (its section 9).
+- **Gates:** revision 1's gate passed on 27 November, and the replaced gate on 21 December. Classification `"full": true`, `behavior-or-empty`, for `1310896..bd1c1ae` and `1310896..5dde5e3`. The environment check was by names only, with the AWS and GitHub names present and unread.
+- **Runs and Codex,** read with `gh api` GET calls: 45974990880, 49094797791, 49434371829 and PR63's 49438329065 each passed 12 of 12 jobs. Codex completed with no findings on `06b6e27`, `73f50f5` and `b00a430` (the last on the draft, by comment), with no threads.
+- **Its own checks at `9dbb0c9`:**
+  - the API's 759 tests and lint clean;
+  - the proof's 431 offline tests clean;
+  - the chat suite 60/60 on a throwaway PostgreSQL under D4;
+  - seal probes under the runtime's settings: no command, and no B2 module loaded or loadable;
+  - no secret-like literal, HDE name or network client in 3,669 added lines;
+  - 34 reversals: 32 caught as expected, 2 not (F2 and F4); 29 of the record's 48 re-run, all as recorded;
+  - AP5's two lines: they change only the list and its pin, and `test_branch_cleanup.py` passes 18 tests.
+- **Verdict: changes requested.** There is no blocking finding and nothing meets AP1 (a): the seal holds, no secret or credential is in the tree, and HDE is untouched. So there is no revert.
+
+| # | Severity | Where (at `9dbb0c9`) | Finding | Class | Disposition (App Manager 14; DM-105 confirms) |
+|---|---|---|---|---|---|
+| F1 | Should fix | `glow_notifications/sweeps.py`, the delete's handler (lines 277 to 284) | If the delete's commit takes effect and its answer is lost, the handler counts a failed delete and continues. The row is gone and the token is still held, so a token is left in no row; a database probe showed it. The claim "a delete that fails leaves its row" (the module docstring, `data-model.md` line 176, `production-contracts.md` line 243, this record's B2 section) is false for that case | Security boundary (a custody rule left open); false claim | **B2-C1**, the fix's form and D24's words to Dev Manager 7 first (DM-105), as a custody decision |
+| F2 | Should fix | `glow_notifications/delivery.py`, `current` (line 517) | No test fails when the current-session rule is dropped | Missing test at a security boundary | **B2-C1:** a case |
+| F3 | Should fix | `delivery.py`, the registrations read between attempts | No test covers a transfer between attempts | Missing test at a security boundary | **B2-C1:** a case |
+| F4 | Should fix (small) | `delivery.py`, the setting check (line 512) | Only the message kind's setting is exercised | Missing test at a security boundary | **B2-C1:** one case with F2's |
+
+The reviewer read the code at F2 to F4 as correct at this head; App Manager 14 read F1's handler and F2's and F4's lines and agrees.
+
+- **Recorded by the review, no correction asked;** the manager's proposed homes, for DM-105:
+  - the inert registration's re-judgement under the locks is untested (revocation: DM-105 item 3 asks whether B2-C1 takes it);
+  - the two lease guards are untested (DM-105 item 3);
+  - a lapsed lease can send a push after a later attempt settled the event as refused, and nothing bounds the call's length (SV5, P11B);
+  - `MAX_ATTEMPTS` bounds only failed calls, and a lease that errors stops every pass (SV5);
+  - default `repr`s that would show a reference or an installation, though no path renders one (P11B);
+  - `logout.py`'s docstring nit, and "before the block is read" in `data-model.md` and `production-contracts.md` (B2-C1, words);
+  - G-04's `answered` means "has an accepted message", whatever the order (P07.2);
+  - no offline test reads either trigger's writer, and the lower-account-first order is pinned only live (SV5);
+  - `providers.py` line 44 is a stale line (B2-C1, words).
+- **On the deviation (focus item 7):** the failed-read rewrite is safe and the smallest safe behaviour; "a failed delete leaves the row" is not always true (F1). It proposes words for D24, for DM-105.
+- **On the AP2 message form:** the message reached the running session, and every check it asked for ran.
+
+#### The review's narrowed reading and its nit, in its own words (DM-105's AQ7)
+
+From the review's report (Nathan's relay, 21 December 2026), its section 9, "Not read or run":
+
+> - **Sub-reviewers lost to usage limits, twice:** the readers for `logout` and the sweeps, custody, the seal, the cases and both records parts, plus all four runners. I did their work inline, more narrowly.
+> - **Not read whole by me:**
+>   - `glow_chat/contact.py`, `reads.py`, SV2's and SV3's writers;
+>   - `persistence.py` beyond its diff, custody handler and lock sequence;
+>   - `chat_support.py`, `chat_suite.py`, `chat_scan.py`, `row_locks.py`;
+>   - 18 of the 23 B2 cases (judged by their reversals instead);
+>   - DM-101 to DM-103, P06.3's brief, the carried-items file;
+>   - the record's "B1-C1" section;
+>   - the record's "What was built, by item", "Follow-ups" and "New cases and tests", sentence by sentence.
+> - **Resting on a reader's work, not repeated:** the lock-cycle and phantom analysis, F3's runs, and the carried items marked as the readers' above.
+> - **Not run:**
+>   - a concurrent deadlock search;
+>   - a sign-out racing a register (B1's case and the trace stand for it);
+>   - 19 of the 48 recorded reversals;
+>   - the job-level `chat_scan` locally.
+
+The nit, in its words: "`logout.py`'s docstring says nothing there returns a reference, but `revoke` does, inside the package (nit)."
+
+**The narrowed focus items at a security boundary,** by App Manager 14's reading of that list:
+- focus 2, who is told: the lock-cycle and phantom analysis rests on a reader's trace, with no deadlock search run;
+- focus 5, `logout` (revocation): its reader was lost, and a sign-out racing a register was not run;
+- focus 6 and 7, the sweeps and custody: their readers were lost, and `persistence.py` was read only in part;
+- focus 10, the seal: its reader was lost, though the review ran the seal probes itself.
+
+Under AQ9 and AQ7, B2-C1's review reads these items in full, whatever B2-C1's size.
+
