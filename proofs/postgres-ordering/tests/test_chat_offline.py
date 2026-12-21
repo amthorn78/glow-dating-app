@@ -661,6 +661,13 @@ PLAN = (
     "list.bounded_locks",
     "send.one_answer_for_every_version_and_session",
     "list.block_session_and_own_account_checks",
+    # SV4 B2-C1 (DM-105): B2's post-merge review's F1 to F4 and the inert re-judgement, just before
+    # B2's cases.
+    "b2c1.the_kinds_setting_and_the_current_sessions_devices_only",
+    "b2c1.a_registration_transferred_between_attempts_gets_no_push",
+    "b2c1.an_inert_registration_current_again_stays_active",
+    "b2c1.a_delete_whose_commit_answer_was_lost_writes_the_row_again",
+    "b2c1.a_delete_that_failed_before_its_commit_leaves_its_row",
     # SV4 B2 (D29): the triggers', the deliverer's, logout's, the sweeps' and G-04's cases, before
     # F12's, so that B1's last case queries the rows for every token after the deliverer and the
     # sweeps have run.
@@ -716,7 +723,7 @@ PLAN = (
 
 class ChatPlanTests(unittest.TestCase):
     def test_the_case_count_is_pinned(self) -> None:
-        self.assertEqual(chat_cases.CASE_COUNT, 60)
+        self.assertEqual(chat_cases.CASE_COUNT, 65)
         self.assertEqual(len(chat_cases.CASES), chat_cases.CASE_COUNT)
         self.assertEqual(chat_cases.plan(), PLAN)
 

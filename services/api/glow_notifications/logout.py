@@ -19,8 +19,10 @@ names (made or last rotated by the ending session, or still inert) becomes ``rev
 a pending discard in the same transaction (``persistence.hold_for_discard``); after the commit the
 caller discards each through the token store (``persistence.discard_after_commit``), and a failed
 discard waits for the sweep. A registration already revoked, or rotated since by another session,
-is no change. Nothing here writes a non-null ``token_secret_ref``, logs or returns a token or a
-reference, or names an installation.
+is no change. ``revoke`` returns the retired references to its caller inside the package (the
+deliverer's ``logout`` and the sweep), for their discard after the commit; nothing outside the
+package receives one. Nothing here writes a non-null ``token_secret_ref``, logs a token or a
+reference, returns a token, or names an installation.
 """
 
 from __future__ import annotations

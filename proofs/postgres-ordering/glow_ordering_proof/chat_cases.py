@@ -20,7 +20,8 @@ cases (``triggers.*``, ``deliverer.*``, ``logout.*``, ``sweeps.*``, ``d26.*``, `
 ``ledger.*`` and ``locks.*``: the triggers, the notification deliverer, F12's ``logout``, the
 sweeps, D26's sameness, G-04's read and the ledger; its brief's D21 to D27 and D29, with the items
 carried to B2) run just before B1's, so that B1's last case queries the rows for every token after
-the deliverer and the sweeps have run; none publishes a cause hidden.
+the deliverer and the sweeps have run; none publishes a cause hidden. SV4 B2-C1's cases (``b2c1.*``:
+B2's post-merge review's F1 to F4 and the inert re-judgement; DM-105) run just before B2's.
 
 Rows written only in setup (a seeded population and its matches, an active block beside an active
 match, a withdrawn consent with a visible profile, an ``incomplete`` profile) are test data, named
@@ -73,7 +74,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 60
+CASE_COUNT = 65
 
 
 def case(
@@ -1552,6 +1553,268 @@ def _discarded(references: Iterable[str | None]) -> bool:
         reference is not None and _token_of(reference) is None and reference not in pending
         for reference in references
     )
+
+
+# -- SV4 B2-C1: B2's post-merge review's F1 to F4 and the inert re-judgement (DM-105) ---------
+#
+# The correction's cases (DM-105, items 1 and 3, with AQ8): the sweep's failed delete (F1), the
+# deliverer's setting for the kind and its current-session rule (F2, F4), a registration
+# transferred between attempts (F3), and the inert registration's re-judgement under the sweep's
+# locks. They take their own prefix (``b2c1.``) and run just before B2's cases, whose block the
+# offline plan pins at twenty-three, so they too run before B1's last case queries every row for
+# every token; each drains the notification outbox first, and the sweep's cases first run a sweep
+# with their own row younger than the bound, so that nothing else is due in the run they observe.
+
+
+@case("b2c1.the_kinds_setting_and_the_current_sessions_devices_only", "D22", "DM-105", "F2", "F4")
+def the_kinds_setting_and_current_sessions_only(ctx: ChatContext) -> str:
+    """The deliverer reads the recipient's setting for the event's kind, and pushes only to a
+    registration whose session is the recipient's current one (the composer's rule). The earlier
+    liker has match notifications on and message notifications off, and two installations, one per
+    session; once the match is made, the second session signs out, and its registration, still
+    ``active`` until its logout is delivered, is no longer current. The match's notification then
+    goes to the current session's installation only, and the other member's message to that liker
+    is refused ``setting_off``. (B2's post-merge review, F2 and F4.)"""
+    first, second = ctx.visible(), ctx.visible()
+    phone = _second_device(ctx, first)
+    current = _ready(ctx, first, match=True, message=False)
+    ended = _device(ctx, phone)
+    _ready(ctx, second)
+    ctx.notify()
+    match = ctx.matched(first, second)  # ``first`` likes first: the match notifies ``first``
+    event = _notification("notify_match", match.id)
+    expect(str(event.payload_ref) == str(first.account_id), "the match notifies the earlier liker")
+    session = _session_id(ctx, phone)
+    expect(
+        phone.device.app("DELETE", "auth/session", bearer=phone.device.access).status == 401,
+        "the second session signed out",
+    )
+    logout = _session_event("session_revoked", session)
+    done = notification_delivery().deliver_next()
+    expect(
+        done is not None and str(done.event_id) == str(event.id),
+        "the match's notification delivered before the logout",
+    )
+    expect(
+        (done.outcome, done.sent) == ("delivered", 1),
+        f"delivered once, under the match setting ({done.outcome}: {done.code})",
+    )
+    expect(
+        [push.idempotency_key for push in _pushes(event.id)] == [f"{event.id}:{current}"],
+        "one push, to the current session's installation only",
+    )
+    expect(_ledger(event.id) == {current: "sent"}, "the ended session's installation not fixed")
+    expect(
+        _registration(first.account_id, ended).state == "active",
+        "the ended session's registration was still active, its logout not yet delivered",
+    )
+    done = _for(ctx.notify(), logout.id)
+    expect((done.outcome, done.revoked) == ("delivered", 1), "then its logout revoked it")
+    message = _notification("notify_message", ctx.sent(second, match.id))
+    done = _for(ctx.notify(), message.id)
+    expect(
+        (done.outcome, done.code) == ("refused", "setting_off"),
+        f"the message refused under the message setting ({done.code})",
+    )
+    expect(not _pushes(message.id) and not _ledger(message.id), "no push, no ledger row")
+    return "the match pushed to the current session's device only; the message refused: setting off"
+
+
+@case("b2c1.a_registration_transferred_between_attempts_gets_no_push", "D22", "D25", "F3")
+def a_registration_transferred_between_attempts(ctx: ChatContext) -> str:
+    """A message's notification fixes the recipient's two installations; the call to one fails,
+    and the event is retried after its backoff. Before the next attempt, that installation is
+    registered by another account (B1's transfer: the recipient's registration revoked, ``ended_by``
+    ``transfer``). The redelivery reads the recipient's current devices again, so the transferred
+    installation, fixed but no longer the recipient's, gets no push, and the event is settled with
+    nothing sent. (B2's post-merge review, F3.)"""
+    one, two, match = _pair(ctx)
+    first = _ready(ctx, two)
+    second = _device(ctx, two)
+    other = _f12_member(ctx)
+    ctx.notify()
+    event = _notification("notify_message", ctx.sent(one, match.id))
+    moved, kept = sorted((first, second))  # the calls go in installation order
+    _transport().fail_next(1)
+    done = _for(ctx.notify(), event.id)
+    expect(
+        (done.outcome, done.sent, done.code) == ("retry", 1, "transport_unavailable"),
+        f"retried: one call failed, one recorded ({done.outcome})",
+    )
+    expect(_ledger(event.id) == {moved: "pending", kept: "sent"}, "both fixed; one recorded")
+    ctx.notifications(ctx.register(other, moved, 0), "the transfer to another account")
+    row = _registration(two.account_id, moved)
+    expect(
+        (row.state, row.ended_by) == ("revoked", "transfer"),
+        "the recipient's registration revoked by the transfer",
+    )
+    expect(_registration(other.account_id, moved).state == "active", "the other account's active")
+    _due_now(event.id)  # test data: the backoff elapsed
+    done = _for(ctx.notify(), event.id)
+    expect(
+        (done.outcome, done.sent, done.code) == ("delivered", 0, "no_active_device"),
+        f"the redelivery sent nothing ({done.outcome}: {done.code})",
+    )
+    expect(
+        _outcomes(event.id, moved) == ["failed"],
+        "the transferred installation: its one failed call, and no push at the second attempt",
+    )
+    expect(_outcomes(event.id, kept) == ["accepted"], "the recorded one not sent again")
+    expect(_settled(event.id) == ("delivered", 2), "settled at its second attempt")
+    return "an installation transferred between attempts: no push to it at the second attempt"
+
+
+@case("b2c1.an_inert_registration_current_again_stays_active", "D24", "D23", "DM-105")
+def an_inert_registration_current_again(ctx: ChatContext) -> str:
+    """The sweep reads its inert candidates with no lock and judges each again on the rows as
+    locked. A registration made by a session that has signed out is inert, and the sweep selects
+    it; before the sweep takes its locks, the installation is registered again from the member's
+    current session (a rotation, holding the account row, its first lock). The sweep waits on that
+    lock, then finds the registration current and leaves it ``active``; the signed-out session's
+    logout then changes nothing. (B2's post-merge review: the re-judgement.)"""
+    from glow_ordering_proof.discovery_cases import _Worker
+
+    member = _f12_member(ctx)
+    phone = _second_device(ctx, member)
+    installation = _device(ctx, member)
+    session = _session_id(ctx, member)
+    retired = _reference_of(member, installation)
+    ctx.notify()
+    expect(
+        member.device.app("DELETE", "auth/session", bearer=member.device.access).status == 401,
+        "the first session signed out: its registration inert",
+    )
+    logout = _session_event("session_revoked", session)
+    body = ctx.device_body(installation, "register", 1, token=ctx.push_token())
+    caller = _f12_caller(phone, installation)
+    held = Hold("after_first_lock")
+    rotation = _Worker(lambda: _adapter().device(caller, body, probe=held))
+    sweep = _Worker(run_sweeps)
+    waited = None
+    try:
+        rotation.start()
+        expect(held.reached["after_first_lock"].wait(REACH_SECONDS), "the rotation holds")
+        sweep.start()
+        assert held.pid is not None
+        waited = _waiting_on(held.pid, sweep.ended)
+    finally:
+        held.free()
+        expect(rotation.done(HOLD_SECONDS + 30) and sweep.done(HOLD_SECONDS + 30), "both ended")
+    expect(waited is not None, "the sweep, its candidate selected, waited on the account lock")
+    expect(rotation.error is None and sweep.error is None, "neither raised")
+    expect(
+        (rotation.result.outcome, rotation.result.transition) == ("applied", "rotate"),
+        f"the rotation applied ({rotation.result.outcome}: {rotation.result.reason})",
+    )
+    expect(sweep.result.registrations_failed == 0, "no revocation of the sweep's failed")
+    row = _registration(member.account_id, installation)
+    expect(
+        row.state == "active" and str(row.session_id) == str(session_of(phone)),
+        "the sweep left it active, rotated to the current session",
+    )
+    expect(_discarded([retired]), "the rotation's retired token discarded")
+    done = _for(ctx.notify(), logout.id)
+    expect((done.outcome, done.revoked) == ("delivered", 0), "the first session's logout: none")
+    return "selected as inert, current again before the sweep's locks: judged again, left active"
+
+
+def _retired_reference(ctx: ChatContext) -> tuple[str, Any]:
+    """A revoke's retired reference left pending by a failed discard (B1's retire path), held by
+    no registration; then a sweep, with that row younger than the bound, so that the next run has
+    nothing else due. Returns the reference and its row's key."""
+    from glow_persistence.models import PendingTokenDiscard
+
+    member = _f12_member(ctx)
+    installation = _device(ctx, member)
+    reference = _reference_of(member, installation)
+    assert reference is not None
+    token_store().fixture.fail_next_discard(1)
+    ctx.notifications(ctx.revoke(member, installation, 1), "the revoke")
+    expect(
+        reference in _pending() and _token_of(reference) is not None,
+        "the retired reference waits for the sweep",
+    )
+    run_sweeps()
+    expect(reference in _pending(), "a row younger than the bound is left")
+    key = PendingTokenDiscard.objects.values_list("pk", flat=True).get(token_secret_ref=reference)
+    _aged(reference)
+    return reference, key
+
+
+def _the_pending_counts(report: Any) -> tuple[int, ...]:
+    """The pending discards' counts: failed, taken, held, rewritten, left, discarded, lost."""
+    return (
+        report.discards_failed,
+        report.discards_taken,
+        report.discards_held,
+        report.rewritten,
+        report.discards_left,
+        report.discarded,
+        report.lost,
+    )
+
+
+@case("b2c1.a_delete_whose_commit_answer_was_lost_writes_the_row_again", "D24", "AQ8", "F1")
+def a_delete_whose_commit_answer_was_lost(ctx: ChatContext) -> str:
+    """The sweep's delete of a pending discard commits, and its answer is lost (simulated:
+    ``commit_answer_lost``, the run arranged so that the delete's commit is its first): the row is
+    gone though the delete failed, so the sweep discards nothing on it; no registration holds the
+    reference, so it writes the row again under a new key, and the token is still held by a row.
+    The next run discards it and removes the row. (B2's post-merge review, F1; DM-105's AQ8 (i).)"""
+    from glow_persistence.models import PendingTokenDiscard
+
+    reference, key = _retired_reference(ctx)
+    with commit_answer_lost() as lost:
+        report = run_sweeps()
+    expect(lost == [1], "a commit's answer lost (simulated)")
+    expect(
+        (report.sessions_failed, report.registrations_failed) == (0, 0)
+        and _the_pending_counts(report) == (1, 0, 0, 1, 0, 0, 0),
+        f"the delete's answer lost: written again, nothing discarded {_the_pending_counts(report)}",
+    )
+    again = PendingTokenDiscard.objects.values_list("pk", flat=True).get(token_secret_ref=reference)
+    expect(str(again) != str(key), "under a new key")
+    expect(_token_of(reference) is not None, "the token still held, by the new row")
+    _aged(reference)
+    later = run_sweeps()
+    expect(
+        (later.discards_taken, later.discarded) == (1, 1),
+        f"the next run discarded it ({later.discarded})",
+    )
+    expect(_discarded([reference]), "the token discarded, no pending row")
+    return "a delete whose answer was lost: the row written again; the next run discarded it"
+
+
+@case("b2c1.a_delete_that_failed_before_its_commit_leaves_its_row", "D24", "AQ8", "F1")
+def a_delete_that_failed_before_its_commit(ctx: ChatContext) -> str:
+    """The sweep's delete of a pending discard fails before its commit (simulated:
+    ``pending_discard_delete_fails``), so the row stays; the sweep discards nothing on it, and its
+    rewrite is refused as the reference's duplicate (PostgreSQL's unique violation), which is read
+    as the row still there: left under its old key, nothing counted lost. The next run discards it.
+    (B2's post-merge review, F1; DM-105's AQ8 (ii).)"""
+    from glow_persistence.models import PendingTokenDiscard
+
+    from glow_ordering_proof.chat_support import pending_discard_delete_fails
+
+    reference, key = _retired_reference(ctx)
+    with pending_discard_delete_fails() as refused:
+        report = run_sweeps()
+    expect(refused == [1], "the sweep's delete failed (simulated)")
+    expect(
+        (report.sessions_failed, report.registrations_failed) == (0, 0)
+        and _the_pending_counts(report) == (1, 0, 0, 0, 1, 0, 0),
+        f"the rewrite refused as a duplicate: left, nothing lost {_the_pending_counts(report)}",
+    )
+    still = PendingTokenDiscard.objects.values_list("pk", flat=True).get(token_secret_ref=reference)
+    expect(str(still) == str(key), "the row left under its old key")
+    expect(_token_of(reference) is not None, "the token still held, by that row")
+    later = run_sweeps()
+    expect(
+        (later.discards_taken, later.discarded) == (1, 1),
+        f"the next run discarded it ({later.discarded})",
+    )
+    expect(_discarded([reference]), "the token discarded, no pending row")
+    return "a delete that failed before its commit: the row left, its rewrite a duplicate"
 
 
 # -- B2-1. a match notifies the earlier liker only (D21, D22; AM8) -------------------------------
