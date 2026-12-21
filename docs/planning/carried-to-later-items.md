@@ -168,7 +168,7 @@ The [store, legal and safety requirements matrix](store-legal-safety-requirement
   - **B1C1R-2 and B1C1R-6, words:** a failed re-read is a known outcome that saved nothing and leaves its handle, which the adapter's custody paragraph, `PendingTokenDiscard`'s docstring, AN3 and AN7 do not say (the record does); and `_write_handle`'s docstring and the record's B1-C1 item 2 say "nothing written" for a failed write, where an error raised after the server ran the insert can leave the row (the code's response, an immediate discard, is still safe). AN3's and AN7's words, and D18's, are corrected by DM-103's AO2 to AO4; B2's prompt brings the code's docstrings into line with AO1 and AO2 (the adapter's custody paragraph, `PendingTokenDiscard`'s docstring, `_write_handle`'s "nothing written", and `_held_since`'s last sentence).
 
 - **From B2's record (the SV4 record, "B2", "Limits and deviations"; the manager's verification), each moved to its owner at B2's merge receipt (D30)** (the lines are as at B2's code head `9dbb0c9`):
-  - **for the next change to `glow_notifications/providers.py`:** line 44 ("SV4 B1 has no caller; SV4 B2's deliverer takes it here"), stale since B2's deliverer calls it;
+  - **for the next change to `glow_notifications/providers.py`:** line 44, stale since B2's deliverer calls it: **closed by B2-C1** (`4a8d20a`);
   - **for P11B (the P11 plan):** the ledger key, `<event id>:<installation id>`, is the transport's idempotency key (D22), so a real provider would receive the installation identifier, which D19 and AM7 treat as a capability. Derive an opaque key, or bind the provider's idempotency to the ledger row;
   - **for SV5:** the deliverer's and the sweeps' provisional numbers (five attempts, a 30-second lease and a 30-second backoff, doubled; 500 rows per step per run, and 15 minutes for a pending discard); the sweep reaching `glow_chat`'s `expire_session` through SV1's `expire_found`, where SV5 may prefer a port; and `deliver_due` draining the whole notification outbox;
   - **waiting on B2's exact-head review and Dev Manager 7's pre-merge read:** the sweep's handling of a failed read or a failed delete, and the custody exception's words that follow from it, which extend D24's (DM-103's AO1).
@@ -207,6 +207,7 @@ Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exa
   - The default `repr` of `_Push`, `_Lease`, `logout.Row` and `PushRequest` would show a reference or an installation; no path renders one today.
 - **For P07.2:** G-04's `answered` means "has an accepted message in that match", whatever the order.
 - **For the next change to the chat job's scan summary** (DM-105, item 4): the value-scan line names three kinds of value ("member values, message texts, provider identifiers"), but the ledger also holds the installation identifiers and the token store's references (`ChatContext.installation`, `hold_provider_ids`). Only the label is short; the count is right.
+- **For the next change to `glow_persistence/models.py`** (B2-C1's record): `PendingTokenDiscard`'s docstring states the sweep's old custody exception; it leaves out the failed delete and a stop before the row's rewrite (D24, revision 15).
 
 ## Carried to SV3-P (Magic-10 discovery preferences; OD-87)
 
