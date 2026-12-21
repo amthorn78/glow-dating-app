@@ -21,6 +21,7 @@ import urllib.request
 MAIN = "main"
 KEEP = (
     MAIN,
+    "claude/practical-maxwell-nw906f",
     "claude/fervent-cannon-68k6t6",
     "claude/magical-wozniak-yfmmx2",
     "claude/dev-manager",
