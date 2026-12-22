@@ -34,6 +34,44 @@ class CommandTests(RuntimeCase):
         for environment in ("development", "test"):
             command = runtime.runtime_command(self.environ(GLOW_ENV=environment, PORT="8123"))
             with self.subTest(environment=environment):
+                # The whole of it, so that no option can be there twice (SV5 A2-C2).
+                self.assertEqual(
+                    command,
+                    [
+                        sys.executable,
+                        "-m",
+                        "gunicorn",
+                        "--config",
+                        "python:glow_server.gunicorn_conf",
+                        "--bind",
+                        "127.0.0.1:8123",
+                        "--workers",
+                        "1",
+                        "--worker-class",
+                        "sync",
+                        "--threads",
+                        "1",
+                        "--timeout",
+                        "10",
+                        "--graceful-timeout",
+                        "5",
+                        "--keep-alive",
+                        "2",
+                        "--limit-request-line",
+                        "2048",
+                        "--limit-request-fields",
+                        "32",
+                        "--limit-request-field_size",
+                        "4096",
+                        "--forwarded-allow-ips",
+                        "",
+                        "--worker-tmp-dir",
+                        "/tmp",
+                        "--no-control-socket",
+                        "--preload",
+                        "glow_server.wsgi:application",
+                    ],
+                )
                 self.assertEqual(command[:3], [sys.executable, "-m", "gunicorn"])
                 self.assertEqual(command[-1], "glow_server.wsgi:application")
                 options = dict(zip(command[3:-1:2], command[4:-1:2], strict=False))
@@ -79,6 +117,39 @@ class CommandTests(RuntimeCase):
                     runtime.runtime_command(self.environ(**overrides))
                 self.assertEqual(raised.exception.code, code)
                 self.assertNotIn(MARKER, str(raised.exception))
+
+    def test_a_socket_handed_over_is_refused_by_its_variables_presence(self) -> None:
+        # SV5 A2-C2: Gunicorn would serve on a socket LISTEN_FDS and LISTEN_PID hand it, and not
+        # on the address of ``--bind``. Any name of the family is refused, an empty value too.
+        for name in ("LISTEN_FDS", "LISTEN_PID", "LISTEN_FDNAMES", "LISTEN_ANYTHING"):
+            for value in ("1", "", MARKER):
+                with self.subTest(name=name, value=value):
+                    with self.assertRaises(loader.ServerRefused) as raised:
+                        runtime.runtime_command(self.environ(**{name: value}))
+                    self.assertEqual(raised.exception.code, "server_override_unsupported")
+                    self.assertNotIn(MARKER, str(raised.exception))
+
+    def test_gunicorn_reads_the_command_as_one_address_and_no_control_socket(self) -> None:
+        # Gunicorn's own reading of the arguments (SV5 A2-C2), in a fresh process.
+        code = (
+            "import json, sys\n"
+            "from gunicorn.app.wsgiapp import WSGIApplication\n"
+            "sys.argv = json.loads(sys.argv[1])\n"
+            "cfg = WSGIApplication().cfg\n"
+            "print(json.dumps([cfg.bind, cfg.control_socket_disable, cfg.workers, cfg.threads]))\n"
+        )
+        command = runtime.runtime_command(self.environ(PORT="8123"))
+        result = subprocess.run(
+            [sys.executable, "-c", code, json.dumps(command[2:])],
+            cwd=API_ROOT,
+            env=process_environ(self.environ()),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [["127.0.0.1:8123"], True, 1, 1])
 
     def test_the_loader_runs_before_any_server_or_application_import(self) -> None:
         # In a fresh process, building the command imports the loader and nothing a server or an

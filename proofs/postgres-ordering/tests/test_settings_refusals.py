@@ -161,7 +161,19 @@ class ConnectionOptionTests(unittest.TestCase):
                 self.assertEqual(options.unix_socket, host.startswith("/"))
 
     def test_other_hosts_refused(self) -> None:
-        for host in ("10.0.0.5", "db.internal", "example.com", "0.0.0.0", "", "127.0.0.2"):
+        for host in (
+            "10.0.0.5",
+            "db.internal",
+            "example.com",
+            "0.0.0.0",
+            "",
+            "127.0.0.2",
+            # SV5 A2-C2: a list that begins as a socket's directory, and what is no directory.
+            "/run/proof/sockets,db.internal",
+            "/run/proof/sockets,/tmp",
+            "/",
+            "/run/proof/sockets/",
+        ):
             with self.subTest(host=host):
                 with self.assertRaises(environment.RefusedConnection) as ctx:
                     environment.connection_options({**GOOD, environment.HOST: host})

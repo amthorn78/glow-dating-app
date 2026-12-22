@@ -115,8 +115,9 @@ class FileSecrets:
         if slot not in SLOTS:
             raise SecretRefused(MISSING, slot)
         try:
-            # Relative to the checked directory, and never through a link.
-            descriptor = os.open(slot, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=self._directory)
+            # Relative to the checked directory, never through a link, never waiting on a FIFO.
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            descriptor = os.open(slot, flags, dir_fd=self._directory)
         except FileNotFoundError:
             raise SecretRefused(MISSING, slot) from None
         except OSError:

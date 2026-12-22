@@ -1957,6 +1957,64 @@ def ratelimit_one_count(ctx: Context) -> str:
     )
 
 
+@case("ratelimit.a_reset_leaves_the_network_addresss_count", "11", "SV5 AW4")
+def ratelimit_reset_keeps_the_address(ctx: Context) -> str:
+    """Ten failures a minute from one network address, and a caller cannot start that count again
+    by resetting the password of an account of its own (SV5 A2-C2): after the reset the eleventh is
+    still refused. The reset clears the account's own count, as before.
+
+    All ten are sent from one device: five at the caller's own account, whose count of five they
+    spend, and one at each of five other addresses. The attempts that show the account's own count
+    are from devices of their own, so the network address's limit is not what refuses them."""
+    member = ctx.member()
+    caller = ctx.device()
+    wrong = ctx.password()
+
+    def sign_in(device: Device, email: str, password: str) -> Any:
+        return device.app("POST", "auth/login", {"email": email, "password": password})
+
+    def stranger() -> str:
+        address = ctx.email()
+        ctx.unknown_addresses.add(address)
+        return address
+
+    started = time.time()
+    for number, email in enumerate([member.email] * 5 + [stranger() for _ in range(5)], start=1):
+        failed = sign_in(caller, email, wrong)
+        expect(
+            failed.status == 400 and failed.error_codes() == ["email_password_mismatch"],
+            f"failure {number} from the one network address is refused as wrong",
+        )
+    held = sign_in(ctx.device(), member.email, member.password)
+    expect(held.error_codes() == ["too_many_login_attempts"], "the account's own count is spent")
+
+    mark = ctx.mail_mark()
+    requested = caller.app("POST", "auth/password/request", {"email": member.email})
+    expect(requested.status == 401, "the caller asks for a reset of its own account")
+    member.password = ctx.password()
+    reset = caller.app(
+        "POST",
+        "auth/password/reset",
+        {"key": ctx.code_since(mark, member.email), "password": member.password},
+        session_token=caller.session_token,
+    )
+    expect(reset.status == 401, "the new password is set (401: no sign-in on reset)")
+
+    eleventh = sign_in(caller, stranger(), wrong)
+    elapsed = time.time() - started
+    expect(
+        eleventh.status == 400 and eleventh.error_codes() == ["too_many_login_attempts"],
+        f"the eleventh from that network address is still refused as too many ({elapsed:.0f} s"
+        " after the first; the limit is a minute's)",
+    )
+    signed = sign_in(ctx.device(), member.email, member.password)
+    expect(signed.status == 200, "and the reset cleared the account's own count")
+    return (
+        "ten failures from one network address and a reset of the caller's own account: the"
+        " eleventh is still refused as too many; the account's own count is cleared"
+    )
+
+
 @case("ratelimit.password_change", "11", "D3")
 def ratelimit_password_change(ctx: Context) -> str:
     """Acceptance check 11's second sentence (correction C2, DM-48 C2.3): five wrong current
