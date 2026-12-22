@@ -458,3 +458,105 @@ App Manager 15 read the server's code, the earlier files' diff, the workflow's w
 - **For the review to weigh:** an uncaught error answers 500 with the contract's `provider_unavailable`; readiness builds the migration graph at each request; the composed job's steps carry the same named limits as the others (X4, X5, X9, X14, X15, N3).
 - **Then:** the CI policy's actions table still said "the five database proof jobs"; corrected with DM-109 (AV2).
 - **The finding outside the owned paths** is confirmed by the manager. It is on `main` since SV1 and no served process reaches it. It goes to the Dev Manager as DM-109, before A2's review; its detail stays out of this repository until its fix is pushed.
+
+## A2-C1
+
+- **Session:** a new session, started by Nathan from [A2-C1's prompt](https://github.com/amthorn78/glow-dating-app/blob/773dde9bbd361acfbcf09f0523ebfcfac6c59238/docs/ephemeral/2026-12-22-sv5-a2-c1-prompt.md) at **`773dde9bbd361acfbcf09f0523ebfcfac6c59238`** of the manager branch `claude/practical-maxwell-nw906f`, with its second text. It is not A2's own session, so it took the prompt's path for a new one: its own branch at that commit, in a full clone, after reading `AGENTS.md`, `CLAUDE.md`, the brief and "A2".
+- **Branch:** `claude/eloquent-bohr-6ltnk7`, which the push filter's `claude/**` covers.
+- **Code head:** `8e4e8af6b42c01b9ddbdf2383d53100aa8652611`, one commit. **Records head:** the commit that adds this section, pushed after the code head's run had finished.
+- **What A2-C1 is:** the correction of the finding A2 left out of its record ("Limits and deviations", its first entry), in the form Dev Manager 8 gave (DM-109's AV3).
+
+### The defect, and what was withheld until the fix
+
+- **What was withheld.** The defect, the form of the fix, its cases and its reversal came in a second text, kept out of the repository until the fix. None of it was in a commit, a branch name or a file before the code head, which holds the fix, its tests, its cases and their description together.
+- **The defect.** allauth limits the failed sign-ins of one address to 5 in 300 seconds. `_get_login_attempts_cache_key` (`allauth/account/adapter.py`, 65.21.1) keys that count by the site's domain and the address. Glow does not install `django.contrib.sites`, so the domain is `request.get_host()`, as the caller sent it. A port, a port above 65535, a port with leading zeros, capital letters, a dot at the end, another allowed name, that name with a port, and an IPv6 name each started a new count for the same address.
+- **Its size.** Dev Manager 8, in memory: 400 wrong passwords for one address in one window, each with its own port and network address, were all checked; with the fix, 5. This session's offline test shows the same with 60: all 60, and 5.
+- **`auth/reauthenticate` shares the key,** so DM-48's budget for the holder of a stolen token did not hold either.
+- **Where it was.** On `main` since SV1. No served process reaches it: the served runtime has none of the identity routes.
+
+### What changed
+
+- **The fix:** `GlowAccountAdapter._get_login_attempts_cache_key` returns the address in lower case and nothing else: no host and no label. It keeps allauth's own choice of login, the email or else the username, since `reauthenticate` passes both. The count, its rollback after a right password and its clearing after a reset all take their key from this method. No other limit, setting or method changed.
+- **The address itself has no second spelling.** allauth finds a member for a sign-in by the address in lower case (`userkit.filter_users_by_email`, `for_login`), the same step the key takes. Read from the pinned source, not a case.
+
+### The sweep, and each earlier test changed
+
+What the change reaches, found before any edit:
+
+| Where | What was done |
+|---|---|
+| Proof `test_identity_offline.py`, the plan's test | **Changed,** as the second text says: the count goes from 53 to 54, and the label "SV5 AV3" must name exactly the new case. A new test holds the three ways of writing the host the case uses |
+| API `test_server_cache.py`, the sample keys | **Changed,** as the second text says. The digest of the address alone was already the sample's; with the fix it is the one really used. `5/300/key` becomes `5/300.0/key`, twice. A new test asks allauth's own limiter, under the server's settings, for the keys it writes for one sign-in, and compares |
+| API `test_identity_offline.py` | New tests only (`LoginAttemptsKeyTests`, six). Its test that Glow leaves `reauthenticate`, `authenticate` and `pre_authenticate` alone still holds, unchanged |
+| `composed_cases.py`, the two-process case | **Changed,** as the second text says (below). Every assertion it made stays; one is added, and the unspent address moves to the end. `CASE_COUNT` stays 16 |
+| `identity_cases.py`, `ratelimit.failed_sign_ins` and `reauth.email_change_needs_recent_reauthentication` | Read, not changed: each uses one host, and passes as before |
+| Proof `README.md` | The sentence that the two processes are asked under one host name is gone. The identity suite's text gains the new case. It still said 52 cases and did not name A2's own; it now says 54 and names both. The composed suite's "What it shows" says the shared limit holds whichever allowed host name is used |
+| `glow_identity/conf.py` (5 guesses shared by the sign-in form and `auth/reauthenticate`), `glow_server/cache.py`, `configuration.md` and the data model (a digest of the address) | Read, not changed: each sentence was not exact before the fix, and is with it |
+| The workflow, the CI policy, contracts | Nothing names the count, the key or the case |
+| `identity_support.py`, `test_composed_offline.py` | Not changed: a device can already send another `Host`, and no test there needed it |
+
+### The tests and cases
+
+- **Offline, API** (seven new tests). The source of the method replaced, and of `pre_authenticate`, `_rollback_login_failed_rl_usage` and `_delete_login_attempts_cached_email`, is pinned by digest. With allauth's own adapter beside Glow's as the control, over allauth's own limiter: nine ways of writing the host give one key, where allauth's gives nine; five failures under one refuse the next under all nine, where allauth's refuses only the first; a reset under any clears the count, where allauth's clears only its own host's. The extra allowed names exist inside that test only.
+- **Identity suite,** `ratelimit.one_count_however_the_host_is_written` (checks 11 and 13, "SV5 AV3"). One device signs in first. After five wrong passwords under `testserver`, the next attempt is refused under `testserver:8443`, `TestServer` and `testserver.`, at sign-in and at `auth/reauthenticate`, with a wrong password and with the right one. An address with no count is not refused there. A reset made under another form clears the count for every form. Each sign-in attempt is a new device with its own network address; the one signed-in device makes six attempts, under that limit of ten.
+- **Composed suite,** `process.a_sign_in_limit_is_shared_by_two_processes`: each process under its own port, then one under `localhost`; nine requests from the one network address; the unspent address last, refused for its password and not by a limit.
+
+### The reversal
+
+The method taken out, in a copy outside the checkout, so the working tree never held the reversal.
+
+| Where | Result with the method taken out |
+|---|---|
+| API offline, the two changed files | 47 tests, 6 failures: `test_the_key_is_the_address_in_lower_case_however_the_host_is_written`, `test_five_failures_under_one_host_refuse_the_next_under_every_other`, `test_a_reset_under_any_host_clears_the_count`, `test_the_login_is_the_one_allauth_chooses`, `test_glows_adapter_replaces_the_key_and_none_of_what_relies_on_it`, and the cache test's `test_the_sample_keys_are_the_ones_allauth_writes_for_a_sign_in` |
+| Identity suite | 53 pass, 1 fails: `FAILED: Host testserver:8443: a wrong password at sign-in is refused as too many` |
+| Identity suite, with the case's two answers read in the other order | The same case: `FAILED: Host testserver:8443: a wrong password at auth/reauthenticate is refused as too many` |
+| Composed suite | 15 pass, 1 fails: `FAILED: the second process refuses the next attempt by the limit` |
+
+### The checks
+
+- **Environment, names only:** none of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY`, and no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name. Present, by name only (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`. Every repository command ran under `env -i`. Python 3.12.14, Node 24.19.0, npm 11.9.0, uv 0.11.32, Docker 29.10.1.
+- **The start gate:** `773dde9` on the live manager branch; A2's code (`a88cab8`) under it; no owned path changed there since; no "A2-C1" section. All passed.
+
+| Check | Result |
+|---|---|
+| The trusted classifier from `main` (`2d8dbe8`), outside the checkout, `python3 -I`, `--merge-base`, to the code head | `"full": true` |
+| `git diff --name-only 773dde9… 8e4e8af…` | seven paths, each an owned one |
+| API: `manage.py test tests` | 910 tests, OK (903 before) |
+| API: `manage.py check`; `makemigrations --check --dry-run`; `glow_persistence.static_check` | no issues; No changes detected; definitions agree |
+| API: `ruff check .`, `ruff format --check .`, `mypy` | passed; 231 files; no issues in 139 source files |
+| Contracts' Python tests | 55 tests, OK |
+| Proof: offline tests | 465 tests, OK (464 before) |
+| Proof: `ruff check .`, `ruff format --check .`, `mypy` | passed; 86 files; no issues in 86 source files |
+
+**Local database runs** (iteration, not evidence; P06.DB's D4): a throwaway PostgreSQL from the pinned image digest, taken from `mirror.gcr.io` since Docker Hub answered 429, on `127.0.0.1`, with generated passwords, markers, identities and keys in files only the session's user could read, outside the repository. Three containers: the fix (identity 54 of 54, composed 16 of 16), the reversal (both suites) and the reversal's second order (identity). No output held a value of its run. The containers, their files, the image and the Docker daemon the session had started were removed or stopped.
+
+### The run of record
+
+[Foundation run 51026586641](https://github.com/amthorn78/glow-dating-app/actions/runs/51026586641), started by the push of the code head `8e4e8af6b42c01b9ddbdf2383d53100aa8652611` on 22 December 2026 at 09:50 UTC, finished at 09:59 UTC: **success**, thirteen of thirteen jobs, attempt 1. It is the only run on that head; nothing was pushed while it ran, and it was not re-run.
+
+| Job | Duration | What it showed |
+|---|---|---|
+| Change scope | 5 s | full scope |
+| API checks | 129 s | 910 tests, OK (2 skipped, as before in CI's shallow clone) |
+| Mobile checks | 382 s | Chromium's first install, 23 s (DM-97) |
+| API mobile smoke | 64 s | |
+| API artifact checks | 19 s | |
+| Stream proof checks | 69 s | 648 tests, OK |
+| Database proof checks (ordering) | 532 s | reference 56, adapter 108, read 66; PASS |
+| Database proof checks (identity) | 109 s | **54 of 54**, the new case among them; phase 40 s |
+| Database proof checks (profile) | 177 s | 77 of 77 |
+| Database proof checks (discovery) | 241 s | 70 of 70 |
+| Database proof checks (chat) | 343 s | 65 of 65 |
+| Database proof checks (composed) | 85 s | **16 of 16**, the two-process case in its new form; phase 11 s |
+| Foundation gate | 3 s | "Application checks passed" |
+
+Each database job also ran the proof's 465 offline tests; every suite's scans were clean.
+
+### Limits and deviations
+
+- **One sample is not as the second text has it.** It says allauth writes `10/60.0/ip`. The pinned allauth writes `10/60/ip`: a duration with no number, as in `10/m/ip`, stays a whole number, and `300s` does not. The second text's instruction is to use what the pinned allauth writes, so that sample stays as it was, and the new test holds it.
+- **The identity suite shows three ways of writing the host,** since a test pins its `ALLOWED_HOSTS` to `testserver`; the other five are shown offline, and `localhost` by the composed suite.
+- **What a limit by address allows, as before:** anyone who knows an address can spend its five failures and hold its member off the sign-in form for up to 300 seconds. A reset clears the count. This is allauth's design and not changed here.
+- **The limit of one network address,** 10 failures a minute, is allauth's and is not changed.
+- **"A2" above is left as it was,** two sentences of its "Limits and deviations" included, which this section overtakes: the finding with no fix, and the two processes asked under one host name.
+- **Not done:** a pull request, a review, and any change to the brief, the handoff or Notion.
