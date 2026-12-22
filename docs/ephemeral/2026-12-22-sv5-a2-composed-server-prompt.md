@@ -1,7 +1,7 @@
 # SV5 A2 prompt — the composed server, started only by its own loader, on its own database
 
 - **Owner:** App Manager 15. Nathan starts this session manually, in the `Glow App - No Stream` environment (OD-36), and relays its report.
-- **Revision 1, 22 December 2026.**
+- **Revision 2, 22 December 2026.** Revision 1 (`f4bd545`) left out `test_identity_sealed_runtime.py`, which forbids the word `jwt` in every `glow_api` module, where D3 puts the slot `GLOW_JWT_SIGNING_KEY`. The session stopped, correctly, before any change. Revision 2 adds that test, says where the composed server's route names live, and names two outcomes the session's trial found. The same session continues, so the reading below, taken for revision 1, stands.
 - **Durable brief:** [SV5 — the composed server and the worker](../planning/sv5-composed-server-worker.md), revision 3 (D1 to D8, D14, D15; A2's owned paths and acceptance check).
 - **Where the result goes:**
   - the session's code on its own branch, and a section "A2" in `docs/testing/evidence/2026-12-22-sv5-composed-server-worker.md`;
@@ -19,7 +19,7 @@
 
 ---
 
-You are the **implementation session for SV5 A2**, for the Glow dating app, in the public repository `amthorn78/glow-dating-app` (public for now; OD-51). Nathan Amthor, its owner, started you manually; you are not the manager. This prompt is revision 1, from commit `<START_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
+You are the **implementation session for SV5 A2**, for the Glow dating app, in the public repository `amthorn78/glow-dating-app` (public for now; OD-51). Nathan Amthor, its owner, started you manually; you are not the manager. This prompt is revision 2, from commit `<START_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
 
 You may use any tools, subagents, scheduled wake-ups or other capabilities you need.
 
@@ -95,7 +95,7 @@ If a check fails, stop and report. The prompt is stale if its commit is not on t
 - The four slices' member routes, SV1's identity routes and the health routes. No staff route; not the development recommendations. A test lists every route served and compares it with the slices' own files.
 - **JSON for every answer:** an address no slice serves, a request Django refuses itself (a wrong host, a body too large, a malformed one) and an uncaught error each get a fixed body with no detail.
 - **Readiness** as the brief says, and liveness beside it.
-- **Telemetry:** the route names from the URL names, closed, so that no path parameter is logged; a declared event for each feature that is off, once at the start. `glow_api`'s own three names stay as they are.
+- **Telemetry:** the route names from the URL names, closed, so that no path parameter is logged. The names themselves live in `glow_server`, which gives `glow_api/telemetry.py` its closed set at the start, once (revision 2): seven sealed-runtime tests forbid a slice's name in any `glow_api` module, and stay as they are. Then a declared event for each feature that is off, once at the start. `glow_api`'s own three names stay as they are.
 - **The proof's composed settings** import `glow_server.settings` whole and add only the proof's app. A test pins the difference.
 
 **3. The app's own database** (D5, AT4b). On every new connection, before any statement of the app's, the server reads the database's own comment and closes the connection unless the whole of it equals the configured identity. The refusal names no value. It holds in every thread and for a connection opened again.
@@ -148,10 +148,11 @@ If a check fails, stop and report. The prompt is stale if its commit is not on t
 | Test | Why |
 |---|---|
 | API `test_sample_adapters.py` and `sample_adapters.py` | Item 7: the table takes the list's place. Every sample named there is still shown to refuse |
-| API `test_configuration_profiles.py`, `test_inherited_name_refusals.py` | They read `SECRET_SLOT_NAMES`, which gains one name |
+| API `test_configuration_profiles.py`, `test_inherited_name_refusals.py` | They read `SECRET_SLOT_NAMES`, which gains one name. With AR-10, a name refused only by its prefix is reported as its family, never as supplied (revision 2); an exact name is still named |
 | API `test_telemetry.py` | The route names' source |
+| API `test_identity_sealed_runtime.py`, `test_no_runtime_module_names_the_identity_slice` (revision 2) | It forbids `jwt` in `glow_api`. It takes the one quoted name `"GLOW_JWT_SIGNING_KEY"` out of `configuration_profiles.py`'s text before it looks, and asserts that this name is there exactly once, inside `SECRET_SLOT_NAMES`, and in no other `glow_api` module. The four forbidden words and every module stay |
 | API `test_dependency_pins.py`; proof `test_django_pin.py` | The third lock joins what they compare |
-| API `test_identity_offline.py`; proof `test_identity_offline.py`, `identity_cases.py` | The reset route's own view; the plan's count; the 18 paths stay 18 |
+| API `test_identity_offline.py`; proof `test_identity_offline.py`, `identity_cases.py` | The reset route's own view; the plan's count. The 18 paths stay 18: the walk now meets the reset path twice, so the test asserts that it is the only path met twice, and that it resolves to Glow's view (revision 2) |
 | API `test_model_definitions.py` | Only if the cache's table is in `glow_persistence`: its count (44) and its leaf (0014) |
 | Proof `test_discovery_offline.py`: the gate's test and the jobs' loop | The thirteenth job's entry in each list |
 | Proof `test_sample_environment_offline.py` | The new job's commands and settings |
