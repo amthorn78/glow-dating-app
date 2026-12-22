@@ -1,8 +1,9 @@
 # Glow Dating App — Manager Practice Rules
 
-**Identity:** GAPP-PF02 · **Revision:** 1.8 · **Recorded:** 19 November 2026
+**Identity:** GAPP-PF02 · **Revision:** 1.9 · **Recorded:** 22 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
+**Folded in to:** AM15-15 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -46,28 +47,29 @@ Each rule gives:
 
 - **Rule (cited):** before each records commit, search the repository and Notion's standing lines for the wording, revision numbers and links a batch replaces, and at a status change read each changed document's status lines, headline first.
 - **Check:** the searches run return no living document that still treats the old state as current.
-- **Sources:** AM3-08, AM3-10, AM3-22, AM5-10, AM5-13, AM5-22, AM11-11, AM12-07.
+- **Sources:** AM3-08, AM3-10, AM3-22, AM5-10, AM5-13, AM5-22, AM11-11, AM12-07, AM12-32.
 - **Home:** the manager workflow, step 5, "Supersession sweep".
 
 #### PF02-R03 — Search for a replaced thing by every name it has
 
-- **Rule:** The sweep's search terms include, besides the old phrase: a met condition's own words ("conditional on", "pending", "until"); a replaced setting's name and its state in plain words; a replaced design's own words (such as "keyed"); and, for a new rule, the action it forbids under every name it goes by (for OD-58: re-run, rerun, delete, "goes to Nathan"). The search covers `docs`, `.github`, code comments and every governing text, not only the brief or the line being replaced.
+- **Rule:** The sweep's search terms include, besides the old phrase: a met condition's own words ("conditional on", "pending", "until"); a replaced setting's name and its state in plain words; a replaced design's own words (such as "keyed"); and, for a new rule, the action it forbids under every name it goes by (for OD-58: re-run, rerun, delete, "goes to Nathan"). The search covers `docs`, `.github`, code comments and every governing text, not only the brief or the line being replaced. They include a role holder's name when a manager or Dev Manager changes, in every brief's status line. For a claim found false, or a stale sentence a session reports in one place, they include the claim's own words, searched in every docstring and document before that place is treated as the only one.
 - **Check:** the batch's record or commit lists each term searched; no living document matches.
-- **Sources:** AM3-22, AM9-12, AM10-09, AM11-14.
+- **Sources:** AM3-22, AM9-12, AM10-09, AM11-14, AM13-12, AM14-01, AM14-06, AM15-02.
+- **Changed:** 1.9 added the role holder's name and the false claim's words.
 - **Home:** PF02, adding to the manager workflow, step 5, "Supersession sweep".
 
 #### PF02-R04 — Counts, lists and placeholders follow the change
 
 - **Rule:** When a change alters a count or a list (application jobs, cases, routes), grep every record for the old figure and the list's other names, the manager's own governing sentences included (the CI policy, the P11 plan's entry, the handoff), and correct each before the integration commit. When a run of record or a result lands, search each record that names the item for its placeholder ("none yet", "not claimed", "pending").
 - **Check:** a grep for the old figure and for each placeholder returns no living document.
-- **Sources:** AM4-07, AM11-15, AM11-26, AM11-33, AM12-30.
+- **Sources:** AM4-07, AM11-15, AM11-26, AM11-33, AM12-30, AM12-45.
 - **Home:** PF02.
 
 #### PF02-R05 — Every listed branch head moves with the batch
 
-- **Rule:** A batch that integrates or merges a branch, or moves a branch's head, lists the remote branches (`git ls-remote origin`) and updates every line of the handoff's branch list that names a head in the same commit as the merge's records, and Notion's Branches bullet in that batch's sync, before the batch is pushed. It checks every line of the list, not only the new branch's.
+- **Rule:** A batch that integrates or merges a branch, or moves a branch's head, lists the remote branches (`git ls-remote origin`) and updates every line of the handoff's branch list that names a head in the same commit as the merge's records, and Notion's Branches bullet in that batch's sync, before the batch is pushed. It checks every line of the list, not only the new branch's. A batch that moves the handoff's waiting checkpoint lists them too, and reads the clock with the listing.
 - **Check:** each head the handoff and Notion name equals `git ls-remote`'s output at the batch's commit.
-- **Sources:** AM3-15, AM7-07, AM11-12, AM11-20.
+- **Sources:** AM3-15, AM7-07, AM11-12, AM11-20, AM12-35, AM12-40.
 - **Home:** PF02.
 
 #### PF02-R06 — A title and the sentence an answer settles are status lines
@@ -90,15 +92,15 @@ Each rule gives:
 
 - **Rule (cited):** no bare filename with an extension, a literal `$` escaped, rows-mode filters in a group, every write read back, a status change carried to every property and page body with an old-wording query over every property (links included), and a search by Work ID before a row is created.
 - **Check:** as the checklist states; the read-back.
-- **Sources:** AM2-11, AM3-01, AM3-04, AM5-02, AM5-03, AM5-07, AM5-11.
+- **Sources:** AM2-11, AM3-01, AM3-04, AM5-02, AM5-03, AM5-07, AM5-11, AM13-13.
 - **Changed:** AM5-02's own prevention concerned the pick column; Nathan's pick is no longer recorded (OD-53, D1), so only the general rule it fed stands.
 - **Home:** the manager workflow, "Writing to Notion: a checklist".
 
 #### PF02-R09 — Edit Notion from what was fetched
 
-- **Rule:** Match an update's text, link markup included, exactly as the fetch returned it. Read the sections around a passage before writing a statement about them. When editing a row, read every text property of that row, not only the one being fixed. A row added to a table on a Notion page takes that table's own columns, as the fetch shows them, never those of the repository's copy of the table.
+- **Rule:** Match an update's text, link markup included, exactly as the fetch returned it. Read the sections around a passage before writing a statement about them. When editing a row, read every text property of that row, not only the one being fixed. A row added to a table on a Notion page takes that table's own columns, as the fetch shows them, never those of the repository's copy of the table. The text an update matches holds enough of its context to show that it is the current entry, and not a dated one in the same bullet.
 - **Check:** a fetch of the page or row precedes each update; the read-back shows every text property consistent, and a new table row with one cell under each of the table's headers.
-- **Sources:** AM2-11, AM3-23, AM12-14.
+- **Sources:** AM2-11, AM3-23, AM12-14, AM12-38, AM13-22.
 - **Changed:** AM12-14 added the new table row: DM-83's row on the Dev Manager page was written with the review log's seven cells, under six headers, and its read-back checked only that the row existed.
 - **Home:** PF02.
 
@@ -111,10 +113,14 @@ Each rule gives:
 
 #### PF02-R11 — Read back every standing line of the page
 
-- **Rule:** Each Notion sync ends by fetching the whole Implementation Control page and checking every standing line, by name, against the handoff at the batch's commit: the status lead; each status bullet (Phase, Next items, Manager, Dev Manager, Main, Branches, Mistakes log); and every line elsewhere on the page that names a range, a count or a commit, such as the register copy's range and the procedure summary's stamp. Every edit of the status line carries the Branches bullet's edit in the same call, and its "at this sync" hash and listing time are checked against the status line's commit. Adding a direction updates the register copy and its range line in the same sync. A match is reported only for the parts read, named. The same holds for the Dev Manager page's list of consultations.
-- **Check:** the sync's read-back lists each standing line by name with the state it gives.
-- **Sources:** AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08.
-- **Changed:** AM8-11 asked for the whole status section; AM8-22 for each bullet by name; AM9-07 for the lines after the operating procedure; AM10-08 for the Branches bullet in the same call; AM11-02 and AM11-08 for the whole bullet after an edit.
+- **Rule:** Each Notion sync ends by fetching the whole Implementation Control page and checking every standing line, by name, against the handoff at the batch's commit: the status lead; each status bullet (Phase, Next items, Manager, Dev Manager, Main, Branches, Mistakes log); and every line elsewhere on the page that names a range, a count or a commit, such as the register copy's range and the procedure summary's stamp. Every edit of the status line carries the Branches bullet's edit in the same call, and its "at this sync" hash and listing time are checked against the status line's commit. Adding a direction updates the register copy and its range line in the same sync. A match is reported only for the parts read, named. The same holds for the Dev Manager page's list of consultations. A consultation's row goes on that page in the sync that sends it. When a status or an owner direction changes an item, its Work Register row moves in the same sync, *Next Action* and *Evidence* both. The register copy is compared with the repository row by row, each text and the count, not by its range line.
+- **Check:** the sync's read-back lists each standing line by name with the state it gives; after the sync's **last** write, the page is fetched again and searched by script for the **old** value of each thing the batch changed: the last owner direction, mistake, consultation and label; the commits of `main` and the manager branch; the count of branches and each branch gone; the item's old state; the replaced prompt or pull request. Each hit is a dated entry, or it is corrected and the search run again. The sync is reported done only after that. The search, over the file the fetch saved:
+
+  ```bash
+  python3 -I -c 'import json,re,sys; t=json.load(open(sys.argv[1]))["text"]; [print(o,"|",t[max(0,m.start()-80):m.end()+60].replace("\n"," ")) for o in sys.argv[2:] for m in re.finditer(re.escape(o),t)]' <saved fetch> 'AM15-14' 'OD-94' '<old commit>' '<old state>'
+  ```
+- **Sources:** AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-17, AM13-24, AM14-05, AM15-01, AM15-10.
+- **Changed:** AM8-11 asked for the whole status section; AM8-22 for each bullet by name; AM9-07 for the lines after the operating procedure; AM10-08 for the Branches bullet in the same call; AM11-02 and AM11-08 for the whole bullet after an edit. 1.9 made the check a search for old values. Reading the page for its lines by name was the check for ten more entries, and each sync still confirmed only what it had edited.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" (the whole status section; every whole bullet an edit touches, with its counts and status words).
 
 #### PF02-R12 — Move the procedure summary's stamp with every governing change
@@ -128,7 +134,7 @@ Each rule gives:
 
 - **Rule:** Write a Notion note from the committed record, not from memory of the work. Summarize a consultation from its own text, item by item, writing "recommended" only where it recommends. A summary names the measure its source compares, in the source's words, and says *every* only where the source does.
 - **Check:** the read-back compares each statement, and each "recommended", with the record or the consultation.
-- **Sources:** AM3-21, AM9-05, AM12-03.
+- **Sources:** AM3-21, AM9-05, AM12-03, AM13-21.
 - **Changed:** AM12-03 added the measure: "every row-lock count" was written for the account-table counts the record compares.
 - **Home:** PF02.
 
@@ -136,16 +142,17 @@ Each rule gives:
 
 #### PF02-R14 — Read the code before naming a mechanism
 
-- **Rule:** Before a brief, consultation or proposal names an existing function, DTO, setting or reviewed rule as a mechanism, read its signature and docstring, the DTO's properties or the rule's text, and cite the line. Before proposing a change to stored data, read every DTO and read that returns it, the writers that compare its version and the model's checks on it. When a brief adds a screen or changes access, read how access is enforced at render (the layout's `Stack.Protected` lines), name that line in the owned paths and ask for a rendered test of it. A design that changes a reviewed rule says so. Before a brief says what earlier tests do, read the tests and the proof cases for every behaviour, setting or case it changes or adds, and the tests that pin their plan, their count or a source line by number; name those expected to change, and the records that state a count it changes.
-- **Check:** each named mechanism carries a file and line read at the brief's commit; each statement about earlier tests names the tests and pins read.
-- **Sources:** AM10-02, AM10-11, AM10-15, AM12-22, AM12-24.
+- **Rule:** Before a brief, consultation or proposal names an existing function, DTO, setting or reviewed rule as a mechanism, read its signature and docstring, the DTO's properties or the rule's text, and cite the line. Before proposing a change to stored data, read every DTO and read that returns it, the writers that compare its version and the model's checks on it. When a brief adds a screen or changes access, read how access is enforced at render (the layout's `Stack.Protected` lines), name that line in the owned paths and ask for a rendered test of it. A design that changes a reviewed rule says so. Before a brief says what earlier tests do, read the tests and the proof cases for every behaviour, setting or case it changes or adds, and the tests that pin their plan, their count or a source line by number; name those expected to change, and the records that state a count it changes. A statement that the code lacks a behaviour reads the code that would do it, the writer and not only its port, and cites it. Before a design changes a contract, a stored row or a shared function, search for every reader of the contract file, every writer and checker of the row and every caller of the function, in every package. Before a form is proposed for one part of a route, read the whole route, from each entry to each answer. A brief that plans a journey names, for each step, the code that makes its precondition true.
+- **Check:** each named mechanism carries a file and line read at the brief's commit; each statement about earlier tests names the tests and pins read; each search's terms and what it found, in the brief or the prompt.
+- **Sources:** AM10-02, AM10-11, AM10-15, AM12-22, AM12-24, AM12-33, AM12-37, AM12-39, AM12-46, AM15-04, AM15-05, AM15-06.
+- **Changed:** 1.9 added the missing behaviour, the search for readers, writers and callers, the whole route and the journey.
 - **Home:** PF02.
 
 #### PF02-R15 — Prove a protected boundary on the protected thing
 
-- **Rule:** When a brief draws a protected boundary, it says how the code proves the boundary holds by checking the protected thing itself (which database it is, by its marker), not a stand-in for it (the route to it). The review prompt's classes test that proof.
+- **Rule:** When a brief draws a protected boundary, it says how the code proves the boundary holds by checking the protected thing itself (which database it is, by its marker), not a stand-in for it (the route to it). The review prompt's classes test that proof. A trial of a guard asks of each protected thing whether it now refuses, and not only which tests break.
 - **Check:** the brief names the check on the protected thing, and the review prompt names a class that tests it.
-- **Sources:** AM5-18.
+- **Sources:** AM5-18, AM15-05.
 - **Home:** PF02.
 
 #### PF02-R16 — A proposed check must be able to fail
@@ -164,17 +171,17 @@ Each rule gives:
 
 #### PF02-R18 — A disposition and its governing text agree, part by part
 
-- **Rule:** A disposition and the governing text that applies it say the same thing: a rule awaiting Nathan is not written as in force. When a decision has parts with different conditions, record each part's condition separately in every home. A disposition applies the narrowest rule that governs it: the item's brief's own correction classes, and its rule for record nits, before the manager workflow's step 6 (b).
-- **Check:** the review log's disposition and each governing text carry the same state for each part; a disposition of a review finding names the rule it applies, and the item's brief has no narrower rule for that kind of finding.
-- **Sources:** AM3-06, AM3-07, AM12-06.
-- **Changed:** AM12-06 added the narrowest rule: a Markdown record nit in SV3 was carried under step 6 (b), where the brief corrects one before the merge.
+- **Rule:** A disposition and the governing text that applies it say the same thing: a rule awaiting Nathan is not written as in force. When a decision has parts with different conditions, record each part's condition separately in every home. A disposition applies the narrowest rule that governs it: the item's brief's own correction classes, and its rule for record nits, before the manager workflow's step 6 (b). Before a finding is carried, whatever severity it was given, the manager searches the governing files (root `AGENTS.md` first) and the item's own text for the rule or the claim it contradicts. A finding that contradicts one is not a nit.
+- **Check:** the review log's disposition and each governing text carry the same state for each part; a disposition of a review finding names the rule it applies, and the item's brief has no narrower rule for that kind of finding; a carried finding names what was searched.
+- **Sources:** AM3-06, AM3-07, AM12-06, AM15-11.
+- **Changed:** AM12-06 added the narrowest rule: a Markdown record nit in SV3 was carried under step 6 (b), where the brief corrects one before the merge. 1.9 added the search before a finding is carried.
 - **Home:** PF02. The manager checks it before the records commit. A governing change also goes to the Dev Manager's read (the charter, "Read before it takes effect"), which may catch a mismatch but is not defined as this check.
 
 #### PF02-R19 — Consult the Dev Manager before a fix that meets a step-6 trigger
 
-- **Rule (cited):** a fix goes to the Dev Manager before Nathan hears of it when the fix-or-carry rule does not decide, when the fix's design changes or departs from a Dev Manager condition, when it changes a security-boundary decision, a contract, a dependency or an interface, or when a charter trigger applies; any other fix is listed for the pre-merge read, and a fix whose effect on a security-boundary decision is unclear counts as changing it. A fix that only makes code do what a condition says, in its words, and changes no design, interface, contract or dependency needs no consultation first, even on a security boundary. A correction pass is commissioned only for a defect in application behaviour, a defect at a security boundary or a false claim a decision or the merge would rest on; within those, a defect in a stage's own code that misses an item of that stage's prompt, or falls in a correction class its review prompt names, is fixed before the merge. Anything else is written down as a limit and carried.
+- **Rule (cited):** a fix goes to the Dev Manager before Nathan hears of it when the fix-or-carry rule does not decide, when the fix's design changes or departs from a Dev Manager condition, when it changes a security-boundary decision, a contract, a dependency or an interface, or when a charter trigger applies; any other fix is listed for the pre-merge read, and a fix whose effect on a security-boundary decision is unclear counts as changing it. A fix that only makes code do what a condition says, in its words, and changes no design, interface, contract or dependency needs no consultation first, even on a security boundary. A correction pass is commissioned only for a defect in application behaviour, a defect at a security boundary or a false claim a decision or the merge would rest on; within those, a defect in a stage's own code that misses an item of that stage's prompt, or falls in a correction class its review prompt names, is fixed before the merge. Anything else is written down as a limit and carried. A review prompt's third class reads: "a false claim that a decision or the merge would rest on (D-07): a docstring, record, README or test name that claims more than the code, the tests or the runs show, where that claim is what the decision, an acceptance check or the merge reads. Any other overclaim is recorded and carried" (DM-98, section 3.4).
 - **Check:** before a correction prompt, read the triggers one by one against the fix, and name in the brief the condition whose words it applies, if any.
-- **Sources:** AM7-12, AM10-04.
+- **Sources:** AM7-12, AM10-04, AM13-03.
 - **Changed:** Nathan's direction of 19 November 2026 (OD-75, M09's D-07) narrowed the triggers from a fix that touches a security boundary to one that changes a security-boundary decision, sent every other fix to the pre-merge read's list, and limited correction passes to the three kinds above.
 - **Home:** the manager workflow, step 6, "Fix or carry, by rule" (DM-45, section 16) and "What a correction pass is for" (OD-75), and "Nothing unexplained goes to Nathan" (OD-32).
 
@@ -182,9 +189,9 @@ Each rule gives:
 
 #### PF02-R20 — Test environment claims and commands with the session's own tool
 
-- **Rule:** Test every environment or network claim in a prompt with the tool the session will use (npm, not only curl). Take prescribed commands from the repository's documented commands, or run them before putting them in a prompt, and use the documented form when running them. Before a prompt requires a command, find which hosts it contacts and name them in the network line, or drop the command.
+- **Rule:** Test every environment or network claim in a prompt with the tool the session will use (npm, not only curl). Take prescribed commands from the repository's documented commands, or run them before putting them in a prompt, and use the documented form when running them. Before a prompt requires a command, find which hosts it contacts and name them in the network line, or drop the command. A tool or access change seen in the manager's own session is that session's alone until it is confirmed for others: a prompt tells its session to use the GitHub route that session has, and to say which.
 - **Check:** each command in the prompt is documented or was run, and each host it reaches is named.
-- **Sources:** AM2-01, AM2-02, AM2-03, AM8-17, AM11-32.
+- **Sources:** AM2-01, AM2-02, AM2-03, AM8-17, AM11-32, AM12-49.
 - **Home:** PF02.
 
 #### PF02-R21 — Read the filled prompt whole, as the session receives it
@@ -203,23 +210,30 @@ Each rule gives:
 
 #### PF02-R23 — Owned paths cover everything the change writes
 
-- **Rule:** When a prompt or brief gives owned paths: for a new dependency, name the component's type-check and lint configuration and its README as well as the dependency files, or say they stay unchanged and why; for a generated or registered artifact, read the generator's output paths, the checks that compare them and the owned paths of the precedent named; for a removed function or value, scan for every caller and every place that sets it and name each file in the owned paths and in the prompt's reading list. On adding an owned path, re-read the exclusions.
+- **Rule:** When a prompt or brief gives owned paths: for a new dependency, name the component's type-check and lint configuration and its README as well as the dependency files, or say they stay unchanged and why; for a new package or app, name every list that names packages one by one (type checks, lint, the scans, the workflow); for a generated or registered artifact, read the generator's output paths, the checks that compare them and the owned paths of the precedent named; for a removed function or value, scan for every caller and every place that sets it and name each file in the owned paths and in the prompt's reading list. On adding an owned path, re-read the exclusions.
 - **Check:** the owned paths and the reading list name each file the scan or generator names, and no exclusion overlaps them.
-- **Sources:** AM3-08, AM6-03, AM10-12, AM11-09.
+- **Sources:** AM3-08, AM6-03, AM10-12, AM11-09, AM12-39, AM13-15, AM14-06, AM15-05.
 - **Home:** PF02.
 
 #### PF02-R24 — Find a named file, test or line in the code first
 
-- **Rule:** A brief or prompt that names a file, a test class, an allowlist or a line finds it in the code (`git grep`) at the commit named before writing it.
+- **Rule:** A brief or prompt that names a file, a test class, an allowlist, a line or a section of a document finds it there (`git grep`) at the commit named before writing it.
 - **Check:** the `git grep` output that locates it.
-- **Sources:** AM10-19.
+- **Sources:** AM10-19, AM13-14.
 - **Home:** PF02.
 
-#### PF02-R25 — Sweep the earlier tests and reconcile the stop clauses before a stage's prompt
+#### PF02-R25 — Sweep every consumer, by five steps, before a stage's prompt
 
-- **Rule:** Before a stage's prompt, list every earlier test that pins what the stage extends (routes, a plan's coverage or count, the migration leaf, a parameter set or signature) by reading the earlier stage's tests whole, and grep every suite's source, harnesses included, for statements the stage's new checks refuse. Name each in the prompt as expected to change, with what it becomes, or settle it first. Check each stop clause against each item that changes a rule an earlier test pins, so the clause stops only on unexpected failures.
-- **Check:** the prompt lists the expected-to-change tests, and no item triggers its own stop clause.
-- **Sources:** AM11-22, AM11-23.
+- **Rule:** Before a stage's or a correction's prompt, at the commit it names:
+  1. **List what changes.** Each name, route, statement, count, answer, message, setting, file and package the item adds, changes or removes, each with its **old value**.
+  2. **Search for each old value and each name** in the whole repository: every package's tests, **every proof suite's database cases and harness**, the contracts, the mobile fixtures, configuration lists, the workflow and the guides. An answer that changes is searched by the old answer itself (`state_conflict`), not only by the code that gives it.
+  3. **Read the tests that pin without naming:** a plan's coverage or count, the migration leaf, a signature, a source line by number; tests that scan a file the item changes, with each word they forbid; and tests that compare with `main`, read as they will run after the merge.
+  4. **Try it.** Make the small changes in a scratch copy and run every offline suite. No offline run executes the database cases, so step 2 is their only check.
+  5. **Reconcile.** Name each test and case in the prompt as expected to change, with what it becomes, or settle it first. Check each stop clause against each item, so that a clause stops only on what is unexpected.
+- **One assertion the sweep missed need not stop a session.** The prompt says that a session may update an earlier assertion its table does not name only when the assertion states exactly the old value the brief replaces, the new value is in the brief's words, and nothing else in that test changes. The session lists each one first in its report. Anything else, and any assertion about custody, authorization or privacy, still stops it.
+- **Check:** the prompt says which terms were searched and which suites the trial ran; it lists the expected-to-change tests and cases; no item triggers its own stop clause.
+- **Sources:** AM11-22, AM11-23, AM12-47, AM12-48, AM13-04, AM13-07, AM13-18, AM15-04, AM15-07, AM15-12.
+- **Changed:** 1.9 put the sweep into five steps. Its earlier form, reading the earlier stage's tests, was run each time and missed something each time: the database cases, a changed function's callers, tests that forbid words, and the old value of a changed answer. The second bullet is new: each miss cost a stop and a relay, even where the brief already settled the answer.
 - **Home:** PF02.
 
 #### PF02-R26 — Word each item from its own rule
@@ -240,7 +254,7 @@ Each rule gives:
 
 - **Rule:** When a prompt predicts how a lock will change, derive it from the lock's own `# via` lines. When it states what a comparison may show after a change, derive every field the planned change alters in every read the comparison covers. When it specifies a database check, name the database the check runs in and give the exact SQL test, and ask whether the check could pass for the wrong reason.
 - **Check:** the prediction cites the lines or fields it was derived from.
-- **Sources:** AM5-19, AM7-01, AM7-04.
+- **Sources:** AM5-19, AM7-01, AM7-04, AM12-32.
 - **Home:** PF02.
 
 #### PF02-R29 — Check a reviewer's suggested fix before prompting it
@@ -254,7 +268,7 @@ Each rule gives:
 
 - **Rule:** Before a stage's first prompt, read the recorded follow-ups for any due "before" that stage (the brief's carried items, the carried-items file, the P11 plan) and decide or schedule each. They include those due at "the next change to" any file the brief's owned paths may change.
 - **Check:** each such follow-up, those due at the next change to an owned file included, has a recorded decision or schedule before the prompt's commit.
-- **Sources:** AM7-11, AM12-26.
+- **Sources:** AM7-11, AM12-26, AM15-04.
 - **Changed:** AM7-11 read the handoff's follow-ups; follow-ups now live in their owning briefs or the carried-items file (the manager workflow, step 5, "Batching records").
 - **Home:** PF02.
 
@@ -291,9 +305,9 @@ Each rule gives:
 
 #### PF02-R35 — One records batch, one push
 
-- **Rule:** While a code PR is under review, push the manager's records only when a session needs them and at close-out (cited). A mistake entry found during a sync, or a stop hook's request, then waits for the next batch: a second push before the first push's runs finish cancels them.
+- **Rule:** While a code PR is under review, push the manager's records only when a session needs them and at close-out (cited). A mistake entry found during a sync, or a stop hook's request, then waits for the next batch: a second push before the first push's runs finish cancels them. Nothing is pushed while a run that a prompt, a message or the record names is still going, and a push between the commit that holds a prompt and the message that gives it is made only if the prompt's start gate, run again after the push, still passes.
 - **Check:** one push per batch; no cancelled run on the manager branch's records heads.
-- **Sources:** AM5-04, AM9-02.
+- **Sources:** AM5-04, AM9-02, AM13-05, AM14-03.
 - **Home:** PF02, adding to the manager workflow, step 5, "Batching records" (DM-01 P2).
 
 #### PF02-R36 — A session's run of record is the session's
@@ -315,7 +329,7 @@ Each rule gives:
 
 - **Rule:** Run the trusted classifier from the manager workflow's command, with full 40-character SHAs from `git rev-parse` (cited). Run it in a clone with full history: when `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` first, since a shallow history gives a wrong merge base.
 - **Check:** the command line and its output, after `git rev-parse --is-shallow-repository` printed `false`.
-- **Sources:** AM3-03, AM3-14, AM5-01, AM12-01.
+- **Sources:** AM3-03, AM3-14, AM5-01, AM12-01, AM13-19.
 - **Changed:** AM12-01 added the full history: the classifier in a shallow clone gave the merge base `04b89d3` for `947576d`.
 - **Home:** PF02, adding to the manager workflow, "Classification (trusted base policy)" (the full history).
 
@@ -323,18 +337,18 @@ Each rule gives:
 
 #### PF02-R39 — Wait for Codex before a review prompt and before a merge
 
-- **Rule (cited):** before an exact-head review prompt, or a correction prompt for code under review, wait for Codex's review on the code head and on the prompt's commit and handle each finding; tell Nathan to hold a review that a new finding may change. Merge only after Codex's summary shows its code review complete on the final head.
+- **Rule (cited):** before an exact-head review prompt, or a correction prompt for code under review, wait for Codex's review on the code head and on the prompt's commit and handle each finding; tell Nathan to hold a review that a new finding may change. Merge only after Codex's summary shows its code review complete on the final head. The wait is for a prompt about code under review on a pull request. An implementation prompt given while no pull request is open waits for its start gate alone.
 - **Check:** Codex's completed summary on each commit, read before the prompt or the merge.
-- **Sources:** AM2-06, AM7-13.
+- **Sources:** AM2-06, AM7-13, AM13-23.
 - **Changed:** AM2-06 required both of Codex's reviews; its security reviews are no longer available (OD-41).
 - **Home:** the manager workflow, step 6, "Wait for Codex before a review prompt", and step 7, "Wait for Codex".
 
 #### PF02-R40 — Read the PR's new comments before every prompt or consultation
 
-- **Rule:** After any push to the PR's head, a records-only push included, wait for Codex's pass on that commit, and list the PR's review comments created since the last read, printing each. Read that list before writing or giving the next prompt or consultation, and set a watch on every pass whose result is not yet read. A wait that reads only Codex's state on the newest commit is not enough. The one exception is the pass on a consultation's own commit (PF02-R41).
+- **Rule:** On a pull request marked ready, after any push to its head, a records-only push included, wait for Codex's pass on that commit. On a draft, Codex reads only the heads it is asked to read: ask on each head a review must see, the commit that holds the review's prompt included, and wait for that pass; a later records-only push asks for none (DM-104). In both cases list the PR's review comments created since the last read, printing each. Read that list before writing or giving the next prompt or consultation, and set a watch on every pass whose result is not yet read. A wait that reads only Codex's state on the newest commit is not enough. The one exception is the pass on a consultation's own commit (PF02-R41).
 - **Check:** the comment listing, with its time, before each prompt or consultation is given.
-- **Sources:** AM11-17, AM11-28, AM11-29.
-- **Changed:** AM11-17 asked for the comments before any prompt; AM11-28 extended the wait to consultations; AM11-29 made the listing part of the wait and counted a records-only push.
+- **Sources:** AM11-17, AM11-28, AM11-29, AM13-05.
+- **Changed:** AM11-17 asked for the comments before any prompt; AM11-28 extended the wait to consultations; AM11-29 made the listing part of the wait and counted a records-only push. 1.9 fitted the wait to drafts, which every manager pull request now is until its gates are met.
 - **Home:** PF02.
 
 #### PF02-R41 — Do not hold a consultation for a Codex pass on its own commit
@@ -347,10 +361,10 @@ Each rule gives:
 
 #### PF02-R42 — End a wait only with a watch set
 
-- **Rule:** A turn that waits on CI or Codex for the manager's own pushes ends only after a watch, a scheduled wake-up, is set for it, and the message to Nathan names it and when it fires. A session's run of record is not watched (PF02-R36). A watch finds what it waits for by the pull request and the head it is for (the run on that head; that pull request's Codex summary naming that head), never by an identifier carried from an earlier pull request. It reads them only through the GitHub tools, under the environment's rule: never a script polling GitHub's API, and `gh` only for search. A wait on a run or a Codex summary is therefore a scheduled wake-up that reads them with those tools when it fires.
-- **Check:** the wake-up's identity and time, named in the message, with the pull request and the head it reads; its reads of GitHub are GitHub tool calls, with no `curl` to GitHub's API and no `gh` call but a search.
+- **Rule:** A turn that waits on CI or Codex for the manager's own pushes ends only after a watch, a scheduled wake-up, is set for it, and the message to Nathan names it and when it fires. A session's run of record is not watched (PF02-R36). A watch finds what it waits for by the pull request and the head it is for (the run on that head; that pull request's Codex summary naming that head), never by an identifier carried from an earlier pull request. It reads them once, when it fires, by the GitHub route its own session's environment provides (the GitHub tools, or `gh api` where the environment says so), never by a script that polls. A wait on a run or a Codex summary is therefore a scheduled wake-up, alone or behind a subscription to the pull request's events.
+- **Check:** the wake-up's identity and time, named in the message, with the pull request and the head it reads; its reads of GitHub use the session's own route, with no loop and no `curl` to GitHub's API.
 - **Sources:** AM11-05, AM12-10, AM12-21.
-- **Changed:** AM12-10 added what a watch reads: the watch for PR48 read PR47's Codex summary by that comment's ID, and timed out at 09:51 UTC, 28 minutes after PR48's pass had completed. AM12-21 added how it reads: App Manager 12's watch scripts polled GitHub's public API with `curl`, and four pull requests' Codex comments were read once with `gh api`, both outside the environment's rule. So a watch is a scheduled wake-up, no longer a background watch (DM-91).
+- **Changed:** AM12-10 added what a watch reads: the watch for PR48 read PR47's Codex summary by that comment's ID, and timed out at 09:51 UTC, 28 minutes after PR48's pass had completed. AM12-21 added how it reads: App Manager 12's watch scripts polled GitHub's public API with `curl`, and four pull requests' Codex comments were read once with `gh api`, both outside the environment's rule. So a watch is a scheduled wake-up, no longer a background watch (DM-91). 1.9 replaced "only through the GitHub tools": the route is each session's own (OD-83), and App Manager 15's environment names `gh api` as the one to use.
 - **Home:** PF02.
 
 ### 4.8 Messages to Nathan and turn endings
@@ -365,10 +379,10 @@ Each rule gives:
 
 #### PF02-R44 — One prompt per message, and a session's status from his words or its branch
 
-- **Rule (cited):** each message carries at most one prompt or relay message, pasted in full, for the next task not recorded as complete; a session's status comes only from Nathan's own words or its pushed branch.
-- **Check:** one prompt block per message; each status claim cites his words or the branch.
-- **Sources:** AM3-11, AM3-12.
-- **Home:** the manager workflow, "The process is linear" (OD-29).
+- **Rule:** Each message carries at most one prompt or relay message, pasted in full, for the next task not recorded as complete; a session's status comes only from Nathan's own words or its pushed branch. The prompt given is the committed file's text, its placeholders filled by script from the file, never retyped.
+- **Check:** one prompt block per message; each status claim cites his words or the branch; the pasted text is the script's output.
+- **Sources:** AM3-11, AM3-12, AM14-04.
+- **Home:** the manager workflow, "The process is linear" (OD-29); PF02 for the text from its file.
 
 #### PF02-R45 — Never ask Nathan to perform a GitHub operation
 
@@ -400,16 +414,16 @@ Each rule gives:
 
 #### PF02-R49 — Check a tool before saying it cannot
 
-- **Rule:** Before telling Nathan that a tool cannot do something, check the tool's documentation. Say what the current setup does.
-- **Check:** the documentation read, cited.
-- **Sources:** AM3-20.
+- **Rule:** Before telling Nathan that a tool cannot do something, check the tool's documentation. Say what the current setup does. Before a message states an outside service's condition (blocked, limited, down), ask the service again in the same turn.
+- **Check:** the documentation read, cited; the service's own answer, from the same turn.
+- **Sources:** AM3-20, AM15-09.
 - **Home:** PF02.
 
 #### PF02-R50 — Apply an owner direction as given, and ask who acts when it is unclear
 
-- **Rule:** An owner direction about the shape of a record or a scale is applied as given; a documentation fact that seems to contradict it is stated once, in one sentence, and does not change the design. A direction that it is time to create a new manager session is OD-31's case: the outgoing manager creates the successor. When the words leave unclear who acts, ask in one line before recording either path.
+- **Rule:** An owner direction about the shape of a record or a scale is applied as given; a documentation fact that seems to contradict it is stated once, in one sentence, and does not change the design. A direction that it is time to create a new manager session is OD-31's case: the outgoing manager creates the successor. When the words leave unclear who acts, ask in one line before recording either path. A reading that adds a cost, a scope or a consequence to his words cites the record it rests on.
 - **Check:** the record of the direction matches its words; any question asked is one line.
-- **Sources:** AM4-04, AM7-14, AM12-18.
+- **Sources:** AM4-04, AM7-14, AM12-18, AM12-34.
 - **Changed:** AM4-04's scorer-request prevention (a live reachability test before a request is adopted) is retired: the scoring skill carries the request and its rule (OD-34, OD-42). Its judgement prevention is stated by the manager workflow, step 3: a call the manager records for comparison goes into the uses table before the run and is not put to Nathan (OD-34).
 - **Home:** PF02; OD-31 for the successor case; the manager workflow, step 3, for the manager's own judgement (OD-34).
 
@@ -417,38 +431,38 @@ Each rule gives:
 
 #### PF02-R51 — Run the claims checklist
 
-- **Rule (cited):** *every*, *no* or *never* only after tracing each path; a source's qualifiers in its own words; every count in a message to Nathan checked against its source; what clears a stuck state named.
+- **Rule (cited):** *every*, *no* or *never* only after tracing each path; a source's qualifiers in its own words; every count in a message to Nathan checked against its source; what clears a stuck state named. PF02 adds: "no record names this", or "new", is said only after a search of the repository for the thing itself.
 - **Check:** as the checklist states.
-- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16.
-- **Home:** the manager workflow, "Claims: a checklist" (DM-01 P8).
+- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03.
+- **Home:** the manager workflow, "Claims: a checklist" (DM-01 P8); PF02 for the search before "no record".
 
 #### PF02-R52 — Trace a state's end, cite only lines read, and keep a bound's hedge
 
 - **Rule:** Before writing how a stuck state ends, trace every call that could reset it. Cite a line number only after reading it at the commit named. A figure carried into a summary keeps its hedge ("about", "up to") or its exact value; a bound is never rounded down into "within".
 - **Check:** each cited line was read at the named commit; each carried figure matches its source's form.
-- **Sources:** AM5-08, AM8-06.
+- **Sources:** AM5-08, AM8-06, AM13-11.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist".
 
 #### PF02-R53 — Take every figure from command output over the whole source
 
-- **Rule:** Every count, diffstat, range or maximum in a record or in text sent to the scorer is derived from the whole source, never from a truncated listing (check the line count against the expected total). A diffstat or path count is pasted from command output (`git diff --numstat` or `--shortstat`; `git diff --name-status … | cut -c1 | sort | uniq -c`), and added or removed lines are counted from the diff's `+` and `-` lines, not from a reading of the file. A verification compares each of its own outputs with the figure the report gives for the same check, and says which job or step a line belongs to only after reading it there. A local re-run of a suite or a test set runs on a whole-tree copy of the head, since tests read paths outside their own folder.
+- **Rule:** Every count, diffstat, range or maximum in a record or in text sent to the scorer is derived from the whole source, never from a truncated listing (check the line count against the expected total). A diffstat or path count is pasted from command output (`git diff --numstat` or `--shortstat`; `git diff --name-status … | cut -c1 | sort | uniq -c`), and added or removed lines are counted from the diff's `+` and `-` lines, not from a reading of the file. A verification compares each of its own outputs with the figure the report gives for the same check, and says which job or step a line belongs to only after reading it there. A local re-run of a suite or a test set runs on a whole-tree copy of the head, since tests read paths outside their own folder. The command that counts runs, and its output is read, before the text that uses the figure is written, sent to the scorer or told to Nathan.
 - **Check:** each figure traces to its whole source; diffstats and path counts are pasted command output; a local re-run names the whole-tree copy of the head it ran in.
-- **Sources:** AM4-06, AM5-12, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM12-02.
+- **Sources:** AM4-06, AM5-12, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM12-02, AM12-42, AM15-13, AM15-15.
 - **Changed:** AM12-02 added the whole tree: the proof's offline tests, re-run on an export of two folders, gave 31 errors from tests that read the contracts package and the workflow.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" ("Check every count").
 
 #### PF02-R54 — A session's claim stays the session's until checked
 
-- **Rule:** Give an implementer's claim (a live result, a completeness claim, a statement about build output) as the session's until a review or the manager's own check confirms it, and name the view or check behind a live result cited as a decision's basis. A verification that meets "any", "every" or "all" tries at least two forms the session did not list, records each with its result, and still attributes the claim. A residual said to be reachable "only through" one route is tested against every input that reaches the check. No test over source proves "through any binding", so the manager never makes such a claim in its own words, and a brief asks for named forms and a stated guarantee with its limits.
+- **Rule:** Give an implementer's claim (a live result, a completeness claim, a statement about build output) as the session's until a review or the manager's own check confirms it, and name the view or check behind a live result cited as a decision's basis. A verification that meets "any", "every" or "all" tries at least two forms the session did not list, records each with its result, and still attributes the claim. A residual said to be reachable "only through" one route is tested against every input that reaches the check. No test over source proves "through any binding", so the manager never makes such a claim in its own words, and a brief asks for named forms and a stated guarantee with its limits. A session's claim is not turned into an instruction or a line of the record's own voice before it is checked.
 - **Check:** the record attributes the claim and lists the manager's own forms with their results.
-- **Sources:** AM3-13, AM5-06, AM8-21, AM9-03, AM12-15.
+- **Sources:** AM3-13, AM5-06, AM8-21, AM9-03, AM12-15, AM13-08, AM15-02.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" (DM-01 P8). The addition is AM9-03's, as DM-38 4.1 and 4.2 strengthen it.
 
 #### PF02-R55 — Follow a stray read to every result
 
 - **Rule (cited):** a read that can take in rows from outside what it measures is followed to every result computed from those rows and every record that reports one, and each is checked.
 - **Check:** the list of results and records checked.
-- **Sources:** AM5-16, AM5-17.
+- **Sources:** AM5-16, AM5-17, AM15-06.
 - **Home:** the manager workflow, step 5, "Follow a stray read to every result".
 
 #### PF02-R56 — Compare two runs by what is the same
@@ -460,9 +474,9 @@ Each rule gives:
 
 #### PF02-R57 — Write an ID or a result only after reading it
 
-- **Rule:** An ID, a count or a result goes into any record, a PR description included, only after it is read; an item not yet checked stays unticked and says "pending". A merge commit's SHA comes from `git log --merges -1` after the merge, not from the batch's last commit.
+- **Rule:** An ID, a count or a result goes into any record, a PR description included, only after it is read; an item not yet checked stays unticked and says "pending". A merge commit's SHA comes from `git log --merges -1` after the merge, not from the batch's last commit. A value quoted from a library is one that was printed or read, never inferred from its neighbour. A review thread's commit is its own `commit_id`, not the one Codex's summary names.
 - **Check:** each ID in the record matches the tool output it was read from.
-- **Sources:** AM8-02, AM8-15, AM12-09.
+- **Sources:** AM8-02, AM8-15, AM12-09, AM13-01, AM13-14, AM13-16, AM15-01, AM15-08.
 - **Home:** PF02.
 
 #### PF02-R58 — Route every item a session addresses
@@ -512,9 +526,9 @@ Each rule gives:
 
 #### PF02-R64 — Build the start procedure from the canon, and read it as the successor will
 
-- **Rule:** A start prompt's reading list is built from the first paragraph of root `AGENTS.md` and PF00's "Start here". Before a handover commit, read the start procedure below the line as the successor will receive it, and check that every section of the mistakes log has its summary row.
+- **Rule:** A start prompt's reading list is built from the first paragraph of root `AGENTS.md` and PF00's "Start here". Before a handover commit, read the start procedure below the line as the successor will receive it, and check that every section of the mistakes log has its summary row. A manager's branch is on the branch cleanup's keep-list, or the first pull request from it adds it (cited: the handover checklist; DM-104).
 - **Check:** the reading list covers both sources; a count of the log's sections against its rows.
-- **Sources:** AM2-09, AM4-05.
+- **Sources:** AM2-09, AM4-05, AM14-02.
 - **Home:** PF02, adding to the manager workflow, "Handover checklist" ("brings the next-manager start prompt up to date").
 
 #### PF02-R65 — At the start, read the open PR's threads
@@ -544,10 +558,19 @@ Each rule gives:
 #### PF02-R68 — Create a uses row from the printed row, whole
 
 - **Rule (cited):** a uses-table row is the scoring skill's printed "Notion row" object, pasted whole and never retyped; the manager writes three fields by hand: *Nathan's pick* ("not recorded"), *PR* and *PR metrics*.
-- **Check:** the row's read-back matches the printed row field by field, with the three hand-written fields filled.
-- **Sources:** AM9-09, AM11-30.
+- **Check:** the row's read-back matches the printed row field by field, with the three hand-written fields filled; no field holds a placeholder, and the token counts are filled.
+- **Sources:** AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20.
 - **Changed:** AM9-09 added the PR field to the printed properties; AM11-30 made the whole printed row the base, with the pick "not recorded" at creation and only *PR* and *PR metrics* added. The workflow's step 3 named the pick as the one hand-written field until DM-76 corrected it (the M08 record, conflict C1).
 - **Home:** the manager workflow, step 3 (DM-34 D1.1; the scoring skill's step 4); PF02 holds the check.
+
+### 4.12 Lessons
+
+#### PF02-R69 — A lesson reaches its rule in the same batch
+
+- **Rule:** The batch that logs a mistake also changes PF02: the entry's ID goes into the rule it broke, and when that rule already existed, the manager asks why its check did not catch it and changes the check, or says in the entry why it stands. A prevention is not left in the log as "proposed", and PF02's upkeep is never a line in the handoff's later work. When the same rule is broken a third time, its check becomes a step or a script at the point where the work is done.
+- **Check:** PF02's "Folded in to" line names the log's last entry, at every records commit and in each pre-merge checklist.
+- **Sources:** AM15-14.
+- **Home:** PF02; OD-95.
 
 ## 5. Retired rules
 
@@ -570,22 +593,24 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | Mechanism | Count | Entries | Rules |
 |---|---|---|---|
 | A time written before the clock was read, or not captured | 7 | AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25 | R01 |
-| A supersession sweep that missed a home, a term or Notion | 15 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26 | R02 to R05 |
-| A Notion status left stale in a property, body or row the update did not touch | 6 | AM3-23, AM5-02, AM5-03, AM5-07, AM5-09, AM8-07 | R08 to R10 |
-| A Notion read-back that checked only the edited strings, leaving standing lines stale | 13 | AM3-09, AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-05, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08 | R11, R12 |
+| A supersession sweep that missed a home, a term or Notion | 21 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26, AM12-40, AM12-45, AM13-12, AM14-01, AM14-06, AM15-02 | R02 to R05 |
+| A Notion status left stale in a property, body or row the update did not touch | 9 | AM3-23, AM5-02, AM5-03, AM5-07, AM5-09, AM8-07, AM12-38, AM13-13, AM13-17 | R08 to R10 |
+| A Notion read-back that checked only the edited strings, leaving standing lines stale | 23 | AM3-09, AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-05, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-22, AM13-24, AM14-05, AM15-01, AM15-10 | R09, R11, R12 |
 | An edit that replaced a list or an opening but left the sentence after it | 4 | AM10-07, AM11-02, AM11-08, AM11-19 | R06, R11, R16 |
-| A later push that cancelled an earlier push's runs, a run of record among them | 6 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04 | R33, R35; R21 and R07 for the errors that forced a correcting push |
-| A session's or a source's claim repeated without checking | 10 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14 | R17, R28, R29, R53, R54 |
-| A count or figure not derived from its source | 8 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16 | R51 to R53 |
-| A summary that said more than, or other than, its source | 9 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05 | R13, R46, R51, R52 |
-| Something named in a brief, prompt or proposal without reading the code | 9 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23 | R14, R15, R23 to R25 |
+| A later push that cancelled an earlier push's runs, a run of record among them | 7 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03 | R33, R35; R21 and R07 for the errors that forced a correcting push |
+| A session's or a source's claim repeated without checking | 12 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11 | R17, R28, R29, R53, R54 |
+| A count or figure not derived from its source | 12 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15 | R51 to R53 |
+| A summary that said more than, or other than, its source | 11 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21 | R13, R46, R51, R52 |
+| Something named in a brief, prompt or proposal without reading the code | 13 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08 | R14, R15, R23 to R25, R57 |
+| An earlier test, case, reader or list that a brief or prompt did not name | 13 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12 | R14, R23, R25 |
+| A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |
 | A prompt that could not work as written | 8 | AM2-02, AM5-15, AM8-17, AM9-06, AM10-13, AM11-21, AM11-22, AM11-24 | R20, R22, R25 to R27 |
-| A Codex result not read, or not waited for, before the next step | 6 | AM2-06, AM7-13, AM8-01, AM11-17, AM11-28, AM11-29 | R39, R40, R65 |
+| A Codex result not read, or not waited for, before the next step | 8 | AM2-06, AM7-13, AM8-01, AM11-17, AM11-28, AM11-29, AM13-05, AM15-09 | R39, R40, R49, R65 |
 | A turn ended with the manager's own step undone, or waiting on nothing | 4 | AM7-09, AM8-16, AM11-05, AM11-10 | R41, R42, R48 |
 | A question or choice put to Nathan that was not his, or not explained | 6 | AM4-01, AM4-02, AM5-23, AM7-12, AM9-10, AM11-18 | R19, R43, R45, R47 |
 | The handoff over its 5 KB limit | 3 | AM8-12, AM11-04, AM11-27 | R07 |
-| The classifier given a symbolic or short SHA | 3 | AM3-03, AM3-14, AM5-01 | R38 |
-| A logged prevention not run at its next use | 8 | AM8-13, AM8-22, AM10-17, AM10-18, AM11-03, AM11-07, AM11-27, AM11-29 | Each rule's check (section 2): R01, R07, R11, R40 |
+| The classifier given a symbolic or short SHA | 4 | AM3-03, AM3-14, AM5-01, AM13-19 | R38 |
+| A logged prevention not run at its next use | 16 | AM8-13, AM8-22, AM10-17, AM10-18, AM11-03, AM11-07, AM11-27, AM11-29, AM12-43, AM12-47, AM13-02, AM13-10, AM13-20, AM14-05, AM15-10, AM15-14 | Each rule's check (section 2): R01, R07, R11, R25, R40, R68; R69 |
 
 ## 7. Events with no standing rule
 
@@ -597,11 +622,12 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | AM12-13 | A uses-table row's Session value the table has no option for, refused on the first write; the reading was unchanged, since the script sends only the action text. The table's own validation caught it, with no effect, and it has no section. |
 | AM12-16 | Two empty Notion update calls, each refused by the tool before any write. Its own tool caught them, with no effect, and it has no section. |
 | AM12-27 | `git merge -F -` with a here-document read no message, so nothing was merged; rerun with the message in a scratch file. Git's own error caught it, with no effect, and it has no section. |
+| AM12-44 | An empty Notion update call, refused by the tool before any write. A repeat of AM12-16, with no effect. |
 
 ## 8. Maintenance
 
 - Each new mistakes-log entry names the PF02 rule it broke, or proposes a new or changed rule.
-- The manager applies the change to PF02 with the next records batch.
+- The manager applies the change to PF02 in the batch that logs the entry (PF02-R69).
 - A PF02 change is governing Markdown: the Dev Manager reads it, at a named commit, before its pull request merges (the charter, "Read before it takes effect").
 - PF02's revision history records each change.
 - A batch that changes a passage a PF02 rule cites, in a governing home or in the next-manager start procedure, checks that rule's gist and "Home" line in the same batch, and corrects PF02 if they no longer hold; that correction, like any PF02 change, goes to the Dev Manager's read. The start procedure is not governing Markdown under the charter, so a change to a passage PF02 cites there reaches the Dev Manager only this way (DM-76).
@@ -609,6 +635,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 - **Folded in at integration** (App Manager 12, 17 November 2026): AM11-30 into PF02-R68 (DM-76, HH12); AM11-31 into R12; AM11-32 into R20; AM11-33 into R04; AM12-01 into R38; AM12-02 into R53; AM12-03 into R13; AM12-04 into R01; AM12-05 into R37; AM12-06 into R18; AM12-07 into R02; AM12-08 into R60; AM12-09 into R57. R13, R18, R37, R38 and R53 gain the addition each entry's prevention sets; the others are repeats of their rule as it stands. No entry is retired, and none is an event with no standing rule.
 - **Folded in after PR48's merge** (App Manager 12, 17 November 2026): AM12-10 into PF02-R42, which gains the addition its prevention sets and a check line covering it; AM12-11 into R01, a repeat of the rule as it stands; AM12-12 into section 7, an event with no standing rule; after PR49's merge, AM12-13 into section 7 too, and AM12-14 into R09, which gains the addition its prevention sets and a check line covering it; after PR50's merge, AM12-15 into R54, a repeat of the rule as it stands; after PR51's merge, AM12-16 into section 7; after DM-86, AM12-17 into R59, a repeat of the rule as it stands; after PR52's merge, AM12-18 into R50 and AM12-19 into R01, each a repeat of its rule as it stands; after PR53's merge, AM12-20 into R01, a repeat of the rule as it stands, and AM12-21 into R42, which gains the addition its prevention sets and a check line covering it. The Dev Manager reads them before the pull request that carries them merges.
 - **Folded in for revision 1.8** (App Manager 12, 19 November 2026, after M09): AM12-22 and AM12-24 into PF02-R14, which gains a sentence on earlier tests, the tests that pin them and the records that state a count (DM-93 section 3.1); AM12-23 and AM12-28 into R01 as repeats; AM12-25 into R17 as a repeat of its check; AM12-26 into R30, which gains a sentence on entries due at the next change to an owned file; AM12-27 into section 7; AM12-29 into R61, which gains a sentence on taking `main`'s merge commit before the receipt; AM12-30 into R04 as a repeat, and into R46, which gains a sentence on the handoff's summaries. R19 changes with Nathan's direction OD-75 (D-07). Each changed rule's check line covers its addition.
+- **Folded in for revision 1.9** (App Manager 15, 22 December 2026, on Nathan's direction, OD-95): the 64 entries AM12-31 to AM15-15, each named in the sources of the rule it broke, and AM12-44 in section 7. The rules that gain words say so above. R25 is rewritten, R11's check becomes a search for old values, R40 and R42 are brought up to DM-104 and OD-83, and R69 is new.
 
 ## 9. Revision history
 
@@ -629,3 +656,5 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 1.7 — AM12-20 folded into PF02-R01 as a repeat, and AM12-21 into R42, which gains a sentence on how a watch reads GitHub, keeps the scheduled wake-up as its only watch (DM-91), and gains a check line covering it (App Manager 12, 18 November 2026, after PR53's merge at `15d54f6`): two times written before the clock was read, and GitHub read by `curl` and `gh api` outside the GitHub tools. For the Dev Manager's read before its pull request merges.
 
 1.8 — The entries AM12-22 to AM12-30 folded in, as section 8 lists, and PF02-R19 changed for Nathan's direction of 19 November 2026 (OD-75, M09's D-07): a fix that changes a security-boundary decision goes to the Dev Manager first, any other fix goes on the pre-merge read's list, and a correction pass is only for a defect in application behaviour, at a security boundary, or a false claim (App Manager 12, 19 November 2026, after M09). R14, R30, R46 and R61 gain the additions their entries set, with check lines covering them. Revision 1.8 was tabled by OD-72 and is folded into the D-07 change, as the manager recommendation Nathan accepted on 19 November proposed (OD-75). For the Dev Manager's read before its pull request merges (DM-94).
+
+1.9 — The entries AM12-31 to AM15-15 folded in, on Nathan's direction (OD-95), as section 8 lists. Two failures recur most: an earlier test, case or reader that a brief or prompt did not name, and a Notion sync that checked only what it had edited. R25 is now five steps, with a narrow allowance for an assertion the brief already settles; R11's check is now a search for old values. R69 is new: a lesson reaches its rule in the batch that logs it. R40 and R42 are brought up to DM-104 and OD-83 (App Manager 15, 22 December 2026). For the Dev Manager's read before its pull request merges.
