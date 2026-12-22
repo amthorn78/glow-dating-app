@@ -134,7 +134,7 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 
 ## Carried to SV5 (from SV4; with "Carried from B2's post-merge exact-head review", its precondition, and "Routed by M09")
 
-**Folded into [SV5's brief](sv5-composed-server-worker.md),** revision 1 (22 December 2026), with the two sections named above. Each entry stays here until the session that takes it merges, or the brief moves it.
+**Folded into [SV5's brief](sv5-composed-server-worker.md),** revision 2 (22 December 2026; DM-107), with the two sections named above. Each entry stays here until the session that takes it merges, or the brief moves it.
 
 - **From B2's record:** the deliverer's and the sweeps' provisional numbers (five attempts, a 30-second lease and a 30-second backoff, doubled; 500 rows per step per run, and 15 minutes for a pending discard); the sweep reaching `glow_chat`'s `expire_session` through SV1's `expire_found`, where SV5 may prefer a port; and `deliver_due` draining the whole notification outbox;
 - **From SV1's C2 delta review** (DM-50; N-1, N-2; moved here from SV2, which did not change the file, by M09's R-16), if SV5 changes `proofs/postgres-ordering/glow_ordering_proof/identity_support.py`, otherwise the next change to it: reword `mail_forbidden_found`'s docstring to say that the check removes every code the run's cases issued, and add a test that pins the removal as exact, case-sensitive and of every occurrence. Until then, the SV1 record's reading of C2.5 (DM-50) governs the docstring's words.
