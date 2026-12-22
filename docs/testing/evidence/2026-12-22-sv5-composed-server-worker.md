@@ -874,7 +874,7 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 
 - **PR66** merged into `main` at `3904697` on 22 December 2026, 19:53:58 UTC, with the expected head `c8d8e8e` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `a9e2595`.
 - **The gates, on `c8d8e8e`:** PR run 51152376760, all thirteen jobs, with "Application checks passed"; the exact-head review of `8e4e8af` and the delta review of `a9e2595`; DM-111's AX1 to AX3, applied as given; Codex's review, started by marking the draft ready, completed with no findings, and both earlier threads resolved.
-- **`main`'s push run** 51154619695 on `3904697`: still running when this was written; its result is added with the next records batch, and SV5 B's prompt is given only once it has passed.
+- **`main`'s push run** 51154619695 on `3904697`: all thirteen jobs passed, the gate printed "Application checks passed", and the identity and composed suites' verdicts are PASS. SV5 B's prompt was given after it.
 - **The branch cleanup** (run 51154619738) deleted exactly the four merged session branches: `claude/sleepy-dijkstra-7lzb67` (`af50c41`), `claude/eloquent-bohr-6ltnk7` (`f031eb2`), `claude/magical-hawking-77tgda` (`060c2df`) and `claude/cool-pasteur-jp7lfc` (`c053390`).
 - **Pruned,** their links pinned at `3904697`: the prompts of A2, A2-C1, A2-C2 and A2-C3, the two review prompts, and the DM-109, DM-110 and DM-111 consultations. DM-107's stays until SV5's last pull request.
 - **The reset route's binding ends with this merge** (DM-108's AU5a). What binds the identity routes now is allauth's upgrade, before any environment serves sign-in to a person (AU5b; "Carried to AC1's brief").
@@ -1106,3 +1106,16 @@ Iteration, not evidence (P06.DB's D4): throwaway PostgreSQL containers from the 
 - **`UserSession` rows** of sessions that expired stay until allauth next lists that user's sessions. No sweep removes them; P08 sets their retention.
 - **The outbox's retention reads the table without an index for it,** and `message_submitted` rows stay for good, so its cost grows with them. An index is a migration, which B does not make.
 - **Not done:** the schedule, the worker, and anything of session C's.
+
+### Manager verification of B (22 December 2026)
+
+App Manager 15, at the code head `c8f2346` and the records head `466c743`:
+
+- **The branch:** the prompt's commit is the code head's parent, and the records head changes this record only. 39 paths, each an owned one. The trusted classifier: `"full": true`. The API's, the server's and the proof's locks, the workflow, the `Dockerfile` and the migrations are unchanged.
+- **The run of record,** 51175783977, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 961 API tests, 475 proof tests, every suite's verdict PASS, D14's row locks PASS in all six, every scan clean, "Application checks passed".
+- **The manager's own run** on a clean export: 961 API tests, 475 proof tests, lint, format, types, and no migration to make.
+- **The code read whole:** `connections.py`, `retention.py`, `sweeps.py`'s fourth step, `answers.py`, `runtime.py`, `database/base.py`, the three commands and the slices' answers, against D9 and D10.
+- **The two cases outside the prompt's table:** their diff changes the asserted answer and the sentences that say it, and no custody assertion.
+- **Fifteen reversals of the manager's own,** each caught by the API's offline tests: a held reference not honoured; a failed read that goes on to the store; a failed discard whose row is deleted; the first step's row count not judged; the helper used inside a transaction; the thread's set not put back, and its connection left open; `migrate` on the worker's set; the retention command on the server's; `dead_letter` removed; `message_submitted` listed; any `InternalError` retryable; a foreign database retryable; one more name passed on; a failing close not suppressed.
+- **For the review:** the slices take **every** `InternalError` as a timeout, by its type's name, while the server's handler takes one only with SQLSTATE 25P03. The two rules differ.
+- **For the Dev Manager's pre-merge read:** that difference; sign-in's 401 when the account's row is locked; the `UserSession` rows no sweep removes; and D24's new words, which the manager applied to the SV4 brief as the session gave them.

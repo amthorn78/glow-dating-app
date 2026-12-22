@@ -160,6 +160,13 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 - **The delta review's N4:** tests for the `.strip()` and the `or ""` in `glow_identity/adapter.py`, and for `BaseException` in `connect`.
 - **Tests' reach** (ER-16): the password's absence is asserted for one setting; the list of database aliases is not pinned; no operation of an off feature is called over HTTP; `test_server_settings.py` compares a set's length with its own; the lock tests read the canonical layout only.
 
+## Carried to SV5 C (from SV5 B, 22 December 2026)
+
+- **For C's own threads:** the worker's set of timeouts is its thread's (`connecting_as(WORKER)`), and every consumer calls `usable_connection`, the deliverer's `discard_after_commit` among them. The helper does not say that it replaced a connection, which C's advisory lock needs to know (D11).
+- **Two docstrings B's paths did not hold:** `glow_server/cache.py` ("Two exceptions, stated": B's sweep adds one; and "on a schedule", which is C's), and `glow_chat/contract.py`'s `send_error` (a database error as `state_conflict`).
+- **Left by B, their files not changed:** ER-15's in `loader.py`, `views.py`, `reset.py`, `glow_chat/views.py`, `glow_discovery/conf.py` and `policy.py`, `glow_notifications/conf.py`, `providers.py` and `delivery.py`; ER-10; ER-13; ER-14 but for the process's names; ER-16 but for its two points; N4's two in `glow_identity/adapter.py`.
+- **For P08:** allauth's `UserSession` rows of expired sessions, which no sweep removes; the outbox's retention reads its table without an index for it.
+
 ## Carried to the next change to the served runtime (DM-110's AW6)
 
 - **`glow_api/runtime.py`** (MN-3): It refuses `LISTEN_` names and passes `--no-control-socket`, as the composed server does since A2-C2; at the latest before stage 2 deploys it. With it, `main` passes on only the names this runtime reads and the few a process needs, in the form session B gives the composed server's (DM-111).
