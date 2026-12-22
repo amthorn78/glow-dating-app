@@ -28,7 +28,15 @@ repository, the token store's and the push transport's factories, ``GLOW_NOTIFIC
 and ``GLOW_NOTIFICATIONS_PUSH_TRANSPORT``, the in-memory fixtures (``chat_support.token_store`` and
 ``chat_support.push_transport``), each of which refuses any environment but development and test.
 
-Run with ``DJANGO_SETTINGS_MODULE=glow_ordering_proof.chat_settings`` in a clean process.
+**The media ports** (the SV5 brief's D4): these settings name the photos' ports, the sample ones in
+this process's memory (``GLOW_PROFILES_MEDIA_PORTS``); ``glow_profiles`` has no default to them.
+
+**The process's environment** (the SV5 brief's D4): SV1's fragment gives its fixture mail backend
+and its local-memory cache in development and test only, so these settings load only in a process
+whose own ``GLOW_ENV`` is one of the two; no setting stands in for it.
+
+Run with ``GLOW_ENV=test`` and
+``DJANGO_SETTINGS_MODULE=glow_ordering_proof.chat_settings`` in a clean process.
 """
 
 from __future__ import annotations
@@ -77,10 +85,11 @@ DATABASES = {"default": environment.django_database(_options)}
 # P06.DB's design: READ COMMITTED with row locks.
 DATABASES["default"]["OPTIONS"]["isolation_level"] = IsolationLevel.READ_COMMITTED  # type: ignore[index]
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
-# SV3's D6: the fixture compatibility adapter, selected here only, in the test environment, for
-# the pages through which the cases' members like each other.
+# SV3's D6: the fixture compatibility adapter, selected here and in the discovery settings only,
+# for the pages through which the cases' members like each other.
 GLOW_DISCOVERY_COMPATIBILITY_FIXTURE = "explicitly-synthetic-ready"
-GLOW_DISCOVERY_ENVIRONMENT = "test"
+# SV5's D4: the media ports, the in-memory samples, which nothing falls back to.
+GLOW_PROFILES_MEDIA_PORTS = "glow_profiles.media_fixtures.default_ports"
 # D8, "The provider": the history read's text reader, the in-memory fixture, named here only.
 GLOW_CHAT_TEXT_READER = "glow_ordering_proof.chat_support.text_reader"
 # SV4 B1 (D16; DM-101's AM1): the token store and the push transport, the in-memory fixtures,

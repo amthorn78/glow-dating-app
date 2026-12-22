@@ -9,6 +9,7 @@ after the last such read, without calling a repository or a supplied getter.
 from dataclasses import dataclass
 
 from .identity import AccountId, ChartMapping
+from .sample_environment import sample_environment
 from .trusted_eligibility import EvidenceUnavailable
 
 
@@ -78,6 +79,7 @@ class FixtureChartMappingRepository:
     def __init__(self, *, environment: str) -> None:
         if environment not in {"development", "test"}:
             raise ValueError("Fixture mappings are restricted to development and test.")
+        sample_environment()
         self._mappings: dict[AccountId, ChartMapping] = {}
         self._revisions: dict[AccountId, FixtureRevision] = {}
 

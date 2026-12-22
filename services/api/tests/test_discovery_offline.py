@@ -34,6 +34,7 @@ def under_discovery_settings(code: str) -> subprocess.CompletedProcess[str]:
         env={
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "LANG": "C.UTF-8",
+            "GLOW_ENV": "test",
             "DJANGO_SETTINGS_MODULE": "tests.discovery_offline_settings",
         },
         capture_output=True,
@@ -218,18 +219,22 @@ print(json.dumps({
         seen = last_json(
             under_discovery_settings(
                 """
-import json
+import json, os
 from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 from glow_discovery import policy
 found = {}
-with override_settings(GLOW_DISCOVERY_COMPATIBILITY_FIXTURE="explicitly-synthetic-ready",
-                       GLOW_DISCOVERY_ENVIRONMENT="test"):
+with override_settings(GLOW_DISCOVERY_COMPATIBILITY_FIXTURE="explicitly-synthetic-ready"):
     policy.require_fixture_environment()
     found["test"] = type(policy.compatibility_port()).__name__
+# The SV5 brief's D4: the process's own GLOW_ENV decides, read at each call. The setting that once
+# decided, still named here, admits nothing.
 for environment in ("production", "staging", None):
+    os.environ.pop("GLOW_ENV", None)
+    if environment is not None:
+        os.environ["GLOW_ENV"] = environment
     with override_settings(GLOW_DISCOVERY_COMPATIBILITY_FIXTURE="explicitly-synthetic-ready",
-                           GLOW_DISCOVERY_ENVIRONMENT=environment):
+                           GLOW_DISCOVERY_ENVIRONMENT="test"):
         try:
             policy.require_fixture_environment()
             found[str(environment)] = "allowed"

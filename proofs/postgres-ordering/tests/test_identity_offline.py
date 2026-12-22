@@ -183,6 +183,8 @@ GOOD = {
     "PATH": "/x",
     "HOME": "/h",
     "LANG": "C.UTF-8",
+    # The SV5 brief's D4: the identity fragment's sample defaults need the process's own name.
+    "GLOW_ENV": "test",
 }
 
 
@@ -349,6 +351,12 @@ class IdentityPlanTests(unittest.TestCase):
         self.assertIn("ratelimit.failed_sign_ins", plan)
         self.assertIn("ratelimit.password_change", plan)
         self.assertEqual(len(identity_cases.EXPECTED_ROUTES), 18)
+        # SV5 A1 (its brief's D8): SV1's 49 cases and the three it left open, by their own label.
+        self.assertEqual(len(plan), 52)
+        self.assertEqual(
+            [case.case_id for case in identity_cases.CASES if "SV5 D8" in case.checks],
+            ["enum.ten_second_window", "signin.suspended_member", "reset.code_limits"],
+        )
 
     def test_the_unauthenticated_table_has_each_route(self) -> None:
         paths = {path for _, path, _, _ in identity_cases.UNAUTHENTICATED}
@@ -438,6 +446,27 @@ class MailNoLinkCheckTests(unittest.TestCase):
             with self.subTest(case=name):
                 self.assertEqual(mail_forbidden_found(text, issued), expected)
 
+    def test_the_removal_is_exact_case_sensitive_and_of_every_occurrence(self) -> None:
+        # DM-50 (N-2), taken by SV5 A1: what is removed is each code the run's cases issued, as it
+        # was issued, wherever it stands in the text; anything else that spells a link stays.
+        issued = ["HTTP-BCDF", "BCDF-GWWW"]
+        for text, expected in (
+            # Every occurrence of each code issued, not the first, nor the message's own alone.
+            ("HTTP-BCDF, then HTTP-BCDF and BCDF-GWWW. Again: HTTP-BCDF, BCDF-GWWW.", []),
+            # Case-sensitive: the code in another case is not the code.
+            ("your code is http-bcdf", ["http"]),
+            ("your code is Http-Bcdf", ["http"]),
+            # Exact: not without its dash, not a part of it, not one letter off.
+            ("your code is HTTPBCDF", ["http"]),
+            ("your code is HTTP-BCD", ["http"]),
+            ("your code is HTTP-BCDG", ["http"]),
+            ("your code is BCDG-GWWW.", ["www."]),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(mail_forbidden_found(text, issued), expected)
+        # With no code issued, nothing is removed.
+        self.assertEqual(mail_forbidden_found("HTTP-BCDF", []), ["http"])
+
     def test_the_forbidden_list_is_unchanged(self) -> None:
         self.assertEqual(
             MAIL_FORBIDDEN,
@@ -509,12 +538,22 @@ def workflow_step(job: str, name_prefix: str) -> str:
     raise AssertionError(f"no step named {name_prefix!r} in {job!r}")
 
 
+# The credentials step's directory, however its script spells it: ``"$dir/<name>"``,
+# ``"${dir}/<name>"``, ``"$dir"/<name>`` or with no quotes (SV5 A1; the carried entry F7's D5).
+IN_DIRECTORY = r'"?\$(?:dir|\{dir\})"?/'
+
+
+def secret_files(step: str) -> set[str]:
+    """Every file name a credentials step's script gives in its directory."""
+    return set(re.findall(IN_DIRECTORY + r"([A-Za-z0-9._-]+)", step))
+
+
 def job_secret_files(job: str) -> set[str]:
     """Every file the job's credentials step writes into its protected directory (SV4 A0, D2),
     but the role statement, which the next step removes once it has run; its values are the
-    passfile's password and the marker files'."""
+    passfile's password and the marker files'. A file another step writes is not seen."""
     step = workflow_step(job, "Generate the disposable database's credentials")
-    return set(re.findall(r'"\$dir/([A-Za-z0-9._-]+)"', step)) - {"create-role.sql"}
+    return secret_files(step) - {"create-role.sql"}
 
 
 def job_databases(job: str) -> list[str]:
@@ -529,8 +568,39 @@ def script_lines(step: str) -> list[str]:
 
 
 def writers(step: str, name: str) -> list[str]:
-    """Each line of a credentials step that writes or appends to the file in its directory."""
-    return [line for line in script_lines(step) if f'> "$dir/{name}"' in line]
+    """Each line of a credentials step that writes or appends to the file in its directory,
+    however it spells the directory and with or without a space after the redirection (X3)."""
+    redirected = re.compile(rf">\|?\s*{IN_DIRECTORY}{re.escape(name)}(?![A-Za-z0-9._-])")
+    return [line for line in script_lines(step) if redirected.search(line)]
+
+
+class SecretFileSpellingTests(unittest.TestCase):
+    """SV5 A1 (the carried entries F7's D5 and X3): the two helpers above see a file of the
+    credentials step's directory however its script spells the path."""
+
+    def test_each_spelling_of_the_directory_is_seen(self) -> None:
+        spelled = {
+            "quoted": 'printf x > "$dir/marker"',
+            "braces": 'printf x > "${dir}/marker"',
+            "quotes closed before the slash": 'printf x > "$dir"/marker',
+            "no quotes": "printf x > $dir/marker",
+            "no space": 'printf x >"$dir/marker"',
+            "appended": 'printf x >>"${dir}/marker"',
+            "over noclobber": 'printf x >| "$dir/marker"',
+        }
+        for name, line in spelled.items():
+            with self.subTest(spelling=name):
+                self.assertEqual(secret_files(line), {"marker"})
+                self.assertEqual(writers(line, "marker"), [line])
+        # Another file, another variable and a read are not a write of it.
+        for line in (
+            'printf x > "$dir/marker-2"',
+            'printf x > "$directory/marker"',
+            'cat "$dir/marker"',
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(writers(line, "marker"), [])
+        self.assertEqual(secret_files('printf x > "$directory/marker"'), set())
 
 
 PRELUDE = re.compile(

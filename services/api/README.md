@@ -101,6 +101,30 @@ P06.2 Stage C1 adds the conversation reads: the port and its domain types
 `chat.history` marks `read_only` (every cause at launch) and hide it for an unmatch, a
 block, a deletion and each cause marked `hidden`, with one refusal for every hidden cause.
 
+## Sample adapters
+
+The slices run on **sample adapters**, in-memory stand-ins for what the served app will
+get from outside: the mail provider, the photo store and its checks, the identity check,
+chat, push, the token store and compatibility. None can run outside development and test
+(SV5 A1; its [brief](../../docs/planning/sv5-composed-server-worker.md)'s D4):
+
+- **One guard.** Each calls `glow_domain.sample_environment.sample_environment()` when it
+  is made. It reads `GLOW_ENV` from the process environment itself, at each call, and
+  refuses anything but exactly `development` or `test`, a missing name included. No
+  argument and no Django setting can stand in for it.
+- **No default to a sample.** `glow_profiles.media` takes its ports from the factory a
+  settings module names in the Django setting `GLOW_PROFILES_MEDIA_PORTS`, a dotted path
+  to a callable that returns a `glow_domain.media.MediaPorts`. With none named, each photo
+  operation that needs a port refuses with `provider_unavailable`, and a discovery page
+  shows no photo. The proof's settings name the sample ports,
+  `glow_profiles.media_fixtures.default_ports`; the served runtime names none.
+- **The identity fragment.** `glow_identity.conf.settings()` gives its fixture mail
+  backend and local-memory cache in development and test only. A caller that passes its
+  own `email_backend` and `caches` needs neither.
+
+A new sample calls the guard when it is made and joins the list in
+`tests/sample_adapters.py`; `tests/test_sample_adapters.py` fails until it does.
+
 ## Reproduce locally
 
 Use CPython **3.12.14**, the exact version in `.python-version`. From this directory:
@@ -171,7 +195,7 @@ core development/runtime selectors are summarized below.
 
 | Name | Meaning |
 |---|---|
-| `GLOW_ENV` | Required; this baseline only permits exactly `development` or `test` |
+| `GLOW_ENV` | Required; this baseline only permits exactly `development` or `test`. Every sample adapter reads it too ("Sample adapters") |
 | `GLOW_COMPATIBILITY_PROVIDER` | Optional in development/test; defaults to the sole supported value `fixture` |
 | `DJANGO_SETTINGS_MODULE` | Development entrypoints select `glow_api.settings`; the artifact entrypoint rejects any other module |
 | `PORT` | Artifact entrypoint only: loopback port, default 8000, valid range 1024–65535 |

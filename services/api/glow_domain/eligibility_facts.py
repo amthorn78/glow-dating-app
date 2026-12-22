@@ -14,6 +14,7 @@ from datetime import UTC, date, datetime
 from .eligibility import BlockState, EligibilitySnapshot, PairPolicyInputs, PredicateOutcome
 from .fixture_coherence import FixtureReadGuard, FixtureRevision, capture_revisions
 from .identity import AccountId, require_nonblank
+from .sample_environment import sample_environment
 from .trusted_eligibility import (
     BoundPairPolicy,
     PairEligibilityEvidence,
@@ -333,6 +334,7 @@ class FixtureEligibilityRepository:
     ) -> None:
         if environment not in {"development", "test"}:
             raise ValueError("Fixture evidence is restricted to development and test.")
+        sample_environment()
         if not callable(clock):
             raise TypeError("An injected clock is required.")
         self._clock = clock

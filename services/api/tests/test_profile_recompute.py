@@ -128,10 +128,11 @@ NOT_A_PROFILES_STATE = {
         "mapping.state = 'pending'",
     ): "EngineIdentity",
     # SV2 Stage B (D10): a photo's one state write, another model's (F05's registry table). SV2-R's
-    # docstring lines above it moved it from line 128 (its brief, "Earlier tests"; DM-93 ZZ3).
+    # docstring lines above it moved it from line 128 (its brief, "Earlier tests"; DM-93 ZZ3), and
+    # SV5 A1's media ports moved it from line 132 (its brief's D4).
     (
         "glow_profiles/media.py",
-        132,
+        157,
         "transition",
         "asset.state = after",
     ): "MediaAsset",
@@ -528,8 +529,32 @@ print(json.dumps({"rule": rule, "entries": entries, "cleared": cleared, "rides":
 def _clones(trees: dict[str, ast.Module]) -> list[tuple[str, str, str]]:
     """SV2-R's correction C1 (the carried entry N-a): every row cloned for a new insert, by file,
     enclosing definitions and statement: a primary key set to ``None`` (``x.pk = None``,
-    ``x.id = None``), after which a save inserts a copy of the row, its state included; and every
-    call given ``force_insert``. No code in ``glow_profiles`` or the age port does either."""
+    ``x.id = None``, by tuple unpacking too) or a row marked as new (``x._state.adding`` set to
+    anything but ``False``), after which a save inserts a copy of the row, its state included; and
+    every call given ``force_insert``, by name, or able to carry it: a ``save`` that unpacks
+    ``**``, and any literal ``"force_insert"`` (SV5 A1; C1's delta review, nit 4). No code in
+    ``glow_profiles`` or the age port does any of these."""
+
+    def pairs(target: ast.expr, value: ast.expr) -> list[tuple[ast.expr, ast.expr]]:
+        # ``a.pk, b = None, c`` sets each name to its own value.
+        unpacked = ast.Tuple | ast.List
+        if (
+            isinstance(target, unpacked)
+            and isinstance(value, unpacked)
+            and len(target.elts) == len(value.elts)
+        ):
+            return [p for t, v in zip(target.elts, value.elts, strict=True) for p in pairs(t, v)]
+        return [(target, value)]
+
+    def clones(target: ast.expr, value: ast.expr) -> bool:
+        if not isinstance(target, ast.Attribute):
+            return False
+        if target.attr in ("pk", "id"):
+            return isinstance(value, ast.Constant) and value.value is None
+        return target.attr == "adding" and not (
+            isinstance(value, ast.Constant) and value.value is False
+        )
+
     found = []
     for name, tree in trees.items():
         for node in ast.walk(tree):
@@ -539,15 +564,21 @@ def _clones(trees: dict[str, ast.Module]) -> list[tuple[str, str, str]]:
             elif isinstance(node, ast.AnnAssign):
                 targets = [node.target]
             value = getattr(node, "value", None)
-            if (
-                any(isinstance(t, ast.Attribute) and t.attr in ("pk", "id") for t in targets)
-                and isinstance(value, ast.Constant)
-                and value.value is None
+            if isinstance(value, ast.expr) and any(
+                clones(t, v) for target in targets for t, v in pairs(target, value)
             ):
                 found.append((name, _enclosing(tree, node.lineno), ast.unparse(node)))
             if isinstance(node, ast.Call) and any(
-                keyword.arg == "force_insert" for keyword in node.keywords
+                keyword.arg == "force_insert"
+                or (
+                    keyword.arg is None
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in ("save", "asave")
+                )
+                for keyword in node.keywords
             ):
+                found.append((name, _enclosing(tree, node.lineno), ast.unparse(node)))
+            if isinstance(node, ast.Constant) and node.value == "force_insert":
                 found.append((name, _enclosing(tree, node.lineno), ast.unparse(node)))
     return found
 
@@ -724,6 +755,34 @@ class CallSiteTests(unittest.TestCase):
                 ("clone", "asset.pk = None"),
                 ("clone", "asset.save(force_insert=True)"),
                 ("clone", "profile.id = None"),
+            ],
+        )
+
+    def test_the_clone_guard_sees_the_three_spellings_it_missed(self) -> None:
+        # SV5 A1 (SV2-R C1's delta review, nit 4): a key cleared by tuple unpacking, a row marked
+        # as new, and ``force_insert`` passed through ``**``. A row marked as stored, a key set to
+        # a value and a plain ``save`` are none.
+        tree = ast.parse(
+            "def clone(asset, profile, other, options):\n"
+            "    asset.pk, note = None, 'x'\n"
+            "    (first, (profile.id, last)) = (1, (None, 2))\n"
+            "    other._state.adding = True\n"
+            "    asset.save(**options)\n"
+            "    options = {'force_insert': True}\n"
+            "def none(asset, options):\n"
+            "    asset.note, asset.pk = None, 7\n"
+            "    asset._state.adding = False\n"
+            "    asset.save(update_fields=['state'])\n"
+            "    render(**options)\n"
+        )
+        self.assertEqual(
+            sorted((entry[1], entry[2]) for entry in _clones({"glow_profiles/staff.py": tree})),
+            [
+                ("clone", "'force_insert'"),
+                ("clone", "asset.pk, note = (None, 'x')"),
+                ("clone", "asset.save(**options)"),
+                ("clone", "first, (profile.id, last) = (1, (None, 2))"),
+                ("clone", "other._state.adding = True"),
             ],
         )
 

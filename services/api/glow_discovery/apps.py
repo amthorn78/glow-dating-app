@@ -7,7 +7,7 @@ class DiscoveryConfig(AppConfig):  # type: ignore[misc]
 
     def ready(self) -> None:
         # D6 (PF01 section 5): a fixture compatibility provider is refused outside development
-        # and test at boot, before any page is served.
+        # and test, as the process's own GLOW_ENV says, at boot, before any page is served.
         from glow_discovery import policy
 
         policy.require_fixture_environment()

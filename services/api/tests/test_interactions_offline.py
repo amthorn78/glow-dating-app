@@ -18,7 +18,7 @@ plan's D10 bullet).
   changes ``glow_chat/contact.py``: every other function and method is as SV3 left it, by AST
   and by digest, but the three A1 changes (``block``, ``activate_reciprocal`` and
   ``_lock_shared``'s docstring) and the one it removes (``grant_token``), each of those pinned at
-  A1's head; ``block`` differs from main's by D3's one statement and D4's one value.
+  A1's head; ``block`` differs from A1's base's by D3's one statement and D4's one value.
 
 Each Django-dependent check runs in a fresh process under ``tests.discovery_offline_settings``
 (Django's dummy backend; keys generated for that process), as ``test_discovery_offline`` does. The
@@ -1423,8 +1423,9 @@ class ReciprocalWriterTests(unittest.TestCase):
         self.assertEqual(classes(self.head), classes(base))
 
     def test_every_writer_is_pinned_by_its_digest(self) -> None:
-        # The same comparison without main's history, so it runs in CI too: SV3's digests for
-        # every definition A1 leaves alone, A1's for the three it changes and the module.
+        # The same comparison without the repository's history, so it runs in CI too: SV3's digests
+        # (from 947576d) for every definition A1 leaves alone, A1's for the three it changes and
+        # the module.
         after = definitions(self.head)
         self.assertEqual(len(MAIN_DEFINITION_DIGESTS), 32)
 
@@ -1451,7 +1452,7 @@ class ReciprocalWriterTests(unittest.TestCase):
         )
         self.assertEqual(digest(self.head), A1_MODULE_DIGEST)
 
-    def test_block_is_mains_with_one_statement_inserted_and_one_value_changed(self) -> None:
+    def test_block_retires_at_one_statement_and_ends_an_active_match_as_unmatched(self) -> None:
         body = inner_body(self.block).body
         text = [ast.unparse(s) for s in body]
         retired = [i for i, line in enumerate(text) if "retired_at" in line]

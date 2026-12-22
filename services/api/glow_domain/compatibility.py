@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .identity import ChartMapping, ChartMappingState, require_nonblank
+from .sample_environment import sample_environment
 
 PORT_VERSION = "gapp-hde-port-v1"
 
@@ -156,6 +157,7 @@ class FixtureCompatibilityProvider:
     def __post_init__(self) -> None:
         if self.environment not in {"development", "test"}:
             raise ValueError("Fixture compatibility is restricted to development and test.")
+        sample_environment()
         if not isinstance(self.case, FixtureCase):
             raise TypeError("An explicit fixture case is required.")
         if not isinstance(self.provenance, FixtureProvenance):
