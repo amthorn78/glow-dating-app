@@ -860,7 +860,7 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 - **What it read on GitHub:** runs 51123512703, 51136849532 and 51140509893, thirteen of thirteen jobs each; Codex on `fda5844`, no finding; pull request 66's two threads, both resolved.
 - **Read more narrowly:** the changed tests and case modules as diffs; libpq tested, not read.
 
-| Finding | What | Disposition (App Manager 15; for DM-111) |
+| Finding | What | Disposition (App Manager 15; confirmed by DM-111) |
 |---|---|---|
 | N1, nit | `connect` run by a second thread on another thread's wrapper: `close()` refuses the thread, so a connection whose set-up failed is kept, unchecked. Shown on a real PostgreSQL; the manager confirmed it with a stand-in. Nothing in the tree hands a wrapper to another thread, and the server runs one thread | Carried to session B, with the form the review tried |
 | N2, nit | If closing fails, its exception takes the original's place; no connection is kept | Carried to session B, with N1's form |
@@ -868,4 +868,4 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 | N4, nit | No test holds the `.strip()` and the `or ""` in `adapter.py`, and `BaseException` in `connect` only by its text | Carried to session B |
 | N5, older | `SIGTTIN` adds a worker, from a process that may signal the server; `NOTIFY_SOCKET` receives a "ready" message | A recorded limit |
 
-**The entrypoint's `dict(os.environ)`** gives the child process no more than it would inherit, in the review's reading; Gunicorn copies its environment itself.
+**The entrypoint's `dict(os.environ)`** gives the child process no more than it would inherit, in the review's reading; Gunicorn copies its environment itself. DM-111 has both entrypoints pass on only the names a process needs: the composed server's in session B, the served runtime's with MN-3.
