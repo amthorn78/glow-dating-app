@@ -444,3 +444,17 @@ Iteration, not evidence (P06.DB's D4): a throwaway PostgreSQL from the pinned im
 - **The CI policy:** the job is added to the database-proof paragraphs and to the count of application jobs in the opening paragraph. The actions table's row for `upload-artifact` still says "the five database proof jobs"; it is outside those paragraphs and was left for the manager.
 - **allauth 65.23.2's source was not read:** the `GET` fix follows DM-108's words.
 - **Not done:** the stay-up proof command, the browser origin and the code reader (session C's, by the brief).
+
+### Manager verification of A2 (22 December 2026)
+
+App Manager 15 read the server's code, the earlier files' diff, the workflow's whole diff and this section, and checked the claims below itself.
+
+- **The branch:** two commits on `14fe76c`, code `a88cab8` and records `af50c41`; the second changes this record only. Seventy-four paths, all owned. The trusted classifier prints `"full": true`.
+- **The run of record,** 51012892192, read from GitHub: event `push`, head `a88cab8`, attempt 1, thirteen of thirteen jobs. From the jobs' logs: 903 API tests (2 skipped), 464 proof tests in each database job, 648 Stream proof tests; ordering 56, 108 and 66, identity 53, profile 77, discovery 70, chat 65, composed 16; every verdict PASS, every scan clean; the gate's "Application checks passed".
+- **The workflow diff** adds the composed job and its name in the gate's `needs` and script, and changes nothing else. It holds no repository secret; its credentials are generated in the job, masked, and removed last.
+- **Run again on a clean export of `a88cab8`:** the API's 903 tests, the proof's 464, the contracts' 55, `makemigrations --check`, Ruff and mypy in both packages: all pass.
+- **Four reversals of the manager's own choosing,** each caught: the identity compared by its first characters only; the backend given a configuration where no loader ran; the entrypoint bound to every address; a secret's symbolic link followed.
+- **Not run again:** the database suites and the real server's processes (CI's run is the evidence), and the session's own reversals.
+- **For the review to weigh:** an uncaught error answers 500 with the contract's `provider_unavailable`; readiness builds the migration graph at each request; the composed job's steps carry the same named limits as the others (X4, X5, X9, X14, X15, N3).
+- **For the pre-merge read:** the CI policy's actions table still says "the five database proof jobs".
+- **The finding outside the owned paths** is confirmed by the manager. It is on `main` since SV1 and no served process reaches it. It goes to the Dev Manager as DM-109, before A2's review; its detail stays out of this repository until its fix is pushed.

@@ -142,6 +142,8 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 
 ## Carried to SV5 A2 (from SV5 A1's exact-head review, 22 December 2026)
 
+**[Taken by SV5 A2, `a88cab8`: R1, R2, R3, R5, R4's margins, and R7's docstrings in `test_sample_environment_offline.py` and `test_sample_adapters.py`. Still open: R7's in `glow_ordering_proof/settings.py` and `proofs/stream-chat/checks/run_plan.py`. AR-10, below, is taken too.]**
+
 - **R1, the reset route tells a stranger which addresses have an account** (the SV5 record, "Exact-head review of A1"; DM-108). **Binding: no environment serves the identity routes to a person until SV5 A2 has closed it,** in the form of the brief's D8, which covers the whole route and not `GET` alone.
 - **R2:** no mail backend or cache that is a sample, or one of Django's in-process ones (`locmem`, `dummy`, `console`, `filebased`), outside development and test, whoever names it.
 - **R3:** the table's test covers `glow_server`, and names what it cannot see: a method bound by assignment, and a subclass with a constructor of its own.
