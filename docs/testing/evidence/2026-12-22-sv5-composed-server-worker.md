@@ -573,3 +573,11 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 - **The session's correction of the second text is right:** allauth writes `10/60/ip`. The manager had written `10/60.0/ip` without printing that key (AM15-08).
 - **Not run again:** the database suites (CI's run is the evidence).
 - **The corrections DM-109's AV4 asked for after the push** are made with this verification: SV1's record, the carried allauth upgrade, P11's sign-in item, and OD-92.
+
+### Exact-head review of A2, with A2-C1 (22 December 2026)
+
+- **The review:** an independent session, from the review prompt's revision 2 at `87f1fd5`, of code head `8e4e8af`. Start gate and classification passed; the checkout left clean. **Verdict: changes requested, narrowly.** No blocking finding.
+- **What it ran:** the API's 910 tests and the proof's 465, both packages' lint and types; the real entrypoint from the server's own lock; 13 of the record's reversals, each failing as recorded, and its own; the composed suite, 16 of 16, and the identity suite, 54 of 54, on a throwaway PostgreSQL. It read runs 51012892192, 51026586641 and 51031123263, thirteen of thirteen jobs each.
+- **Codex read none of this code:** it answered twice that its usage limit is reached.
+- **What it found:** four findings in D-07's classes (ER-1 to ER-4), one should-fix finding in no class, and nits; and, apart from this change, five points older than it. No served process reaches any of them.
+- **The findings' detail is held** until their correction, A2-C2, is pushed, as for A2-C1. Then this section takes them, with a disposition for each. The manager confirmed the four and the two most serious older points in the source and in memory. DM-110 asks for the correction's form and the homes.

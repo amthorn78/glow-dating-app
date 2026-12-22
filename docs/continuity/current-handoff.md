@@ -1,4 +1,4 @@
-# Current handoff — App Manager 15 (22 December 2026; SV5 A2 and A2-C1 verified; their exact-head review next)
+# Current handoff — App Manager 15 (22 December 2026; SV5 A2 reviewed: changes requested, narrowly; DM-110 with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`, the last as [P06.2 to its merge](history/p06-2-handoff.md).
 
@@ -13,17 +13,17 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 (no HDE design decision), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.22): stage 1: SV5, SV2-L, SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV4, SV2-R.
-- **Owner directions:** OD-01 to OD-92. **Review log:** DM-01 to DM-109. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-92. **Review log:** DM-01 to DM-110. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (22 December 2026, App Manager 15)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 15 | The pull request's run and Codex, then Nathan and the review session | The exact-head review of SV5 A2 with A2-C1 (`docs/ephemeral/2026-12-22-sv5-a2-review-prompt.md`), given once CI and Codex are done | Read the pull request, then ask Nathan |
+| App Manager 15 | Nathan, then Dev Manager 8 | DM-110's answer (`docs/ephemeral/2026-12-22-dm-110-sv5-a2-review.md`), given 22 December; its detail is on a page under SV5's row in Notion's Work Register | The correction A2-C2 waits; ask Nathan |
 
 ## Next actions
 
-1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-109 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, with its correction A2-C1 (`8e4e8af`, run 51026586641): next its pull request, its review, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
+1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-109 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, with its correction A2-C1 (`8e4e8af`, run 51026586641): in PR66, reviewed: next DM-110, the correction A2-C2, its re-review, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
 2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-08; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
