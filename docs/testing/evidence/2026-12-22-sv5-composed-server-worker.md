@@ -188,3 +188,16 @@ Foundation run [50958242542](https://github.com/amthorn78/glow-dating-app/action
 - **`checks/fix_reversals.py` is broken on `main`, and stays so.** Five of the Stream proof's reversals, those whose tests build the run plan, are "not demonstrated" at `e727da9`'s code: the script copies only `proofs/stream-chat`, so `services/api` is missing there (`No module named 'glow_domain'`), since P06.2 Stage B2. The same five give the same results on A1's code. The script is not in CI and not A1's. Whoever mends its copy must also add `GLOW_ENV=test` to the environment it builds (its line 37).
 - **Not A1's to change:** `docs/operations/configuration.md` does not name `GLOW_PROFILES_MEDIA_PORTS`, a Django setting; A2 completes that guide (D15).
 - **`test_ports`** needed no code change: it already took the sample factory by name.
+
+### Manager verification of A1 (22 December 2026)
+
+App Manager 15 read the whole diff `a318633` to `a376f06` and this record, and checked the claims below itself.
+
+- **The branch:** two commits on `a318633`, code `a376f06` and records `cb1f6da`; the second adds this record only. Forty paths, all owned. The trusted classifier prints `"full": true`.
+- **The run of record,** 50958242542, read from GitHub: event `push`, head `a376f06`, attempt 1, twelve of twelve jobs. From the jobs' logs: 777 API tests (2 skipped), 436 proof tests in each database job, 648 Stream proof tests, "run plan: fits"; ordering 56, 108 and 66, identity 52, profile 77, discovery 70, chat 65; every verdict PASS, every scan clean; the gate's "Application checks passed".
+- **The workflow diff,** read whole: 21 added lines `GLOW_ENV=test \`, and the same name added to seven one-line commands. Nothing else. Its job steps and results are the run's above.
+- **Run again on a clean export of `a376f06`:** the API's 777 tests, the proof's 436, the contracts' 55, `makemigrations --check`, Ruff and mypy in both packages: all pass.
+- **Five reversals of the manager's own choosing,** each caught: `FixtureProcessing` without its call; `_ports` falling back to the samples; the store made at import; `GLOW_ENV=test` taken from the chat job's last command; and a new class with an innocent name and the token store's two methods, in `glow_chat`.
+- **Not run again:** the database suites (CI's run is the evidence), the Stream proof's tests, and D8's reversals.
+- **For the review to weigh:** a password can be set up to 360 seconds after a reset is asked for, since a confirmed code starts allauth's 180 seconds again; and the completeness check's 12 further exceptions.
+- **`checks/fix_reversals.py`,** broken on `main` since P06.2 Stage B2, is carried ("Carried to the next change to the Stream proof's reversal script").
