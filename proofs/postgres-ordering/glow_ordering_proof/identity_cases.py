@@ -2,7 +2,9 @@
 through the HTTP endpoints with Django's test client on the disposable identity database. SV5 A1
 adds three (its brief's D8), each stating what is so today: ``enum.ten_second_window``,
 ``signin.suspended_member`` and ``reset.code_limits``. SV5 A2 adds
-``reset.answers_every_address_alike``, for the reset route's own view (``glow_identity.reset``).
+``reset.answers_every_address_alike``, for the reset route's own view (``glow_identity.reset``),
+and its correction C1 ``ratelimit.one_count_however_the_host_is_written``, for the key by which an
+address's failed sign-ins are counted (``glow_identity.adapter``).
 
 Every case makes its own synthetic members, so no case depends on another. Each declares the
 acceptance checks it covers. A case returns a short detail line, or raises ``CaseFailed``.
@@ -1862,6 +1864,97 @@ def ratelimit_failed(ctx: Context) -> str:
     codes = [e.get("code") for e in (limited.body or {}).get("errors", [])]
     expect("too_many_login_attempts" in codes, "by the failed-login limit")
     return "five failures, then refused even with the right password"
+
+
+# The ways of writing this suite's one allowed host that ``Host`` can carry: a port, capital
+# letters and a dot at the end. (``ALLOWED_HOSTS`` is ``testserver`` alone; the API's offline test
+# has the rest, another allowed name and an IPv6 one among them.)
+SPENT_HOST = "testserver"
+OTHER_HOSTS = ("testserver:8443", "TestServer", "testserver.")
+
+
+@case("ratelimit.one_count_however_the_host_is_written", "11", "13", "SV5 AV3")
+def ratelimit_one_count(ctx: Context) -> str:
+    """An address's failed sign-ins are one count, whatever ``Host`` the caller sends (SV5 A2-C1):
+    five wrong passwords under one way of writing it, and the next attempt is refused under each
+    other, at sign-in and at ``auth/reauthenticate``, the right password included. A reset made
+    under another clears the count for all of them.
+
+    allauth's other limit on failures is the network address's, 10 a minute, with the same error
+    code. So every sign-in attempt here is a new device, with an address of its own, and the one
+    signed-in device makes six attempts."""
+    member = ctx.member()
+    signed_in = ctx.sign_in(member)  # before the count is spent: it could not sign in after
+    wrong = ctx.password()
+
+    def sign_in(host: str, email: str, password: str) -> tuple[Device, Any]:
+        device = ctx.device()
+        body = {"email": email, "password": password}
+        return device, device.app("POST", "auth/login", body, headers={"Host": host})
+
+    def reauthenticate(device: Device, host: str, password: str) -> Any:
+        return device.app(
+            "POST",
+            "auth/reauthenticate",
+            {"password": password},
+            bearer=device.access,
+            headers={"Host": host},
+        )
+
+    for attempt in range(1, 6):
+        _, failed = sign_in(SPENT_HOST, member.email, wrong)
+        expect(
+            failed.status == 400 and failed.error_codes() == ["email_password_mismatch"],
+            f"wrong password {attempt} is refused as wrong",
+        )
+    for host in OTHER_HOSTS:
+        for kind, password in (("a wrong", wrong), ("the right", member.password)):
+            answers = {
+                "sign-in": sign_in(host, member.email, password)[1],
+                "auth/reauthenticate": reauthenticate(signed_in, host, password),
+            }
+            for route, limited in answers.items():
+                expect(
+                    limited.status == 400 and limited.error_codes() == ["too_many_login_attempts"],
+                    f"Host {host}: {kind} password at {route} is refused as too many",
+                )
+                expect(not limited.tokens() & {"access_token"}, "and carries no access token")
+        # The control: the same host, from a device like the others, for an address with no count.
+        stranger = ctx.email()
+        ctx.unknown_addresses.add(stranger)
+        _, unspent = sign_in(host, stranger, wrong)
+        expect(
+            unspent.status == 400 and unspent.error_codes() == ["email_password_mismatch"],
+            f"Host {host}: another address is not limited",
+        )
+
+    # A reset by code, every request of it under another way of writing the host.
+    recovering, mark, elsewhere = ctx.device(), ctx.mail_mark(), {"Host": OTHER_HOSTS[0]}
+    requested = recovering.app(
+        "POST", "auth/password/request", {"email": member.email}, headers=elsewhere
+    )
+    expect(requested.status == 401, "the reset is requested")
+    member.password = ctx.password()
+    reset = recovering.app(
+        "POST",
+        "auth/password/reset",
+        {"key": ctx.code_since(mark, member.email), "password": member.password},
+        session_token=recovering.session_token,
+        headers=elsewhere,
+    )
+    expect(reset.status == 401, "the new password is set (401: no sign-in on reset)")
+    for host in (SPENT_HOST, *OTHER_HOSTS):
+        again, signed = sign_in(host, member.email, member.password)
+        expect(signed.status == 200 and again.access, f"Host {host}: the count is cleared")
+    expect(
+        reauthenticate(again, SPENT_HOST, member.password).status == 200,
+        "and for auth/reauthenticate",
+    )
+    return (
+        f"five failures under one way of writing the host; refused under {len(OTHER_HOSTS)} others"
+        " (a port, capitals, a dot at the end), at sign-in and at auth/reauthenticate, even with"
+        " the right password; another address is not; a reset under another clears it for all"
+    )
 
 
 @case("ratelimit.password_change", "11", "D3")

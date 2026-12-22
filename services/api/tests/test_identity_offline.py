@@ -758,6 +758,167 @@ class ResetRouteTests(unittest.TestCase):
         )
 
 
+# The method Glow's adapter replaces for the count of an address's failed sign-ins, and the three
+# that take their key from it, unchanged (``glow_identity.adapter``; SV5 A2-C1).
+LOGIN_KEY_REPLACED = {
+    "_get_login_attempts_cache_key": (
+        "c6624cbc81a7fb6e804936d031caa521180effef14876125a212a83434b3fed7"
+    ),
+}
+LOGIN_KEY_RELIED_ON = {
+    "pre_authenticate": "e70584ff314afb04623a5026779ec3704f8242e0fd7f1ff809c308ff506a5027",
+    "_rollback_login_failed_rl_usage": (
+        "a1346ed551ddf8ab865c6c476586961390c1e32375e6b7b7ed297976983863c6"
+    ),
+    "_delete_login_attempts_cached_email": (
+        "0dffc284a41d8bcaee7d4f7586062ef83e8e479a8de200c083e60df2a216e2b9"
+    ),
+}
+
+# The count itself, with no database: allauth's own adapter beside Glow's, over allauth's own
+# limiter and the fragment's in-memory cache. Every attempt has a network address of its own, so
+# the limit of one network address is never what refuses. The extra allowed names are this
+# script's alone.
+LOGIN_KEYS = """
+import itertools
+import json
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.test import RequestFactory, override_settings
+from allauth.account.adapter import DefaultAccountAdapter, get_adapter
+from glow_identity.adapter import GlowAccountAdapter
+
+ADDRESS = "Member.Synthetic@example.invalid"
+HOSTS = {"the name": "testserver", "a port": "testserver:8443",
+         "a port above 65535": "testserver:70000", "a port with leading zeros": "testserver:0080",
+         "capital letters": "TestServer", "a dot at the end": "testserver.",
+         "another allowed name": "glow.example.invalid",
+         "that name with a port": "glow.example.invalid:8443", "an IPv6 name": "[::1]"}
+numbers = itertools.count(1)
+
+def request(host):
+    n = next(numbers)
+    return RequestFactory().post("/_allauth/app/v1/auth/login", headers={"Host": host},
+                                 REMOTE_ADDR=f"198.51.{n // 250}.{1 + n % 250}")
+
+def checked(adapter, host):
+    try:
+        adapter.pre_authenticate(request(host), email=ADDRESS, password="Synthetic-wrong")
+    except ValidationError as refused:
+        return refused.code
+    return "checked"
+
+def spend(adapter):
+    cache.clear()
+    return [checked(adapter, HOSTS["the name"]) for _ in range(5)]
+
+found = {"glow is the adapter": type(get_adapter()) is GlowAccountAdapter}
+CREDENTIALS = {"email and username": {"email": ADDRESS, "username": "G0a", "password": "x"},
+               "username": {"username": "G0a", "password": "x"}, "neither": {"password": "x"}}
+with override_settings(ALLOWED_HOSTS=["testserver", "glow.example.invalid", "[::1]"]):
+    for name, adapter in (("allauth", DefaultAccountAdapter()), ("glow", GlowAccountAdapter())):
+        key = adapter._get_login_attempts_cache_key
+        seen = found[name] = {
+            "keys": {kind: key(request(host), email=ADDRESS) for kind, host in HOSTS.items()},
+            "logins": {kind: key(request("testserver"), **given)
+                       for kind, given in CREDENTIALS.items()}}
+        seen["five"] = spend(adapter)
+        seen["sixth"] = {kind: checked(adapter, host) for kind, host in HOSTS.items()}
+        seen["cleared"] = {}
+        for kind, host in HOSTS.items():
+            spend(adapter)
+            adapter._delete_login_attempts_cached_email(request(host), email=ADDRESS)
+            seen["cleared"][kind] = checked(adapter, HOSTS["the name"])
+        cache.clear()
+        seen["of 60"] = sum(
+            checked(adapter, f"testserver:{8000 + n}") == "checked" for n in range(60))
+print(json.dumps(found))
+"""
+
+
+class LoginAttemptsKeyTests(unittest.TestCase):
+    """SV5 A2-C1 (DM-109's AV3): one address's failed sign-ins are one count, however the caller
+    writes the host. Here, with no database: the allauth method Glow replaces and the three that
+    rely on it, pinned; and Glow's beside allauth's own, the control. The identity suite shows it
+    over the routes (``ratelimit.one_count_however_the_host_is_written``), and the composed suite
+    across two server processes."""
+
+    found: dict[str, dict[str, dict[str, str]]]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        result = under_identity_settings(LOGIN_KEYS)
+        if result.returncode != 0:
+            raise AssertionError(result.stderr)
+        cls.found = json.loads(result.stdout.strip().splitlines()[-1])
+
+    def test_the_allauth_methods_replaced_and_relied_on_are_the_ones_that_were_read(self) -> None:
+        import hashlib
+
+        for name, digest in {**LOGIN_KEY_REPLACED, **LOGIN_KEY_RELIED_ON}.items():
+            with self.subTest(method=name):
+                source = ResetRouteTests.method_source(
+                    "account/adapter.py", "DefaultAccountAdapter", name
+                )
+                self.assertEqual(hashlib.sha256(source.encode("utf-8")).hexdigest(), digest)
+
+    def test_glows_adapter_replaces_the_key_and_none_of_what_relies_on_it(self) -> None:
+        self.assertTrue(self.found["glow is the adapter"])
+        (adapter,) = (
+            node
+            for node in ast.parse((IDENTITY / "adapter.py").read_text(encoding="utf-8")).body
+            if isinstance(node, ast.ClassDef) and node.name == "GlowAccountAdapter"
+        )
+        own = {node.name for node in adapter.body if isinstance(node, ast.FunctionDef)}
+        self.assertLessEqual(set(LOGIN_KEY_REPLACED), own)
+        self.assertFalse(set(LOGIN_KEY_RELIED_ON) & own)
+
+    def test_the_key_is_the_address_in_lower_case_however_the_host_is_written(self) -> None:
+        keys = self.found["glow"]["keys"]
+        self.assertEqual(len(keys), 9)
+        self.assertEqual(set(keys.values()), {"member.synthetic@example.invalid"})
+        # The control: allauth's own has a key for each way of writing it.
+        self.assertEqual(len(set(self.found["allauth"]["keys"].values())), 9)
+
+    def test_the_login_is_the_one_allauth_chooses(self) -> None:
+        logins = self.found["glow"]["logins"]
+        self.assertEqual(
+            logins,
+            {
+                "email and username": "member.synthetic@example.invalid",
+                "username": "g0a",
+                "neither": "",
+            },
+        )
+        self.assertEqual(
+            self.found["allauth"]["logins"],
+            {kind: f"testserver:{login}" for kind, login in logins.items()},
+        )
+
+    def test_five_failures_under_one_host_refuse_the_next_under_every_other(self) -> None:
+        glow, allauth = self.found["glow"], self.found["allauth"]
+        self.assertEqual(glow["five"], ["checked"] * 5)
+        self.assertEqual(set(glow["sixth"].values()), {"too_many_login_attempts"})
+        self.assertEqual(glow["of 60"], 5)
+        # The control: allauth's own refuses the sixth only where the five were made, and checks
+        # every one of 60 passwords sent each with a port of its own.
+        self.assertEqual(allauth["five"], ["checked"] * 5)
+        self.assertEqual(
+            [kind for kind, answer in allauth["sixth"].items() if answer != "checked"],
+            ["the name"],
+        )
+        self.assertEqual(allauth["of 60"], 60)
+
+    def test_a_reset_under_any_host_clears_the_count(self) -> None:
+        self.assertEqual(set(self.found["glow"]["cleared"].values()), {"checked"})
+        # The control: allauth's own clears only the count of the host the reset was made under.
+        cleared = self.found["allauth"]["cleared"]
+        self.assertEqual(
+            [kind for kind, answer in cleared.items() if answer == "checked"], ["the name"]
+        )
+
+
 class StaticGuardTests(unittest.TestCase):
     """Source checks behind D5, D6 and acceptance check 12; the proof shows the behavior."""
 

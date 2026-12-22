@@ -18,6 +18,8 @@ message, and changes nothing else in the flow:
 - ``logout``: ``sign_out`` for this session, then allauth's logout (D6).
 - ``set_password`` (a password change or reset): ``sign_out`` for every valid session of the
   account, then the new password, whose hash ends every allauth session of the user (D6).
+- ``_get_login_attempts_cache_key``: the failed sign-ins of one address are counted by the
+  address alone, never by the host name the caller sent (SV5 A2-C1).
 - ``get_phone``: Glow records no phone number; the phone route allauth serves regardless is
   refused (403) instead of failing with a server error.
 """
@@ -112,6 +114,22 @@ class GlowAccountAdapter(DefaultAccountAdapter):  # type: ignore[misc]
     def set_password(self, user: Any, password: str) -> None:
         revocation.sign_out_account(user)
         super().set_password(user, password)
+
+    # -- the failed sign-ins of one address (D3; SV5 A2-C1) -------------------------------
+
+    def _get_login_attempts_cache_key(self, request: Any, **credentials: Any) -> str:
+        """What allauth counts an address's failed sign-ins by (``login_failed``, 5 in 300
+        seconds; the sign-in form and ``auth/reauthenticate`` share it): the address in lower
+        case, and nothing else.
+
+        allauth 65.21.1 puts the site's domain before it. Glow does not install
+        ``django.contrib.sites``, so that domain is the request's ``Host`` as the caller wrote it,
+        and each way of writing an allowed one (a port, capital letters, a dot at the end, another
+        allowed name) would start a new count for the same address. The login is chosen as allauth
+        chooses it, the email or else the username: ``reauthenticate`` passes both. The count, its
+        rollback after a right password and its clearing after a reset all take their key here."""
+        login: str = credentials.get("email", credentials.get("username", ""))
+        return login.lower()
 
     # -- phone numbers (not a Glow feature) ----------------------------------------------
 

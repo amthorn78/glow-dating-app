@@ -39,7 +39,6 @@ from uuid import UUID, uuid4
 
 from glow_ordering_proof.composed_support import (
     APP_TABLES,
-    HOST,
     HttpAnswer,
     HttpClient,
     LoopbackServer,
@@ -922,14 +921,19 @@ def process_readiness(ctx: ComposedContext) -> str:
 def process_shared_limit(ctx: ComposedContext) -> str:
     """Two server processes, each with its own memory: five failed sign-ins on the first, and the
     next attempt on the second is refused by the limit. A local-memory cache would give each
-    process its own count. Both are asked under one host name, as two processes of one service
-    are."""
+    process its own count. Each process is asked under its own port, and then one of them under
+    another allowed name (SV5 A2-C1): the count is the address's, whatever ``Host`` is sent.
+
+    Every request here comes from one network address, whose own limit is 10 failures a minute, so
+    the case sends nine. The address with nothing spent is asked last: it is refused for its
+    password and not by a limit, so the refusals before it were the first address's own count."""
     _clear_limits()
     address = f"shared.{uuid4().hex[:8]}@example.invalid"
     other = f"shared.{uuid4().hex[:8]}@example.invalid"
 
-    def failed(process: Any, email: str) -> str:
-        client = HttpClient(process.port, host=HOST)
+    def failed(process: Any, email: str, host: str | None = None) -> str:
+        # With no host given, the client sends the process's own address and port.
+        client = HttpClient(process.port, host=host)
         answer = client.post(LOGIN, {"email": email, "password": "Synthetic-wrong-password-3"})
         expect(answer.status_code == 400, "a failed sign-in answers 400")
         (error,) = answer.json()["errors"]
@@ -948,20 +952,25 @@ def process_shared_limit(ctx: ComposedContext) -> str:
             "the second process refuses the next attempt by the limit",
         )
         expect(
-            failed(second, other) == "email_password_mismatch",
-            "another address is not limited there",
-        )
-        expect(
             failed(first, address) == "too_many_login_attempts",
             "and the first process refuses it too",
+        )
+        expect(
+            failed(second, address, "localhost") == "too_many_login_attempts",
+            "and so it is under another allowed name",
+        )
+        expect(
+            failed(second, other) == "email_password_mismatch",
+            "another address, asked last, is not limited there",
         )
         rows = _cache_rows()
     expect(rows > 0, "the counts are rows of the one table")
     expect((first.returncode, second.returncode) == (0, 0), "both stopped cleanly")
     _clear_limits()
     return (
-        "five failed sign-ins on one process; the sixth, on another process, is refused by the"
-        f" limit; another address is not ({rows} rows in the shared table)"
+        "five failed sign-ins on one process; the sixth, on another process under its own port, is"
+        " refused by the limit, and so is the next under another allowed name; another address,"
+        f" asked last, is not ({rows} rows in the shared table)"
     )
 
 
