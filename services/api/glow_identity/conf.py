@@ -6,12 +6,20 @@ settings module that uses it supplies ``SECRET_KEY``, ``HEADLESS_JWT_PRIVATE_KEY
 references. The proof's identity settings read the two keys from files generated for one run
 (D10); P11 supplies them as secret references. No mail provider, SMTP setting, frontend URL,
 social provider, multi-factor authentication, login by code or browser client is configured.
+
+**Its two sample defaults** (the SV5 brief's D4): the fixture mail backend and a local-memory cache.
+``settings`` gives them in development and test only, as the process's own ``GLOW_ENV`` says; a
+caller that names its own mail backend and its own cache needs neither. Neither setting is ever left
+unset: Django would then use its own defaults, an SMTP backend and a local-memory cache.
 """
 
 from __future__ import annotations
 
+import copy
 from datetime import timedelta
 from typing import Any
+
+from glow_domain.sample_environment import sample_environment
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -49,7 +57,21 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-SETTINGS: dict[str, Any] = {
+# D4's two sample defaults, given by ``settings`` alone, under the guard.
+# The limits use Django's cache: a local-memory cache in the proof; P11 needs a shared cache for
+# more than one worker.
+SAMPLE_CACHES: dict[str, Any] = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "glow-identity",
+    }
+}
+# D8: the mail seam. The fixture backend records each message and has no network code.
+SAMPLE_EMAIL_BACKEND = "glow_identity.mail.FixtureEmailBackend"
+
+# Every setting but ``EMAIL_BACKEND`` and ``CACHES``: read it through ``settings`` only, which adds
+# them.
+_SETTINGS: dict[str, Any] = {
     "INSTALLED_APPS": INSTALLED_APPS,
     "MIDDLEWARE": MIDDLEWARE,
     "AUTHENTICATION_BACKENDS": AUTHENTICATION_BACKENDS,
@@ -76,16 +98,6 @@ SETTINGS: dict[str, Any] = {
     # auth/reauthenticate share through login_failed, 10 in all. The override merges into
     # allauth's defaults.
     "ACCOUNT_RATE_LIMITS": {"change_password": "5/300s/user"},
-    # The limits use Django's cache: a local-memory cache in the proof; P11 needs a shared cache
-    # for more than one worker.
-    "CACHES": {
-        "default": {
-            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": "glow-identity",
-        }
-    },
-    # D8: the mail seam. The fixture backend records each message and has no network code.
-    "EMAIL_BACKEND": "glow_identity.mail.FixtureEmailBackend",
     "DEFAULT_FROM_EMAIL": "Glow <no-reply@example.invalid>",
     # -- allauth's account app (D3, D4, D5, D8) --
     "ACCOUNT_ADAPTER": "glow_identity.adapter.GlowAccountAdapter",
@@ -143,10 +155,19 @@ SETTINGS: dict[str, Any] = {
 }
 
 
-def settings() -> dict[str, Any]:
-    """A copy of the fragment, for a settings module's ``globals().update(...)``."""
-    copied: dict[str, Any] = {}
-    for name, value in SETTINGS.items():
+def settings(
+    *, email_backend: str | None = None, caches: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """A copy of the fragment, for a settings module's ``globals().update(...)``. The caller's own
+    mail backend and cache go in as given; for each it does not give, the sample default does, and
+    then only in development and test (``sample_environment`` refuses anything else)."""
+    if email_backend is None or caches is None:
+        sample_environment()
+    copied: dict[str, Any] = {
+        "EMAIL_BACKEND": SAMPLE_EMAIL_BACKEND if email_backend is None else email_backend,
+        "CACHES": copy.deepcopy(SAMPLE_CACHES if caches is None else caches),
+    }
+    for name, value in _SETTINGS.items():
         if isinstance(value, list):
             value = list(value)
         elif isinstance(value, dict):

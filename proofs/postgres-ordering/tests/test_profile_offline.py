@@ -67,6 +67,8 @@ GOOD = {
     "PATH": "/x",
     "HOME": "/h",
     "LANG": "C.UTF-8",
+    # The SV5 brief's D4: the identity fragment's sample defaults need the process's own name.
+    "GLOW_ENV": "test",
 }
 
 

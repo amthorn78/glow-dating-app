@@ -5,8 +5,8 @@ settings; it refuses to start when a forbidden connection name or any ``PG*`` na
 it connects only to the disposable database the proof's own variables name, with every libpq
 option explicit and the password read from a passfile; every new connection must find its
 database's comment equal to the run's marker; and it installs the proof package, whose
-``dbshell`` refuses. The identity database is a second database in the same disposable
-PostgreSQL, with its own marker.
+``dbshell`` refuses. The identity database, ``glow_identity_proof``, is the only suite database in
+its own job's PostgreSQL (SV4 A0's split, D2), beside one decoy database carrying another marker.
 
 On top of that it takes SV1's fragment (``glow_identity.conf``: ``glow_identity``, allauth's
 apps, ``django.contrib.sessions`` and the identity URL configuration), and the two keys generated
@@ -14,7 +14,12 @@ for the run, each read from a file named by its variable (``identity_environment
 signing key and this module's ``SECRET_KEY``. ``ATOMIC_REQUESTS`` is off: SV1 never runs a
 ``glow_chat`` operation inside an open transaction (D6).
 
-Run with ``DJANGO_SETTINGS_MODULE=glow_ordering_proof.identity_settings`` in a clean process.
+**The process's environment** (the SV5 brief's D4): SV1's fragment gives its fixture mail backend
+and its local-memory cache in development and test only, so these settings load only in a process
+whose own ``GLOW_ENV`` is one of the two; no setting stands in for it.
+
+Run with ``GLOW_ENV=test`` and
+``DJANGO_SETTINGS_MODULE=glow_ordering_proof.identity_settings`` in a clean process.
 """
 
 from __future__ import annotations

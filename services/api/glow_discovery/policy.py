@@ -16,9 +16,10 @@
 - **The bounds** (D7): at most 100 candidates per batch, 50 per page, and a batch's lifetime of 30
   minutes (a code constant, DM-60 item 6).
 - **The compatibility port** (D6): only the fixture adapter, and only where the settings module
-  selects it (``GLOW_DISCOVERY_COMPATIBILITY_FIXTURE``, the proof's discovery settings alone). The
-  served runtime selects none; the app's boot refuses a fixture provider outside development and
-  test (PF01 section 5).
+  selects it (``GLOW_DISCOVERY_COMPATIBILITY_FIXTURE``, the proof's discovery and chat settings
+  alone). The served runtime selects none; the app's boot refuses a fixture provider outside
+  development and test (PF01 section 5), as the process's own ``GLOW_ENV`` says and no setting can
+  (``glow_domain.sample_environment``; the SV5 brief's D4).
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from glow_domain.compatibility import (
     FixtureCompatibilityResult,
     FixtureProvenance,
 )
+from glow_domain.sample_environment import SampleRefused, sample_environment
 
 # D3 (ADULT; G-01; the recheck record): the accepted age states. Code, not a setting.
 ACCEPTED_AGE_STATES: tuple[str, ...] = ("self_declared_adult",)
@@ -64,8 +66,6 @@ BATCH_LIFETIME = timedelta(minutes=30)
 
 # D6: the port's selection, read from the settings module at each page.
 FIXTURE_SETTING = "GLOW_DISCOVERY_COMPATIBILITY_FIXTURE"
-ENVIRONMENT_SETTING = "GLOW_DISCOVERY_ENVIRONMENT"
-FIXTURE_ENVIRONMENTS = frozenset({"development", "test"})
 PROVENANCE = FixtureProvenance(
     fixture_set_version="sv3-discovery-fixture-1",
     adapter_version="fixture:sv3-discovery",
@@ -141,8 +141,10 @@ def require_fixture_environment() -> None:
 
     if getattr(settings, FIXTURE_SETTING, None) is None:
         return
-    if getattr(settings, ENVIRONMENT_SETTING, None) not in FIXTURE_ENVIRONMENTS:
-        raise ImproperlyConfigured("fixture_compatibility_refused")
+    try:
+        sample_environment()
+    except SampleRefused:
+        raise ImproperlyConfigured("fixture_compatibility_refused") from None
 
 
 def compatibility_port() -> FixtureCompatibilityProvider | None:
@@ -153,8 +155,7 @@ def compatibility_port() -> FixtureCompatibilityProvider | None:
     case = getattr(settings, FIXTURE_SETTING, None)
     if case is None:
         return None
-    environment = str(getattr(settings, ENVIRONMENT_SETTING, ""))
-    return FixtureCompatibilityProvider(environment, FixtureCase(case), PROVENANCE)
+    return FixtureCompatibilityProvider(sample_environment(), FixtureCase(case), PROVENANCE)
 
 
 # The port's permitted output is a band, never a score (PF01 section 5). The fixture's result

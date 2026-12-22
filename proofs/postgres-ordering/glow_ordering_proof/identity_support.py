@@ -469,11 +469,12 @@ def _unverified_claims(token: str) -> dict[str, Any]:
 def mail_forbidden_found(text: str, issued_codes: Iterable[str]) -> list[str]:
     """Which of ``MAIL_FORBIDDEN`` a message's text holds (acceptance check 3; D8), by name.
 
-    Correction C2 (DM-48 C2.5): the check removes the exact code the case issued, every
-    occurrence, before it looks for ``http`` and ``www.``. It removes nothing else and uses no
-    pattern, so a link anywhere else in the message still fails it. A code is eight letters
-    from allauth's alphabet, which has ``H``, ``T``, ``P`` and ``W``, so a code can spell
-    ``HTTP``, or end in ``WWW`` before a sentence's full stop."""
+    Correction C2 (DM-48 C2.5; DM-50): the check removes every code the run's cases issued
+    (``issued_codes``), not only the message's own, before it looks for ``http`` and ``www.``. Each
+    is removed exactly as it was issued, case included, at every occurrence. Nothing else is
+    removed and no pattern is used, so a link anywhere else in the message still fails it. A code
+    is eight letters from allauth's alphabet, which has ``H``, ``T``, ``P`` and ``W``, so a code
+    can spell ``HTTP``, or end in ``WWW`` before a sentence's full stop."""
     for code in issued_codes:
         if code:
             text = text.replace(code, "")

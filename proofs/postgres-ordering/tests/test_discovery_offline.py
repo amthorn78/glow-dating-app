@@ -61,6 +61,8 @@ GOOD = {
     "PATH": "/x",
     "HOME": "/h",
     "LANG": "C.UTF-8",
+    # The SV5 brief's D4: the identity fragment's sample defaults need the process's own name.
+    "GLOW_ENV": "test",
 }
 
 
@@ -110,7 +112,12 @@ class DiscoverySettingsModuleTests(unittest.TestCase):
         self.assertEqual(
             settings.GLOW_DISCOVERY_COMPATIBILITY_FIXTURE, "explicitly-synthetic-ready"
         )
-        self.assertEqual(settings.GLOW_DISCOVERY_ENVIRONMENT, "test")
+        # The SV5 brief's D4: no setting names the environment; and these settings name the sample
+        # media ports themselves.
+        self.assertFalse(hasattr(settings, "GLOW_DISCOVERY_ENVIRONMENT"))
+        self.assertEqual(
+            settings.GLOW_PROFILES_MEDIA_PORTS, "glow_profiles.media_fixtures.default_ports"
+        )
         self.assertEqual(settings.LOGGING["root"], {"level": "DEBUG", "handlers": []})
 
     def test_the_settings_refuse_what_the_proofs_settings_refuse(self) -> None:

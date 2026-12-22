@@ -58,6 +58,8 @@ GOOD = {
     "PATH": "/x",
     "HOME": "/h",
     "LANG": "C.UTF-8",
+    # The SV5 brief's D4: the identity fragment's sample defaults need the process's own name.
+    "GLOW_ENV": "test",
 }
 
 
@@ -109,7 +111,12 @@ class ChatSettingsModuleTests(unittest.TestCase):
         self.assertEqual(
             settings.GLOW_DISCOVERY_COMPATIBILITY_FIXTURE, "explicitly-synthetic-ready"
         )
-        self.assertEqual(settings.GLOW_DISCOVERY_ENVIRONMENT, "test")
+        # The SV5 brief's D4: no setting names the environment; and these settings name the sample
+        # media ports themselves.
+        self.assertFalse(hasattr(settings, "GLOW_DISCOVERY_ENVIRONMENT"))
+        self.assertEqual(
+            settings.GLOW_PROFILES_MEDIA_PORTS, "glow_profiles.media_fixtures.default_ports"
+        )
         # D8: these settings alone name the history read's text reader, the suite's fixture.
         self.assertEqual(
             settings.GLOW_CHAT_TEXT_READER, "glow_ordering_proof.chat_support.text_reader"

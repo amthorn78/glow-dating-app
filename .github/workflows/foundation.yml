@@ -235,10 +235,10 @@ jobs:
       - run: npm ci --ignore-scripts
       # The offline tests run in a clean environment; they assert that no STREAM_* variable
       # is present, and this job is given none (no secret is needed or referenced).
-      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 python -m unittest discover -s tests -t .
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t .
       - run: ruff check . && ruff format --check . && mypy
       - run: for f in client/*.cjs; do node --check "$f"; done
-      - run: python checks/run_plan.py
+      - run: GLOW_ENV=test python checks/run_plan.py
 
   database-ordering:
     needs: scope
@@ -270,7 +270,7 @@ jobs:
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
       # settings' refusals of forbidden connection names and of every PG* name.
-      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 python -m unittest discover -s tests -t . -v
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t . -v
       - run: ruff check . && ruff format --check . && mypy
       # P06.DB (OD-17; brief D3): a disposable PostgreSQL 17.11 that exists only in this job,
       # on loopback, with credentials generated here. No repository secret, no PG* or
@@ -357,6 +357,7 @@ jobs:
           outside_before=$(in_proof_db "$outside_pg")
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/wrong-marker")" \
             DJANGO_SETTINGS_MODULE=glow_ordering_proof.settings \
@@ -399,6 +400,7 @@ jobs:
           # refusal and opens no connection, so psql never starts with the proof's settings.
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/marker")" \
             DJANGO_SETTINGS_MODULE=glow_ordering_proof.settings \
@@ -417,6 +419,7 @@ jobs:
         run: |
           proof() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/marker")" \
               DJANGO_SETTINGS_MODULE=glow_ordering_proof.settings "$@"
@@ -430,6 +433,7 @@ jobs:
         run: |
           mkdir -p .work
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/marker")" \
             DJANGO_SETTINGS_MODULE=glow_ordering_proof.settings \
@@ -450,6 +454,7 @@ jobs:
           before=$(counts)
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/marker")" \
             DJANGO_SETTINGS_MODULE=glow_ordering_proof.settings \
@@ -520,7 +525,7 @@ jobs:
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
       # settings' refusals of forbidden connection names and of every PG* name.
-      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 python -m unittest discover -s tests -t . -v
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t . -v
       - run: ruff check . && ruff format --check . && mypy
       # SV1 (the identity slice; its brief's D2 and D10): the identity suite on its own disposable
       # database, glow_identity_proof, owned by a non-superuser role, with its own marker. Its two
@@ -629,6 +634,7 @@ jobs:
           # opens no connection, so psql never starts with the suite's settings.
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_identity_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/identity-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/identity-secret-key" \
@@ -654,6 +660,7 @@ jobs:
         run: |
           identity() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_identity_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/$1")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/identity-secret-key" \
@@ -719,6 +726,7 @@ jobs:
         run: |
           identity() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_identity_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/identity-marker")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/identity-secret-key" \
@@ -767,6 +775,7 @@ jobs:
           before=$(counts)
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_identity_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/identity-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/identity-secret-key" \
@@ -840,7 +849,7 @@ jobs:
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
       # settings' refusals of forbidden connection names and of every PG* name.
-      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 python -m unittest discover -s tests -t . -v
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t . -v
       - run: ruff check . && ruff format --check . && mypy
       # SV2 Stage A (the profile slice; its brief's D12): the profile suite on its own disposable
       # database, glow_profile_proof, owned by a non-superuser role, with its own marker. Its own two
@@ -948,6 +957,7 @@ jobs:
           # opens no connection, so psql never starts with the suite's settings.
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_profile_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/profile-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/profile-secret-key" \
@@ -973,6 +983,7 @@ jobs:
         run: |
           profile() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_profile_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/$1")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/profile-secret-key" \
@@ -1038,6 +1049,7 @@ jobs:
         run: |
           profile() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_profile_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/profile-marker")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/profile-secret-key" \
@@ -1085,6 +1097,7 @@ jobs:
           before=$(counts)
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_profile_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/profile-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/profile-secret-key" \
@@ -1158,7 +1171,7 @@ jobs:
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
       # settings' refusals of forbidden connection names and of every PG* name.
-      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 python -m unittest discover -s tests -t . -v
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t . -v
       - run: ruff check . && ruff format --check . && mypy
       # SV3 Stage A (eligibility and discovery; its brief's D14): the discovery suite on its own
       # disposable database, glow_discovery_proof, owned by a non-superuser role, with its own
@@ -1267,6 +1280,7 @@ jobs:
           # opens no connection, so psql never starts with the suite's settings.
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_discovery_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/discovery-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/discovery-secret-key" \
@@ -1292,6 +1306,7 @@ jobs:
         run: |
           discovery() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_discovery_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/$1")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/discovery-secret-key" \
@@ -1357,6 +1372,7 @@ jobs:
         run: |
           discovery() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_discovery_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/discovery-marker")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/discovery-secret-key" \
@@ -1404,6 +1420,7 @@ jobs:
           before=$(counts)
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_discovery_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/discovery-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/discovery-secret-key" \
@@ -1477,7 +1494,7 @@ jobs:
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
       # settings' refusals of forbidden connection names and of every PG* name.
-      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 python -m unittest discover -s tests -t . -v
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t . -v
       - run: ruff check . && ruff format --check . && mypy
       # SV4 A2 (chat's routes; its brief's D10): the chat suite on its own disposable database,
       # glow_chat_proof, owned by a non-superuser role, with its own marker. Its own two keys, a
@@ -1584,6 +1601,7 @@ jobs:
           # opens no connection, so psql never starts with the suite's settings.
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_chat_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/chat-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/chat-secret-key" \
@@ -1609,6 +1627,7 @@ jobs:
         run: |
           chat() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_chat_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/$1")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/chat-secret-key" \
@@ -1674,6 +1693,7 @@ jobs:
         run: |
           chat() {
             env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test \
               PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_chat_proof PROOF_DB_USER=glow_proof \
               PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/chat-marker")" \
               PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/chat-secret-key" \
@@ -1721,6 +1741,7 @@ jobs:
           before=$(counts)
           set +e
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test \
             PROOF_DB_HOST=127.0.0.1 PROOF_DB_PORT=5433 PROOF_DB_NAME=glow_chat_proof PROOF_DB_USER=glow_proof \
             PROOF_DB_PASSFILE="$DIR/passfile" PROOF_DB_MARKER="$(cat "$DIR/chat-marker")" \
             PROOF_IDENTITY_SECRET_KEY_FILE="$DIR/chat-secret-key" \

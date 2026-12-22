@@ -18,6 +18,7 @@ from .eligibility import (
 )
 from .identity import AccountId, ChartMapping, ChartMappingState
 from .ports import ChartMappingRepository, EligibilitySnapshotRepository, FixtureCompatibilityPort
+from .sample_environment import sample_environment
 
 
 class PairEvaluationState(Enum):
@@ -61,6 +62,7 @@ class FixturePairEvaluationService:
     def __post_init__(self) -> None:
         if self.environment not in {"development", "test"}:
             raise ValueError("Fixture pair evaluation is restricted to development and test.")
+        sample_environment()
 
     def evaluate(
         self,

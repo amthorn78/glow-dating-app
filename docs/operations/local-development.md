@@ -87,7 +87,7 @@ PYTHONPATH=. .venv/bin/python -m unittest discover -s ../../packages/contracts/t
 GLOW_ENV=test .venv/bin/python -m glow_persistence.static_check
 ```
 
-`glow_persistence.static_check` is not a step of the Foundation workflow; CI runs its `inspect_definitions()` inside `manage.py test`, in `tests/test_model_definitions.py`. The proofs' offline checks, which CI runs as Stream proof checks and Database proof checks, are in `proofs/stream-chat/README.md` and `proofs/postgres-ordering/README.md`. [Added by M05, finding 16]
+`glow_persistence.static_check` is not a step of the Foundation workflow; CI runs its `inspect_definitions()` inside `manage.py test`, in `tests/test_model_definitions.py`. The proofs' offline checks, which CI runs as Stream proof checks and Database proof checks, are in `proofs/stream-chat/README.md` and `proofs/postgres-ordering/README.md`. [Added by M05, finding 16] Those that make one of the app's sample adapters need `GLOW_ENV=test` in their own environment, as their READMEs' commands give it: a sample refuses to be made in any other (SV5 A1; `services/api/README.md`, "Sample adapters"). The contracts' Python tests above need no `GLOW_ENV`.
 
 From `apps/mobile/` when the assignment needs rendering/export proof:
 

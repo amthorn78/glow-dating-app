@@ -1,5 +1,7 @@
 """The identity cases (SV1; its brief's acceptance checks 1 to 13, with D2 to D9), each run
-through the HTTP endpoints with Django's test client on the disposable identity database.
+through the HTTP endpoints with Django's test client on the disposable identity database. SV5 A1
+adds three (its brief's D8), each stating what is so today: ``enum.ten_second_window``,
+``signin.suspended_member`` and ``reset.code_limits``.
 
 Every case makes its own synthetic members, so no case depends on another. Each declares the
 acceptance checks it covers. A case returns a short detail line, or raises ``CaseFailed``.
@@ -683,6 +685,64 @@ def enum_email_change(ctx: Context) -> str:
     return "taken and free answer alike; wrong-account linking refused with B's own code"
 
 
+@case("enum.ten_second_window", "3", "SV5 D8")
+def enum_ten_second_window(ctx: Context) -> str:
+    """A recorded limit (the SV1 record, "the narrow window"), shown with its size, not a fix:
+    allauth sends one address one verification mail in 10 seconds, by code, and answers 429 to a
+    request that would send it another. A free address has had none, so within those 10 seconds
+    the 429 tells a caller that the address was just mailed."""
+    from allauth.account import app_settings
+    from allauth.core.internal import ratelimit
+    from django.contrib.auth import get_user_model
+
+    (rate,) = ratelimit.parse_rates(app_settings.RATE_LIMITS["confirm_email"])
+    expect(
+        (rate.amount, rate.duration, rate.per) == (1, 10, "key"), "one mail per 10 s, by address"
+    )
+
+    # Sign-up. Making the member mailed its address its own code a moment ago.
+    owner = ctx.member()
+    mark = ctx.mail_mark()
+    for ahead in (0, 6):
+        with clock_ahead(ratelimit, ahead):
+            taken = ctx.sign_up(ctx.device(), owner.email, ctx.password())
+            free = ctx.sign_up(ctx.device(), ctx.email(), ctx.password())
+        expect(taken.status == 429 and not taken.tokens(), f"{ahead} s on, a taken address: 429")
+        expect(free.status == 401 and free.pending() == {"verify_email"}, "a free one: a code")
+    expect(not ctx.mail_since(mark, owner.email), "the owner is mailed nothing within the window")
+    with clock_ahead(ratelimit, 11):
+        taken = ctx.sign_up(ctx.device(), owner.email, ctx.password())
+        free = ctx.sign_up(ctx.device(), ctx.email(), ctx.password())
+    expect(taken.status == 401, "11 s on, the taken address is answered as before the window")
+    expect(taken.shape() == free.shape(), "and as a free address is")
+    expect(
+        get_user_model().objects.filter(email=owner.email).count() == 1, "no second account of it"
+    )
+
+    # An email change, by a signed-in member who has just reauthenticated: the same limit.
+    ctx.clear_rate_limits()
+    asking = ctx.member()
+    expect(ctx.reauthenticate(asking.device, asking.password).status == 200, "reauthenticated")
+    other = ctx.member()
+
+    def change(address: str) -> Any:
+        ctx.asked_addresses.add(address)
+        return asking.device.app(
+            "POST", "account/email", {"email": address}, bearer=asking.device.access
+        )
+
+    inside = change(other.email), change(ctx.email())
+    expect([r.status for r in inside] == [429, 200], "an email change: 429 to a taken address only")
+    with clock_ahead(ratelimit, 11):
+        after = change(other.email), change(ctx.email())
+    expect([r.status for r in after] == [200, 200], "11 s on, both are answered alike")
+    expect(after[0].shape() == after[1].shape(), "with the same shape")
+    return (
+        "a recorded limit: for 10 s after an address is mailed, a sign-up or an email change naming"
+        " it answers 429 (free: 401, 200); at 11 s both answer alike"
+    )
+
+
 # =============================================================================================
 # Acceptance check 4: sign-in (D4, D5, D6, D7)
 # =============================================================================================
@@ -797,6 +857,62 @@ def signin_fails_closed(ctx: Context) -> str:
     expect(_user_sessions(member.user_id) == user_sessions_before, "no UserSession survives it")
     expect(len(_sessions(member.account_id)) == sessions_before, "no AccountSession is opened")
     return "open_session refused, so allauth's session ended in the same request"
+
+
+@case("signin.suspended_member", "3", "4", "9", "SV5 D8")
+def signin_suspended(ctx: Context) -> str:
+    """Suspended at both layers, as ``suspend_account`` leaves a member (``signin.fails_closed``
+    suspends Glow's layer alone). The right password is answered differently from a wrong one; only
+    its holder can see that."""
+    from django.contrib.sessions.models import Session
+    from glow_identity import revocation
+
+    member = ctx.member()
+    expect(revocation.suspend_account(member.account_id).outcome == "applied", "suspended")
+    ctx.clear_rate_limits()
+    django_sessions = Session.objects.count()
+    account_sessions = len(_sessions(member.account_id))
+    unknown = ctx.email()
+    ctx.unknown_addresses.add(unknown)
+    mark = ctx.mail_mark()
+
+    # A wrong password: the very answer an address with no account gets, body and all.
+    wrong = ctx.password()
+    refused, stranger = (
+        ctx.device().app("POST", "auth/login", {"email": address, "password": wrong})
+        for address in (member.email, unknown)
+    )
+    expect(refused.status == 400, "a wrong password: 400")
+    expect(refused.error_codes() == ["email_password_mismatch"], "with allauth's one code for it")
+    expect(
+        (refused.status, refused.body) == (stranger.status, stranger.body),
+        "the same status and body as for an address that has no account",
+    )
+
+    # The right password: allauth ends the login at its own inactive check and answers as it
+    # answers anyone signed out, with no error code, no reason and nothing pending.
+    device = ctx.device()
+    reply = device.app("POST", "auth/login", {"email": member.email, "password": member.password})
+    expect(reply.status == 401, "the right password: 401")
+    expect(set(reply.body or {}) == {"status", "data", "meta"}, "no error in the answer")
+    expect(reply.meta() == {"is_authenticated": False}, "not signed in, and no token")
+    expect(
+        reply.flow_ids() == {"login", "signup", "password_reset_by_code"} and not reply.pending(),
+        "the flows of a signed-out caller, none pending",
+    )
+
+    for answer in (refused, reply):
+        expect(not answer.tokens(), "no session token and no token pair, either way")
+    expect(device.session_token is None and device.access is None, "the device holds nothing")
+    expect(Session.objects.count() == django_sessions, "no Django session results")
+    expect(_user_sessions(member.user_id) == 0, "no UserSession results")
+    expect(len(_sessions(member.account_id)) == account_sessions, "no AccountSession results")
+    expect(not ctx.mail_since(mark), "no mail is sent")
+    expect(_account(member.account_id).state == "suspended", "the account stays suspended")
+    return (
+        "a wrong password answers as for an unknown address (400 email_password_mismatch); the"
+        " right one 401, a signed-out caller's flows with no reason; no session or token either way"
+    )
 
 
 # =============================================================================================
@@ -1294,6 +1410,87 @@ def devices_password_reset(ctx: Context) -> str:
     again = ctx.sign_in(member)
     expect(_actor(again, again.access) == 200, "the member signs in with the new password")
     return "lost-device recovery ended both sessions; one notice"
+
+
+@case("reset.code_limits", "2", "10", "SV5 D8")
+def reset_code_limits(ctx: Context) -> str:
+    """The reset code's own two limits, as ``verify.attempt_limit`` and
+    ``verify.expired_code_refused`` show the verification code's."""
+    from allauth.account.internal.flows import code_verification, password_reset_by_code
+
+    member = ctx.member()
+
+    def requested() -> tuple[Device, str]:
+        ctx.clear_rate_limits()
+        device, mark = ctx.device(), ctx.mail_mark()
+        reply = device.app("POST", "auth/password/request", {"email": member.email})
+        expect(
+            reply.status == 401 and reply.pending() == {"password_reset_by_code"}, "a code is sent"
+        )
+        return device, ctx.code_since(mark, member.email)
+
+    def confirm(device: Device, code: str) -> int:
+        return device.app(
+            "GET",
+            "auth/password/reset",
+            headers={"X-Password-Reset-Key": code},
+            session_token=device.session_token,
+        ).status
+
+    def reset(device: Device, code: str, password: str) -> int:
+        return device.app(
+            "POST",
+            "auth/password/reset",
+            {"key": code, "password": password},
+            session_token=device.session_token,
+        ).status
+
+    # Three wrong codes, whichever of the two requests carries each, end the process.
+    device, code = requested()
+    wrong = "BCDF-GHJK" if code != "BCDF-GHJK" else "CDFG-HJKL"
+    statuses = [
+        confirm(device, wrong),
+        reset(device, wrong, ctx.password()),
+        confirm(device, wrong),
+    ]
+    expect(statuses == [400, 400, 400], "three wrong codes are refused")
+    expect(confirm(device, code) == 409, "then the right code is refused (409)")
+    expect(reset(device, code, ctx.password()) == 409, "and sets no password (409)")
+    ctx.sign_in(member)  # the old password still signs the member in
+    device, code = requested()
+    expect([confirm(device, wrong), confirm(device, wrong)] == [400, 400], "two wrong codes")
+    expect(confirm(device, code) == 200, "then a new request's right code is accepted")
+
+    # 180 seconds from the request, to the code's confirmation.
+    for seconds, expected in ((175, 200), (185, 409)):
+        device, code = requested()
+        with clock_ahead(code_verification, seconds):
+            expect(confirm(device, code) == expected, f"{seconds} s on, the code: {expected}")
+    device, code = requested()
+    with clock_ahead(code_verification, 185):
+        expect(reset(device, code, ctx.password()) == 409, "185 s on, no password is set: 409")
+
+    # A confirmed code gives the new password 180 seconds of its own (``confirm_code``), so a code
+    # confirmed at its last moment can still set one up to 360 seconds after the request.
+    for seconds, expected in ((175, 401), (185, 409)):
+        device, code = requested()
+        password = ctx.password()
+        with clock_ahead(code_verification, 175), clock_ahead(password_reset_by_code, 175):
+            expect(confirm(device, code) == 200, "confirmed at 175 s")
+        with (
+            clock_ahead(code_verification, 175 + seconds),
+            clock_ahead(password_reset_by_code, 175 + seconds),
+        ):
+            answer = reset(device, code, password)
+        expect(answer == expected, f"{seconds} s after its confirmation: {expected}")
+        if answer == 401:
+            member.password = password
+    ctx.clear_rate_limits()
+    expect(ctx.sign_in(member).access, "the one password that was set signs the member in")
+    return (
+        "three wrong codes end the reset (409 to the right one); a code is refused 185 s after the"
+        " request; a confirmed one gives the new password its own 180 s"
+    )
 
 
 # =============================================================================================
