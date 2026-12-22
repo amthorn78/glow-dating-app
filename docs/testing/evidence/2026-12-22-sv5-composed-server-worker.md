@@ -869,3 +869,14 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 | N5, older | `SIGTTIN` adds a worker, from a process that may signal the server; `NOTIFY_SOCKET` receives a "ready" message | A recorded limit |
 
 **The entrypoint's `dict(os.environ)`** gives the child process no more than it would inherit, in the review's reading; Gunicorn copies its environment itself. DM-111 has both entrypoints pass on only the names a process needs: the composed server's in session B, the served runtime's with MN-3.
+
+## A2's merge (22 December 2026)
+
+- **PR66** merged into `main` at `3904697` on 22 December 2026, 19:53:58 UTC, with the expected head `c8d8e8e` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `a9e2595`.
+- **The gates, on `c8d8e8e`:** PR run 51152376760, all thirteen jobs, with "Application checks passed"; the exact-head review of `8e4e8af` and the delta review of `a9e2595`; DM-111's AX1 to AX3, applied as given; Codex's review, started by marking the draft ready, completed with no findings, and both earlier threads resolved.
+- **`main`'s push run** 51154619695 on `3904697`: still running when this was written; its result is added with the next records batch, and SV5 B's prompt is given only once it has passed.
+- **The branch cleanup** (run 51154619738) deleted exactly the four merged session branches: `claude/sleepy-dijkstra-7lzb67` (`af50c41`), `claude/eloquent-bohr-6ltnk7` (`f031eb2`), `claude/magical-hawking-77tgda` (`060c2df`) and `claude/cool-pasteur-jp7lfc` (`c053390`).
+- **Pruned,** their links pinned at `3904697`: the prompts of A2, A2-C1, A2-C2 and A2-C3, the two review prompts, and the DM-109, DM-110 and DM-111 consultations. DM-107's stays until SV5's last pull request.
+- **The reset route's binding ends with this merge** (DM-108's AU5a). What binds the identity routes now is allauth's upgrade, before any environment serves sign-in to a person (AU5b; "Carried to AC1's brief").
+- **Corrections to "A2" above** (the exact-head review's ER-15): "53 routes" is 53 patterns over 52 addresses; only `Secrets` refuses to be pickled, not every configuration object; and with the identity not checked, the review saw 3 cases fail, where A2's record says 8 case lines.
+- **Next:** SV5 B, the safe sweeps.

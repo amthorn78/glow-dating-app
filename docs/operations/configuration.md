@@ -185,8 +185,8 @@ service environment and verified ownership instead of inheriting shared settings
 ## The composed server's loader (SV5 A2)
 
 `services/api/glow_server/` composes the slices (sign-in, profiles, discovery,
-chat, notifications) into one server, beside the served runtime, which does not
-change: the image still copies `glow_api` and `glow_domain`, installs
+chat, notifications) into one server, beside the served runtime, whose routes,
+entrypoint and image do not change: the image still copies `glow_api` and `glow_domain`, installs
 `requirements.lock` and starts `glow_api.runtime`. The composed server starts only
 through its own loader (`glow_server.loader`), in **development and test only**:
 `staging` and `production` are refused (`runtime_activation_unavailable`) before
@@ -270,10 +270,12 @@ development and test only: the table itself gives no sample, and none of Django'
 in-process backends (`locmem`, `dummy`, `console`, `filebased`), for `staging` or
 `production`; a planned live adapter is refused as unimplemented. A feature that
 is off names no adapter: its settings stay unset, what needs it answers
-`provider_unavailable`, and the server says so once at its start by a declared
-`feature_off` event. **Mail cannot be off:** no one can sign up without it, so
-the server refuses to start (`mail_required`). Each sample is one instance for
-the whole process.
+`provider_unavailable` (with compatibility off, a discovery page answers with the
+state `unavailable` and no items), and the server says so once at its start by a
+declared `feature_off` event. **Mail cannot be off:** no one can sign up without it, so
+the server refuses to start (`mail_required`). Each photo, chat and push
+sample is one instance for the whole process; the mail backend and the compatibility
+fixture are made at each use.
 
 **What changing `SECRET_KEY` does.** Django signs each session's stored data with
 it, so every session stops verifying: every pending sign-up, verification and
@@ -312,9 +314,11 @@ and one thread, since the samples keep their state in one process's memory; the
 request timeout is `GLOW_PROVIDER_TIMEOUT_SECONDS` (10 seconds unless set). The
 worker is never recycled by a request count.
 
-**Answers and the log.** Every answer is JSON: an address no slice serves, a
+**Answers and the log.** Every answer Django gives is JSON: an address no slice serves, a
 request Django refuses itself (a wrong host, a body over 16,384 bytes, a malformed
 one) and an uncaught error each get the contract's `Error` with no detail.
+A request Gunicorn refuses itself (a request line over 2,048 bytes, a header over
+4,096 or more than 32 of them, a bad method) gets Gunicorn's own short HTML page.
 `/health/live` answers 200; `/health/ready` answers 200 only when the database is
 reachable, is the app's own and has every migration applied, and otherwise 503
 with no detail. Each log line is one declared event; a request is named by the URL

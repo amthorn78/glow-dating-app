@@ -137,10 +137,12 @@ slices, `glow_domain`, `glow_persistence` and `glow_server`.
 
 `glow_server/` (SV5 A2; the [brief](../../docs/planning/sv5-composed-server-worker.md)'s D2
 to D7) makes one server of the slices: sign-in, profiles, discovery, chat and
-notifications, with two health routes. It stands beside the served runtime and changes
-nothing of it: the image still copies `glow_api` and `glow_domain`, installs
-`requirements.lock` and starts `glow_api.runtime`, and that runtime refuses every name the
-composed server reads.
+notifications, with two health routes. It stands beside the served runtime,
+whose routes, entrypoint and image do not change: the image still copies `glow_api` and
+`glow_domain`, installs `requirements.lock` and starts `glow_api.runtime`. The two share the
+profile's names and `PORT`; that runtime refuses every name only the composed server reads.
+A2 added to two of `glow_api`'s modules: one refused slot and the refusals' labels
+(`configuration_profiles.py`), and the declared route names (`telemetry.py`).
 
 - **It starts only through its loader** (`glow_server.loader`), in development and test:
   the database's names, a loopback host, the secrets from one private file per slot, and
