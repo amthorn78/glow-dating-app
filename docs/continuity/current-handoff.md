@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 15 | Nathan, then SV5 A1's session | A1's report (`docs/ephemeral/2026-12-22-sv5-a1-sample-adapter-guard-prompt.md`), its prompt given 22 December | Ask Nathan whether it was started. Change none of A1's owned paths meanwhile |
+| App Manager 15 | Nathan, then SV5 A1's session | A1's report (`docs/ephemeral/2026-12-22-sv5-a1-sample-adapter-guard-prompt.md`), its prompt given 22 December. It stopped before any change (four samples outside its paths); revision 2 answers it, given the same day, and the same session continues on `claude/stoic-hopper-vj1mqd` | Ask Nathan whether it was started. Change none of A1's owned paths meanwhile |
 
 ## Next actions
 
 1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 2 (DM-107 applied). Four sessions: A1 (the sample adapters' guard; now), A2 (the composed server), B (the safe sweeps), C (the worker). After A1's report: verify, its pull request, its review, the pre-merge read. **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
-2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-04; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
+2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-05; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 

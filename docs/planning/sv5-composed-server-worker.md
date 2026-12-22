@@ -227,3 +227,4 @@ The branch, the prompt's commit, the code and records heads; the environment che
 
 - **Revision 1** (22 December 2026): this brief, for the Dev Manager's first read as DM-107.
 - **Revision 2** (22 December 2026): DM-107's AT1 to AT14 applied as given; session A divided into A1 and A2; the manager's trial of D4 added; D8's suspended sign-in made exact. A1's prompt follows.
+- **A1's stop** (22 December 2026): its session stopped before any change, because four samples in `glow_domain`, the compatibility provider among them, check only their own argument and were outside the prompt's paths. D4 and A1's owned paths here already covered them. The prompt's revision 2 names the four files, and the session continues.

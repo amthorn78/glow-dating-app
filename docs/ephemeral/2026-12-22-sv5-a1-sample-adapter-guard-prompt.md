@@ -1,7 +1,7 @@
 # SV5 A1 prompt — every sample adapter refuses outside development and test, and SV1's loose ends
 
 - **Owner:** App Manager 15. Nathan starts this session manually, in the `Glow App - No Stream` environment (OD-36), and relays its report.
-- **Revision 1, 22 December 2026.**
+- **Revision 2, 22 December 2026.** Revision 1 (`9cd79c8`) said that every sample in `glow_domain` already calls `require_fixture_environment`. Four do not (`compatibility.py`, `fixture_coherence.py`, `eligibility_facts.py`, `pair_evaluation.py`), and the session stopped, correctly, before any change. Revision 2 adds the four files, the tests that clear their environment, and the helpers the completeness check may name as exceptions. The same session continues, so the reading below, taken for revision 1, stands.
 - **Durable brief:** [SV5 — the composed server and the worker](../planning/sv5-composed-server-worker.md), revision 2 (D1, D4, D8, D15; A1's owned paths and acceptance check).
 - **Where the result goes:**
   - the session's code on its own branch, and the new record `docs/testing/evidence/2026-12-22-sv5-composed-server-worker.md`, section "A1";
@@ -18,7 +18,7 @@
 
 ---
 
-You are the **implementation session for SV5 A1**, for the Glow dating app, in the public repository `amthorn78/glow-dating-app` (public for now; OD-51). Nathan Amthor, its owner, started you manually; you are not the manager. This prompt is revision 1, from commit `<START_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
+You are the **implementation session for SV5 A1**, for the Glow dating app, in the public repository `amthorn78/glow-dating-app` (public for now; OD-51). Nathan Amthor, its owner, started you manually; you are not the manager. This prompt is revision 2, from commit `<START_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
 
 You may use any tools, subagents, scheduled wake-ups or other capabilities you need.
 
@@ -72,7 +72,8 @@ If a check fails, stop and report. The prompt is stale if its commit is not on t
 **1. The guard** (D4). One function in `glow_domain`, in a module of its own (suggested: `sample_environment.py`):
 - It reads `GLOW_ENV` from the process environment itself, at each call. It takes no argument and reads no Django setting.
 - It returns the value when it is exactly `development` or `test`. Anything else, a missing or empty name included, raises, with a fixed message that holds no value.
-- **The existing `require_fixture_environment(environment)`** (`glow_domain/provider_fixtures.py`) keeps its argument, its check and its `ValueError`, and also calls the guard. Every sample in `glow_domain` that already calls it is then covered: the chat provider, the token store, the push transport, the compatibility provider and the in-memory services.
+- **The existing `require_fixture_environment(environment)`** (`glow_domain/provider_fixtures.py`) keeps its argument, its check and its `ValueError`, and also calls the guard. Every sample in `glow_domain` that already calls it is then covered: the chat provider, the token store, the push transport, the scripted provider, the chart resolver and the in-memory services.
+- **Four samples have a private check of their own, which reads only their argument** (revision 2): `FixtureCompatibilityProvider` (`compatibility.py`), `FixtureChartMappingRepository` (`fixture_coherence.py`), `FixtureEligibilityRepository` (`eligibility_facts.py`) and `FixturePairEvaluationService` (`pair_evaluation.py`). Each keeps its argument, its check and its message, and also calls the guard. Import the guard from its own module: `provider_fixtures.py` imports `compatibility.py` and `fixture_coherence.py`, so importing it back would be a cycle.
 
 **2. Every sample adapter calls it when it is made.** Beyond those: `FixtureEmailBackend`; `FixtureStorage`, `FixtureProcessing`, `NoDetector`, `FixtureCheck` and `NoHold`; and `FixtureIdentityCheck`.
 
@@ -91,13 +92,13 @@ If a check fails, stop and report. The prompt is stale if its commit is not on t
   - in "Stream proof checks", the offline tests and `python checks/run_plan.py`.
   - In a multi-line command, put `GLOW_ENV=test \` on a line of its own: four suites' offline tests pin the first `env -i` line word for word.
   - Change nothing else in the workflow.
-- **The API's child processes** that run under the offline settings modules: the helpers in `test_discovery_offline.py` (`under_discovery_settings`, which five other modules use), `test_profiles_offline.py`, `test_identity_offline.py` and `test_interactions_offline.py`.
+- **The API's child processes** that run under the offline settings modules: the helpers in `test_discovery_offline.py` (`under_discovery_settings`, which five other modules use), `test_profiles_offline.py`, `test_identity_offline.py`, `test_interactions_offline.py` and `test_profile_age.py`.
 - **Documented commands:** the two proofs' READMEs (the live `conformance` command's line included) and `docs/operations/local-development.md`, wherever a command now needs it.
 - The contracts' Python tests and the served runtime need no change.
 
 **5. The tests of D4,** each with its reversal:
 - **every sample adapter by name,** in one list, `NoDetector`, `NoHold`, `FixtureCheck` and the identity fragment's two defaults included. Each is made in a child process with `GLOW_ENV` missing, empty, `staging`, `production` and `Test`, and refuses, whatever a settings module says; each is made with `development` and `test`. A sample that takes an environment argument refuses even when it is given `"test"`;
-- **a completeness check** on that list: a class in `services/api`'s packages that is a sample adapter and is not in it fails the test. Say in the test how it recognises one, and what it cannot see;
+- **a completeness check** on that list: a class in `services/api`'s packages that is a sample adapter and is not in it fails the test. Say in the test how it recognises one, and what it cannot see. It may name exceptions, each with its reason (revision 2): records and values; and the helpers that do nothing without a guarded sample, `FixtureDiscoveryClock`, `FixtureDiscoveryAuthority`, `FixtureIdentityRegistry`, `FixtureInteractionWorker` and `PopulationCompatibilityProvider`. The served runtime's `glow_api/fixtures.py` and its development route are outside it: its loader already refuses every other environment;
 - **the routes load** and each media operation answers `provider_unavailable`, writing nothing, with no `GLOW_PROFILES_MEDIA_PORTS`;
 - **importing** every module of the five slice packages with `GLOW_ENV` missing makes no sample;
 - **the served runtime** still names no media port, and installs none of the slices.
@@ -115,7 +116,7 @@ If a check fails, stop and report. The prompt is stale if its commit is not on t
 - **"Carried to the next change to SV2's profile guards and suite":** N2 (`identity_verification.py`, line 46); and, if you change `profile_support.py`, `profile_cases.py` or `test_profile_recompute.py`, their entries.
 
 **Owned paths** (you change only these):
-- `services/api/glow_domain/`: the guard's new module, `provider_fixtures.py` and `identity_verification.py`;
+- `services/api/glow_domain/`: the guard's new module, `provider_fixtures.py`, `identity_verification.py`, `compatibility.py`, `fixture_coherence.py`, `eligibility_facts.py` and `pair_evaluation.py`, the last four for the guard's import and call only;
 - `services/api/glow_identity/conf.py` and `mail.py`; `services/api/glow_profiles/media.py`, `media_fixtures.py` and `conf.py`; `services/api/glow_discovery/policy.py` and `apps.py`;
 - `services/api/tests/` and `proofs/postgres-ordering/tests/`: your new tests, and the earlier tests listed below;
 - `proofs/postgres-ordering/glow_ordering_proof/`: `profile_settings.py`, `discovery_settings.py`, `chat_settings.py`, `identity_settings.py`, `profile_support.py`, `chat_support.py`, `profile_cases.py`, `discovery_cases.py`, `identity_cases.py` and `identity_support.py`;
@@ -135,6 +136,8 @@ If a check fails, stop and report. The prompt is stale if its commit is not on t
 | API `test_profile_recompute.py`, `test_only_the_recompute_writes_a_profiles_state` | It pins a line number in `media.py`, which moves: the number only |
 | API `test_discovery_sealed_runtime.py` | It reads the removed setting as `None`, which stays so |
 | Proof `test_chat_offline.py` (line 112) and `test_discovery_offline.py` (line 113) | They assert the removed setting: that assertion becomes its absence, with the media ports' setting pinned |
+| API `test_profile_age.py` | Its child process gains `GLOW_ENV=test` (revision 2) |
+| Proof `test_chat_offline.py`, `test_discovery_offline.py`, `test_profile_offline.py` and `test_identity_offline.py` | They clear the environment before they load a settings module: the environment they give it gains `GLOW_ENV=test` (revision 2) |
 | Proof `discovery_cases.py`, line 1959, and `profile_support.py`'s `test_ports` | They use the default that goes |
 
 **Your own sweep:** before you change anything, grep the API's tests, the proof's source and tests, the Stream proof and the workflow for each name you remove, move or guard, and record what you find. Handle a further test the same way if its assertions all stay.
