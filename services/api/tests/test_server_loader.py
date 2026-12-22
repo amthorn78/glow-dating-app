@@ -19,7 +19,7 @@ import pickle
 import subprocess
 import sys
 import unittest
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict
 from typing import Any
 from unittest import mock
@@ -74,6 +74,29 @@ class OnlyTheEnvironment(Mapping[str, str]):
         if name == "GLOW_ENV":
             return self.environment
         raise AssertionError(f"{name} was read")
+
+
+class Recording(Mapping[str, str]):
+    """An environment that records each name whose value is read. ``Mapping`` makes every route
+    but the list of names from ``__getitem__``, ``in`` included, as ``os.environ`` does."""
+
+    def __init__(self, values: Mapping[str, str]) -> None:
+        self._values = dict(values)
+        self.read: set[str] = set()
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __getitem__(self, name: str) -> str:
+        value = self._values[name]
+        self.read.add(name)
+        return value
+
+    def copy(self) -> dict[str, str]:
+        return dict(self)
 
 
 class LoaderCase(unittest.TestCase):
@@ -275,28 +298,49 @@ class PresenceTests(LoaderCase):
                 self.assertEqual((refusal.code, refusal.names), ("inherited_connection", (slot,)))
                 self.assertEqual(source.asked, [])
 
-    def test_the_value_of_a_refused_name_is_never_read(self) -> None:
-        class Unreadable(dict[str, str]):
-            def __getitem__(self, name: str) -> str:
-                if name == "DATABASE_URL":
-                    raise AssertionError("the value was read")
-                return super().__getitem__(name)
-
-            def get(self, name: str, default: Any = None) -> Any:
-                if name == "DATABASE_URL":
-                    raise AssertionError("the value was read")
-                return super().get(name, default)
-
-            def items(self) -> Any:
-                return [(name, self.get(name)) for name in self if name != "DATABASE_URL"] + [
-                    ("DATABASE_URL", "")
-                ]
-
-        environ = Unreadable(self.environ())
-        dict.__setitem__(environ, "DATABASE_URL", SYNTHETIC)
-        with self.assertRaises(loader.ServerRefused) as raised:
-            loader.load(environ)
-        self.assertEqual(raised.exception.code, "inherited_connection")
+    def test_no_value_is_read_but_those_of_the_servers_own_names(self) -> None:
+        # The control: the mapping records a read by any route.
+        routes: tuple[tuple[str, Callable[[Mapping[str, str]], object]], ...] = (
+            ("[]", lambda environ: environ["DATABASE_URL"]),
+            ("get", lambda environ: environ.get("DATABASE_URL")),
+            ("in", lambda environ: "DATABASE_URL" in environ),
+            ("items", lambda environ: list(environ.items())),
+            ("values", lambda environ: list(environ.values())),
+            ("copy", lambda environ: environ.copy()),  # type: ignore[attr-defined]
+            ("dict", lambda environ: dict(environ)),
+            ("**", lambda environ: {**environ}),
+        )
+        for route, read in routes:
+            with self.subTest(route=route):
+                recording = Recording({"DATABASE_URL": SYNTHETIC})
+                self.assertEqual((list(recording), recording.read), (["DATABASE_URL"], set()))
+                read(recording)
+                self.assertEqual(recording.read, {"DATABASE_URL"})
+        own = {*PROFILE_NAMES, *loader.SERVER_NAMES, loader.PERSISTENCE}
+        # A name of each kind that is refused by presence, and how the refusal names it.
+        for kind, name, label in (
+            ("a connection URL", "DATABASE_URL", "DATABASE_URL"),
+            ("a listed connection name", "HD_API_KEY", "HD_API_KEY"),
+            ("a listed inherited name", "DATABASE_PUBLIC_URL", "DATABASE_PUBLIC_URL"),
+            ("a name refused by its prefix", "PGSSLMODE", "PG*"),
+            ("a secret slot", "GLOW_JWT_SIGNING_KEY", "GLOW_JWT_SIGNING_KEY"),
+        ):
+            with self.subTest(kind=kind):
+                recording = Recording(self.environ(**{name: SYNTHETIC}))
+                refusal = self.refused(recording)
+                self.assertEqual((refusal.code, refusal.names), ("inherited_connection", (label,)))
+                self.assertNotIn(name, recording.read)
+                self.assertLessEqual(recording.read, own)
+        # An admitted start, with inherited names beside it that nothing refuses.
+        with self.subTest(kind="an admitted start"):
+            admitted = self.environ()
+            inherited = dict.fromkeys(
+                ("AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN", "EXPO_PUBLIC_GLOW_MODE"), SYNTHETIC
+            )
+            recording = Recording({**admitted, **inherited})
+            self.assertEqual(loader.load(recording).environment, "test")
+            self.assertEqual(recording.read, set(admitted))
+            self.assertLessEqual(recording.read, own)
 
     def test_an_unknown_glow_name_is_refused(self) -> None:
         for name in ("GLOW_DATABASE_PASSWORD", "GLOW_DATABASE_SSLMODE", "GLOW_SECRET_KEY"):

@@ -38,7 +38,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from glow_api.configuration_profiles import forbidden_configuration, validate_profile
+from glow_api.configuration_profiles import PROFILE_NAMES, forbidden_configuration, validate_profile
 from glow_server import adapters, secret_files
 
 PERSISTENCE = "GLOW_PERSISTENCE_ADAPTER"
@@ -181,9 +181,10 @@ def load(
     if environment not in ADMITTED_ENVIRONMENTS:
         raise ServerRefused(ENVIRONMENT_UNSUPPORTED, (ENVIRONMENT,))
     # 2 and 3. The profile's own view of the environment: everything but the server's own names.
+    # Every name, and the values of the profile's names alone: no other value is read.
     profile_environ = {
-        name: value
-        for name, value in environ.items()
+        name: environ[name] if name in PROFILE_NAMES else ""
+        for name in environ
         if name not in SERVER_NAMES and name != PERSISTENCE
     }
     forbidden = forbidden_configuration(profile_environ)
