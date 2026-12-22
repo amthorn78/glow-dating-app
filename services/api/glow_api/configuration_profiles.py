@@ -148,6 +148,9 @@ SECRET_SLOT_NAMES = frozenset(
         "GLOW_DATABASE_RUNTIME_SECRET",
         "GLOW_DATABASE_MIGRATION_SECRET",
         "GLOW_BROKER_SECRET",
+        # SV5 (its brief's D3): the composed server's token signing key. This runtime only refuses
+        # the name by presence, as it refuses every slot.
+        "GLOW_JWT_SIGNING_KEY",
         *(secret for _, secret in FEATURE_ADAPTERS.values()),
     }
 )
@@ -179,16 +182,29 @@ def inherited_name_refused(name: str) -> bool:
     return name in FORBIDDEN_INHERITED_NAMES or name.startswith(FORBIDDEN_INHERITED_PREFIXES)
 
 
+def refused_name_label(name: str) -> str | None:
+    """How a refusal names a name refused by presence, or ``None`` for a name that is not.
+
+    A name this module lists is named as it is. A name refused only by its prefix was chosen by
+    whoever set it, so the refusal names its family instead (``PG*``, ``REDIS*``): nothing that was
+    supplied is echoed, the name included (SV4 A1's exact-head review, AR-10).
+    """
+    if (
+        name in FORBIDDEN_CONNECTION_NAMES
+        or name in SECRET_SLOT_NAMES
+        or name in FORBIDDEN_INHERITED_NAMES
+    ):
+        return name
+    for prefix in FORBIDDEN_INHERITED_PREFIXES:
+        if name.startswith(prefix):
+            return f"{prefix}*"
+    return None
+
+
 def forbidden_configuration(environ: Mapping[str, str]) -> tuple[ConfigurationIssue, ...]:
     issues: list[ConfigurationIssue] = []
     present = tuple(
-        sorted(
-            name
-            for name in environ
-            if name in FORBIDDEN_CONNECTION_NAMES
-            or name in SECRET_SLOT_NAMES
-            or inherited_name_refused(name)
-        )
+        sorted({label for name in environ if (label := refused_name_label(name)) is not None})
     )
     if present:
         issues.append(

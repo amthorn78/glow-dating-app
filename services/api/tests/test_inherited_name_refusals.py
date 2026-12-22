@@ -21,6 +21,7 @@ from glow_api.configuration_profiles import (
     IssueCategory,
     forbidden_configuration,
     inherited_name_refused,
+    refused_name_label,
 )
 
 # The names M05 ran load_configuration with and found accepted (its finding 22).
@@ -48,6 +49,13 @@ FAMILIES = (
     "STREAM_APP_ID",
 )
 SYNTHETIC = "synthetic-inherited-value-not-a-secret"
+
+
+def named_as(name: str) -> str:
+    """How a refusal names a refused name: itself if the module lists it, else its family."""
+    if name in FORBIDDEN_CONNECTION_NAMES | FORBIDDEN_INHERITED_NAMES:
+        return name
+    return next(prefix for prefix in FORBIDDEN_INHERITED_PREFIXES if name.startswith(prefix)) + "*"
 
 
 class Unreadable(Mapping[str, str]):
@@ -97,14 +105,56 @@ class InheritedNameRefusalTests(TestCase):
                 issues = forbidden_configuration({"GLOW_ENV": "test", name: SYNTHETIC})
                 self.assertEqual(len(issues), 1)
                 issue = issues[0]
+                # SV5 A2 (SV4 A1's review, AR-10): an exact name is named; a name refused only
+                # by its prefix is named as its family, never as supplied.
                 self.assertEqual(
                     (issue.category, issue.code, issue.variables),
-                    (IssueCategory.CONTRADICTORY, "inherited_connection", (name,)),
+                    (IssueCategory.CONTRADICTORY, "inherited_connection", (named_as(name),)),
                 )
                 self.assertNotIn(SYNTHETIC, issue.safe_message())
                 with self.assertRaises(ConfigurationError) as raised:
                     load_configuration({"GLOW_ENV": "test", name: SYNTHETIC})
                 self.assertNotIn(SYNTHETIC, str(raised.exception))
+
+    def test_a_name_refused_only_by_its_prefix_is_never_echoed(self) -> None:
+        # AR-10: whoever sets a name chooses it, so a prefix-matched name could carry anything.
+        self.assertEqual(
+            {name: named_as(name) for name in FAMILIES},
+            {
+                "PGSSLMODE": "PG*",
+                "PGOPTIONS": "PG*",
+                "PGSERVICEFILE": "PG*",
+                "POSTGRES_USER": "POSTGRES_*",
+                "POSTGRES_DB": "POSTGRES_*",
+                "REDISHOST": "REDIS*",
+                "REDISPORT": "REDIS*",
+                "REDISUSER": "REDIS*",
+                "REDIS_PASSWORD": "REDIS*",
+                "STREAM_API_KEY": "STREAM_*",
+                "STREAM_APP_ID": "STREAM_*",
+            },
+        )
+        supplied = f"PG_{SYNTHETIC.upper().replace('-', '_')}"
+        for name in (*FAMILIES, supplied, "REDIS" + supplied, "STREAM_" + supplied):
+            with self.subTest(name=name):
+                with self.assertRaises(ConfigurationError) as raised:
+                    load_configuration({"GLOW_ENV": "test", name: SYNTHETIC})
+                self.assertNotIn(name, str(raised.exception))
+                self.assertNotIn(name, raised.exception.variables)
+                self.assertEqual(raised.exception.variables, (named_as(name),))
+        # Two names of one family are one refusal's one name; an exact name beside them is named.
+        issues = forbidden_configuration(
+            {"GLOW_ENV": "test", "PGSSLMODE": "", "PGOPTIONS": "", "PGPASSFILE": "", supplied: ""}
+        )
+        self.assertEqual(issues[0].variables, ("PG*", "PGPASSFILE"))
+        # Every name this module lists is still named as it is.
+        for name in sorted(FORBIDDEN_CONNECTION_NAMES | FORBIDDEN_INHERITED_NAMES):
+            with self.subTest(name=name):
+                self.assertEqual(refused_name_label(name), name)
+        for name in sorted(SECRET_SLOT_NAMES):
+            self.assertEqual(refused_name_label(name), name)
+        for name in ("GLOW_ENV", "PATH", "HOME", "GLOW_TYPO"):
+            self.assertIsNone(refused_name_label(name))
 
     def test_an_empty_value_is_refused_too(self) -> None:
         for name in M05_ACCEPTED:

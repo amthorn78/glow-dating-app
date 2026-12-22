@@ -1,11 +1,11 @@
 """D14's record of the row locks the suites send (the SV3 brief's D14 and acceptance check 15;
 DM-68, DM-70, DM-71, DM-73; SV3 Stage B).
 
-The lock scan (``account_lock_scan``) reads the source and cannot be complete, so each of the five
-suites (the ordering suite's ``run``, ``identity``, ``profile``, ``discovery`` and, since SV4 A2,
-``chat``) also checks what it sends. Before its first statement it installs one
-``RowLockRecord``, which records the text of every statement the process sends while the suite
-runs:
+The lock scan (``account_lock_scan``) reads the source and cannot be complete, so each of the six
+suites (the ordering suite's ``run``, ``identity``, ``profile``, ``discovery``, since SV4 A2
+``chat`` and, since SV5 A2, ``composed``) also checks what it sends. Before its first statement it
+installs one ``RowLockRecord``, which records the text of every statement the process sends while
+the suite runs:
 
 - **through Django** (``DJANGO``): an execute wrapper on every connection the process opens, the
   ones its concurrency cases open in other threads included (each new connection is given the

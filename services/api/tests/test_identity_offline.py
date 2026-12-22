@@ -260,19 +260,33 @@ class IdentityUnderItsSettingsTests(unittest.TestCase):
     def test_the_routes_are_allauths_app_routes_and_one_glow_route(self) -> None:
         result = under_identity_settings(
             "import json\n"
-            "from django.urls import get_resolver\n"
+            "from django.urls import get_resolver, resolve\n"
             "def walk(ps, prefix=''):\n"
             "    for p in ps:\n"
             "        if hasattr(p, 'url_patterns'):\n"
             "            yield from walk(p.url_patterns, prefix + str(p.pattern))\n"
             "        else:\n"
             "            yield prefix + str(p.pattern)\n"
-            "print(json.dumps(sorted(walk(get_resolver().url_patterns))))\n"
+            "match = resolve('/_allauth/app/v1/auth/password/reset')\n"
+            "view = match.func.view_class\n"
+            "print(json.dumps({'routes': sorted(walk(get_resolver().url_patterns)),\n"
+            "    'reset': [match.view_name, view.__module__, view.__qualname__]}))\n"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        routes = json.loads(result.stdout.strip().splitlines()[-1])
-        app = [r.removeprefix("_allauth/app/v1/") for r in routes if r.startswith("_allauth/")]
+        seen = json.loads(result.stdout.strip().splitlines()[-1])
+        routes = seen["routes"]
+        met = [r.removeprefix("_allauth/app/v1/") for r in routes if r.startswith("_allauth/")]
         self.assertTrue(all(r.startswith("_allauth/app/v1/") for r in routes if "allauth" in r))
+        # SV5 A2 (its brief's D8): Glow's own view of the reset route stands before allauth's
+        # include, which still names the path. So the walk meets that path twice, and no other;
+        # the first pattern that matches is Glow's, and it is the one Django resolves.
+        self.assertEqual(sorted(r for r in set(met) if met.count(r) > 1), ["auth/password/reset"])
+        self.assertEqual(met.count("auth/password/reset"), 2)
+        self.assertEqual(
+            seen["reset"],
+            ["glow_reset_password", "glow_identity.reset", "GlowResetPasswordView"],
+        )
+        app = sorted(set(met))
         self.assertEqual(
             sorted(app),
             sorted(
@@ -483,6 +497,264 @@ class IdentityUnderItsSettingsTests(unittest.TestCase):
             "        'is_reauthentication_required')\n"
             "overridden = [name for name in kept if name in vars(GlowAccountAdapter)]\n"
             "assert not overridden, overridden\n"
+        )
+
+
+# allauth 65.21.1, the pinned release: the sha256 of each method's own source text.
+ALLAUTH_REPLACED = {
+    # The two methods Glow's subclasses replace (``glow_identity.reset``).
+    ("headless/account/views.py", "ResetPasswordView", "get"): (
+        "4d1970351e27782f153f1e0749ae36e213364eddf4fbc17a3bfa95cbfa81f640"
+    ),
+    ("headless/account/inputs.py", "ResetPasswordInput", "clean"): (
+        "425ad4ab1480f1ba38095e6e1b1cdf578e89afc1e81dcc2fba8e32495c0a77f9"
+    ),
+}
+ALLAUTH_RELIED_ON = {
+    # What the replacements rely on, unchanged: which pending reset there is, what it is given,
+    # which error counts an attempt, and how a code is compared.
+    ("headless/account/views.py", "ResetPasswordView", "handle"): (
+        "39fe77347adfaa5ccab670d8a9caaad695d57e9c61d5b32a2ebd155f911869d6"
+    ),
+    ("headless/account/views.py", "ResetPasswordView", "get_input_kwargs"): (
+        "58eecf93d39b433eb1a4b6a93033c63a35109396e218a5459598f04b6f97ee05"
+    ),
+    ("headless/account/views.py", "ResetPasswordView", "handle_invalid_input"): (
+        "5e28f6b000f84c59062dd1626e37b7cb374743a9e3b198689561c792206d14be"
+    ),
+    ("headless/account/inputs.py", "ResetPasswordKeyInput", "_clean_key_code"): (
+        "5cd7dd16481f1376afc86e487a5cf0b5790bd019806269b5a0a1487f0d570fa5"
+    ),
+}
+
+# The reset route's input, with no database: allauth's own beside Glow's, for a pending reset that
+# has a user and for one that has none, with each kind of code and of new password. Each answer
+# is the input's errors, as the route would list them.
+RESET_INPUTS = """
+import json
+from django.contrib.auth import get_user_model
+from allauth.headless.account.inputs import ResetPasswordInput
+from glow_identity.reset import GlowResetPasswordInput
+
+ADDRESS = "member.synthetic@example.invalid"
+member = get_user_model()(username="g" + "0" * 32, email=ADDRESS)
+CODE = "BCDF-GHJK"
+codes = {"wrong": "CDFG-HJKL", "empty": "", "missing": None, "not ascii": "Ünïcödé-ß",
+         "very long": "B" * 5000, "right": CODE}
+passwords = {"good": "Synthetic-" + "q7Zp" * 5, "too short": "abc", "all digits": "8301945627",
+             "common": "password123", "the address itself": ADDRESS, "empty": "",
+             "missing": None, "a number": 12345, "a list": ["a", "b"]}
+
+def errors(kind, key, password, user):
+    data = {}
+    if key is not None:
+        data["key"] = key
+    if password is not None:
+        data["password"] = password
+    form = kind(data, code=CODE if user is not None else "", user=user)
+    form.is_valid()
+    return {field: [error["code"] for error in found.get_json_data()]
+            for field, found in form.errors.items()}
+
+found = {}
+for name, kind in (("allauth", ResetPasswordInput), ("glow", GlowResetPasswordInput)):
+    for code_name, key in codes.items():
+        for password_name, password in passwords.items():
+            found[f"{name}|{code_name}|{password_name}"] = [
+                errors(kind, key, password, member), errors(kind, key, password, None)]
+print(json.dumps(found))
+"""
+
+# The reset route's ``get``, with no database and no session: a stand-in for the pending reset,
+# which records what the view does with it, and the two answers replaced by their names.
+RESET_GET = """
+import json
+from unittest import mock
+from django.test import RequestFactory
+from allauth.headless.account.views import ResetPasswordView
+from glow_identity import reset
+
+CODE = "BCDF-GHJK"
+
+class Pending:
+    def __init__(self, user):
+        self.user = user
+        self.code = CODE if user is not None else ""
+        self.attempts = 0
+        self.confirmed = 0
+    def record_invalid_attempt(self):
+        self.attempts += 1
+        return True
+    def confirm_code(self):
+        self.confirmed += 1
+
+def answered(kind, user, key):
+    view = kind()
+    view.process = Pending(user)
+    headers = {} if key is None else {reset.KEY_HEADER: key}
+    request = RequestFactory().get("/_allauth/app/v1/auth/password/reset", headers=headers)
+    view.request = request
+    def refused(request, input=None, **kwargs):
+        return ["errors", {field: [e["code"] for e in found.get_json_data()]
+                           for field, found in input.errors.items()}]
+    def accepted(request, user):
+        return ["key accepted", user]
+    module = "glow_identity.reset" if kind is reset.GlowResetPasswordView else (
+        "allauth.headless.account.views")
+    try:
+        with mock.patch(module + ".ErrorResponse", refused), \\
+                mock.patch(module + ".response.PasswordResetKeyResponse", accepted):
+            answer = view.get(request)
+    except Exception as exc:
+        answer = ["raised", type(exc).__name__]
+    return [answer, view.process.attempts, view.process.confirmed]
+
+found = {}
+for name, kind in (("allauth", ResetPasswordView), ("glow", reset.GlowResetPasswordView)):
+    for who, user in (("member", "a member"), ("nobody", None)):
+        for code_name, key in (("wrong", "CDFG-HJKL"), ("empty", ""), ("missing", None),
+                               ("not ascii", "Ünïcödé-ß".encode().decode("latin-1")),
+                               ("very long", "B" * 5000), ("right", CODE)):
+            found[f"{name}|{who}|{code_name}"] = answered(kind, user, key)
+print(json.dumps(found))
+"""
+
+
+class ResetRouteTests(unittest.TestCase):
+    """SV5 A2 (its brief's D8; A1's review, R1; DM-108's AU1): while a reset is pending,
+    ``auth/password/reset`` answers an address with no active account as it answers a member's.
+    Here, with no database: the two allauth methods Glow replaces, pinned; and each replacement
+    beside allauth's own, which shows what it changes. The identity suite shows the route itself,
+    for an unknown, a suspended and a member's address (``reset.answers_every_address_alike``)."""
+
+    CODES = ("wrong", "empty", "missing", "not ascii", "very long")
+    WEAK = ("too short", "all digits", "common", "the address itself")
+
+    @staticmethod
+    def method_source(path: str, owner: str, name: str) -> str:
+        root = Path(importlib.util.find_spec("allauth").submodule_search_locations[0])  # type: ignore[union-attr, index]
+        source = (root / path).read_text(encoding="utf-8")
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.ClassDef) and node.name == owner:
+                for child in node.body:
+                    if isinstance(child, ast.FunctionDef) and child.name == name:
+                        return str(ast.get_source_segment(source, child))
+        raise AssertionError(f"allauth has no {owner}.{name}")
+
+    def test_the_allauth_methods_replaced_and_relied_on_are_the_ones_that_were_read(self) -> None:
+        import hashlib
+
+        for (path, owner, name), digest in {**ALLAUTH_REPLACED, **ALLAUTH_RELIED_ON}.items():
+            with self.subTest(method=f"{owner}.{name}"):
+                source = self.method_source(path, owner, name)
+                self.assertEqual(hashlib.sha256(source.encode("utf-8")).hexdigest(), digest)
+
+    def test_glows_subclasses_replace_exactly_those_two_methods(self) -> None:
+        result = under_identity_settings(
+            "import json\n"
+            "from allauth.headless.account.inputs import ResetPasswordInput\n"
+            "from allauth.headless.account.views import ResetPasswordView\n"
+            "from glow_identity import reset\n"
+            "import inspect\n"
+            "own = lambda kind: sorted(n for n, v in vars(kind).items() if inspect.isfunction(v))\n"
+            "print(json.dumps([own(reset.GlowResetPasswordView),\n"
+            "    own(reset.GlowResetPasswordInput),\n"
+            "    reset.GlowResetPasswordView.__mro__[1] is ResetPasswordView,\n"
+            "    reset.GlowResetPasswordInput.__mro__[1] is ResetPasswordInput,\n"
+            "    reset.GlowResetPasswordView.input_class is reset.GlowResetPasswordInput,\n"
+            "    reset.GlowResetPasswordView.handle is ResetPasswordView.handle,\n"
+            "    reset.GlowResetPasswordView.post is ResetPasswordView.post]))\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        seen = json.loads(result.stdout.strip().splitlines()[-1])
+        # The functions each class defines itself; everything else is allauth's.
+        self.assertEqual(seen, [["get"], ["clean"], True, True, True, True, True])
+        self.assertEqual({name for _, _, name in ALLAUTH_REPLACED}, {"get", "clean"})
+
+    def inputs(self) -> dict[str, list[dict[str, list[str]]]]:
+        result = under_identity_settings(RESET_INPUTS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found: dict[str, list[dict[str, list[str]]]] = json.loads(
+            result.stdout.strip().splitlines()[-1]
+        )
+        return found
+
+    def test_post_with_a_bad_code_answers_a_member_and_anyone_else_alike(self) -> None:
+        found = self.inputs()
+        passwords = ("good", *self.WEAK, "empty", "missing", "a number", "a list")
+        for code in self.CODES:
+            for password in passwords:
+                with self.subTest(code=code, password=password):
+                    member, nobody = found[f"glow|{code}|{password}"]
+                    # The same errors whoever the address belongs to, and an error of the code.
+                    self.assertEqual(member, nobody)
+                    self.assertIn("key", member)
+                    # Nothing of the password's own faults: only that one is required.
+                    self.assertLessEqual(set(member.get("password", [])), {"required"})
+
+    def test_allauths_own_input_tells_them_apart_which_is_what_the_fix_closes(self) -> None:
+        # The control: with any bad code and a password the rules refuse, allauth's own input
+        # lists the password's faults for a member and not for anyone else.
+        found = self.inputs()
+        for code in self.CODES:
+            for password in self.WEAK:
+                with self.subTest(code=code, password=password):
+                    member, nobody = found[f"allauth|{code}|{password}"]
+                    self.assertNotEqual(member, nobody)
+                    self.assertTrue(member["password"])
+                    self.assertNotIn("password", nobody)
+
+    def test_with_the_right_code_a_member_is_still_told_what_is_wrong_with_a_password(self) -> None:
+        found = self.inputs()
+        for password in self.WEAK:
+            with self.subTest(password=password):
+                member, _ = found[f"glow|right|{password}"]
+                self.assertNotIn("key", member)
+                self.assertTrue(member["password"])
+                # As allauth's own input tells them.
+                self.assertEqual(member, found[f"allauth|right|{password}"][0])
+        self.assertEqual(found["glow|right|good"][0], {})
+        self.assertEqual(found["glow|right|empty"][0], {"password": ["required"]})
+
+    def gets(self) -> dict[str, list[object]]:
+        result = under_identity_settings(RESET_GET)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found: dict[str, list[object]] = json.loads(result.stdout.strip().splitlines()[-1])
+        return found
+
+    def test_get_checks_the_code_and_counts_the_attempt_with_or_without_a_user(self) -> None:
+        found = self.gets()
+        for code in self.CODES:
+            with self.subTest(code=code):
+                member, nobody = found[f"glow|member|{code}"], found[f"glow|nobody|{code}"]
+                # The same answer, one attempt counted for each, and nothing confirmed.
+                self.assertEqual(member, nobody)
+                answer, attempts, confirmed = member
+                self.assertEqual((attempts, confirmed), (1, 0))
+                expected = "required" if code in ("empty", "missing") else "incorrect_code"
+                self.assertEqual(answer, ["errors", {"key": [expected]}])
+        # The right code: accepted for the member; with no user, no code is right.
+        self.assertEqual(found["glow|member|right"], [["key accepted", "a member"], 0, 1])
+        self.assertEqual(
+            found["glow|nobody|right"], [["errors", {"key": ["incorrect_code"]}], 1, 0]
+        )
+
+    def test_allauths_own_get_fails_and_counts_nothing_where_there_is_no_user(self) -> None:
+        # The control: what 65.21.1 does on its own, which the fix replaces.
+        found = self.gets()
+        for code in ("wrong", "not ascii", "very long", "right"):
+            with self.subTest(code=code):
+                self.assertEqual(
+                    found[f"allauth|nobody|{code}"], [["raised", "AttributeError"], 0, 0]
+                )
+        for code in ("empty", "missing"):
+            with self.subTest(code=code):
+                # Refused, but never counted: the fourth request is never a 409.
+                self.assertEqual(
+                    found[f"allauth|nobody|{code}"], [["errors", {"key": ["required"]}], 0, 0]
+                )
+        self.assertEqual(
+            found["allauth|member|wrong"], [["errors", {"key": ["incorrect_code"]}], 1, 0]
         )
 
 

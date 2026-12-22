@@ -3,12 +3,13 @@ import io
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
 import urllib.error
 import urllib.request
-from unittest import TestCase
+from unittest import TestCase, mock
 from unittest.mock import Mock
 from uuid import UUID
 from wsgiref.simple_server import make_server
@@ -16,6 +17,7 @@ from wsgiref.simple_server import make_server
 from django.test import SimpleTestCase, override_settings
 from django.urls import path
 
+from glow_api import telemetry
 from glow_api.devserver import SafeRequestHandler, SafeWSGIServer
 from glow_api.telemetry import (
     CorrelationMiddleware,
@@ -212,6 +214,115 @@ class TelemetryTests(TestCase):
         self.assertNotIn(SENTINEL, captured.getvalue())
         self.assertEqual(records[0]["correlation_id"], VALID_UUID)
         self.assertNotIn("correlation_id", records[-1])
+
+
+class RouteNameTests(TestCase):
+    """SV5 A2 (its brief's D2; its prompt's revision 2): where a request's route name comes from.
+
+    The served runtime names its three paths, as before, and declares nothing. A server that
+    serves more hands this module the closed set of its own URL names, once; its requests are
+    then named by the URL that matched, never by a path. The names themselves are that server's:
+    none is written here.
+    """
+
+    SERVED = {
+        "/health/live": "liveness",
+        "/health/ready": "readiness",
+        "/api/v1/development/recommendations": "development_recommendations",
+    }
+
+    def isolated(self):
+        """The module's route state, put back after the test."""
+        return (
+            mock.patch.object(telemetry, "_declared_routes", None),
+            mock.patch.dict(telemetry._enums, {"route": set(telemetry._enums["route"])}),
+        )
+
+    def test_the_served_runtimes_three_names_stay_and_nothing_is_declared(self):
+        self.assertEqual(telemetry._routes, self.SERVED)
+        self.assertEqual(telemetry._enums["route"], {*self.SERVED.values(), "unmatched"})
+        self.assertIsNone(telemetry._declared_routes)
+        for served, name in self.SERVED.items():
+            self.assertEqual(telemetry._route(Mock(path_info=served)), name)
+        # A request the URL file matched is still named by its path alone in this runtime.
+        request = Mock(path_info=f"/{SENTINEL}", resolver_match=Mock(view_name="liveness"))
+        self.assertEqual(telemetry._route(request), "unmatched")
+
+    def test_declared_names_replace_the_paths_and_no_path_is_ever_the_name(self):
+        declared, enums = self.isolated()
+        with declared, enums:
+            telemetry.declare_routes({"liveness", "an_object_by_id", "space:name"})
+            match = Mock(view_name="an_object_by_id", kwargs={"object_id": SENTINEL})
+            request = Mock(path_info=f"/objects/{SENTINEL}", resolver_match=match)
+            self.assertEqual(telemetry._route(request), "an_object_by_id")
+            # Named by the URL that matched, or not at all: never by the path, even one of the
+            # served runtime's own.
+            for request in (
+                Mock(path_info="/health/live", resolver_match=None),
+                Mock(path_info="/health/live", resolver_match=Mock(view_name=None)),
+                Mock(path_info="/health/live", resolver_match=Mock(view_name="not_declared")),
+                Mock(path_info="/health/live", resolver_match=Mock(view_name=f"/{SENTINEL}")),
+                Mock(path_info="/health/live", resolver_match=Mock(view_name=["liveness"])),
+                Mock(path_info=f"/{SENTINEL}"),
+            ):
+                self.assertEqual(telemetry._route(request), "unmatched")
+            emit_event(Event.REQUEST_COMPLETED, route="an_object_by_id")
+            with self.assertRaises(ValueError):
+                emit_event(Event.REQUEST_COMPLETED, route="not_declared")
+        self.assertIsNone(telemetry._declared_routes)
+        self.assertNotIn("an_object_by_id", telemetry._enums["route"])
+
+    def test_the_names_are_declared_once_and_only_as_names(self):
+        for names in (
+            (),
+            {SENTINEL},
+            {"/health/live"},
+            {"a route"},
+            {"Liveness"},
+            {"a" * 97},
+            {"name", 7},
+            {"0123"},
+            {"name?query"},
+            {f"route_{index}" for index in range(257)},
+        ):
+            declared, enums = self.isolated()
+            with self.subTest(names=str(names)[:40]), declared, enums:
+                with self.assertRaises(ValueError) as raised:
+                    telemetry.declare_routes(names)
+                self.assertNotIn(SENTINEL, str(raised.exception))
+                self.assertIsNone(telemetry._declared_routes)
+        declared, enums = self.isolated()
+        with declared, enums:
+            telemetry.declare_routes(["first", "second"])
+            # The same set again changes nothing; any other is refused.
+            telemetry.declare_routes({"second", "first"})
+            for wider in ({"first", "second", "third"}, {"first"}, {"other"}):
+                with self.assertRaises(ValueError):
+                    telemetry.declare_routes(wider)
+            self.assertEqual(telemetry._declared_routes, frozenset({"first", "second"}))
+
+    def test_a_feature_that_is_off_is_a_declared_event_of_a_closed_name(self):
+        with captured_events() as captured:
+            emit_event(Event.FEATURE_OFF, component="server", feature="media")
+            for feature in (SENTINEL, "photos", "", None, "Media"):
+                with self.assertRaises(ValueError) as raised:
+                    emit_event(Event.FEATURE_OFF, component="server", feature=feature)
+                self.assertNotIn(SENTINEL, str(raised.exception))
+        self.assertEqual(
+            json.loads(captured.getvalue()),
+            {"event": "feature_off", "component": "server", "feature": "media", "level": "info"},
+        )
+
+    def test_no_route_name_of_another_server_is_written_here(self):
+        # The names live with the server that serves them: this module holds its own three.
+        with open(telemetry.__file__, encoding="utf-8") as module:
+            source = module.read()
+        self.assertEqual(source.count('"liveness"'), 1)
+        # The only quoted names of this module's that begin as a slice's route name does are its
+        # own context variable's and its log record's attribute.
+        self.assertEqual(
+            set(re.findall(r'"glow_[a-z0-9_]*"', source)), {'"glow_correlation"', '"glow_event"'}
+        )
 
 
 class RequestTelemetryTests(SimpleTestCase):

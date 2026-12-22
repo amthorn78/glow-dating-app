@@ -4,7 +4,13 @@
 - The four suites' settings modules that take SV1's fragment load in no other process, whatever
   else they are given, and name the sample media ports themselves.
 - The Foundation workflow gives ``GLOW_ENV=test`` to every command of the proofs that makes a
-  sample, inside its own ``env -i``, which drops the job's environment; and to no other.
+  sample, and to no other. In the database jobs the name is inside the command's own ``env -i``,
+  which drops the job's environment; the Stream proof's ``checks/run_plan.py`` has it before the
+  command, with no ``env -i`` (SV5 A1's review, R7).
+- SV5 A2: the composed suite's job is the sixth database job. Its settings are the composed
+  server's own, which load through the server's loader in development and test only
+  (``tests/test_composed_offline.py``); one of its commands runs under the server's own settings,
+  with the interpreter of the server's own environment.
 """
 
 from __future__ import annotations
@@ -33,8 +39,11 @@ SUITES = {
     "discovery": DISCOVERY_GOOD,
     "chat": CHAT_GOOD,
 }
-DATABASE_JOBS = ("ordering", "identity", "profile", "discovery", "chat")
+DATABASE_JOBS = ("ordering", "identity", "profile", "discovery", "chat", "composed")
 SETTINGS = "DJANGO_SETTINGS_MODULE=glow_ordering_proof."
+# SV5 A2: the composed server's own settings, which its job's second dbshell refusal runs under.
+SERVER_SETTINGS = "DJANGO_SETTINGS_MODULE=glow_server."
+SERVER_PYTHON = '"$SERVER_PYTHON" '
 OFFLINE_TESTS = "python -m unittest discover -s tests"
 RUN_PLAN = "python checks/run_plan.py"
 
@@ -100,7 +109,12 @@ class WorkflowEnvironmentTests(unittest.TestCase):
             for line in commands(job):
                 if line.startswith("#"):
                     continue
-                if SETTINGS in line or OFFLINE_TESTS in line or RUN_PLAN in line:
+                if (
+                    SETTINGS in line
+                    or SERVER_SETTINGS in line
+                    or OFFLINE_TESTS in line
+                    or RUN_PLAN in line
+                ):
                     need.append(line)
                 if f"{NAME}=" in line:
                     have.append(line)
@@ -112,13 +126,20 @@ class WorkflowEnvironmentTests(unittest.TestCase):
                     self.assertEqual(line.count(f"{NAME}=test "), 1, line)
                     before, after = line.split(f"{NAME}=test ")
                     self.assertNotIn("python ", before)
-                    self.assertTrue("python " in after or '"$@"' in after or '"${@:2}"' in after)
+                    self.assertTrue(
+                        "python " in after
+                        or SERVER_PYTHON in after
+                        or '"$@"' in after
+                        or '"${@:2}"' in after
+                    )
+                    self.assertNotIn(SERVER_PYTHON, before)
                     if RUN_PLAN not in line:
                         self.assertIn("env -i ", before)
             counted[job] = len(need)
         # Five in each suite's job: the offline tests, dbshell's refusal, the migrations with the
         # decoy's marker and the run's own, the suite and the refused second run. The ordering job
-        # runs its two migrations as two commands.
+        # runs its two migrations as two commands. The composed job shows dbshell refused twice,
+        # under the composed settings and under the server's own.
         self.assertEqual(
             counted,
             {
@@ -127,6 +148,7 @@ class WorkflowEnvironmentTests(unittest.TestCase):
                 "database-profile": 5,
                 "database-discovery": 5,
                 "database-chat": 5,
+                "database-composed": 6,
                 "proof": 2,
             },
         )

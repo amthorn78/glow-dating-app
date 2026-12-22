@@ -1,0 +1,11 @@
+# SV5 A2 (its brief's D6): what the composed server's own process runs on, and nothing else: the
+# runtime lock's packages, with allauth headless, PyJWT and the PostgreSQL driver. Each is at the
+# version and hashes this repository already pins (requirements.lock, requirements-dev.lock or
+# proofs/postgres-ordering/requirements.lock); tests/test_dependency_pins.py holds every package
+# to them, and no package is new to the repository. The image still installs requirements.lock.
+-r requirements.in
+django-allauth[headless]==65.21.1
+pyjwt==2.15.0
+# Django 5.2's supported PostgreSQL driver, with its bundled libpq, as the proof pins it.
+# LGPL-3.0-only by its own metadata, used unmodified (dependency-inventory.json).
+psycopg[binary]==3.3.6

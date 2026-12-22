@@ -5,7 +5,8 @@ import json
 import logging
 import logging.config
 import math
-from collections.abc import Callable, Mapping
+import re
+from collections.abc import Callable, Iterable, Mapping
 from contextvars import ContextVar
 from enum import Enum
 from time import monotonic
@@ -24,6 +25,8 @@ class Event(Enum):
     WORKER_COMPLETED = "worker_completed"
     FRAMEWORK_DIAGNOSTIC = "framework_diagnostic"
     SERVER_ERROR = "server_error"
+    # SV5 (its brief's D2): a feature a server was started without, said once at its start.
+    FEATURE_OFF = "feature_off"
 
 
 _correlation: ContextVar[str | None] = ContextVar("glow_correlation", default=None)
@@ -68,8 +71,49 @@ _enums = {
         "clock_invalid",
     },
     "component": {"api", "worker", "framework", "server"},
+    # The features of ``configuration_profiles.FEATURE_ADAPTERS``; a test holds the two equal.
+    "feature": {"compatibility", "media", "mail", "chat", "push", "monitoring", "billing"},
 }
 _numbers = {"duration_ms": 300_000.0, "delay_ms": 30_000.0, "attempt": 5.0}
+
+
+# SV5 (its brief's D2): a server that serves more than the three paths above declares, once, the
+# names its URL file gives its routes. Its requests are then named by the URL that matched them,
+# never by their path, so no path parameter is logged. Nothing is declared in this runtime.
+ROUTE_NAME = re.compile(r"[a-z][a-z0-9_:-]{0,95}")
+MAX_ROUTE_NAMES = 256
+_declared_routes: frozenset[str] | None = None
+
+
+def declare_routes(names: Iterable[str]) -> None:
+    """Close the route vocabulary over a server's own URL names, once for the process.
+
+    Each name is a URL's name, with its namespaces: lower-case letters, digits, ``_``, ``-`` and
+    ``:``. A second declaration is refused unless it is the same set, so nothing can widen the
+    vocabulary after the start.
+    """
+    global _declared_routes
+    declared = frozenset(names)
+    if not declared or len(declared) > MAX_ROUTE_NAMES:
+        raise ValueError("Route names are not declarable.")
+    for name in declared:
+        if not isinstance(name, str) or ROUTE_NAME.fullmatch(name) is None:
+            raise ValueError("Route name is not declarable.")
+    if _declared_routes is not None:
+        if _declared_routes != declared:
+            raise ValueError("Route names are already declared.")
+        return
+    _enums["route"] |= declared
+    _declared_routes = declared
+
+
+def _route(request: Any) -> str:
+    """The closed name of a request's route. With no names declared, the three paths above; with
+    names declared, the name of the URL that matched, if it is one of them."""
+    if _declared_routes is None:
+        return _routes.get(request.path_info, "unmatched")
+    named = getattr(getattr(request, "resolver_match", None), "view_name", None)
+    return named if isinstance(named, str) and named in _declared_routes else "unmatched"
 
 
 def _is_correlation(value: object) -> bool:
@@ -234,7 +278,6 @@ class CorrelationMiddleware:
         token = _correlation.set(identifier)
         request.correlation_id = identifier
         started = monotonic()
-        route = _routes.get(request.path_info, "unmatched")
         method = request.method if request.method in _enums["method"] else "other"
         try:
             response = self.get_response(request)
@@ -243,7 +286,7 @@ class CorrelationMiddleware:
             emit_event(
                 Event.REQUEST_COMPLETED,
                 component="api",
-                route=route,
+                route=_route(request),
                 method=method,
                 status_class=status_class,
                 outcome="failure" if status >= 400 else "success",
@@ -255,7 +298,7 @@ class CorrelationMiddleware:
             emit_event(
                 Event.REQUEST_FAILED,
                 component="api",
-                route=route,
+                route=_route(request),
                 method=method,
                 outcome="unexpected_failure",
                 error_code="unexpected_failure",

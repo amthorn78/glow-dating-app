@@ -352,11 +352,71 @@ class IdentityPlanTests(unittest.TestCase):
         self.assertIn("ratelimit.password_change", plan)
         self.assertEqual(len(identity_cases.EXPECTED_ROUTES), 18)
         # SV5 A1 (its brief's D8): SV1's 49 cases and the three it left open, by their own label.
-        self.assertEqual(len(plan), 52)
+        # SV5 A2 (D8's end; DM-108's AU1) adds one, the reset route's, under a label of its own.
+        self.assertEqual(len(plan), 53)
         self.assertEqual(
             [case.case_id for case in identity_cases.CASES if "SV5 D8" in case.checks],
             ["enum.ten_second_window", "signin.suspended_member", "reset.code_limits"],
         )
+        self.assertEqual(
+            [case.case_id for case in identity_cases.CASES if "SV5 AU1" in case.checks],
+            ["reset.answers_every_address_alike"],
+        )
+
+    def test_the_reset_routes_case_sends_every_kind_dm_108_listed(self) -> None:
+        # SV5 A2: five codes that are not the right one, and on POST nine kinds of new password:
+        # 5 kinds of request on GET and 45 on POST, for each of three addresses.
+        self.assertEqual(
+            list(identity_cases.RESET_CODES),
+            ["wrong", "empty", "missing", "not ASCII", "very long"],
+        )
+        self.assertEqual(
+            list(identity_cases.RESET_PASSWORDS),
+            [
+                "good",
+                "too short",
+                "all digits",
+                "common",
+                "the address itself",
+                "empty",
+                "missing",
+                "a number",
+                "a list",
+            ],
+        )
+        codes, passwords = identity_cases.RESET_CODES, identity_cases.RESET_PASSWORDS
+        self.assertEqual((codes["empty"], codes["missing"]), ("", None))
+        self.assertFalse(str(codes["not ASCII"]).isascii())
+        self.assertGreater(len(str(codes["very long"])), 4000)
+        self.assertEqual((passwords["empty"], passwords["missing"]), ("", None))
+        self.assertIs(passwords["the address itself"], identity_cases.ADDRESS_ITSELF)
+        self.assertIsInstance(passwords["a number"], int)
+        self.assertIsInstance(passwords["a list"], list)
+        self.assertEqual(len(codes) + len(codes) * len(passwords), 50)
+
+    def test_an_answer_is_compared_with_only_what_always_differs_masked(self) -> None:
+        from glow_ordering_proof.identity_support import Reply
+
+        address = "someone.0a1b2c3d@example.invalid"
+        reply = Reply(
+            400,
+            {
+                "status": 400,
+                "errors": [{"message": f"not for {address}", "param": "key"}],
+                "meta": {"session_token": "a-session-token", "is_authenticated": False},
+            },
+            (("Content-Length", "97"), ("Expires", "Tue, 22 Dec 2026 10:00:00 GMT")),
+        )
+        status, body, headers = identity_cases._masked(reply, address)
+        self.assertEqual(status, 400)
+        self.assertNotIn(address, body)
+        self.assertNotIn("a-session-token", body)
+        self.assertIn('"session_token": "<token>"', body)
+        self.assertIn("not for <address>", body)
+        # The time of the answer is masked; a length, which a stranger can read, is not.
+        self.assertEqual(headers, (("Content-Length", "97"), ("Expires", "<time>")))
+        other = Reply(400, {**(reply.body or {}), "errors": []}, reply.headers)
+        self.assertNotEqual(identity_cases._masked(other, address)[1], body)
 
     def test_the_unauthenticated_table_has_each_route(self) -> None:
         paths = {path for _, path, _, _ in identity_cases.UNAUTHENTICATED}

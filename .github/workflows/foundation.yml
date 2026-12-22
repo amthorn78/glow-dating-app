@@ -1785,10 +1785,381 @@ jobs:
           test -z "$remaining" || { echo "a proof container remains: $remaining"; exit 1; }
           echo "no proof container remains"
 
+  database-composed:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
+    name: Database proof checks (composed)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: proofs/postgres-ordering
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        continue-on-error: true
+        with:
+          python-version: '3.12.14'
+      - name: Wait 60 s before the one retry of the Python install (DM-41)
+        if: steps.python.outcome == 'failure'
+        run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
+      - name: Retry the Python install once (DM-41)
+        if: steps.python.outcome == 'failure'
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12.14'
+      - run: python -m pip install --require-hashes -r requirements-dev.lock
+      - run: python -m pip check
+      # The offline tests need no database. They run in a clean environment and show the
+      # settings' refusals of forbidden connection names and of every PG* name.
+      - run: env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 GLOW_ENV=test python -m unittest discover -s tests -t . -v
+      - run: ruff check . && ruff format --check . && mypy
+      # SV5 A2 (its brief's D6 and D14): the composed server's own processes start from a second
+      # environment, which holds services/api/requirements-server.lock and nothing else. The
+      # suite's cases start the real server with its interpreter, and one case holds the
+      # environment to the lock's packages.
+      - name: "SV5: install the composed server's own lock, alone, into a second environment"
+        id: server
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/glow-server-env"
+          "$RUNNER_TEMP/glow-server-env/bin/python" -m pip install --require-hashes --only-binary=:all: -r ../../services/api/requirements-server.lock
+          "$RUNNER_TEMP/glow-server-env/bin/python" -m pip check
+          echo "python=$RUNNER_TEMP/glow-server-env/bin/python" >> "$GITHUB_OUTPUT"
+      # SV5 A2 (its brief's D3, D5 and D14): the composed suite on its own disposable database,
+      # glow_composed_proof, owned by a non-superuser role. It runs the composed server's own
+      # settings through the server's own loader, so there is no PROOF_DB_* name and no passfile
+      # here: the server's own variables name the database, and its three secrets (the Django
+      # SECRET_KEY, the role's password and the JWT signing key) are generated here, one file
+      # for each slot, into a directory only this job's user can read. The database names
+      # itself: its comment is the app's identity for this run, which takes the place the run's
+      # marker has in the other suites, and is masked like one.
+      # P06.DB (OD-17; brief D3), as in the other suites' jobs: a disposable PostgreSQL 17.11
+      # that exists only in this job, on loopback, with credentials generated here. No repository
+      # secret, no PG* or DATABASE_URL name, no docker inspect, and nothing that prints a
+      # connection option. The identity reaches each step that needs it from the job's protected
+      # temporary directory, never through $GITHUB_ENV or a step output (DM-10 2.4, DM-11).
+      # The decoy (SV4 A0's D2; DM-96 AG1) is a second database in this job's PostgreSQL,
+      # glow_proof, the name of the ordering suite's database, which the same role can open. It
+      # carries another identity and no table.
+      - name: Generate the disposable database's credentials (masked before anything prints)
+        id: credentials
+        shell: bash
+        run: |
+          set +x
+          umask 077
+          superuser_password=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          role_password=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          # The run's part of the composed database's identity, and of the decoy database's.
+          # Neither is a credential; both are masked like the passwords (DM-10 2.4).
+          identity_token=$(python -c 'import secrets; print(secrets.token_hex(16))')
+          decoy_token=$(python -c 'import secrets; print(secrets.token_hex(16))')
+          # The composed server's SECRET_KEY.
+          secret_key=$(python -c 'import secrets; print(secrets.token_hex(32))')
+          echo "::add-mask::$superuser_password"
+          echo "::add-mask::$role_password"
+          echo "::add-mask::$identity_token"
+          echo "::add-mask::$decoy_token"
+          echo "::add-mask::$secret_key"
+          test "$identity_token" != "$decoy_token" || { echo "the identities are not distinct; refusing"; exit 1; }
+          # An identity is the app's fixed prefix and the run's part.
+          identity="glow-app:$identity_token"
+          decoy_identity="glow-app:$decoy_token"
+          dir=$(mktemp -d "$RUNNER_TEMP/glow-proof-db.XXXXXX")
+          mkdir -m 700 "$dir/secrets"
+          printf '%s\n' "$superuser_password" > "$dir/superuser-password"
+          printf "CREATE ROLE glow_proof LOGIN PASSWORD '%s' NOSUPERUSER NOCREATEDB NOCREATEROLE;\nCREATE DATABASE glow_composed_proof OWNER glow_proof;\nCOMMENT ON DATABASE glow_composed_proof IS '%s';\nCREATE DATABASE glow_proof OWNER glow_proof;\nCOMMENT ON DATABASE glow_proof IS '%s';\n" "$role_password" "$identity" "$decoy_identity" > "$dir/create-role.sql"
+          printf '%s\n' "$identity" > "$dir/identity"
+          printf '%s\n' "$decoy_identity" > "$dir/decoy-identity"
+          # One file for each of the loader's three slots, named as the slot.
+          printf '%s\n' "$role_password" > "$dir/secrets/GLOW_DATABASE_RUNTIME_SECRET"
+          printf '%s\n' "$secret_key" > "$dir/secrets/GLOW_DJANGO_SECRET_KEY"
+          # The JWT signing key: RSA, 2048 bits (RS256), written by Python straight to its
+          # file; it is multi-line, so it is never put in a variable or printed.
+          python - "$dir/secrets/GLOW_JWT_SIGNING_KEY" <<'PYTHON'
+          import os
+          import sys
+
+          from cryptography.hazmat.primitives import serialization
+          from cryptography.hazmat.primitives.asymmetric import rsa
+
+          for path in sys.argv[1:]:
+              key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+              data = key.private_bytes(
+                  serialization.Encoding.PEM,
+                  serialization.PrivateFormat.PKCS8,
+                  serialization.NoEncryption(),
+              )
+              descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+              with os.fdopen(descriptor, "wb") as handle:
+                  handle.write(data)
+          PYTHON
+          chmod 600 "$dir"/superuser-password "$dir"/create-role.sql "$dir"/identity "$dir"/decoy-identity "$dir"/secrets/*
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "container=glow-proof-db-composed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "credentials generated into a directory readable only by this job's user"
+      - name: Start PostgreSQL 17.11 (official image pinned by digest) on loopback with commit timestamps
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+          IMAGE: postgres@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f
+        run: |
+          docker pull "$IMAGE"
+          docker run --detach --name "$CONTAINER" \
+            --publish 127.0.0.1:5433:5432 \
+            --mount "type=bind,source=$DIR/superuser-password,target=/run/secrets/superuser-password,readonly" \
+            --env POSTGRES_PASSWORD_FILE=/run/secrets/superuser-password \
+            "$IMAGE" -c track_commit_timestamp=on
+          ready=0
+          for attempt in $(seq 1 60); do
+            if docker exec "$CONTAINER" pg_isready -q -h 127.0.0.1 -p 5432 -U postgres; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo "PostgreSQL did not become ready within 60 s"; exit 1; }
+          docker exec "$CONTAINER" pg_isready -h 127.0.0.1 -p 5432 -U postgres
+      - name: Create the non-superuser proof role, its database with the app's identity as its comment, and the decoy database
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+        run: |
+          # psql inside the container uses its Unix socket (trust); the statement is read from
+          # the file and its output is kept out of the log, because it could carry the statement.
+          docker exec -i "$CONTAINER" psql -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < "$DIR/create-role.sql" > "$DIR/create-role.log" 2>&1 \
+            || { echo "role creation failed (diagnostics withheld)"; exit 1; }
+          rm -f "$DIR/create-role.sql"
+          echo "role glow_proof (NOSUPERUSER) and database glow_composed_proof (SV5) created, with the app's identity as its comment"
+          echo "decoy database glow_proof (AG1) created for the same role, with another identity as its comment"
+      - name: "SV5: show that dbshell is refused under the composed settings and under the server's own, before any connection"
+        shell: bash
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          SERVER_PYTHON: ${{ steps.server.outputs.python }}
+        run: |
+          # P06.DB's carried item 6 (DM-12), in this suite's own job (SV4 A0, D2). Under the
+          # composed settings the proof's own dbshell refuses, as in the other suites. Under the
+          # server's own settings, in the server's own environment, Django's dbshell reaches the
+          # server's database backend, whose client refuses: psql never starts with either.
+          refused() {
+            # $1: what ran; $2: the refusal's own words; the rest: the command.
+            local what="$1" words="$2" status refusal
+            set +e
+            "${@:3}" < /dev/null > "$DIR/composed-dbshell.log" 2>&1
+            status=$?
+            set -e
+            refusal=$(grep -m 1 -F "$words" "$DIR/composed-dbshell.log" || true)
+            rm -f "$DIR/composed-dbshell.log"
+            echo "$what: dbshell exit status $status"
+            if [ "$status" -eq 0 ]; then echo "FAIL: dbshell exited 0"; exit 1; fi
+            if [ -z "$refusal" ]; then echo "FAIL: the dbshell refusal is missing (diagnostics withheld)"; exit 1; fi
+            echo "refusal: $refusal"
+          }
+          refused "the composed settings" 'RefusedDatabase: refusing dbshell' \
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test GLOW_PERSISTENCE_ADAPTER=postgresql \
+            GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 GLOW_DATABASE_NAME=glow_composed_proof GLOW_DATABASE_USER=glow_proof \
+            GLOW_DATABASE_IDENTITY="$(cat "$DIR/identity")" GLOW_SECRETS_DIR="$DIR/secrets" \
+            GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true \
+            DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings \
+            python -m django dbshell
+          cd ../../services/api
+          refused "the server's own settings" 'ForeignDatabase: refusing dbshell' \
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test GLOW_PERSISTENCE_ADAPTER=postgresql \
+            GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 GLOW_DATABASE_NAME=glow_composed_proof GLOW_DATABASE_USER=glow_proof \
+            GLOW_DATABASE_IDENTITY="$(cat "$DIR/identity")" GLOW_SECRETS_DIR="$DIR/secrets" \
+            GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true \
+            DJANGO_SETTINGS_MODULE=glow_server.settings \
+            "$SERVER_PYTHON" -m django dbshell
+      # SV5 (its brief's D14): the composed suite on its database. Each step defines `composed`,
+      # which runs a command with the composed settings, the server's own variables, the
+      # identity named and the directory of the three secret files.
+      - name: "SV5: show the composed database refuses the decoy database's identity and is unchanged, show the real server alive and not ready before the migrations, then apply the reviewed migrations from zero"
+        shell: bash
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+          SERVER_PYTHON: ${{ steps.server.outputs.python }}
+        run: |
+          composed() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test GLOW_PERSISTENCE_ADAPTER=postgresql \
+              GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 GLOW_DATABASE_NAME=glow_composed_proof GLOW_DATABASE_USER=glow_proof \
+              GLOW_DATABASE_IDENTITY="$(cat "$DIR/$1")" GLOW_SECRETS_DIR="$DIR/secrets" \
+              GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true \
+              DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings "${@:2}"
+          }
+          # AG1: the decoy database glow_proof carries the identity in the decoy-identity
+          # file. The composed database must refuse that identity before any statement of the
+          # app's and stay as it was: as the superuser inside the container, in the composed
+          # database (never postgres), the pg_class rows per schema are counted before and
+          # after, as the ordering suite's wrong-marker step does (DM-10 2.3, in DM-11's
+          # words). Nothing here prints an identity, a comment or a password.
+          in_composed_db() {
+            docker exec "$CONTAINER" psql -X -q -At -F ' ' -v ON_ERROR_STOP=1 -U postgres -d glow_composed_proof -c "$1"
+          }
+          decoy=$(in_composed_db "SELECT count(*) FROM pg_catalog.pg_database WHERE datname = 'glow_proof' AND starts_with(shobj_description(oid, 'pg_database'), 'glow-app:')")
+          distinct=$(in_composed_db "SELECT shobj_description((SELECT oid FROM pg_catalog.pg_database WHERE datname = 'glow_proof'), 'pg_database') IS DISTINCT FROM shobj_description((SELECT oid FROM pg_catalog.pg_database WHERE datname = 'glow_composed_proof'), 'pg_database')")
+          echo "decoy database glow_proof with an identity as its comment: $decoy; its comment differs from the composed database's: $distinct"
+          if [ "$decoy" != 1 ] || [ "$distinct" != t ]; then echo "FAIL: the decoy database or its own identity is missing"; exit 1; fi
+          per_schema="SELECT n.nspname, count(c.oid) FROM pg_catalog.pg_namespace AS n LEFT JOIN pg_catalog.pg_class AS c ON c.relnamespace = n.oid GROUP BY n.nspname ORDER BY n.nspname"
+          outside_pg="SELECT count(c.oid) FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON c.relnamespace = n.oid WHERE n.nspname <> 'information_schema' AND NOT starts_with(n.nspname, 'pg_')"
+          in_composed_db "$per_schema" > "$DIR/composed-relations-before.txt"
+          outside_before=$(in_composed_db "$outside_pg")
+          set +e
+          composed decoy-identity python -m django migrate --verbosity 1 > "$DIR/composed-wrong-identity.log" 2>&1
+          status=$?
+          set -e
+          in_composed_db "$per_schema" > "$DIR/composed-relations-after.txt"
+          outside_after=$(in_composed_db "$outside_pg")
+          no_ledger=$(in_composed_db "SELECT to_regclass('public.django_migrations') IS NULL")
+          refusal=$(grep -m 1 -F 'ForeignDatabase: refusing this database' "$DIR/composed-wrong-identity.log" || true)
+          rm -f "$DIR/composed-wrong-identity.log"
+          echo "relations per schema in the composed database, before the decoy identity's migrate:"
+          sed 's/^/  /' "$DIR/composed-relations-before.txt"
+          echo "relations per schema in the composed database, after the decoy identity's migrate:"
+          sed 's/^/  /' "$DIR/composed-relations-after.txt"
+          echo "relations outside information_schema and the pg_ schemas: $outside_before before, $outside_after after"
+          echo "to_regclass('public.django_migrations') IS NULL after: $no_ledger"
+          echo "composed migrate with the decoy database's identity: exit status $status"
+          fail=0
+          if [ "$status" -eq 0 ]; then echo "FAIL: migrate with another database's identity exited 0"; fail=1; fi
+          if [ -n "$refusal" ]; then
+            echo "refusal: $refusal"
+          else
+            echo "FAIL: the refusal message is missing (diagnostics withheld)"; fail=1
+          fi
+          cmp -s "$DIR/composed-relations-before.txt" "$DIR/composed-relations-after.txt" \
+            || { echo "FAIL: a schema's relation count changed"; fail=1; }
+          if [ "$outside_before" != 0 ] || [ "$outside_after" != 0 ]; then
+            echo "FAIL: a relation exists outside information_schema and the pg_ schemas"; fail=1
+          fi
+          if [ "$no_ledger" != t ]; then echo "FAIL: django_migrations exists"; fail=1; fi
+          rm -f "$DIR/composed-relations-before.txt" "$DIR/composed-relations-after.txt"
+          test "$fail" = 0
+          echo "the decoy database's identity was refused, and the composed database is unchanged and holds no table"
+          # D2's readiness, on the real server as a process of its own, before any migration:
+          # alive, and not ready.
+          composed identity python -m glow_ordering_proof composed-readiness --server-python "$SERVER_PYTHON" --expect not_ready
+          composed identity python -m django migrate --verbosity 1
+          composed identity python -m django makemigrations --check --dry-run
+          composed identity python -m glow_ordering_proof composed-readiness --server-python "$SERVER_PYTHON" --expect ready
+      - name: "SV5: run the composed suite (its phase timed), and show its output holds no secret"
+        id: composed
+        shell: bash
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+          SERVER_PYTHON: ${{ steps.server.outputs.python }}
+        run: |
+          composed() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+              GLOW_ENV=test GLOW_PERSISTENCE_ADAPTER=postgresql \
+              GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 GLOW_DATABASE_NAME=glow_composed_proof GLOW_DATABASE_USER=glow_proof \
+              GLOW_DATABASE_IDENTITY="$(cat "$DIR/identity")" GLOW_SECRETS_DIR="$DIR/secrets" \
+              GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true \
+              DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings "$@"
+          }
+          mkdir -p .work
+          started=$(date +%s)
+          set +e
+          composed python -m glow_ordering_proof composed --server-python "$SERVER_PYTHON" --decoy-database glow_proof --results .work/composed-results.json > "$DIR/composed.log" 2>&1
+          status=$?
+          finished=$(date +%s)
+          # None of the job's own values (the passwords, the two identities, the SECRET_KEY, each
+          # line of the signing key) may be in the suite's output or in its results JSON, and the
+          # suite's own scans of every secret and member value it handled must report clean. Only
+          # then is the output shown and the JSON uploaded (the next steps read this step's `scan`
+          # output); otherwise the log shows counts only, never a line of the suite's output, and
+          # the check removes the JSON. The server's own log lines, one declared event each, are
+          # scanned with the rest and counted, not shown.
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            python -m glow_ordering_proof.composed_scan "$DIR" "$DIR/composed.log" .work/composed-results.json
+          scan=$?
+          set -e
+          if [ "$scan" -eq 0 ]; then
+            echo "scan=passed" >> "$GITHUB_OUTPUT"
+            grep -v '^{"' "$DIR/composed.log" || true
+            echo "the server's own log lines, each one declared event: $(grep -c '^{"' "$DIR/composed.log" || true)"
+          else
+            echo "the full output is withheld; counts only, never a line of the suite's output:"
+            echo "lines in the suite's output: $(wc -l < "$DIR/composed.log")"
+            echo "case lines: $(grep -c '^\[composed\] PASS ' "$DIR/composed.log" || true) passed, $(grep -c '^\[composed\] FAIL ' "$DIR/composed.log" || true) failed"
+          fi
+          rm -f "$DIR/composed.log"
+          echo "composed phase: $((finished - started)) s (the job's timeout is 30 minutes)"
+          if [ "$scan" -ne 0 ]; then echo "FAIL: the secret check did not pass"; exit 1; fi
+          test "$status" -eq 0
+          # D5: the suite started the real server against the decoy database, which the role can
+          # open. That database still holds no relation of anyone's.
+          decoy_relations=$(docker exec "$CONTAINER" psql -X -q -At -v ON_ERROR_STOP=1 -U postgres -d glow_proof -c \
+            "SELECT count(c.oid) FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON c.relnamespace = n.oid WHERE n.nspname <> 'information_schema' AND NOT starts_with(n.nspname, 'pg_')")
+          echo "relations in the decoy database after the suite: $decoy_relations"
+          test "$decoy_relations" = 0 || { echo "FAIL: the decoy database holds a relation"; exit 1; }
+      - name: "SV5: show that a second composed run on the used database is refused before it writes"
+        shell: bash
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+          SERVER_PYTHON: ${{ steps.server.outputs.python }}
+        run: |
+          counts() {
+            docker exec "$CONTAINER" psql -X -q -At -v ON_ERROR_STOP=1 -U postgres -d glow_composed_proof -c \
+              "SELECT (SELECT count(*) FROM auth_user) || ' ' || (SELECT count(*) FROM glow_persistence_appaccount) || ' ' || (SELECT count(*) FROM glow_persistence_accountsession) || ' ' || (SELECT count(*) FROM glow_persistence_outboxevent) || ' ' || (SELECT count(*) FROM glow_persistence_match) || ' ' || (SELECT count(*) FROM glow_server_cache)"
+          }
+          before=$(counts)
+          set +e
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_ENV=test GLOW_PERSISTENCE_ADAPTER=postgresql \
+            GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 GLOW_DATABASE_NAME=glow_composed_proof GLOW_DATABASE_USER=glow_proof \
+            GLOW_DATABASE_IDENTITY="$(cat "$DIR/identity")" GLOW_SECRETS_DIR="$DIR/secrets" \
+            GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true \
+            DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings \
+            python -m glow_ordering_proof composed --server-python "$SERVER_PYTHON" --decoy-database glow_proof > "$DIR/composed-rerun.log" 2>&1
+          status=$?
+          set -e
+          after=$(counts)
+          refusal=$(grep -m 1 -F 'refusing a used database' "$DIR/composed-rerun.log" || true)
+          rm -f "$DIR/composed-rerun.log"
+          echo "rows (auth users, app accounts, account sessions, outbox events, matches, cache rows) before: $before; after: $after"
+          echo "second composed run exit status: $status"
+          if [ "$status" -eq 0 ]; then echo "FAIL: a second composed run on the used database exited 0"; exit 1; fi
+          if [ -z "$refusal" ]; then echo "FAIL: the refusal is missing (diagnostics withheld)"; exit 1; fi
+          if [ "$before" != "$after" ]; then echo "FAIL: the refused run changed the database"; exit 1; fi
+          echo "refusal: $refusal"
+      - name: "SV5: save the composed suite's results JSON, once the secret check has passed"
+        if: ${{ always() && steps.composed.outputs.scan == 'passed' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sv5-composed-results
+          path: proofs/postgres-ordering/.work/composed-results.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Remove the disposable database, its credential files and the identity files
+        if: always()
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+        run: |
+          if [ -n "$CONTAINER" ] && docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1; then
+            echo "container removed: $CONTAINER"
+          else
+            echo "no container to remove"
+          fi
+          if [ -n "$DIR" ]; then rm -rf "$DIR"; echo "credential and identity files removed"; fi
+          rm -rf "$RUNNER_TEMP/glow-server-env"
+          remaining=$(docker ps --all --filter "name=glow-proof-db" --format '{{.Names}}')
+          test -z "$remaining" || { echo "a proof container remains: $remaining"; exit 1; }
+          echo "no proof container remains"
+
   gate:
     name: Foundation gate
     if: always()
-    needs: [scope, api, mobile, smoke, artifact, proof, database-ordering, database-identity, database-profile, database-discovery, database-chat]
+    needs: [scope, api, mobile, smoke, artifact, proof, database-ordering, database-identity, database-profile, database-discovery, database-chat, database-composed]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -1806,7 +2177,7 @@ jobs:
           jobs = (
               "api", "mobile", "smoke", "artifact", "proof",
               "database-ordering", "database-identity", "database-profile", "database-discovery",
-              "database-chat",
+              "database-chat", "database-composed",
           )
           for job in jobs:
               assert results[job]["result"] == expected, f"Unexpected {job} result"
