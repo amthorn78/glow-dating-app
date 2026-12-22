@@ -230,3 +230,217 @@ App Manager 15 read the whole diff `a318633` to `a376f06` and this record, and c
 - **The branch cleanup** (run 50990926512) deleted only `claude/stoic-hopper-vj1mqd` (`cb1f6da`), merged.
 - **Pruned,** their links pinned at `2d8dbe8`: A1's prompt, its review prompt and the DM-108 consultation. DM-107's stays until SV5's last pull request.
 - **Next:** SV5 A2, the composed server.
+
+## A2
+
+- **Session:** SV5 A2's implementation session, started by Nathan from [A2's prompt](https://github.com/amthorn78/glow-dating-app/blob/14fe76c48acd47b712c79946877c3f598e4c62d3/docs/ephemeral/2026-12-22-sv5-a2-composed-server-prompt.md): revision 1 from `f4bd545`, then **revision 2 from `14fe76c48acd47b712c79946877c3f598e4c62d3`**, both of the manager branch `claude/practical-maxwell-nw906f`. The brief is at revision 3.
+- **Branch:** `claude/sleepy-dijkstra-7lzb67`, which the push filter's `claude/**` covers.
+- **Code head:** `a88cab8938c3f19fd979ce2c1951520581d82503`. **Records head:** the commit that adds this section, pushed after the code head's run had finished.
+- **What A2 built:** the composed server, `services/api/glow_server/` (D2, D3, D5, D6, D7), the reset route's own view (D8's end), the table's test in place of the samples list (DM-108's AU2), and the composed suite with its job (D14, up to a match).
+- **What A2 did not touch:** the `Dockerfile`, `.dockerignore`, the runtime and development locks, the served runtime's three routes and entrypoint, a contract, a slice's writer, a reviewed migration of a slice, the mobile app, a provider, HDE or a stored credential. No package or version new to the repository. In `glow_api/`, two files only: `telemetry.py` and `configuration_profiles.py`.
+
+### The stop, and its answer
+
+- **The stop.** Before any change, a sweep by trial (an export of the prompt's commit outside the checkout, with rough versions of every change to an earlier file) ran both offline suites. The brief's own slot name, `GLOW_JWT_SIGNING_KEY` in `glow_api/configuration_profiles.py`, failed `services/api/tests/test_identity_sealed_runtime.py::test_no_runtime_module_names_the_identity_slice`, which lower-cases every `glow_api/*.py` and forbids the word `jwt`. Revision 1's list of earlier tests did not name that file. The session stopped with nothing changed and reported three options.
+- **The answer** (App Manager 15, 22 December 2026): option 1, narrow the test. Revision 2 at `14fe76c` settles it: the test takes the one quoted name out of `configuration_profiles.py`'s text before it looks, asserts the name is there exactly once, inside `SECRET_SLOT_NAMES`, and in no other `glow_api` module, and keeps the four words and every module; two reversals (below). The route names stay in `glow_server`, which gives the telemetry its closed set once at the start. The four other planned changes to earlier tests were approved with their terms, and a standing permission was given for another earlier test that forbids a word the brief itself requires. **It was not used:** no other earlier test failed for that reason.
+- Only Markdown changed between the two prompt commits. The session fast-forwarded to `14fe76c` and went on.
+
+### The environment check and the start gate
+
+- **Names only.** None of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` is set, and no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name. Present, by name only (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`. No value of them was read, printed, or passed to a repository command; every repository command ran under `env -i` with only its own variables.
+- **Toolchain:** Python 3.12.14, Node 24.19.0, npm 11.9.0, uv 0.11.32, Docker 29.10.1.
+- **The start gate** passed at revision 1's commit and again at `14fe76c`: the full clone (`git fetch --unshallow`), `HEAD` at the prompt's commit, main's code under it, the owned paths unchanged against the live manager branch.
+- **Baselines at the prompt's commit,** in clean environments: the API's `manage.py test tests` ran 777 tests, OK; the proof's offline tests ran 436, OK.
+
+### What was built, by item
+
+1. **The loader** (`glow_server/loader.py`, `secret_files.py`, `adapters.py`, `samples.py`, `runtime.py`). Development and test only: `staging` and `production` are refused before anything else is read. The database's names are in `glow_server` and in no list the served runtime reads. A connection URL, a libpq name, every inherited name and every slot set as a variable are refused by presence. The secrets come from one file per slot behind a small port (`SecretSource`), each read once; a file must be a regular one, owned by the server's user, readable by no one else, of 1 to 16,384 bytes, and hold its slot's kind of value (the two placeholders the repository commits are refused). No configuration object prints a value. The entrypoint, `python -m glow_server.runtime`, runs the loader before any server or application import, has a fixed command line, binds `127.0.0.1` only, and exits 78 with one line on a refusal. **Processes, threads and the timeout:** one `sync` worker process and one thread, because the samples keep their state in one process's memory; the request timeout is `GLOW_PROVIDER_TIMEOUT_SECONDS` (10 s unless set); no recycling by request count.
+2. **Settings and URL file** (`settings.py`, `urls.py`, `answers.py`, `views.py`, `start.py`, `wsgi.py`). Every slice's fragment; the telemetry middleware and logging; `ATOMIC_REQUESTS` and `DEBUG` off; the four slices' member routes, SV1's identity routes and two health routes: 53 routes, and no staff or development route. Every answer is JSON: an address no slice serves, a request Django refuses itself and an uncaught error get the contract's `Error` with no detail, and a middleware replaces any other answer of status 400 or more that is not JSON. Readiness is 200 only when the database is reachable, is the app's own and has every migration applied; otherwise 503 with no detail. The route names are the URL names, held in `glow_server.urls.ROUTE_NAMES` and declared to `glow_api.telemetry` once at the start; a feature that is off says so once by the declared event `feature_off`. `glow_api`'s three names are unchanged. The proof's composed settings import `glow_server.settings` whole and add the proof's app; a test pins that `INSTALLED_APPS` is the only setting that differs.
+3. **The database's identity** (`identity.py`, `database/base.py`). A database backend of the server's own, a subclass of Django's PostgreSQL one. On every new connection, straight after Django's own session settings, it reads the database's comment and closes the connection unless the whole of it is `GLOW_DATABASE_IDENTITY`; the refusal, `ForeignDatabase`, names no value and is no `DatabaseError`. The same backend hands the role's password to the driver from the loader, so no setting holds it; sets READ COMMITTED; refuses settings that name another target than the loader's; and its client refuses `dbshell`.
+4. **The lock.** `requirements-server.in` and `.lock`, compiled by uv with `--generate-hashes` under the three existing locks as constraints: 13 packages (asgiref, cffi, cryptography, Django, django-allauth, djangorestframework, gunicorn, psycopg, psycopg-binary, pycparser, PyJWT, sqlparse, typing-extensions), each at a version and hashes already pinned, held by `test_dependency_pins.py` and the proof's `test_django_pin.py`. The inventory records the server's scope and psycopg's and psycopg-binary's licence, LGPL-3.0-only by their own installed metadata, used unmodified. `glow_server` is checked by Ruff and mypy in the API's environment, which has no PostgreSQL driver: only `database/base.py` imports it, and a test holds that.
+5. **The shared limit** (`cache.py`, `migrations/0001_shared_cache.py`). Django's database cache, table `glow_server_cache`, made by a migration of `glow_server`'s own whose two statements are what `createcachetable` makes (held offline by the statements and the digests of Django's command and backend, and on the database beside a table the command itself makes). Cap 1,000,000; the key function stores an HMAC-SHA256 under `SECRET_KEY`; `ATOMIC_REQUESTS` off. The two exceptions the brief names are stated in `cache.py` and the configuration guide.
+6. **The reset route** (`glow_identity/reset.py`, mounted in `glow_identity/urls.py` before allauth's include). Below.
+7. **The table's test** (`tests/test_sample_adapters.py`, `tests/sample_adapters.py`). Below.
+8. **The proof.** The composed suite (`composed_settings.py`, `composed_support.py`, `composed_cases.py`, `composed_suite.py`, `composed_scan.py`, with `composed` and `composed-readiness` in `__main__.py`) and the job "Database proof checks (composed)", named in the gate's `needs` and in its script's `jobs`. 16 cases. The CI policy's database-proof paragraphs gain the job.
+9. **The carried entries.** Below.
+10. **The guides:** `configuration.md` (a new section, "The composed server's loader"; the slot; AR-10's wording), `environment-inventory.md`, `local-development.md`, `build-and-deploy.md`, `data-model.md` (the cache table), `services/api/README.md` and `proofs/postgres-ordering/README.md`.
+
+### Every name the loader reads, and every code it refuses with
+
+- **Names:** the profile's own (`GLOW_ENV`, `GLOW_SERVICE_ROLE`, the feature and adapter names, `GLOW_ALLOWED_HOSTS`, the timeouts and the rest of `PROFILE_NAMES`, through `validate_profile`), `GLOW_PERSISTENCE_ADAPTER`, and the server's own six: `GLOW_DATABASE_HOST`, `GLOW_DATABASE_PORT`, `GLOW_DATABASE_NAME`, `GLOW_DATABASE_USER`, `GLOW_DATABASE_IDENTITY` and `GLOW_SECRETS_DIR`. The entrypoint also reads `PORT`, and refuses `GUNICORN_*`, another `DJANGO_SETTINGS_MODULE` and any argument.
+- **Slots, read from files:** `GLOW_DJANGO_SECRET_KEY`, `GLOW_DATABASE_RUNTIME_SECRET` and `GLOW_JWT_SIGNING_KEY`.
+- **The loader's own codes:** `runtime_activation_unavailable`, `environment_required`, `environment_unsupported`, `persistence_required`, `database_setting_required`, `database_host_not_local`, `database_port_invalid`, `database_identifier_invalid`, `database_identity_malformed`, `worker_unimplemented`, `loader_required`; from the secret files, `secrets_dir_required`, `secrets_dir_invalid`, `secret_missing`, `secret_not_private`, `secret_empty`, `secret_malformed`; from the table, `mail_required`, `sample_adapter_refused`, `adapter_unimplemented`, `feature_unknown`. **The entrypoint's:** `arguments_unsupported`, `server_override_unsupported`, `settings_override_unsupported`, `port_invalid`. The profile validator's own codes pass through unchanged, such as `inherited_connection`, `unknown_glow_variable` and `live_adapter_unimplemented`.
+- **The order:** the environment; the names refused by presence; the database's names; the profile; the role; the table; the secret files last, so no file is opened for a configuration that is refused anyway.
+
+### The table of adapters
+
+| Feature | Adapter | Where | Django settings it fills | The samples it gives |
+|---|---|---|---|---|
+| `compatibility` | `fixture` | development, test | `GLOW_DISCOVERY_COMPATIBILITY_FIXTURE` | `FixtureCompatibilityProvider` |
+| `media` | `fixture` | development, test | `GLOW_PROFILES_MEDIA_PORTS` | `FixtureStorage`, `FixtureProcessing`, `NoDetector`, `FixtureCheck`, `NoHold` |
+| `mail` | `fixture` | development, test | `EMAIL_BACKEND` | `FixtureEmailBackend` |
+| `chat` | `fixture` | development, test | `GLOW_CHAT_TEXT_READER`; and, on or off, `GLOW_IDENTITY_CHAT_PROVIDER` | `FixtureChatProvider` |
+| `push` | `fixture` | development, test | `GLOW_NOTIFICATIONS_TOKEN_STORE`, `GLOW_NOTIFICATIONS_PUSH_TRANSPORT` | `FixtureTokenStore`, `FixturePushTransport` |
+| (the cache) | `database` | every environment | `CACHES` | none: Django's database cache |
+
+A feature that is off names no adapter. Mail off refuses the start. Each factory gives one instance for the whole process. The other 15 samples of `services/api`, which no entry gives, are listed beside them in the same module (`OTHER_SAMPLES`).
+
+### The sweep, and each earlier test changed
+
+Every assertion of an earlier test stays unless it is listed here.
+
+| Test | What changed, and why |
+|---|---|
+| API `test_identity_sealed_runtime.py` | **The stop's test.** `test_no_runtime_module_names_the_identity_slice` takes the one quoted name `"GLOW_JWT_SIGNING_KEY"` out of `configuration_profiles.py`'s text before it looks for the four words, and asserts that name is there exactly once and in no other module. A new test asserts, from the syntax tree, that the name is a string of `SECRET_SLOT_NAMES` and the module's only string that holds the word, and that the served runtime refuses it by presence. The four words and every module stay |
+| API `test_inherited_name_refusals.py` | AR-10. The refusal's expected variable is the name itself for a listed name and the family (`PG*`, `POSTGRES_*`, `REDIS*`, `STREAM_*`) for a name refused only by its prefix. A new test shows a prefix-matched name is never echoed, and that every listed name and every slot is still named |
+| API `test_telemetry.py` | New tests for the route names' source (declared once, closed, never a path) and the `feature_off` event. No earlier assertion changed |
+| API `test_dependency_pins.py`, proof `test_django_pin.py` | New tests for the third lock. No earlier assertion changed |
+| API `test_identity_offline.py` | The route walk now meets the reset path twice, and asserts it is the only path met twice and that Django resolves it to Glow's view. New tests for the reset route (below) |
+| API `test_sample_adapters.py`, `sample_adapters.py` | Item 7 (below). `_Facts`' reason corrected (R7) |
+| Proof `test_identity_offline.py` | The plan count is 53; the three "SV5 D8" cases are as they were, and the new case has its own label, "SV5 AU1". New tests pin the case's list and its masking |
+| Proof `test_discovery_offline.py` | The jobs loop gains the composed job, with the word by which its database names itself (`identity`, where the others say `marker`); the gate test gains the thirteenth job in both lists |
+| Proof `test_sample_environment_offline.py` | The composed job joins the database jobs: a command under the server's own settings also needs the name, and may start with the second environment's interpreter; six commands in that job. The docstring's "inside its own `env -i`" corrected (R7) |
+| Proof `test_row_locks_offline.py` | The runner test gains the chat suite, which it did not name, and the composed suite |
+
+**Not changed:** the six other sealed-runtime test files, `test_model_definitions.py` (the cache table is not in `glow_persistence`), the tests that pin which command runs under which settings (the composed commands' own refusals are in the new `test_composed_offline.py`), and `test_settings_refusals.py` (AR-11 stays open).
+
+**One guard that caught the session's own code.** `test_sample_adapters.py::test_no_module_sets_the_name_it_reads` reads the proof's modules for any write to an environment mapping. A helper of the composed suite built a child process's environment in a local dictionary named `environ`. The guard cannot tell a copy from the process's own, so the test was left as it is and the helper rewritten to write to nothing of that name.
+
+### The reset route's case, and what was withheld
+
+- **What was withheld, and why.** The prompt came with a second text, from Dev Manager 8's answer in DM-108's session, kept out of the repository: none of it was to go into a commit, a branch name or a file before the commit that holds the fix. None did. The code head, `a88cab8`, holds the fix, its tests and its description together, and this record takes the text with it.
+- **What allauth 65.21.1 does on its own.** While a reset is pending, `GET auth/password/reset` checks the code only when the reset has a user: with none, a key fails with an error (a 500) and no attempt is counted, where a member's wrong code answers 400 three times and then 409. And `POST` checks the new password against the password rules only when the reset has a user (`ResetPasswordInput.clean`): with any bad code and a password the rules refuse, a member's answer lists the password's faults beside the code's error, and an unknown or suspended address gets the code's error alone. One request tells them apart. allauth 65.23.2 fixed the `GET` half; the `POST` half is still there. Dev Manager 8 compared 50 kinds of request in memory: 35 differ as pinned (5 on `GET`, 30 on `POST`), 30 with a fix of `GET` alone, none with the brief's form.
+- **The fix,** in two subclasses and nothing else. `GlowResetPasswordView.get` checks the code for every pending reset, with or without a user, and counts the attempt when it is wrong; with no user the expected code is empty, and no code matches an empty one. `GlowResetPasswordInput.clean` leaves the password rules out while the code has an error; with the right code a member is still told what is wrong with a new password. No fork, no change to the pin, no other route.
+- **The case,** `reset.answers_every_address_alike` in the identity suite: three addresses (unknown, suspended, member); five codes (wrong, empty, missing, not ASCII, very long); on `POST`, nine passwords (good, too short, all digits, common, the address itself, empty, missing, a number, a list). 50 kinds of request, each sent four times for each address after a reset is asked for. It compares status, body and headers, with the session token, the address and the time of the answer masked, and requires 400, 400, 400, then 409. It also shows that nothing is mailed to the unknown or the suspended address, and that with the right code a member is told a password's faults and a good one is set.
+- **Offline,** `ResetRouteTests` pins the source digests of the two allauth methods replaced (`ResetPasswordView.get`, `ResetPasswordInput.clean`) and of the four relied on, shows each replacement beside allauth's own (the control), and that Glow's classes define exactly those two functions.
+- **A suspended member** is answered as an address with no account: allauth looks for active users only.
+
+### The table's test (item 7)
+
+- **The list is the table's.** `tests/sample_adapters.py` builds its makers from `glow_server.adapters.SAMPLES` and fails at import for a name nothing can make. A test holds the table's list equal to the 25 names A1's list held.
+- **Asked for `staging` and `production`,** the table refuses every sample by name (`sample_adapter_refused`), gives no entry of any feature, and what it does give there, the cache alone, names no sample and none of `locmem`, `dummy`, `console` and `filebased`. With nothing asked for it refuses (`mail_required`).
+- **It covers `glow_server`:** the scan reads the package; it finds one class there, `FileSecrets`, by the server's own port, listed as no sample with its reason. `GlowResetPasswordView` is listed too: its `get` matches a one-method port outside a `views` module.
+- **What it cannot see,** now shown by a test rather than only said: a method bound by assignment in a class body, and a subclass of a sample reached under another name that has a constructor of its own.
+- **What a caller names itself:** only `glow_server/settings.py` passes `email_backend=` or `caches=` to the identity fragment, both from the table, and no string of that module names a backend.
+
+### The carried entries
+
+- **Taken:** AR-10 (`configuration_profiles.py`: `refused_name_label`, and the tests above). R4's two margins in `identity_cases.py`: the sign-up window's second check at 3 of 10 seconds, not 6; the reset code's accepted side at 150 of 180 seconds, not 175, with the confirmation then at 150 and the new password 150 seconds after it. The refused sides (11 s, 185 s) are unchanged; a slow runner could fail the accepted sides falsely, never pass them falsely. R7's docstrings in the two files this session changed (`test_sample_environment_offline.py`, and `_Facts`' reason in `test_sample_adapters.py`).
+- **Found already taken:** RN1 and RN2 in `row_locks.py` are in the file as it stands (the "What it does not see" paragraph names F1; `judge`'s comment has "in the positions its reading binds"). This session changed only the docstring's count of suites, five to six.
+- **Left, each for the next change to its own file:** R7's other docstrings (`glow_ordering_proof/settings.py`, `proofs/stream-chat/checks/run_plan.py`); AR-11 (`test_settings_refusals.py`); the three scans' and suites' docstrings.
+- **Named limits, for this job's steps too:** X4, X5, X9, X14, X15 and N3 hold for the composed job as for the other database jobs; none is taken here.
+- **DM-97, the Chromium install's first attempt:** 30 s in A1's run of record (above); this session's is in "The run of record". Nothing is changed.
+
+### The reversals
+
+Each was applied to the working tree, the checks that must fail were run, their output was kept, and the file was restored; afterwards the SHA-256 of every changed and new file matched the list taken before.
+
+| Reversal | What failed |
+|---|---|
+| Loader: `staging` admitted | `test_server_loader` and `test_server_runtime`: 2 failures |
+| Loader: a new name accepted by the served runtime (`GLOW_DATABASE_HOST` in `PROFILE_NAMES`) | `test_server_loader` and `test_server_sealed_runtime`: 4 failures |
+| Loader: a secret taken from the environment | 4 failures and errors |
+| Loader: a secret file readable by others | 22 failures |
+| Loader: a host that is not loopback | 15 failures and errors |
+| Loader: mail off | 8 failures and errors |
+| Identity: not checked | `test_server_identity` 1; the proof's `BackendTests` 7; **the composed suite on a database:** 8 case lines fail, the first `database.identity_on_every_new_connection` |
+| Identity: checked after a first statement | `test_server_identity` 1; `BackendTests` 7; the composed suite: "before any app statement" |
+| Identity: checked on the first connection only | `test_server_identity` 1; the composed suite: "a reopened connection: the identity is read, once" |
+| Table: a sample given for production | `test_sample_adapters`: 4 failures |
+| Table: an adapter left out | `test_sample_adapters`: 2 failures |
+| Table: the chat provider's name taken from elsewhere | `test_server_settings` and `test_server_loader`: 3 failures and errors |
+| Settings: `ATOMIC_REQUESTS` on | `test_server_settings` 12; the proof's `SettingsTests` 1 |
+| Settings: a slice's route left out | `test_server_settings`: 2 failures |
+| Settings: a staff route added | `test_server_settings`: 2 failures |
+| Settings: an HTML error page (the middleware passes everything) | `test_server_settings`: 10 failures and errors |
+| Settings: a path parameter in a log line | `test_server_settings` and `test_telemetry`: 4 failures and errors |
+| Cache: the local-memory one | offline 6; **the composed suite:** `process.a_sign_in_limit_is_shared_by_two_processes` fails at "the second process refuses the next attempt by the limit", with three other cases |
+| Cache: the default cap | offline 2; the composed suite: "more than 300 live rows, and none was removed" |
+| Cache: a plain key | offline 2; the composed suite: "a stored key is a keyed digest" |
+| Reset route: `GET` without its fix | `ResetRouteTests` 7; **the identity suite:** "GET, wrong code, the unknown address: three refusals are counted, and the fourth is 409" |
+| Reset route: `POST` without its fix | `ResetRouteTests` 1; the identity suite: "POST, wrong code, too short password, answer 1: the unknown address's body" |
+| The job: its decoy's refusal check removed | the proof's `WorkflowTests`: 1 failure |
+| The job: its secret scan removed | `WorkflowTests`: 1 error. And the scan itself, run on a copy of a passing log with one of the job's values planted: exit 3, "found in the composed suite's output: 1", the results JSON removed |
+| The job: left out of the gate's `needs` | `test_the_gate_requires_each_suites_job`: 1 failure |
+| The job: left out of the gate's script | the same test: 1 failure |
+| Sealed runtime: the name in another `glow_api` module | `test_identity_sealed_runtime`: 2 failures |
+| Sealed runtime: another use of the word in `configuration_profiles.py` | `test_identity_sealed_runtime`: 1 failure |
+
+### The checks
+
+In clean environments (`env -i` with `PATH`, `HOME`, `LANG` and the command's own variables), at the code head:
+
+| Check | Result |
+|---|---|
+| The trusted classifier from `main` (`2d8dbe8`), extracted outside the checkout, `python3 -I … --base 2d8dbe8… --head a88cab8… --merge-base` | `"full": true` |
+| `git diff --name-only 14fe76c… a88cab8…` | 74 paths, each an owned one |
+| API: `manage.py check` | no issues |
+| API: `manage.py test tests` | 903 tests, OK (777 before) |
+| API: `manage.py makemigrations --check --dry-run` | No changes detected |
+| API: `ruff check .`, `ruff format --check .`, `mypy` | passed; 231 files formatted; no issues in 139 source files |
+| Contracts' Python tests | 55 tests, OK |
+| Proof: offline tests | 464 tests, OK (436 before) |
+| Proof: `ruff check .`, `ruff format --check .`, `mypy` | passed; 86 files formatted; no issues in 86 source files |
+
+The API's 126 new tests: 96 in the six new `test_server_*` files, and 30 in the earlier files named above.
+
+### Local database runs
+
+Iteration, not evidence (P06.DB's D4): a throwaway PostgreSQL from the pinned image digest, on `127.0.0.1:5433`, with generated passwords, identities, markers and keys in files only the session's user could read, in the session's scratch directory, outside the repository. Migrations reached it only through the proof's own commands. The composed suite ran there 10 times (3 whole runs and 7 under a reversal) and the identity suite 4 times (2 whole runs and 2 under a reversal), each on a newly created database, with five short probes of the server beside them; the final runs passed 16 of 16 and 53 of 53, and the job's own scan passed on the composed suite's local log. The first whole run of the composed suite passed 15 of 16: the two-process case had asked each process under its own port ("Limits and deviations"). The container, its files and the Docker daemon the session had started were removed at the end. No value of it is in the repository: every changed and new file was searched for each of them before the commit, and none was found.
+
+### The run of record
+
+[Foundation run 51012892192](https://github.com/amthorn78/glow-dating-app/actions/runs/51012892192), started by the push of the code head `a88cab8938c3f19fd979ce2c1951520581d82503` to the session branch on 22 December 2026 at 08:39 UTC, finished at 08:47 UTC: **success**. It was the only run on that head, and nothing was pushed while it ran. It was not re-run.
+
+| Job | Result | Duration | What it showed |
+|---|---|---|---|
+| Change scope | success | 5 s | full scope |
+| API checks | success | 87 s | `manage.py test tests`: 903 tests, OK (2 skipped, as before in CI's shallow clone); Ruff, the format check and mypy passed |
+| Mobile checks | success | 468 s | Chromium's first install 25 s (08:41:28 to 08:41:53), the pause and the retry skipped |
+| API mobile smoke | success | 76 s | |
+| API artifact checks | success | 22 s | the image built from the unchanged `Dockerfile` and lock; its loopback smoke passed |
+| Stream proof checks | success | 77 s | |
+| Database proof checks (ordering) | success | 411 s | reference 56 of 56, adapter 108 of 108, read 66 of 66; verdict PASS |
+| Database proof checks (identity) | success | 141 s | **53 of 53** (52 before), `reset.answers_every_address_alike` among them; phase 50 s |
+| Database proof checks (profile) | success | 211 s | 77 of 77; phase 117 s |
+| Database proof checks (discovery) | success | 331 s | 70 of 70; phase 239 s |
+| Database proof checks (chat) | success | 341 s | 65 of 65; phase 252 s |
+| **Database proof checks (composed)** | success | 79 s | **16 of 16**; phase 10 s; below |
+| Foundation gate | success | 3 s | "Application checks passed" |
+
+**The composed job,** step by step, from its log:
+
+- The proof's offline tests: 464, OK. Ruff and mypy passed. The second environment was installed from `requirements-server.lock` alone.
+- `dbshell` refused under the composed settings (`RefusedDatabase: refusing dbshell under the proof's settings`) and under the server's own (`ForeignDatabase: refusing dbshell`), each with exit status 1.
+- The decoy database's identity refused (`ForeignDatabase: refusing this database: its comment is not the app's identity; the connection is closed`, exit status 1), with the composed database's relations per schema the same before and after, 0 relations outside `information_schema` and the `pg_` schemas, and no `django_migrations`.
+- The real server as a process, before any migration: liveness 200, readiness 503 `not_ready`, exit status 0 after `SIGTERM`, 12 lines printed, each a declared event. After the migrations from zero and `makemigrations --check --dry-run` ("No changes detected"): readiness 200 `ready`.
+- The suite: 16 of 16 in 10.4 s. 53 routes, each asked with no credential (3 answered 200, 39 answered 401, 6 answered 405, 5 answered 409); 20 wrong starts of the entrypoint, each one fixed code and exit 78; five failed sign-ins on one process and the sixth refused by the limit on another. Its secret scan: clean, 68 secrets held, 0 found. Its value scan: clean, 24 member values held, 0 found. Row locks (D14): PASS, 3,313 statements on 88 connections in 3 threads, 0 refused.
+- The job's own scan: 0 of the job's values in the suite's output and 0 in its results JSON; the suite's own scans reported clean. The server's own log lines, 250, were scanned and counted, not shown.
+- The decoy database after the suite: 0 relations.
+- A second composed run: refused (`refusing a used database`), exit status 1, with the row counts unchanged (3 users, 3 accounts, 3 sessions, 30 outbox events, 1 match, 0 cache rows).
+- The container and the credential files were removed.
+
+**DM-97, the Chromium install's first attempt:** 25 s in this run, after A1's 30 s. Nothing is changed.
+
+### What the review must know
+
+- **Where the password and the keys are.** The role's password is in the loader's process configuration and reaches the driver through the backend's `get_connection_params`; no setting holds it. `SECRET_KEY` and the signing key are settings, as Django and allauth require; `diffsettings` is refused under the server's settings, and the configuration objects have fixed `repr`s and refuse to be pickled.
+- **The loader runs twice in a served process:** once in the entrypoint, before anything is imported, and again when Gunicorn's process loads the settings. Both read the same environment and files.
+- **The identity check is the backend's own method,** not a signal: it runs inside `connect()`, before Django sends `connection_created`, so no receiver and no statement of the app's can come first. Under the composed settings the proof's app also installs the proof's own `dbshell`, which refuses first; the job shows the server's own refusal under `glow_server.settings`.
+- **An uncaught error and an unreachable database answer 500 `provider_unavailable`, not retryable.** Session B rewrites the answers for a lock timeout.
+- **`CONN_MAX_AGE` is Django's default, 0:** each request opens a connection, and each is checked. Session B's item covers long-lived connections.
+- **The suite's own process serves the journey** with the standard library's WSGI server and the served runtime's two safe classes; the real server, under Gunicorn, is what the process cases start.
+- **`glow_api/telemetry.py`'s change is additive:** with nothing declared, a request is named exactly as before.
+- **The composed settings module** keeps its one path in a lower-case name, since an upper-case one would be a setting the server does not have.
+
+### Limits and deviations
+
+- **A finding outside the owned paths is not in this record.** While building the two-process case, the session found something about an earlier slice that it could not change within its owned paths and that has no fix here. On the rule the prompt set for the reset route, none of it is in a commit, a file or this record; it is in the session's final message, for the manager.
+- **The shared-limit case asks both processes under one host name,** as two processes of one service are asked.
+- **The journey ends at a match and has no worker;** the case plays the mailbox, the upload and the store's event, the worker's photo steps and the chart, and says so in its source and its result line.
+- **Readiness before the migrations** is shown by the job's own step (`composed-readiness --expect not_ready`), not by a case, since the suite runs on the migrated database.
+- **That the decoy database holds no relation after the suite** is counted by the job as the superuser; the suite cannot look into another database.
+- **The two exceptions to a limit's last slot** are stated, not forced by a case.
+- **The CI policy:** the job is added to the database-proof paragraphs and to the count of application jobs in the opening paragraph. The actions table's row for `upload-artifact` still says "the five database proof jobs"; it is outside those paragraphs and was left for the manager.
+- **allauth 65.23.2's source was not read:** the `GET` fix follows DM-108's words.
+- **Not done:** the stay-up proof command, the browser origin and the code reader (session C's, by the brief).
