@@ -841,3 +841,14 @@ Each database job also ran the proof's 470 offline tests. The secret scans of th
 - **Outside the owned paths, and unchanged:** once the loader has admitted the configuration, the entrypoint (`glow_server/runtime.py`, `main`) makes `dict(os.environ)` and hands it to Gunicorn. An admitted start therefore still copies inherited values such as `AWS_*` there. A refused start never reaches it.
 - **The test covers `load`,** not the whole process: Python itself holds the environment it was started with.
 - **Not done:** a database run outside CI, a pull request, a review, and any change to the brief, the handoff or Notion.
+
+### Manager verification of A2-C3 (22 December 2026)
+
+App Manager 15 read the code commit's whole diff and this section, and checked the claims below itself.
+
+- **The branch:** two commits on `d7ed976`, code `a9e2595` and records `c053390`; the second changes this record only. Two paths, both owned. The trusted classifier prints `"full": true`.
+- **The count:** 7 non-test lines. A2-C2 and A2-C3 together, by `git diff --numstat 18de781 a9e2595`: 53 (43 added, 10 removed), within the 60 of one delta review.
+- **The run of record,** 51136849532, read from GitHub: event `push`, head `a9e2595`, attempt 1, thirteen of thirteen jobs. From the jobs' logs: 918 API tests, 470 proof tests in each database job, 648 Stream proof tests; every verdict PASS, every scan clean; the gate's "Application checks passed".
+- **Run again on a clean export of `a9e2595`:** the API's 918 tests, the proof's 470, Ruff and mypy in the API: all pass.
+- **A probe of the manager's own,** a mapping that records each value read: at `d7ed976`'s code the loader read `DATABASE_URL`, `AWS_SECRET_ACCESS_KEY` and `GITHUB_TOKEN`; at `a9e2595` it reads none of them.
+- **The session's two questions** go to the Dev Manager's pre-merge read. The manager recommends: the entrypoint's `dict(os.environ)`, which hands Gunicorn what any child process inherits and stands in the served runtime too since P03, is narrowed in both with MN-3; and the docstring's "any value" becomes "its value" in session B, with ER-15.
