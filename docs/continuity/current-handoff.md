@@ -30,5 +30,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs (22 December 2026)
 
-- **Open PRs:** none (PR65 merged on 22 December).
+- **Open PRs:** PR66 (SV5 A2 with A2-C1), a draft. Codex's usage limit was reached on 22 December; its review of the final head is still a gate before the merge (step 7).
 - **Remote branches, eight:** `claude/sleepy-dijkstra-7lzb67` (`af50c41`, SV5 A2's) and `claude/eloquent-bohr-6ltnk7` (`f031eb2`, A2-C1's), both merged into the manager branch; `main` (`2d8dbe8`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`4c7a447`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

@@ -1,21 +1,21 @@
 # SV5 A2 exact-head review prompt — the composed server and two sign-in corrections, with a written threat model
 
 - **Owner:** App Manager 15. Nathan starts this session manually, in the `Glow App - No Stream` environment (OD-36), and relays its report.
-- **Revision 1, 22 December 2026.**
+- **Revision 2, 22 December 2026,** never given before. Codex answered the request on revision 1's commit (`06a52c5`) that its usage limit is reached, so revision 2 says that the review may run without Codex's reading (the manager workflow, step 7).
 - **Durable brief:** [SV5 — the composed server and the worker](../planning/sv5-composed-server-worker.md), revision 3: D1 to D8, D14, D15, A2's owned paths and acceptance check, "Review plan".
 - **Where the result goes:** the report Nathan relays. The manager records it in the SV5 record, "Exact-head review of A2", with a disposition for each finding, and in the brief's "Sessions".
 - **Model and reasoning setting** (OD-10, OD-30, OD-33, OD-34, OD-42, OD-90). The reading is the recommendation; it gates nothing, and Nathan picks.
   - **TypeSafe v9: Fable 5.2 at max.** Effort score 3.99 (confidence 0.99); level probabilities low 0.00, medium 0.00, high 0.00, extra high 0.01, max 0.99. Ultracode off, P(on) 0.03. Model probabilities Fable 5.2 0.99, Opus 5.6 0.01, Sonnet 5.6 0.00, Haiku 5.5 0.00 (confidence 0.99). Forty cells, computed from the three answers: Fable 5.2 at low 0.000, Fable 5.2 at medium 0.000, Fable 5.2 at high 0.000, Fable 5.2 at extra high 0.010, Fable 5.2 at max 0.951, Fable 5.2 at low with ultracode 0.000, Fable 5.2 at medium with ultracode 0.000, Fable 5.2 at high with ultracode 0.000, Fable 5.2 at extra high with ultracode 0.000, Fable 5.2 at max with ultracode 0.029, Opus 5.6 at low 0.000, Opus 5.6 at medium 0.000, Opus 5.6 at high 0.000, Opus 5.6 at extra high 0.000, Opus 5.6 at max 0.010, Opus 5.6 at low with ultracode 0.000, Opus 5.6 at medium with ultracode 0.000, Opus 5.6 at high with ultracode 0.000, Opus 5.6 at extra high with ultracode 0.000, Opus 5.6 at max with ultracode 0.000, Sonnet 5.6 at low 0.000, Sonnet 5.6 at medium 0.000, Sonnet 5.6 at high 0.000, Sonnet 5.6 at extra high 0.000, Sonnet 5.6 at max 0.000, Sonnet 5.6 at low with ultracode 0.000, Sonnet 5.6 at medium with ultracode 0.000, Sonnet 5.6 at high with ultracode 0.000, Sonnet 5.6 at extra high with ultracode 0.000, Sonnet 5.6 at max with ultracode 0.000, Haiku 5.5 at low 0.000, Haiku 5.5 at medium 0.000, Haiku 5.5 at high 0.000, Haiku 5.5 at extra high 0.000, Haiku 5.5 at max 0.000, Haiku 5.5 at low with ultracode 0.000, Haiku 5.5 at medium with ultracode 0.000, Haiku 5.5 at high with ultracode 0.000, Haiku 5.5 at extra high with ultracode 0.000, Haiku 5.5 at max with ultracode 0.000. Sent 2026-12-22T10:10:36Z. Nathan picks the cell.
 - **The Dev Manager's read:** none before it runs: the review authorizes no credential use and no live provider action. Dev Manager 8's pre-merge read follows this review (D-07).
 - **Environment** (OD-36): `Glow App - No Stream`. No Stream variable is needed, and none may be present. `amthorn78/glow-docs` is attached, read only (OD-74); this review needs nothing from it.
-- **It runs alone** (OD-29), after the pull request's run and Codex's review of the commit that holds this prompt (the manager workflow, step 6).
+- **It runs alone** (OD-29), after the pull request's run on the commit that holds this prompt. Codex is asked again on that commit; if it starts no review, this review runs without it.
 - **Deletion condition:** prune after A2's pull request merges and its merge receipt is recorded.
 
 **Manager:** before giving this prompt to Nathan, replace every `<PROMPT_SHA>` with the full SHA of the manager-branch commit that holds this revision, by script.
 
 ---
 
-You are the **exact-head review of SV5 A2, with its correction A2-C1,** for the Glow dating app, repository `amthorn78/glow-dating-app` (public for now; OD-51): a code and security review of one exact head, with a written threat model. Nathan Amthor, its owner, started you manually. This prompt is revision 1, from commit `<PROMPT_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
+You are the **exact-head review of SV5 A2, with its correction A2-C1,** for the Glow dating app, repository `amthorn78/glow-dating-app` (public for now; OD-51): a code and security review of one exact head, with a written threat model. Nathan Amthor, its owner, started you manually. This prompt is revision 2, from commit `<PROMPT_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
 
 **What it is.** The app's server slices (sign-in, profiles, discovery, chat, notifications) were each proven alone. A2 makes **one server** of them, `services/api/glow_server/`:
 - its own loader, which alone may start it, for `development` and `test` only, with its secrets from files;
@@ -131,7 +131,7 @@ Expected: `"full": true`. Anything else: stop and report.
 - the SV5 record, from "A2" to its end;
 - every module in your scope, whole.
 
-**The runs,** read from GitHub: 51012892192 (A2's code), 51026586641 (both), and the pull request's run on `<PROMPT_SHA>` (event `pull_request`): every job's conclusion, and the gate's line. Then Codex's review of `<PROMPT_SHA>`, and any thread on the open pull request from `claude/practical-maxwell-nw906f`.
+**The runs,** read from GitHub: 51012892192 (A2's code), 51026586641 (both), and the pull request's run on `<PROMPT_SHA>` (event `pull_request`): every job's conclusion, and the gate's line. Then the open pull request from `claude/practical-maxwell-nw906f`: any thread, and whether Codex reviewed `<PROMPT_SHA>`. **Codex had reached its usage limit on 22 December, so it may have read none of this code.** If so, say it, and do not lean on it: yours is then the only independent reading before the merge.
 
 ## 3. Report
 

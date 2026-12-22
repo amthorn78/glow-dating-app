@@ -5,7 +5,7 @@ Nathan Amthor's standing directions, one row each, in the order given. The Dev M
 - **Append only.** A later direction that changes an earlier one gets its own row and marks the earlier row "Superseded by OD-nn". Rows are never deleted.
 - **The quote is exact** where the words are known. Otherwise the row says "Recorded" and names where the direction was first written down.
 - **The home** is the document that applies the direction. When a direction changes, its home changes too.
-- **Answers given in the Dev Manager's session** are quoted as the Dev Manager recorded them, word for word, in `docs/continuity/dev-manager/reviews/` (OD-16 to OD-27, OD-35, OD-36, OD-47, OD-59, OD-61, OD-65, OD-81, OD-82, OD-84 and OD-89; DM-25 4.2).
+- **Answers given in the Dev Manager's session** are quoted as the Dev Manager recorded them, word for word, in `docs/continuity/dev-manager/reviews/` (OD-16 to OD-27, OD-35, OD-36, OD-47, OD-59, OD-61, OD-65, OD-81, OD-82, OD-84, OD-89 and OD-92; DM-25 4.2).
 - **Notion carries a copy** of this register (OD-26). When the two differ, this file wins and Notion is corrected (OD-27).
 
 | ID | Date | Direction | State | Home |
