@@ -21,16 +21,46 @@ from django.test import SimpleTestCase, override_settings
 from glow_server import adapters, cache
 
 KEY = "synthetic-secret-key-for-the-cache-tests-0123456789abcdef"
-# allauth's own keys, as 65.21.1 builds them: the caller's address in clear, and an unkeyed
-# digest of the email address typed.
+# allauth's own keys, as 65.21.1 writes them: the caller's address in clear, and an unkeyed
+# digest of the email address typed (by Glow's adapter, of that address alone; SV5 A2-C1).
 ADDRESS = "203.0.113.9"
 EMAIL_DIGEST = hashlib.sha256(b"someone@example.invalid").hexdigest()
 ALLAUTH_KEYS = (
     f"allauth:rl:allauth.account:login:30/60/ip:ip:{ADDRESS}",
     f"allauth:rl:allauth.account:login_failed:10/60/ip:ip:{ADDRESS}",
-    f"allauth:rl:allauth.account:login_failed:5/300/key:{EMAIL_DIGEST}",
-    f"allauth:rl:allauth.account:login_failed:5/300/key:{EMAIL_DIGEST}:lock",
+    f"allauth:rl:allauth.account:login_failed:5/300.0/key:{EMAIL_DIGEST}",
+    f"allauth:rl:allauth.account:login_failed:5/300.0/key:{EMAIL_DIGEST}:lock",
 )
+# One sign-in attempt, counted by allauth's own limiter under the server's own settings, over a
+# stand-in for the cache that keeps the name of every key it is given.
+KEYS_WRITTEN = """
+import json
+from unittest import mock
+from django.test import RequestFactory
+from allauth.account.adapter import get_adapter
+from allauth.core.internal import ratelimit
+
+class Recorder:
+    def __init__(self):
+        self.keys = set()
+    def add(self, key, value, timeout=None):
+        self.keys.add(key)
+        return True
+    def set(self, key, value, timeout=None):
+        self.keys.add(key)
+    def get(self, key, default=None):
+        return default
+    def delete(self, key):
+        return True
+
+request = RequestFactory().post(
+    "/_allauth/app/v1/auth/login", headers={"Host": "127.0.0.1:8443"}, REMOTE_ADDR="203.0.113.9")
+recorder = Recorder()
+with mock.patch.object(ratelimit, "cache", recorder):
+    assert ratelimit.consume(request, app="allauth.account", action="login")
+    get_adapter().pre_authenticate(request, email="Someone@example.invalid", password="x")
+print(json.dumps(sorted(recorder.keys)))
+"""
 # Django 5.2.17's command and backend, as the locks install them. A change of either is read
 # again before these digests move: the migration is written to be what the command makes.
 CREATECACHETABLE_SHA256 = "6dd29fc5fb5f7e3a0a4204897c2049460542c3386a9d49fcf0cbc030f3538adb"
@@ -60,6 +90,23 @@ class KeyFunctionTests(SimpleTestCase):
                 self.assertNotIn(EMAIL_DIGEST, stored)
                 self.assertNotIn("allauth", stored)
         self.assertEqual(len({cache.keyed_key(key, "", 1) for key in ALLAUTH_KEYS}), 4)
+
+    def test_the_sample_keys_are_the_ones_allauth_writes_for_a_sign_in(self) -> None:
+        from tests import server_support
+
+        directory = server_support.SecretsDirectory()
+        self.addCleanup(directory.close)
+        result = server_support.under_server_settings(
+            KEYS_WRITTEN, server_support.good_environ(directory)
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # Three counts, each with its lock; the samples hold the three and one of the locks.
+        counts = ALLAUTH_KEYS[:3]
+        self.assertEqual(
+            server_support.last_json(result),
+            sorted([*counts, *(f"{key}:lock" for key in counts)]),
+        )
+        self.assertEqual(ALLAUTH_KEYS[3], f"{counts[2]}:lock")
 
     @override_settings(SECRET_KEY=KEY)
     def test_the_key_the_prefix_and_the_version_each_change_it(self) -> None:

@@ -353,7 +353,8 @@ class IdentityPlanTests(unittest.TestCase):
         self.assertEqual(len(identity_cases.EXPECTED_ROUTES), 18)
         # SV5 A1 (its brief's D8): SV1's 49 cases and the three it left open, by their own label.
         # SV5 A2 (D8's end; DM-108's AU1) adds one, the reset route's, under a label of its own.
-        self.assertEqual(len(plan), 53)
+        # Its correction C1 (DM-109's AV3) adds one, for the count of an address's failed sign-ins.
+        self.assertEqual(len(plan), 54)
         self.assertEqual(
             [case.case_id for case in identity_cases.CASES if "SV5 D8" in case.checks],
             ["enum.ten_second_window", "signin.suspended_member", "reset.code_limits"],
@@ -362,6 +363,22 @@ class IdentityPlanTests(unittest.TestCase):
             [case.case_id for case in identity_cases.CASES if "SV5 AU1" in case.checks],
             ["reset.answers_every_address_alike"],
         )
+        self.assertEqual(
+            [case.case_id for case in identity_cases.CASES if "SV5 AV3" in case.checks],
+            ["ratelimit.one_count_however_the_host_is_written"],
+        )
+
+    def test_the_one_count_case_writes_the_host_in_ways_the_suite_admits(self) -> None:
+        # SV5 A2-C1: the suite's one allowed host with a port, in capitals and with a dot at its
+        # end, each a different ``Host`` from the one the count is spent under.
+        spent, others = identity_cases.SPENT_HOST, identity_cases.OTHER_HOSTS
+        self.assertEqual(spent, "testserver")
+        self.assertEqual(others, ("testserver:8443", "TestServer", "testserver."))
+        for host in others:
+            with self.subTest(host=host):
+                name = host.lower().partition(":")[0].removesuffix(".")
+                self.assertEqual(name, spent)
+                self.assertNotEqual(host, spent)
 
     def test_the_reset_routes_case_sends_every_kind_dm_108_listed(self) -> None:
         # SV5 A2: five codes that are not the right one, and on POST nine kinds of new password:
