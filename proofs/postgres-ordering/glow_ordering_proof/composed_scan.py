@@ -1,0 +1,149 @@
+"""The job's secret check of the composed suite's output (SV5 A2; its brief's D14), as
+``chat_scan`` is for the chat suite.
+
+The composed suite's own job, "Database proof checks (composed)", runs it after the suite::
+
+    python -m glow_ordering_proof.composed_scan <directory> <log> <results JSON>
+
+``<directory>`` is the job's protected temporary directory. The check reads every value the job
+holds there, from every file the job writes and no other: the PostgreSQL superuser's password, the
+composed database's identity and the decoy database's (each whole, and its run's part alone),
+and, from ``secrets/``, the server's three secret files as the loader reads them (the Django
+``SECRET_KEY``, the database role's password and each line of the signing key). It looks for each
+value in the suite's log and in its results JSON, and it reads the suite's own result line for each
+of its scans (its secrets and its member values), which must say clean with 0 found. It passes only
+when no value is found in either file and the suite reported both scans clean. On a refusal it
+removes the results JSON, so nothing is left to upload. It prints counts and file names only, never
+a value or a line of either file, and imports nothing outside the standard library and
+``identity_scan``.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from glow_ordering_proof.identity_scan import ScanError, found_in, results_text, withhold
+
+VALUE_FILES = (
+    "superuser-password",
+    "identity",
+    "decoy-identity",
+    "secrets/GLOW_DJANGO_SECRET_KEY",
+    "secrets/GLOW_DATABASE_RUNTIME_SECRET",
+)
+# An identity is the app's fixed prefix and the run's part: the run's part is looked for alone too.
+IDENTITY_FILES = ("identity", "decoy-identity")
+IDENTITY_PREFIX = "glow-app:"
+KEY_FILES = ("secrets/GLOW_JWT_SIGNING_KEY",)
+# The suite's own result lines, each read as a whole line: exactly one line for each scan, at the
+# start of its line, clean, with 0 found. The word "clean" elsewhere in the log counts for nothing.
+SUITE_RESULT_LINES = (
+    (
+        "composed secret scan: ",
+        re.compile(
+            r"composed secret scan: clean \(\d+ secrets held; 0 found in \d+ log records,"
+            r" \d+ writes, the server processes' output and the results JSON\)"
+        ),
+    ),
+    (
+        "composed value scan: ",
+        re.compile(
+            r"composed value scan: clean \(\d+ member values held;"
+            r" 0 found in the same output\)"
+        ),
+    ),
+)
+PASSED = 0
+REFUSED = 3
+
+
+def suite_reported_clean(log_text: str) -> bool:
+    """Whether the suite's own result line for each scan, and only that line, says clean."""
+    lines = log_text.splitlines()
+    for prefix, clean in SUITE_RESULT_LINES:
+        own = [line for line in lines if line.startswith(prefix)]
+        if len(own) != 1 or clean.fullmatch(own[0]) is None:
+            return False
+    return True
+
+
+def job_values(directory: Path) -> list[str]:
+    values: list[str] = []
+    try:
+        for name in VALUE_FILES:
+            value = (directory / name).read_text(encoding="ascii").strip()
+            values.append(value)
+            if name in IDENTITY_FILES:
+                if not value.startswith(IDENTITY_PREFIX):
+                    raise ScanError("an identity file of the job's directory is malformed")
+                values.append(value.removeprefix(IDENTITY_PREFIX))
+        for name in KEY_FILES:
+            pem = (directory / name).read_text(encoding="ascii")
+            values += [line for line in pem.splitlines() if line and not line.startswith("-----")]
+    except (OSError, UnicodeDecodeError):
+        raise ScanError("a secret file of the job's directory could not be read") from None
+    if len(values) < len(VALUE_FILES) + 10 or not all(values):
+        raise ScanError("a secret file of the job's directory is empty")
+    return values
+
+
+@dataclass(frozen=True)
+class Scan:
+    found_in_log: int
+    found_in_results: int
+    results_present: bool
+    suite_clean: bool
+
+    def passed(self) -> bool:
+        return self.found_in_log == 0 and self.found_in_results == 0 and self.suite_clean
+
+
+def scan(directory: Path, log: Path, results: Path) -> Scan:
+    values = job_values(directory)
+    try:
+        log_text = log.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        raise ScanError("the suite's log could not be read") from None
+    present = results.exists()
+    found_results = 0
+    if present:
+        try:
+            raw = results.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            raise ScanError("the suite's results JSON could not be read") from None
+        found_results = found_in(values, results_text(raw))
+    clean = suite_reported_clean(log_text)
+    return Scan(found_in(values, log_text), found_results, present, clean)
+
+
+def main(argv: Sequence[str]) -> int:
+    if len(argv) != 3:
+        print("usage: python -m glow_ordering_proof.composed_scan <directory> <log> <results>")
+        return 2
+    directory, log, results = (Path(arg) for arg in argv)
+    try:
+        outcome = scan(directory, log, results)
+    except ScanError as error:
+        print(f"the job's secret check could not run: {error}")
+        removed = withhold(results)
+        print(f"the results JSON {'was removed' if removed else 'is absent'}; nothing to upload")
+        return REFUSED
+    print(f"the job's secrets found in the composed suite's output: {outcome.found_in_log}")
+    if outcome.results_present:
+        print(f"the job's secrets found in the composed results JSON: {outcome.found_in_results}")
+    else:
+        print("the composed results JSON is absent: nothing to scan or upload")
+    print(f"the suite's own scans (secrets, member values) reported clean: {outcome.suite_clean}")
+    if outcome.passed():
+        return PASSED
+    removed = withhold(results)
+    print(f"the results JSON {'was removed' if removed else 'is absent'}; nothing to upload")
+    return REFUSED
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

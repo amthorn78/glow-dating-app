@@ -642,7 +642,7 @@ This was read in the installed wheel (`services/api/.venv`, from the hash-locked
 **The password check:**
 - `account/forms.py:708-712`: `ReauthenticateForm.clean_password` calls the adapter's `reauthenticate`.
 - That is `account/adapter.py:830-846`, which calls `self.authenticate` (`:805-825`).
-- `authenticate` calls `pre_authenticate` (`:794-803`), which consumes `login_failed`. The key is the member's address (`:768-773`), and the consumption is rolled back only on success.
+- `authenticate` calls `pre_authenticate` (`:794-803`), which consumes `login_failed`. The key is the member's address (`:768-773`), and the consumption is rolled back only on success. **[Corrected on 22 December 2026 (DM-109): the key was the site's domain and the address, and without `django.contrib.sites` that domain is the request's `Host` as sent, so each way of writing an allowed host had a count of its own. The error began in DM-47. SV5 A2-C1 (`8e4e8af`) makes the key the address alone.]**
 - Glow's adapter overrides none of these three (`test_an_address_change_needs_a_recent_reauthentication`).
 - So a wrong password consumes the sign-in form's limit, as DM-47 read.
 

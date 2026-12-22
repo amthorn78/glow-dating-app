@@ -88,6 +88,7 @@ Every name below is **secret** in its intended future role. None is required for
 |---|---|---|
 | `GLOW_DJANGO_SECRET_KEY` | Framework signing material | API secret store; future staging/production auth |
 | `GLOW_DATABASE_RUNTIME_SECRET` | Restricted app runtime credential/reference | API/worker store; P11 schema/role verification required |
+| `GLOW_JWT_SIGNING_KEY` | The composed server's token signing key, an RSA private key (SV5 A2) | Read from its file by the composed server in development and test (below); API secret store when sign-in is served |
 | `GLOW_DATABASE_MIGRATION_SECRET` | Separate migration credential/reference | P11 migration job only; not consumed by current validator/runtime |
 | `GLOW_BROKER_SECRET` | Isolated app broker access | API/worker store when future redis definition used |
 | `GLOW_HDE_API_TOKEN` | Supported app-to-HDE credential | Server store after A01/A07; never copy protected HDE service secrets |
@@ -97,6 +98,24 @@ Every name below is **secret** in its intended future role. None is required for
 | `GLOW_PUSH_ACCESS_TOKEN` | Expo push access slot | Worker store after push account/security choice and native delivery proof |
 | `GLOW_MONITORING_TOKEN` | External monitoring credential | Not required while disabled; provider unresolved |
 | `GLOW_BILLING_WEBHOOK_SECRET` | Billing event-verification slot | Forbidden until A06 and provider verification decisions |
+
+### The composed server's own names (SV5 A2)
+
+`python -m glow_server.runtime` reads these, in development and test only, beside the
+profile's names above. None is a secret. The served runtime (`glow_api.runtime`) and the
+image do not read them, and refuse each. The [configuration guide](configuration.md), "The
+composed server's loader", gives each name's rule.
+
+| Exact name | Purpose | Where set |
+|---|---|---|
+| `GLOW_DATABASE_HOST`, `GLOW_DATABASE_PORT`, `GLOW_DATABASE_NAME`, `GLOW_DATABASE_USER` | The app's own PostgreSQL database and role; the host is loopback or a local socket's directory | The developer's shell for a throwaway local database; the composed suite's job generates its own. No deployment sets them: the composed server is not deployed |
+| `GLOW_DATABASE_IDENTITY` | The identity the database must carry as its comment (`glow-app:…`), read on every new connection | As above; generated for each CI run |
+| `GLOW_SECRETS_DIR` | The private directory that holds one file for each of three slots: `GLOW_DJANGO_SECRET_KEY`, `GLOW_DATABASE_RUNTIME_SECRET` and `GLOW_JWT_SIGNING_KEY` | As above. The **files** hold secrets; the name does not. A slot set as a variable is refused |
+| `PORT` | The loopback port (1024 to 65535, default 8000) | Optional |
+
+`GLOW_PERSISTENCE_ADAPTER` must be `postgresql` for the composed server, and
+`GLOW_FEATURE_MAIL` must be `true`. No connection URL and no libpq name is read: each is
+refused by presence.
 
 ### Recognized forbidden connection names
 

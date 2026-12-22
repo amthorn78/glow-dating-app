@@ -76,6 +76,8 @@ MARKER_FORM = re.compile(r"[0-9a-f]{32}")
 MARKER_COMMENT_PREFIX = "glow-ordering-proof:"
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+# One absolute path (glow_server.loader's pattern): never a list, whose later hosts libpq tries.
+SOCKET_DIRECTORY = re.compile(r"(?:/[A-Za-z0-9._-]+)+")
 
 
 class RefusedEnvironment(Exception):
@@ -134,7 +136,7 @@ def connection_options(environ: Mapping[str, str]) -> ConnectionOptions:
     if missing:
         raise RefusedConnection("connection options missing: " + ", ".join(missing))
     host = environ[HOST]
-    if host not in LOOPBACK_HOSTS and not host.startswith("/"):
+    if host not in LOOPBACK_HOSTS and SOCKET_DIRECTORY.fullmatch(host) is None:
         raise RefusedConnection(
             f"{HOST} must be a loopback host or a Unix-socket directory; refusing this host"
         )

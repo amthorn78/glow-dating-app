@@ -3,6 +3,11 @@
   "observed_date": "2026-11-09",
   "python": "3.12.14",
   "platform": "Linux x86_64",
+  "scopes": {
+    "runtime": "requirements.lock: what the image installs and the served runtime runs on.",
+    "server": "requirements-server.lock, and not requirements.lock: what the composed server's own process adds (SV5, its brief's D6). Development and test only; the image does not install it.",
+    "development": "requirements-dev.lock only: checks, tests and the conformance harness's shared set."
+  },
   "packages": [
     {
       "name": "annotated-types",
@@ -80,7 +85,7 @@
     {
       "name": "cffi",
       "version": "2.1.1",
-      "scope": "development",
+      "scope": "server",
       "license_expression": "MIT-0",
       "license_field": null,
       "license_classifiers": [],
@@ -102,7 +107,7 @@
     {
       "name": "cryptography",
       "version": "50.0.2",
-      "scope": "development",
+      "scope": "server",
       "license_expression": "Apache-2.0 OR BSD-3-Clause",
       "license_field": null,
       "license_classifiers": [],
@@ -139,7 +144,7 @@
     {
       "name": "django-allauth",
       "version": "65.21.1",
-      "scope": "development",
+      "scope": "server",
       "license_expression": null,
       "license_field": "MIT",
       "license_classifiers": [
@@ -347,9 +352,35 @@
       "license_files": []
     },
     {
+      "name": "psycopg",
+      "version": "3.3.6",
+      "scope": "server",
+      "license_expression": "LGPL-3.0-only",
+      "license_field": null,
+      "license_classifiers": [],
+      "license_files": [
+        "LICENSE.txt"
+      ],
+      "observed_date": "2026-12-22",
+      "note": "LGPL-3.0-only by its own metadata, used unmodified as published on PyPI. With its companion package, the first in the app's own server under the LGPL (SV5, its brief's D6; DM-107). In requirements-server.lock and the proof's lock; not in requirements.lock or requirements-dev.lock."
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.6",
+      "scope": "server",
+      "license_expression": "LGPL-3.0-only",
+      "license_field": null,
+      "license_classifiers": [],
+      "license_files": [
+        "LICENSE.txt"
+      ],
+      "observed_date": "2026-12-22",
+      "note": "LGPL-3.0-only by its own metadata, used unmodified as published on PyPI. With its companion package, the first in the app's own server under the LGPL (SV5, its brief's D6; DM-107). In requirements-server.lock and the proof's lock; not in requirements.lock or requirements-dev.lock."
+    },
+    {
       "name": "pycparser",
       "version": "3.12",
-      "scope": "development",
+      "scope": "server",
       "license_expression": "BSD-3-Clause",
       "license_field": null,
       "license_classifiers": [],
@@ -408,7 +439,7 @@
     {
       "name": "PyJWT",
       "version": "2.15.0",
-      "scope": "development",
+      "scope": "server",
       "license_expression": "MIT",
       "license_field": null,
       "license_classifiers": [],
@@ -546,7 +577,7 @@
     {
       "name": "typing_extensions",
       "version": "4.16.0",
-      "scope": "development",
+      "scope": "server",
       "license_expression": "PSF-2.0",
       "license_field": null,
       "license_classifiers": [],

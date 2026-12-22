@@ -120,12 +120,54 @@ chat, push, the token store and compatibility. None can run outside development 
   `glow_profiles.media_fixtures.default_ports`; the served runtime names none.
 - **The identity fragment.** `glow_identity.conf.settings()` gives its fixture mail
   backend and local-memory cache in development and test only. A caller that passes its
-  own `email_backend` and `caches` needs neither.
+  own `email_backend` and `caches` needs neither. Only the composed server's settings
+  pass them, both from its table of adapters.
+- **One table** (SV5 A2). `glow_server.adapters` names every sample: those an entry of
+  its `FEATURE_ADAPTERS` gives the composed server, and the others, which no entry gives.
+  Asked for `staging` or `production`, the table gives no sample and none of Django's
+  in-process backends.
 
-A new sample calls the guard when it is made and joins the list in
-`tests/sample_adapters.py`. `tests/test_sample_adapters.py` fails for a sample it recognises
-and does not find there; `CompletenessTests` says how it recognises one, and it reads the
-slices, `glow_domain` and `glow_persistence` only.
+A new sample calls the guard when it is made and joins the table's list
+(`glow_server.adapters`), with a maker in `tests/sample_adapters.py`.
+`tests/test_sample_adapters.py` fails for a sample it recognises and does not find there;
+`CompletenessTests` says how it recognises one and what it cannot see, and it reads the
+slices, `glow_domain`, `glow_persistence` and `glow_server`.
+
+## The composed server
+
+`glow_server/` (SV5 A2; the [brief](../../docs/planning/sv5-composed-server-worker.md)'s D2
+to D7) makes one server of the slices: sign-in, profiles, discovery, chat and
+notifications, with two health routes. It stands beside the served runtime and changes
+nothing of it: the image still copies `glow_api` and `glow_domain`, installs
+`requirements.lock` and starts `glow_api.runtime`, and that runtime refuses every name the
+composed server reads.
+
+- **It starts only through its loader** (`glow_server.loader`), in development and test:
+  the database's names, a loopback host, the secrets from one private file per slot, and
+  one fixed code for each refusal. The
+  [configuration guide](../../docs/operations/configuration.md), "The composed server's
+  loader", lists every name, slot and code.
+- **Its entrypoint** is `python -m glow_server.runtime`: loopback only, one worker process
+  and one thread, a fixed command line, exit 78 with one fixed code on a refusal.
+- **Its database** must carry the app's identity as its comment, which the server's own
+  backend (`glow_server.database`) reads on every new connection before any statement of
+  the app's. The role signs in by SCRAM-SHA-256 only: trust, peer and MD5 are refused.
+- **Its limits are shared** through Django's database cache, in one table
+  (`glow_server` migration 0001).
+- **Its lock** is `requirements-server.lock`: the runtime lock's packages with allauth
+  headless, PyJWT and the PostgreSQL driver, each at the version and hashes this
+  repository already pinned. psycopg and its binary package are LGPL-3.0-only by their own
+  metadata, used unmodified (`dependency-inventory.json`). This environment, installed
+  from `requirements-dev.lock`, holds no PostgreSQL driver: `glow_server` is checked by
+  Ruff and mypy and tested here without one, and only `glow_server/database/base.py`
+  imports the driver.
+- **Its proof** is the composed suite and its job, "Database proof checks (composed)"
+  (`proofs/postgres-ordering/README.md`, "The composed suite"): the journey over HTTP on a
+  loopback socket, and the real server as processes from an environment that holds its
+  lock alone.
+
+To start it, see [local development](../../docs/operations/local-development.md), "The
+composed server".
 
 ## Reproduce locally
 
@@ -153,7 +195,12 @@ earlier lock and PyPI; regenerate deliberately:
 ```bash
 uv pip compile requirements.in --python-version 3.12 --generate-hashes --output-file requirements.lock --no-header
 uv pip compile requirements-dev.in --python-version 3.12 --generate-hashes --output-file requirements-dev.lock --no-header --constraint ../../proofs/stream-chat/requirements.lock
+uv pip compile requirements-server.in --python-version 3.12 --generate-hashes --output-file requirements-server.lock --no-header --constraint requirements.lock --constraint requirements-dev.lock --constraint ../../proofs/postgres-ordering/requirements.lock
 ```
+
+The server lock (SV5 A2) takes every pin from the three locks it is constrained by, and
+`tests/test_dependency_pins.py` holds each of its 13 packages to them: it brings no
+package or version new to the repository.
 
 The development lock is compiled in place, so uv keeps its other pins as preferences,
 and with the constraint the 30 packages it shares with the harness's lock keep the

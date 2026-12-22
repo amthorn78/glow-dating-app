@@ -31,7 +31,11 @@ independent of that optional feature.
 
 Errors contain only fixed codes and known variable names. Supplied values never
 appear in errors. Unknown `GLOW_*` and unapproved `EXPO_PUBLIC_*` names are rejected
-without echoing their names. Profiles suppress hosts/origins/target details in
+without echoing their names. A name refused only because it begins with a refused
+family's prefix (`PG`, `POSTGRES_`, `REDIS`, `STREAM_`) is reported as its family
+(`PG*`, `POSTGRES_*`, `REDIS*`, `STREAM_*`), never as supplied, since whoever sets a
+name chooses it (SV5 A2; SV4 A1's review, AR-10); a name the denylist lists itself
+is still named. Profiles suppress hosts/origins/target details in
 `repr`; secret values are never stored. The runtime loader accepts only the
 compatibility fixture capability and API role, even when an offline development
 profile describes additional fixture substitutes.
@@ -160,6 +164,7 @@ Railway variable or protected HDE secret may be copied.
 |---|---|---|---|---|---|---|
 | `GLOW_DJANGO_SECRET_KEY` | Maintained framework signing material; opaque secret | S/P slot presence | API/environment | Nathan account; App Builder preparation | Yes | Real auth/security settings and managed rotation |
 | `GLOW_DATABASE_RUNTIME_SECRET` | Least-privilege app runtime credential reference | S/P slot presence | API/worker environment | Nathan account; app DB operator unresolved | Yes | P11 verified app target/runtime role |
+| `GLOW_JWT_SIGNING_KEY` | The composed server's token signing key (SV5 A2): an unencrypted PEM RSA private key of at least 2048 bits, with which sign-in's access and refresh tokens are signed | Read by the composed server in development and test, from its file; S/P slot when sign-in is served | API/environment | Nathan account; App Builder preparation | Yes | SV5's later sessions and P11: a served sign-in and managed rotation |
 | `GLOW_DATABASE_MIGRATION_SECRET` | Separate app migration credential reference | Not consumed by P03 validator/runtime | P11 migration job only | Nathan account; app DB operator unresolved | Yes | P11 reviewed ledger/target and migration privileges |
 | `GLOW_BROKER_SECRET` | App-only broker credential reference | Future redis definition | App API/worker/environment | Nathan account; App Builder preparation | Yes | Isolated broker, no shared Redis reuse |
 | `GLOW_HDE_API_TOKEN` | App-issued supported HDE access credential | Future compatibility definition | App API/worker/environment | Nathan account; HDE issuer | Yes | A01 explicit supported contract and operation rights |
@@ -176,6 +181,147 @@ legacy/current HDE URL/key/token names. Any presence rejects before value access
 It is defense in depth, not a universal detector of credentials disguised as
 arbitrary platform names. Secure deployment must supply an explicit minimal
 service environment and verified ownership instead of inheriting shared settings.
+
+## The composed server's loader (SV5 A2)
+
+`services/api/glow_server/` composes the slices (sign-in, profiles, discovery,
+chat, notifications) into one server, beside the served runtime, which does not
+change: the image still copies `glow_api` and `glow_domain`, installs
+`requirements.lock` and starts `glow_api.runtime`. The composed server starts only
+through its own loader (`glow_server.loader`), in **development and test only**:
+`staging` and `production` are refused (`runtime_activation_unavailable`) before
+anything else is read. Its entrypoint is `python -m glow_server.runtime`, on
+loopback only. The [SV5 brief](../planning/sv5-composed-server-worker.md), D2 to
+D7, decides all of this.
+
+**The names it reads.** The profile's own names above (`GLOW_ENV`, the feature and
+adapter names, `GLOW_ALLOWED_HOSTS`, the timeouts), `GLOW_PERSISTENCE_ADAPTER`
+(which must be `postgresql`), `GLOW_SERVICE_ROLE` (`api`; `worker` is read and
+refused as unimplemented until SV5's session C), and six names of its own, which
+live in `glow_server` and in no list the served runtime reads, so that runtime
+refuses each (`unknown_glow_variable`):
+
+| Name | What it is | Rule |
+|---|---|---|
+| `GLOW_DATABASE_HOST` | Where PostgreSQL listens | `127.0.0.1`, `localhost`, `::1`, or the absolute directory of a local socket: one path of letters, digits, `.`, `_` and `-` between slashes, with no slash at its end. A list of hosts and anything else is refused |
+| `GLOW_DATABASE_PORT` | Its port | 1 to 65535, ASCII digits |
+| `GLOW_DATABASE_NAME`, `GLOW_DATABASE_USER` | The database and the role | A plain PostgreSQL identifier of at most 63 characters |
+| `GLOW_DATABASE_IDENTITY` | The identity the database must carry as its comment | `glow-app:` and 16 to 120 lower-case letters, digits, `.`, `_`, `:` or `-`. Not a secret, and never printed |
+| `GLOW_SECRETS_DIR` | The directory of the secret files | Absolute, a real directory (no symbolic link), owned by the server's user, with no access for anyone else |
+
+`PORT` (1024 to 65535, default 8000) chooses the loopback port. No argument, no
+`GUNICORN_` or `LISTEN_` variable and no other settings module is accepted: a socket
+handed over by `LISTEN_FDS` would take the place of the loopback address. Gunicorn's
+control socket is off.
+
+**No connection URL.** A connection URL, a libpq name (`PG…`), every inherited name
+of the denylists above and every secret slot set as a variable is refused by
+presence, before its value is read.
+
+**The secrets** come from one file each in `GLOW_SECRETS_DIR`, named as its slot,
+behind a small port (`glow_server.secret_files`), and each is read once:
+`GLOW_DJANGO_SECRET_KEY` (one line of at least 50 characters, never one of the two
+placeholders this repository commits), `GLOW_DATABASE_RUNTIME_SECRET` (the role's
+password, one line of at least 16 characters) and `GLOW_JWT_SIGNING_KEY` (above).
+A file must be a regular file (no symbolic link), owned by the server's user,
+readable by no one else, not empty and at most 16,384 bytes. Its text is ASCII
+only; a one-line secret has no space inside it, and at least five different
+characters. The database's password never enters Django's settings: the server's own
+database backend hands it to the driver.
+`SECRET_KEY` and the signing key must be settings, because Django and allauth read
+them there; no configuration object prints one, and `diffsettings` is refused under
+the server's settings.
+
+**How it signs in to the database.** By SCRAM-SHA-256 only (`require_auth`): a
+database that would let the role in by trust or peer, or that asks for the password in
+clear or as MD5, is refused, and the password is not sent. The settings' `OPTIONS` may
+hold `sslmode`, `gssencmode`, `connect_timeout` and `application_name` only; any other
+key is refused (`database_settings_changed`).
+
+**Every refusal is one fixed code** that may name a variable or a slot, and never
+holds a value or a path. The entrypoint prints one line,
+`{"event": "runtime_refused", "code": …, "names": […]}`, and exits with status
+78. The loader's own codes: `runtime_activation_unavailable`,
+`environment_required`, `environment_unsupported`, `persistence_required`,
+`database_setting_required`, `database_host_not_local`, `database_port_invalid`,
+`database_identifier_invalid`, `database_identity_malformed`,
+`worker_unimplemented`, `secrets_dir_required`, `secrets_dir_invalid`,
+`secret_missing`, `secret_not_private`, `secret_empty`, `secret_malformed`,
+`mail_required`, `sample_adapter_refused`, `adapter_unimplemented`,
+`feature_unknown` and `loader_required`; the entrypoint's: `arguments_unsupported`,
+`server_override_unsupported`, `settings_override_unsupported` and `port_invalid`;
+and the profile validator's own codes above, such as `inherited_connection`.
+
+**The one table of adapters** (`glow_server.adapters.FEATURE_ADAPTERS`) fills every
+Django setting through which a slice reaches something outside the server. The
+server's settings name none of them themselves:
+
+| Feature | Django settings its adapter fills | In development and test |
+|---|---|---|
+| `compatibility` | `GLOW_DISCOVERY_COMPATIBILITY_FIXTURE` | The fixture's synthetic "ready" case |
+| `media` | `GLOW_PROFILES_MEDIA_PORTS` | The sample photo ports, over one in-memory store |
+| `mail` | `EMAIL_BACKEND` | The fixture mail backend, which records each message |
+| `chat` | `GLOW_CHAT_TEXT_READER`; and `GLOW_IDENTITY_CHAT_PROVIDER`, the provider's name the writers store, whether chat is on or off | The fixture chat provider (`fixture`) |
+| `push` | `GLOW_NOTIFICATIONS_TOKEN_STORE`, `GLOW_NOTIFICATIONS_PUSH_TRANSPORT` | The fixture token store and transport |
+| (always) | `CACHES` | Django's database cache, table `glow_server_cache` |
+
+A feature that is on takes the adapter its variable names. A sample is given in
+development and test only: the table itself gives no sample, and none of Django's
+in-process backends (`locmem`, `dummy`, `console`, `filebased`), for `staging` or
+`production`; a planned live adapter is refused as unimplemented. A feature that
+is off names no adapter: its settings stay unset, what needs it answers
+`provider_unavailable`, and the server says so once at its start by a declared
+`feature_off` event. **Mail cannot be off:** no one can sign up without it, so
+the server refuses to start (`mail_required`). Each sample is one instance for
+the whole process.
+
+**What changing `SECRET_KEY` does.** Django signs each session's stored data with
+it, so every session stops verifying: every pending sign-up, verification and
+reset ends, and every signed-in member signs in again. Every discovery cursor
+issued before stops being accepted. Every limit's count starts again, because
+the shared cache stores each key as a digest keyed with it (below). Passwords
+are not affected. No fallback key is configured, so there is no overlap between
+an old key and a new one. The signing key is separate: changing
+`GLOW_JWT_SIGNING_KEY` makes every access and refresh token issued before it
+unverifiable.
+
+**The database's identity** ([ADR 0004](../adr/0004-app-database-placement.md),
+decision 2). On every new connection, before any statement of the app's, the
+server reads the comment of the connection's own database, and closes the
+connection and refuses unless the whole of it is `GLOW_DATABASE_IDENTITY`. Whoever
+creates a database for the app sets that comment (`COMMENT ON DATABASE … IS
+'glow-app:…'`). The refusal names no value. `dbshell` is refused, since it would
+start `psql` outside that check. Transactions are READ COMMITTED.
+
+**The shared cache** (D7). allauth counts its sign-in limits in Django's cache;
+the composed server's is Django's database cache, in one table made by a reviewed
+migration (`glow_server` 0001), so that every server process counts in the same
+place. Each stored key is an HMAC-SHA256 of allauth's key under `SECRET_KEY`, so
+no network address and no digest of an email address reaches the table. The cap
+is 1,000,000 rows, where Django's default of 300 would let a caller with a few
+addresses clear another member's count. `ATOMIC_REQUESTS` is off, since a rollback
+would undo a count. Two exceptions (DM-107): a lock row left by a process that
+stopped while holding it can be taken by two requests at once after its 10
+seconds, so that limit can be passed by one; and Django swallows a database error
+while a count is written, so that attempt is not counted. Django stores each
+value as a Python pickle, so whoever can write this table can run code in the
+server: no role but the app's own may write it.
+
+**One process, one thread.** The entrypoint starts Gunicorn with one `sync` worker
+and one thread, since the samples keep their state in one process's memory; the
+request timeout is `GLOW_PROVIDER_TIMEOUT_SECONDS` (10 seconds unless set). The
+worker is never recycled by a request count.
+
+**Answers and the log.** Every answer is JSON: an address no slice serves, a
+request Django refuses itself (a wrong host, a body over 16,384 bytes, a malformed
+one) and an uncaught error each get the contract's `Error` with no detail.
+`/health/live` answers 200; `/health/ready` answers 200 only when the database is
+reachable, is the app's own and has every migration applied, and otherwise 503
+with no detail. Each log line is one declared event; a request is named by the URL
+that matched it, from a closed set, so no path parameter is logged.
+
+How to start it, and its proof: [local development](local-development.md) and the
+[proof README](../../proofs/postgres-ordering/README.md), "The composed suite".
 
 ## Reproduce and later activation
 

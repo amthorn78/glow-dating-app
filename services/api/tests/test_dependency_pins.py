@@ -16,8 +16,15 @@ SV1 (the identity slice; its brief's D12, DM-45 item 8) adds ``django-allauth[he
 development scope only. Its new packages are exactly ``django-allauth``, ``cryptography`` and
 what ``cryptography`` requires on CPython 3.12 (``cffi``, which requires ``pycparser``); PyJWT
 stays at 2.15.0. P11 moves the pins to the runtime scope when it wires sign-in.
+
+SV5 A2 (its brief's D6; DM-107) adds a third lock, ``requirements-server.lock``: what the composed
+server's own process runs on. It is the runtime lock's packages with allauth headless, PyJWT and
+the PostgreSQL driver, and it brings no package new to the repository: every package in it is held
+here to the version and hashes another lock already pins. The image still installs
+``requirements.lock``, which does not change.
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -45,6 +52,36 @@ SV1_VIA = {
     "cffi": {"cryptography"},
     "pycparser": {"cffi"},
 }
+
+# SV5 A2: the third lock, and the locks whose pins it takes.
+API_RUNTIME_IN = ROOT / "services" / "api" / "requirements.in"
+API_SERVER_LOCK = ROOT / "services" / "api" / "requirements-server.lock"
+API_SERVER_IN = ROOT / "services" / "api" / "requirements-server.in"
+PROOF_LOCK = ROOT / "proofs" / "postgres-ordering" / "requirements.lock"
+INVENTORY = ROOT / "services" / "api" / "dependency-inventory.json"
+# Every package of the server lock, and the lock that pinned it before SV5.
+SERVER_PACKAGES = {
+    "asgiref": API_RUNTIME_LOCK,
+    "django": API_RUNTIME_LOCK,
+    "djangorestframework": API_RUNTIME_LOCK,
+    "gunicorn": API_RUNTIME_LOCK,
+    "sqlparse": API_RUNTIME_LOCK,
+    "django-allauth": API_DEV_LOCK,
+    "pyjwt": API_DEV_LOCK,
+    "cryptography": API_DEV_LOCK,
+    "cffi": API_DEV_LOCK,
+    "pycparser": API_DEV_LOCK,
+    "typing-extensions": API_DEV_LOCK,
+    # The driver is in no lock of the API's but this one: the proof pinned it first.
+    "psycopg": PROOF_LOCK,
+    "psycopg-binary": PROOF_LOCK,
+}
+SERVER_INPUT = (
+    "-r requirements.in",
+    "django-allauth[headless]==65.21.1",
+    "pyjwt==2.15.0",
+    "psycopg[binary]==3.3.6",
+)
 
 Resolved = dict[str, tuple[str, frozenset[str]]]
 
@@ -141,6 +178,89 @@ class DependencyPinTests(unittest.TestCase):
             with self.subTest(package=name):
                 self.assertEqual(via[name], expected)
         self.assertIn("django-allauth", via["pyjwt"])
+
+
+class ServerLockTests(unittest.TestCase):
+    """SV5 A2 (its brief's D6): the composed server's own lock."""
+
+    def test_it_holds_exactly_the_packages_named_and_none_new_to_the_repository(self) -> None:
+        self.assertEqual(set(resolved(API_SERVER_LOCK)), set(SERVER_PACKAGES))
+
+    def test_every_package_is_at_the_version_and_hashes_already_pinned(self) -> None:
+        server = resolved(API_SERVER_LOCK)
+        every = {lock: resolved(lock) for lock in (API_RUNTIME_LOCK, API_DEV_LOCK, PROOF_LOCK)}
+        for name, first in SERVER_PACKAGES.items():
+            with self.subTest(package=name):
+                version, hashes = server[name]
+                self.assertTrue(hashes, "no hashes")
+                self.assertEqual((version, hashes), every[first][name])
+                # And as every other lock that has the package pins it.
+                held = [lock for lock, packages in every.items() if name in packages]
+                self.assertIn(first, held)
+                for lock in held:
+                    self.assertEqual((version, hashes), every[lock][name], lock.name)
+
+    def test_it_is_the_runtime_lock_and_three_requirements_more(self) -> None:
+        runtime, server = resolved(API_RUNTIME_LOCK), resolved(API_SERVER_LOCK)
+        for name, pin in runtime.items():
+            with self.subTest(package=name):
+                self.assertEqual(server[name], pin)
+        lines = tuple(
+            line
+            for line in API_SERVER_IN.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#")
+        )
+        self.assertEqual(lines, SERVER_INPUT)
+        # Each added package is there for one of the three, or for what one of them requires.
+        via = required_by(API_SERVER_LOCK)
+        self.assertIn("-r requirements-server.in", via["django-allauth"])
+        self.assertIn("-r requirements-server.in", via["pyjwt"])
+        self.assertIn("-r requirements-server.in", via["psycopg"])
+        self.assertIn("psycopg", via["psycopg-binary"])
+        self.assertIn("psycopg", via["typing-extensions"])
+        self.assertIn("pyjwt", via["cryptography"])
+        self.assertIn("cryptography", via["cffi"])
+        self.assertIn("cffi", via["pycparser"])
+
+    def test_the_runtime_and_development_locks_do_not_take_the_driver(self) -> None:
+        for lock in (API_RUNTIME_LOCK, API_DEV_LOCK):
+            with self.subTest(lock=lock.name):
+                packages = resolved(lock)
+                self.assertNotIn("psycopg", packages)
+                self.assertNotIn("psycopg-binary", packages)
+        # The runtime's input is unchanged by SV5: the server's input only refers to it.
+        runtime_input = API_RUNTIME_IN.read_text(encoding="utf-8")
+        for word in ("allauth", "pyjwt", "psycopg"):
+            self.assertNotIn(word, runtime_input.lower())
+
+    def test_the_inventory_records_the_lock_and_the_drivers_licence(self) -> None:
+        inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+        recorded = {
+            package["name"].lower().replace("_", "-"): package for package in inventory["packages"]
+        }
+        server, runtime = resolved(API_SERVER_LOCK), resolved(API_RUNTIME_LOCK)
+        for name, (version, _) in server.items():
+            with self.subTest(package=name):
+                self.assertEqual(recorded[name]["version"], version)
+                self.assertEqual(
+                    recorded[name]["scope"], "runtime" if name in runtime else "server"
+                )
+        # No other package is recorded in the server's scope, and the scope is explained.
+        self.assertEqual(
+            {name for name, package in recorded.items() if package["scope"] == "server"},
+            set(server) - set(runtime),
+        )
+        self.assertEqual(set(inventory["scopes"]), {"runtime", "server", "development"})
+        # psycopg and its binary package: LGPL-3.0-only by their own metadata, and said so.
+        for name in ("psycopg", "psycopg-binary"):
+            with self.subTest(package=name):
+                self.assertEqual(recorded[name]["license_expression"], "LGPL-3.0-only")
+                self.assertIn("LGPL-3.0-only", recorded[name]["note"])
+                self.assertIn("unmodified", recorded[name]["note"])
+        self.assertEqual(
+            [name for name, package in recorded.items() if "LGPL" in json.dumps(package)],
+            ["psycopg", "psycopg-binary"],
+        )
 
 
 if __name__ == "__main__":

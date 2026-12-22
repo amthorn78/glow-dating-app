@@ -1,7 +1,10 @@
 """The identity cases (SV1; its brief's acceptance checks 1 to 13, with D2 to D9), each run
 through the HTTP endpoints with Django's test client on the disposable identity database. SV5 A1
 adds three (its brief's D8), each stating what is so today: ``enum.ten_second_window``,
-``signin.suspended_member`` and ``reset.code_limits``.
+``signin.suspended_member`` and ``reset.code_limits``. SV5 A2 adds
+``reset.answers_every_address_alike``, for the reset route's own view (``glow_identity.reset``),
+and its correction C1 ``ratelimit.one_count_however_the_host_is_written``, for the key by which an
+address's failed sign-ins are counted (``glow_identity.adapter``).
 
 Every case makes its own synthetic members, so no case depends on another. Each declares the
 acceptance checks it covers. A case returns a short detail line, or raises ``CaseFailed``.
@@ -703,7 +706,9 @@ def enum_ten_second_window(ctx: Context) -> str:
     # Sign-up. Making the member mailed its address its own code a moment ago.
     owner = ctx.member()
     mark = ctx.mail_mark()
-    for ahead in (0, 6):
+    # 3 of the 10 seconds, not 6 (A1's review, R4): the mail was sent in real time a moment ago,
+    # and a slow runner must not carry the second pair past the window.
+    for ahead in (0, 3):
         with clock_ahead(ratelimit, ahead):
             taken = ctx.sign_up(ctx.device(), owner.email, ctx.password())
             free = ctx.sign_up(ctx.device(), ctx.email(), ctx.password())
@@ -1419,6 +1424,8 @@ def reset_code_limits(ctx: Context) -> str:
     from allauth.account.internal.flows import code_verification, password_reset_by_code
 
     member = ctx.member()
+    # A moment inside the code's 180 seconds, with 30 seconds of real time to spare (R4).
+    within = 150
 
     def requested() -> tuple[Device, str]:
         ctx.clear_rate_limits()
@@ -1461,8 +1468,10 @@ def reset_code_limits(ctx: Context) -> str:
     expect([confirm(device, wrong), confirm(device, wrong)] == [400, 400], "two wrong codes")
     expect(confirm(device, code) == 200, "then a new request's right code is accepted")
 
-    # 180 seconds from the request, to the code's confirmation.
-    for seconds, expected in ((175, 200), (185, 409)):
+    # 180 seconds from the request, to the code's confirmation. The accepted side is taken at
+    # 150 s, not 175 (A1's review, R4): the request was made in real time, and 5 seconds of
+    # margin could fail a slow runner falsely. The refused side, 185 s, cannot.
+    for seconds, expected in ((within, 200), (185, 409)):
         device, code = requested()
         with clock_ahead(code_verification, seconds):
             expect(confirm(device, code) == expected, f"{seconds} s on, the code: {expected}")
@@ -1471,15 +1480,16 @@ def reset_code_limits(ctx: Context) -> str:
         expect(reset(device, code, ctx.password()) == 409, "185 s on, no password is set: 409")
 
     # A confirmed code gives the new password 180 seconds of its own (``confirm_code``), so a code
-    # confirmed at its last moment can still set one up to 360 seconds after the request.
-    for seconds, expected in ((175, 401), (185, 409)):
+    # confirmed at its last moment can still set one up to 360 seconds after the request. Here it
+    # is confirmed at 150 s, and sets one 300 s after the request: past the first 180.
+    for seconds, expected in ((within, 401), (185, 409)):
         device, code = requested()
         password = ctx.password()
-        with clock_ahead(code_verification, 175), clock_ahead(password_reset_by_code, 175):
-            expect(confirm(device, code) == 200, "confirmed at 175 s")
+        with clock_ahead(code_verification, within), clock_ahead(password_reset_by_code, within):
+            expect(confirm(device, code) == 200, f"confirmed at {within} s")
         with (
-            clock_ahead(code_verification, 175 + seconds),
-            clock_ahead(password_reset_by_code, 175 + seconds),
+            clock_ahead(code_verification, within + seconds),
+            clock_ahead(password_reset_by_code, within + seconds),
         ):
             answer = reset(device, code, password)
         expect(answer == expected, f"{seconds} s after its confirmation: {expected}")
@@ -1490,6 +1500,161 @@ def reset_code_limits(ctx: Context) -> str:
     return (
         "three wrong codes end the reset (409 to the right one); a code is refused 185 s after the"
         " request; a confirmed one gives the new password its own 180 s"
+    )
+
+
+# What ``reset.answers_every_address_alike`` sends beside a pending reset: each code that is not
+# the right one, and on POST each kind of new password. ``None`` leaves the field, or the header,
+# out; ``ADDRESS_ITSELF`` stands for the address the reset was asked for.
+ADDRESS_ITSELF = object()
+RESET_CODES: dict[str, str | None] = {
+    "wrong": "BCDF-GHJK",
+    "empty": "",
+    "missing": None,
+    "not ASCII": "Ünïcödé-ß",
+    "very long": "B" * 5000,
+}
+RESET_PASSWORDS: dict[str, Any] = {
+    "good": "Synthetic-reset-q7Zp-Kx3m-Wv9t",
+    "too short": "abc",
+    "all digits": "8301945627",
+    "common": "password123",
+    "the address itself": ADDRESS_ITSELF,
+    "empty": "",
+    "missing": None,
+    "a number": 12345,
+    "a list": ["a", "b"],
+}
+RESET_KEY_HEADER = "X-Password-Reset-Key"
+# Headers that hold the moment of the answer, and nothing about the request.
+TIMED_HEADERS = frozenset({"date", "expires"})
+
+
+def _masked(reply: Any, address: str) -> tuple[int, str, tuple[tuple[str, str], ...]]:
+    """An answer as a stranger sees it, with what differs between any two requests masked: the
+    session token the client is handed, the address itself, and the time of the answer."""
+    import json
+
+    def mask(value: Any, name: str = "") -> Any:
+        if isinstance(value, dict):
+            return {key: mask(item, key) for key, item in value.items()}
+        if isinstance(value, list):
+            return [mask(item) for item in value]
+        if name in ("session_token", "access_token", "refresh_token"):
+            return "<token>"
+        return value.replace(address, "<address>") if isinstance(value, str) else value
+
+    headers = tuple(
+        (name, "<time>" if name.lower() in TIMED_HEADERS else value.replace(address, "<address>"))
+        for name, value in reply.headers
+    )
+    return reply.status, json.dumps(mask(reply.body), sort_keys=True), headers
+
+
+@case("reset.answers_every_address_alike", "3", "SV5 AU1")
+def reset_alike(ctx: Context) -> str:
+    """SV5 A2 (the brief's D8; A1's review, R1; DM-108's AU1). While a reset is pending,
+    ``auth/password/reset`` answers an address with no account, and a suspended member's, exactly
+    as it answers a member's: on ``GET`` and on ``POST``, in status, body and headers, with every
+    code that is not the right one and, on ``POST``, every kind of new password, through the
+    fourth request. Each wrong, empty or missing code counts, and the fourth request gets 409.
+
+    Without Glow's view (``glow_identity.reset``), allauth 65.21.1 tells the three apart in one
+    request: on ``GET`` an address with no active account gets a 500, or a 400 that is never
+    counted; on ``POST`` a member's answer lists a refused password's faults beside the code's
+    error. With the right code, which only the address's owner has, a member is still told what
+    is wrong with a new password."""
+    from glow_identity import revocation
+
+    member, suspended = ctx.member(), ctx.member()
+    expect(revocation.suspend_account(suspended.account_id).outcome == "applied", "suspended")
+    unknown = ctx.email()
+    ctx.unknown_addresses.add(unknown)
+    addresses = {"unknown": unknown, "suspended": suspended.email, "member": member.email}
+    start = ctx.mail_mark()
+
+    def requested(address: str) -> tuple[Device, Any]:
+        ctx.clear_rate_limits()
+        device = ctx.device()
+        return device, device.app("POST", "auth/password/request", {"email": address})
+
+    def send(device: Device, method: str, code: str | None, password: Any, address: str) -> Any:
+        if method == "GET":
+            headers = {} if code is None else {RESET_KEY_HEADER: code}
+            return device.app(
+                "GET", "auth/password/reset", headers=headers, session_token=device.session_token
+            )
+        body: dict[str, Any] = {}
+        if code is not None:
+            body["key"] = code
+        if password is not None:
+            body["password"] = address if password is ADDRESS_ITSELF else password
+        return device.app("POST", "auth/password/reset", body, session_token=device.session_token)
+
+    kinds: list[tuple[str, str, str]] = [("GET", code, "") for code in RESET_CODES]
+    kinds += [("POST", code, password) for code in RESET_CODES for password in RESET_PASSWORDS]
+    for method, code_name, password_name in kinds:
+        what = f"{method}, {code_name} code" + (
+            f", {password_name} password" if method == "POST" else ""
+        )
+        seen = {}
+        for who, address in addresses.items():
+            device, asked = requested(address)
+            expect(
+                asked.status == 401 and asked.pending() == {"password_reset_by_code"},
+                f"{what}: a reset is pending for the {who} address",
+            )
+            answers = [
+                send(
+                    device,
+                    method,
+                    RESET_CODES[code_name],
+                    RESET_PASSWORDS.get(password_name),
+                    address,
+                )
+                for _ in range(4)
+            ]
+            expect(
+                [answer.status for answer in answers] == [400, 400, 400, 409],
+                f"{what}, the {who} address: three refusals are counted, and the fourth is 409",
+            )
+            for answer in answers:
+                expect(not answer.tokens() - {"session_token"}, f"{what}: no token pair")
+            seen[who] = [_masked(answer, address) for answer in (asked, *answers)]
+        for who in ("unknown", "suspended"):
+            for index, (theirs, members) in enumerate(zip(seen[who], seen["member"], strict=True)):
+                expect(
+                    theirs[0] == members[0], f"{what}, answer {index}: the {who} address's status"
+                )
+                expect(theirs[1] == members[1], f"{what}, answer {index}: the {who} address's body")
+                expect(
+                    theirs[2] == members[2], f"{what}, answer {index}: the {who} address's headers"
+                )
+    expect(not ctx.mail_since(start, unknown), "nothing is mailed to the address with no account")
+    expect(not ctx.mail_since(start, suspended.email), "nor to the suspended member's")
+    expect(len(ctx.mail_since(start, member.email)) == len(kinds), "the member gets each code")
+
+    # With the right code, a member is still told what is wrong with a new password, and a good
+    # one is set.
+    ctx.clear_rate_limits()
+    device, mark = ctx.device(), ctx.mail_mark()
+    device.app("POST", "auth/password/request", {"email": member.email})
+    code = ctx.code_since(mark, member.email)
+    expect(code not in RESET_CODES.values(), "the right code is none of the wrong ones")
+    weak = send(device, "POST", code, "abc", member.email)
+    faults = {error.get("param") for error in (weak.body or {}).get("errors", [])}
+    expect(weak.status == 400 and faults == {"password"}, "the right code: the password's faults")
+    password = ctx.password()
+    expect(send(device, "POST", code, password, member.email).status == 401, "a good one is set")
+    member.password = password
+    ctx.clear_rate_limits()
+    expect(ctx.sign_in(member).access, "and signs the member in")
+    return (
+        f"{len(kinds)} kinds of request ({len(RESET_CODES)} on GET, "
+        f"{len(kinds) - len(RESET_CODES)} on POST), each sent four times for an unknown, a"
+        " suspended and a member's address: every answer alike in status, body and headers (400,"
+        " 400, 400,"
+        " then 409); with the right code a member is told a password's faults"
     )
 
 
@@ -1699,6 +1864,155 @@ def ratelimit_failed(ctx: Context) -> str:
     codes = [e.get("code") for e in (limited.body or {}).get("errors", [])]
     expect("too_many_login_attempts" in codes, "by the failed-login limit")
     return "five failures, then refused even with the right password"
+
+
+# The ways of writing this suite's one allowed host that ``Host`` can carry: a port, capital
+# letters and a dot at the end. (``ALLOWED_HOSTS`` is ``testserver`` alone; the API's offline test
+# has the rest, another allowed name and an IPv6 one among them.)
+SPENT_HOST = "testserver"
+OTHER_HOSTS = ("testserver:8443", "TestServer", "testserver.")
+
+
+@case("ratelimit.one_count_however_the_host_is_written", "11", "13", "SV5 AV3")
+def ratelimit_one_count(ctx: Context) -> str:
+    """An address's failed sign-ins are one count, whatever ``Host`` the caller sends (SV5 A2-C1):
+    five wrong passwords under one way of writing it, and the next attempt is refused under each
+    other, at sign-in and at ``auth/reauthenticate``, the right password included. A reset made
+    under another clears the count for all of them.
+
+    allauth's other limit on failures is the network address's, 10 a minute, with the same error
+    code. So every sign-in attempt here is a new device, with an address of its own, and the one
+    signed-in device makes six attempts."""
+    member = ctx.member()
+    signed_in = ctx.sign_in(member)  # before the count is spent: it could not sign in after
+    wrong = ctx.password()
+
+    def sign_in(host: str, email: str, password: str) -> tuple[Device, Any]:
+        device = ctx.device()
+        body = {"email": email, "password": password}
+        return device, device.app("POST", "auth/login", body, headers={"Host": host})
+
+    def reauthenticate(device: Device, host: str, password: str) -> Any:
+        return device.app(
+            "POST",
+            "auth/reauthenticate",
+            {"password": password},
+            bearer=device.access,
+            headers={"Host": host},
+        )
+
+    for attempt in range(1, 6):
+        _, failed = sign_in(SPENT_HOST, member.email, wrong)
+        expect(
+            failed.status == 400 and failed.error_codes() == ["email_password_mismatch"],
+            f"wrong password {attempt} is refused as wrong",
+        )
+    for host in OTHER_HOSTS:
+        for kind, password in (("a wrong", wrong), ("the right", member.password)):
+            answers = {
+                "sign-in": sign_in(host, member.email, password)[1],
+                "auth/reauthenticate": reauthenticate(signed_in, host, password),
+            }
+            for route, limited in answers.items():
+                expect(
+                    limited.status == 400 and limited.error_codes() == ["too_many_login_attempts"],
+                    f"Host {host}: {kind} password at {route} is refused as too many",
+                )
+                expect(not limited.tokens() & {"access_token"}, "and carries no access token")
+        # The control: the same host, from a device like the others, for an address with no count.
+        stranger = ctx.email()
+        ctx.unknown_addresses.add(stranger)
+        _, unspent = sign_in(host, stranger, wrong)
+        expect(
+            unspent.status == 400 and unspent.error_codes() == ["email_password_mismatch"],
+            f"Host {host}: another address is not limited",
+        )
+
+    # A reset by code, every request of it under another way of writing the host.
+    recovering, mark, elsewhere = ctx.device(), ctx.mail_mark(), {"Host": OTHER_HOSTS[0]}
+    requested = recovering.app(
+        "POST", "auth/password/request", {"email": member.email}, headers=elsewhere
+    )
+    expect(requested.status == 401, "the reset is requested")
+    member.password = ctx.password()
+    reset = recovering.app(
+        "POST",
+        "auth/password/reset",
+        {"key": ctx.code_since(mark, member.email), "password": member.password},
+        session_token=recovering.session_token,
+        headers=elsewhere,
+    )
+    expect(reset.status == 401, "the new password is set (401: no sign-in on reset)")
+    for host in (SPENT_HOST, *OTHER_HOSTS):
+        again, signed = sign_in(host, member.email, member.password)
+        expect(signed.status == 200 and again.access, f"Host {host}: the count is cleared")
+    expect(
+        reauthenticate(again, SPENT_HOST, member.password).status == 200,
+        "and for auth/reauthenticate",
+    )
+    return (
+        f"five failures under one way of writing the host; refused under {len(OTHER_HOSTS)} others"
+        " (a port, capitals, a dot at the end), at sign-in and at auth/reauthenticate, even with"
+        " the right password; another address is not; a reset under another clears it for all"
+    )
+
+
+@case("ratelimit.a_reset_leaves_the_network_addresss_count", "11", "SV5 AW4")
+def ratelimit_reset_keeps_the_address(ctx: Context) -> str:
+    """Ten failures a minute from one network address, and a caller cannot start that count again
+    by resetting the password of an account of its own (SV5 A2-C2): after the reset the eleventh is
+    still refused. The reset clears the account's own count, as before.
+
+    All ten are sent from one device: five at the caller's own account, whose count of five they
+    spend, and one at each of five other addresses. The attempts that show the account's own count
+    are from devices of their own, so the network address's limit is not what refuses them."""
+    member = ctx.member()
+    caller = ctx.device()
+    wrong = ctx.password()
+
+    def sign_in(device: Device, email: str, password: str) -> Any:
+        return device.app("POST", "auth/login", {"email": email, "password": password})
+
+    def stranger() -> str:
+        address = ctx.email()
+        ctx.unknown_addresses.add(address)
+        return address
+
+    started = time.time()
+    for number, email in enumerate([member.email] * 5 + [stranger() for _ in range(5)], start=1):
+        failed = sign_in(caller, email, wrong)
+        expect(
+            failed.status == 400 and failed.error_codes() == ["email_password_mismatch"],
+            f"failure {number} from the one network address is refused as wrong",
+        )
+    held = sign_in(ctx.device(), member.email, member.password)
+    expect(held.error_codes() == ["too_many_login_attempts"], "the account's own count is spent")
+
+    mark = ctx.mail_mark()
+    requested = caller.app("POST", "auth/password/request", {"email": member.email})
+    expect(requested.status == 401, "the caller asks for a reset of its own account")
+    member.password = ctx.password()
+    reset = caller.app(
+        "POST",
+        "auth/password/reset",
+        {"key": ctx.code_since(mark, member.email), "password": member.password},
+        session_token=caller.session_token,
+    )
+    expect(reset.status == 401, "the new password is set (401: no sign-in on reset)")
+
+    eleventh = sign_in(caller, stranger(), wrong)
+    elapsed = time.time() - started
+    expect(
+        eleventh.status == 400 and eleventh.error_codes() == ["too_many_login_attempts"],
+        f"the eleventh from that network address is still refused as too many ({elapsed:.0f} s"
+        " after the first; the limit is a minute's)",
+    )
+    signed = sign_in(ctx.device(), member.email, member.password)
+    expect(signed.status == 200, "and the reset cleared the account's own count")
+    return (
+        "ten failures from one network address and a reset of the caller's own account: the"
+        " eleventh is still refused as too many; the account's own count is cleared"
+    )
 
 
 @case("ratelimit.password_change", "11", "D3")

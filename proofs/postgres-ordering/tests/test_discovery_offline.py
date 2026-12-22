@@ -557,12 +557,16 @@ class DiscoveryWorkflowTests(unittest.TestCase):
             "    if: ${{ !cancelled() && (needs.scope.result != 'success'"
             " || needs.scope.outputs.full != 'false') }}"
         )
-        for job, label, step_id in (
-            ("database-identity", "SV1", "identity"),
-            ("database-profile", "SV2", "profile"),
-            ("database-discovery", "SV3", "discovery"),
+        for job, label, step_id, names_itself_by in (
+            ("database-identity", "SV1", "identity", "marker"),
+            ("database-profile", "SV2", "profile", "marker"),
+            ("database-discovery", "SV3", "discovery", "marker"),
             # SV4 A2 (its brief's D2 and D10): the chat suite's job, in the same form.
-            ("database-chat", "SV4", "chat"),
+            ("database-chat", "SV4", "chat", "marker"),
+            # SV5 A2 (its brief's D14): the composed suite's job, in the same form. Its database
+            # names itself by the app's identity, which the server's own backend checks, where
+            # the other suites' carry the run's marker.
+            ("database-composed", "SV5", "composed", "identity"),
         ):
             with self.subTest(job=job):
                 lines = workflow_job(job)
@@ -578,7 +582,8 @@ class DiscoveryWorkflowTests(unittest.TestCase):
                     "Start PostgreSQL 17.11",
                     "Create the non-superuser proof role",
                     f"{label}: show that dbshell is refused under the {step_id} settings",
-                    f"{label}: show the {step_id} database refuses the decoy database's marker",
+                    f"{label}: show the {step_id} database refuses the decoy database's"
+                    f" {names_itself_by}",
                     f"{label}: run the {step_id} suite",
                     f"{label}: show that a second {step_id} run on the used database",
                     f"{label}: save the {step_id} suite's results JSON",
@@ -621,6 +626,9 @@ class DiscoveryWorkflowTests(unittest.TestCase):
             "database-discovery",
             # SV4 A2 (its brief's D2): the chat suite's job.
             "database-chat",
+            # SV5 A2 (its brief's D14; DM-107): the composed suite's job, the thirteenth, in both
+            # lists. Left out of the script's, its failure would not stop a merge.
+            "database-composed",
         )
         gate = "\n".join(workflow_job("gate"))
         needs = re.search(r"^    needs: \[(.*)\]$", gate, flags=re.MULTILINE)
