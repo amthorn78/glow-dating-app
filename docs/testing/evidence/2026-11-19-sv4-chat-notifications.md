@@ -3420,3 +3420,17 @@ Under P06.DB's D4, with a scratch emulator of the chat job's database steps (out
 - **S1:** option (a). D24's exception covers one dropped connection by its words, not by its purpose (AS1, the brief's revision 16). The fix is a precondition of SV5 (AS2). The Dev Manager modelled S1 in memory on the repository's own sweep code and Django's PostgreSQL backend, and got the review's figures (taken 1, failed 3, lost 4). The model also shows that the review's prototype, `close_if_unusable_or_obsolete()`, works only because the proof's `CONN_MAX_AGE` is 0: with long-lived connections, a drop during the store's call still loses the token. It recommends that SV5 change the row's key instead of deleting the row, so that no rewrite is left to fail.
 - **N1 to N3** go to SV5 inside AS2; N2 is not a correction. One new nit, `logout.py`'s `Row` docstring, is carried.
 - **PR64's run on `51d036d`,** 50919529152: twelve of twelve jobs.
+
+### Merge (22 December 2026): SV4 is closed
+
+- **PR64** (SV4 B2-C1, with App Manager 15's records) merged into `main` at `e727da9` on 22 December 2026, 00:19:56 UTC, with the expected head `96bfb9a` pinned; `main`'s tree equals that head's.
+- **The gates, on `96bfb9a`:**
+  - PR run 50930715287 passed all twelve jobs, and the gate printed "Application checks passed";
+  - B2-C1's exact-head review read `b3629fc`, whose non-Markdown paths the head keeps;
+  - DM-106's AS1 to AS6 were applied as given;
+  - PR64 was a draft until those were met; Codex's review, started by marking it ready, completed with no findings and no thread.
+- **`main`'s push run** 50933911971 on `e727da9`: twelve of twelve jobs, the gate's "Application checks passed", the chat suite 65/65 and `CHAT VERDICT: PASS`.
+- **The branch cleanup** (run 50933911978) deleted `claude/funny-pasteur-4i3ald` (`c9b8600`), merged. It kept `main`, `claude/practical-maxwell-nw906f` (now on `KEEP`), `claude/fervent-cannon-68k6t6`, `claude/magical-wozniak-yfmmx2` and `claude/dev-manager`, and `revert-62-claude/fervent-cannon-68k6t6` as unmerged, which has no further use (DM-104, item 5; DM-106).
+- **Pruned,** their links pinned at `e727da9`: B2-C1's prompt and review prompt, and the DM-101, DM-105 and DM-106 consultations.
+- **"Carried to SV4" is emptied** into its next owners (D30; the carried-items file, "Carried to SV4: closed").
+- **Next:** SV5, the composed server and the worker ([its brief](../../planning/sv5-composed-server-worker.md)), with DM-106's precondition.
