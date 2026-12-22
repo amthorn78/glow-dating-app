@@ -1,4 +1,4 @@
-# Current handoff — App Manager 15 (22 December 2026; SV5 A2 built and verified; DM-109 with Nathan)
+# Current handoff — App Manager 15 (22 December 2026; SV5 A2 verified; its correction A2-C1 with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`, the last as [P06.2 to its merge](history/p06-2-handoff.md).
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 15** (OD-88; `session_01Q789u2zrwpWghsonoTTktc`) holds `claude/practical-maxwell-nw906f`, on `KEEP` since PR64.
-- **Dev Manager 8** (`session_01Q789u36dhmxexzQPwrtcnw`; OD-89; start note `2bd275e`) holds `claude/dev-manager`; Nathan carries each consultation (OD-25). Labels from AV.
+- **Dev Manager 8** (`session_01Q789u36dhmxexzQPwrtcnw`; OD-89; start note `2bd275e`) holds `claude/dev-manager`; Nathan carries each consultation (OD-25). Labels from AW.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `2d8dbe8` (PR65: SV5 A1, DM-107's and DM-108's texts). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 (no HDE design decision), OD-81; the repository public (OD-51).
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 15 | Nathan, then Dev Manager 8 | DM-109's answer (`docs/ephemeral/2026-12-22-dm-109-sv5-a2-finding.md`), given 22 December; its detail is on a page under SV5's row in Notion's Work Register | A2's review waits; ask Nathan. Leave A2's session open: it may add the fix |
+| App Manager 15 | Nathan, then SV5 A2's session | A2-C1's report on `claude/sleepy-dijkstra-7lzb67` (`docs/ephemeral/2026-12-22-sv5-a2-c1-prompt.md`), given 22 December. Its second text, and what follows the push (AV4), are on the DM-109 page under SV5's row in Notion's Work Register | Ask Nathan; check the branch and its run |
 
 ## Next actions
 
-1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107, DM-108 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, on the manager branch: next DM-109, its pull request, its review, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
+1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-109 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, on the manager branch: next A2-C1 (DM-109, applied), its pull request, its review, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
 2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-07; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (22 December 2026)
 
 - **Open PRs:** none (PR65 merged on 22 December).
-- **Remote branches, seven:** `claude/sleepy-dijkstra-7lzb67` (`af50c41`, SV5 A2's, merged into the manager branch); `main` (`2d8dbe8`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`676b547`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, seven:** `claude/sleepy-dijkstra-7lzb67` (`af50c41`, SV5 A2's, merged into the manager branch); `main` (`2d8dbe8`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`4c7a447`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

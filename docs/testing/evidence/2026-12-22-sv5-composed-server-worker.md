@@ -456,5 +456,5 @@ App Manager 15 read the server's code, the earlier files' diff, the workflow's w
 - **Four reversals of the manager's own choosing,** each caught: the identity compared by its first characters only; the backend given a configuration where no loader ran; the entrypoint bound to every address; a secret's symbolic link followed.
 - **Not run again:** the database suites and the real server's processes (CI's run is the evidence), and the session's own reversals.
 - **For the review to weigh:** an uncaught error answers 500 with the contract's `provider_unavailable`; readiness builds the migration graph at each request; the composed job's steps carry the same named limits as the others (X4, X5, X9, X14, X15, N3).
-- **For the pre-merge read:** the CI policy's actions table still says "the five database proof jobs".
+- **Then:** the CI policy's actions table still said "the five database proof jobs"; corrected with DM-109 (AV2).
 - **The finding outside the owned paths** is confirmed by the manager. It is on `main` since SV1 and no served process reaches it. It goes to the Dev Manager as DM-109, before A2's review; its detail stays out of this repository until its fix is pushed.
