@@ -19,7 +19,8 @@ reference or an installation identifier. An installation with no registration fo
 ``REFUSALS`` maps every reason the routes can meet to one code and whether it is retryable. Each
 session reason, at SV1's door or inside the locks, is ``unauthenticated``: these routes concern
 only the member's own account and installation, so no cause of another member's is at stake. A
-deadlock is ``state_conflict``, retryable, and any other database error ``state_conflict``, as
+timeout or a lost connection is ``provider_unavailable``, retryable; a deadlock is
+``state_conflict``, retryable, and any other database error ``state_conflict``, as
 ``glow_domain.chat_projections.error_for`` maps them; a reason the table does not hold is
 ``state_conflict`` too, which the mapping test keeps from happening.
 
@@ -36,6 +37,7 @@ from typing import Any
 
 from glow_domain import chat
 from glow_domain import notifications as n
+from glow_domain.chat_projections import DATABASE_UNAVAILABLE
 from glow_profiles.contract import Invalid
 
 # The contract's error codes (gapp-api-v1's ``Error``) these routes answer.
@@ -54,7 +56,8 @@ INSTALLATION_HEADER = "HTTP_GLOW_INSTALLATION_ID"
 # The ORM adapter's own reasons, beside the domain's (``glow_notifications.persistence``).
 # A register's other account (a transfer) changed under the locks (D18), or its row is gone.
 TRANSFER_CHANGED = "transfer_changed"
-# The device command needs the token store, which only the proof's chat settings name (D16).
+# The device command needs the token store, which only the proof's chat settings and the composed
+# server's table of adapters name (D16; the SV5 brief's D3).
 NO_TOKEN_STORE = "no_token_store"
 # A registration's row missing at its lock: rows are never deleted, so a state that changed.
 REGISTRATION_MISSING = "deviceregistration_missing"
@@ -104,6 +107,8 @@ def refusal(outcome: str, reason: str) -> tuple[str, bool]:
     retryable."""
     if outcome == "deadlock":
         return STATE_CONFLICT, True
+    if outcome == "error" and reason in DATABASE_UNAVAILABLE:
+        return PROVIDER_UNAVAILABLE, True
     if outcome == "error":
         return STATE_CONFLICT, False
     if outcome == "absent":

@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 
 from glow_identity.authentication import Actor, GlowActorAuthentication
 from glow_profiles import contract, media, operations
+from glow_profiles.media import NO_MEDIA_PORTS
 from glow_profiles.tx import INVALID_REQUEST, PROVIDER_UNAVAILABLE, STATUS, UNAUTHENTICATED, Result
 
 logger = logging.getLogger("glow_profiles.views")
@@ -80,10 +81,13 @@ class _Route(APIView):  # type: ignore[misc]
         if result.ok and result.data is not None:
             return self._no_store(Response(contract.app_response(result.data, request_id)))
         code = result.code or PROVIDER_UNAVAILABLE
+        # A photo port nobody configured: no repeat helps until the server changes, as chat and
+        # F12 answer a missing adapter of theirs (the SV5 brief's D10).
+        retryable = code == PROVIDER_UNAVAILABLE and result.reason != NO_MEDIA_PORTS
         logger.info("profile route refused: %s", result.reason)
         return self._no_store(
             Response(
-                contract.error(code, request_id, retryable=code == PROVIDER_UNAVAILABLE),
+                contract.error(code, request_id, retryable=retryable),
                 status=STATUS.get(code, 503),
             )
         )

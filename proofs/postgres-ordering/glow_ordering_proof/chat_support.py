@@ -46,10 +46,16 @@ way there is, reciprocal likes through SV3's like (``interaction_cases._matched`
   point after its lease commits and before any call (``DeliveryProbe.after_lease``); and one more
   failure simulated from the suite's side, ``registrations_read_fails``, which makes the sweep's
   read of the registrations raise Django's ``OperationalError`` once, through an execute wrapper.
-- **SV4 B2-C1** (DM-105's AQ8): one more failure simulated from the suite's side,
-  ``pending_discard_delete_fails``, which makes the sweep's delete of a pending discard by its key
-  raise Django's ``OperationalError`` once, before it reaches the server, through an execute
-  wrapper; ``commit_answer_lost`` stands for the delete whose commit took effect.
+- **SV4 B2-C1** (DM-105's AQ8), as SV5 B rewrote it for the sweep's new first step (the SV5 brief's
+  D9): that step's two failures, simulated from the suite's side through an execute wrapper.
+  ``key_change_fails`` raises Django's ``OperationalError`` once, before the statement that changes
+  a pending discard's key reaches the server; ``key_change_answer_lost`` lets it run, and so commit,
+  and then raises.
+- **SV5 B** (its brief's D9 and D10): a connection **really dropped**, not a simulated error.
+  ``drop_connection`` has PostgreSQL end this thread's backend, from another connection, and waits
+  until it is gone; ``connection_dropped_at`` does it just before one named statement. And the token
+  store can be asked to do something while it discards (``ObservedTokenStore.during``): drop the
+  caller's connection, refuse, wait, or stop the run (``Stopped``).
 
 Rows written only in setup (a seeded population and its matches, a state no writer leaves) are test
 data, never an application writer, and each is named where a case writes it.
@@ -120,6 +126,9 @@ class ObservedTokenStore:
         self.fixture = FixtureTokenStore(environment="test")
         self.issued: list[str] = []
         self.inside_a_transaction: list[bool] = []
+        # SV5 B: called with each reference as it is discarded, before the fixture discards it;
+        # whatever it raises is the store's failure.
+        self.during: Callable[[str], None] | None = None
 
     def __repr__(self) -> str:
         return "ObservedTokenStore(<fixture>)"
@@ -135,7 +144,17 @@ class ObservedTokenStore:
         return reference
 
     def discard(self, reference: Any) -> None:
+        if self.during is not None:
+            self.during(str(reference.value))
         self.fixture.discard(reference)
+
+    @contextmanager
+    def while_discarding(self, during: Callable[[str], None]) -> Iterator[None]:
+        self.during = during
+        try:
+            yield
+        finally:
+            self.during = None
 
 
 _TOKENS: ObservedTokenStore | None = None
@@ -352,10 +371,36 @@ def registrations_read_fails() -> Iterator[list[int]]:
     from django.db import OperationalError, connection
 
     refused: list[int] = []
-    marker = '"glow_persistence_deviceregistration"."token_secret_ref" ='
 
     def refuse(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
-        if not refused and marker in sql and sql.lstrip().upper().startswith("SELECT"):
+        if not refused and REGISTRATIONS_READ in sql and sql.lstrip().upper().startswith("SELECT"):
+            refused.append(1)
+            raise OperationalError("simulated: the database unreachable for this statement")
+        return execute(sql, params, many, ctx)
+
+    with connection.execute_wrapper(refuse):
+        yield refused
+
+
+# The sweep's first step as Django sends it: the one statement that changes a pending discard's key.
+KEY_CHANGE = 'UPDATE "glow_persistence_pendingtokendiscard" SET "id" ='
+# Its read of the registrations, and the row's delete.
+REGISTRATIONS_READ = '"glow_persistence_deviceregistration"."token_secret_ref" ='
+ROW_DELETE = 'DELETE FROM "glow_persistence_pendingtokendiscard" WHERE'
+
+
+@contextmanager
+def key_change_fails() -> Iterator[list[int]]:
+    """SV5 B: the sweep's first step fails before it takes effect: on this thread's connection, the
+    next statement that changes a pending discard's key raises Django's ``OperationalError`` before
+    it reaches the server, as a database unreachable for that one statement would, so the row stays
+    under its old key. Yields the count of statements it refused."""
+    from django.db import OperationalError, connection
+
+    refused: list[int] = []
+
+    def refuse(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
+        if not refused and sql.startswith(KEY_CHANGE):
             refused.append(1)
             raise OperationalError("simulated: the database unreachable for this statement")
         return execute(sql, params, many, ctx)
@@ -365,26 +410,71 @@ def registrations_read_fails() -> Iterator[list[int]]:
 
 
 @contextmanager
-def pending_discard_delete_fails() -> Iterator[list[int]]:
-    """SV4 B2-C1's simulation of a delete that fails before its commit (DM-105's AQ8 (ii)): on this
-    thread's connection, the next statement that deletes a pending discard by its key (the sweep's
-    first step) raises Django's ``OperationalError`` before it reaches the server, as a database
-    unreachable for that one statement would, so its transaction rolls back and the row stays;
-    every other statement runs. Yields the count of statements it refused."""
+def key_change_answer_lost() -> Iterator[list[int]]:
+    """SV5 B: the sweep's first step takes effect and its answer is lost: the next statement that
+    changes a pending discard's key runs, and commits as it ends, and then Django's
+    ``OperationalError`` is raised. Yields the count of answers it lost."""
     from django.db import OperationalError, connection
 
-    refused: list[int] = []
-    marker = 'DELETE FROM "glow_persistence_pendingtokendiscard" WHERE'
-    key = '"glow_persistence_pendingtokendiscard"."id"'
+    lost: list[int] = []
 
-    def refuse(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
-        if not refused and sql.lstrip().startswith(marker) and key in sql:
-            refused.append(1)
-            raise OperationalError("simulated: the database unreachable for this statement")
+    def lose(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
+        answer = execute(sql, params, many, ctx)
+        if not lost and sql.startswith(KEY_CHANGE):
+            lost.append(1)
+            raise OperationalError("simulated: the statement's answer lost")
+        return answer
+
+    with connection.execute_wrapper(lose):
+        yield lost
+
+
+def drop_connection() -> None:
+    """SV5 B: this thread's connection really dropped: PostgreSQL ends its backend
+    (``pg_terminate_backend``), asked from another connection, and the call returns once that
+    backend is gone. Nothing is raised here, and Django is told nothing."""
+    from django.db import connection
+
+    from glow_ordering_proof.discovery_cases import _Worker
+
+    connection.ensure_connection()
+    pid = connection.connection.info.backend_pid
+
+    def end() -> bool:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_terminate_backend(%s)", [pid])
+            for _ in range(int(REACH_SECONDS * 100)):
+                cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE pid = %s", [pid])
+                if cursor.fetchone()[0] == 0:
+                    return True
+                threading.Event().wait(0.01)
+        return False
+
+    ender = _Worker(end).start()
+    expect(ender.done(REACH_SECONDS + 5) and ender.result is True, "the backend was ended")
+
+
+@contextmanager
+def connection_dropped_at(marker: str) -> Iterator[list[int]]:
+    """SV5 B: this thread's connection dropped (``drop_connection``) just before the next statement
+    that holds ``marker``, which is then sent, and fails, on the dead connection. Yields the count
+    of drops."""
+    from django.db import connection
+
+    dropped: list[int] = []
+
+    def drop(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
+        if not dropped and marker in sql:
+            dropped.append(1)
+            drop_connection()
         return execute(sql, params, many, ctx)
 
-    with connection.execute_wrapper(refuse):
-        yield refused
+    with connection.execute_wrapper(drop):
+        yield dropped
+
+
+class Stopped(BaseException):
+    """SV5 B: the run's own end, as a process that stops there: no ``except Exception`` takes it."""
 
 
 @dataclass

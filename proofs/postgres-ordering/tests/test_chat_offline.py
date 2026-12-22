@@ -132,6 +132,24 @@ class ChatSettingsModuleTests(unittest.TestCase):
         )
         self.assertEqual(settings.LOGGING["root"], {"level": "DEBUG", "handlers": []})
 
+    def test_every_connection_has_the_workers_timeouts_keepalives_and_lifetime(self) -> None:
+        # The SV5 brief's D10: the composed server's own set, whole, so the cases run as its worker
+        # will.
+        settings = self.import_settings({**GOOD, **self.files.environ()})
+        with mock.patch.object(sys, "path", [str(API_ROOT), *sys.path]):
+            from glow_server.connections import WORKER
+        database = settings.DATABASES["default"]
+        for name, value in WORKER.parameters().items():
+            with self.subTest(option=name):
+                self.assertEqual(database["OPTIONS"][name], value)
+        self.assertEqual(
+            database["OPTIONS"]["options"],
+            "-c lock_timeout=5000 -c statement_timeout=15000"
+            " -c idle_in_transaction_session_timeout=30000",
+        )
+        self.assertIsNone(database["CONN_MAX_AGE"])
+        self.assertIs(database["CONN_HEALTH_CHECKS"], True)
+
     def test_the_suites_push_tokens_derive_from_the_settings_key_as_the_job_check_does(
         self,
     ) -> None:
@@ -673,8 +691,16 @@ PLAN = (
     "b2c1.the_kinds_setting_and_the_current_sessions_devices_only",
     "b2c1.a_registration_transferred_between_attempts_gets_no_push",
     "b2c1.an_inert_registration_current_again_stays_active",
-    "b2c1.a_delete_whose_commit_answer_was_lost_writes_the_row_again",
-    "b2c1.a_delete_that_failed_before_its_commit_leaves_its_row",
+    "b2c1.a_key_change_whose_answer_was_lost_keeps_the_row",
+    "b2c1.a_key_change_that_failed_leaves_its_row",
+    # SV5 B (its brief's D9 and D10): the sweeps under a connection really dropped, a run that
+    # stops and the worker's timeouts, between the two.
+    "sv5b.a_connection_dropped_before_the_registrations_are_read",
+    "sv5b.a_connection_dropped_during_a_store_call_that_fails",
+    "sv5b.a_connection_dropped_after_the_stores_answer",
+    "sv5b.a_connection_dropped_before_a_run_and_among_the_registrations",
+    "sv5b.a_run_that_stops_between_its_steps",
+    "sv5b.the_workers_three_timeouts_and_a_half_open_connection",
     # SV4 B2 (D29): the triggers', the deliverer's, logout's, the sweeps' and G-04's cases, before
     # F12's, so that B1's last case queries the rows for every token after the deliverer and the
     # sweeps have run.
@@ -696,9 +722,9 @@ PLAN = (
     "deliverer.takes_its_four_types_only",
     "sweeps.a_handle_removed_before_its_save_refuses_the_save",
     "sweeps.a_held_reference_is_removed_and_not_discarded",
-    "sweeps.a_save_before_the_sweeps_delete_wins",
-    "sweeps.a_failed_discard_is_written_again_under_a_new_key",
-    "sweeps.a_failed_read_writes_the_row_again",
+    "sweeps.a_save_before_the_sweeps_key_change_wins",
+    "sweeps.a_failed_discard_keeps_its_row_under_a_new_key",
+    "sweeps.a_failed_read_keeps_the_row",
     "locks.a_settings_command_and_a_send_at_once",
     "deliverer.no_push_twice_and_only_p063s_content",
     # SV4 B1 (D29): F12's cases, before the three that read or publish a cause hidden.
@@ -730,7 +756,7 @@ PLAN = (
 
 class ChatPlanTests(unittest.TestCase):
     def test_the_case_count_is_pinned(self) -> None:
-        self.assertEqual(chat_cases.CASE_COUNT, 65)
+        self.assertEqual(chat_cases.CASE_COUNT, 71)
         self.assertEqual(len(chat_cases.CASES), chat_cases.CASE_COUNT)
         self.assertEqual(chat_cases.plan(), PLAN)
 
@@ -773,6 +799,25 @@ class ChatPlanTests(unittest.TestCase):
         for label in ("D17", "D18", "D19", "D25", "D29", "AM2", "AM3", "AM4", "AM5", "AM6", "AM13"):
             with self.subTest(label=label):
                 self.assertIn(label, labels)
+
+    def test_each_sweep_failure_has_its_case_before_b2s(self) -> None:
+        # SV5 B: contiguous, after B2-C1's and before B2's; each names the decision it shows, and
+        # each drop is a real one, never a simulated error.
+        ids = chat_cases.plan()
+        own = [index for index, case_id in enumerate(ids) if case_id.startswith("sv5b.")]
+        self.assertEqual(own, list(range(own[0], own[0] + 6)))
+        self.assertTrue(ids[own[0] - 1].startswith("b2c1."))
+        self.assertEqual(ids[own[-1] + 1], "triggers.a_match_notifies_the_earlier_liker_only")
+        for index in own:
+            entry = chat_cases.CASES[index]
+            source = ast.unparse(_function(entry.run.__name__))
+            with self.subTest(case=entry.case_id):
+                self.assertTrue({"D9", "D10"} & set(entry.checks))
+                self.assertNotIn("OperationalError(", source)
+                if "dropped" in entry.case_id:
+                    self.assertRegex(source, r"drop_connection\(\)|connection_dropped_at\(")
+        support = (PROOF / "chat_support.py").read_text(encoding="utf-8")
+        self.assertIn('"SELECT pg_terminate_backend(%s)"', support)
 
     def test_each_b2_item_has_its_case_before_the_f12_cases(self) -> None:
         # SV4 B2 (D29): its cases, contiguous, just before B1's F12 cases, so that B1's last case
@@ -817,6 +862,7 @@ class ChatPlanTests(unittest.TestCase):
         source = ast.unparse(_function("run_case"))
         for line in (
             "cache.clear()",
+            "usable_connection()",
             "ctx.discovery.hide_everyone()",
             "profiles.watch_store()",
             "profiles.hold_media()",
@@ -1006,6 +1052,24 @@ class ChatSupportTests(unittest.TestCase):
         store.discard(first)
         self.assertIsNone(store.fixture.resolve(first))
         self.assertNotIn("synthetic", repr(store))
+
+        # SV5 B: what a case does while the store discards comes before the discard, sees the
+        # reference, may fail the call, and lasts for its block only.
+        with mock.patch("django.db.connection", Connection):
+            second = store.put(ProviderToken("synthetic-push-token-offline-3"))
+        asked: list[str] = []
+
+        def refuse(reference: str) -> None:
+            asked.append(reference)
+            raise ConnectionError
+
+        with store.while_discarding(refuse), self.assertRaises(ConnectionError):
+            store.discard(second)
+        self.assertEqual(asked, [second.value])
+        self.assertIsNotNone(store.fixture.resolve(second))
+        store.discard(second)
+        self.assertEqual(asked, [second.value])
+        self.assertIsNone(store.fixture.resolve(second))
 
     def test_a_hold_holds_only_its_points(self) -> None:
         hold = chat_support.Hold("after_locks")

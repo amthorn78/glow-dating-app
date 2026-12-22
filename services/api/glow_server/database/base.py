@@ -1,4 +1,4 @@
-"""Django's PostgreSQL backend, as the composed server connects (the SV5 brief's D3 and D5).
+"""Django's PostgreSQL backend, as the composed server connects (the SV5 brief's D3, D5 and D10).
 
 - **Only through the loader.** The target and the password come from this process's loaded
   configuration (``loader.process_configuration``): the password is in no Django setting, and a
@@ -11,12 +11,20 @@
   any ``connection_created`` receiver.
 - **READ COMMITTED**, whatever the server's or the database's default: P06.DB's design, which every
   writer's row locks rely on.
+- **With timeouts and keepalives** (D10): the thread's set (``connections``), in the driver's own
+  parameters beside ``require_auth``. The settings cannot name them (``OPTIONS`` below), so no
+  connection can be made without.
+- **A set-up that fails leaves no connection behind.** Django keeps the driver's connection before
+  its set-up has finished, and its own ``close()`` refuses a thread that did not make the wrapper.
+  So ``connect`` takes the driver's connection off the wrapper and closes it directly, and whatever
+  that close does, the first exception is the one raised.
 
 ``dbshell`` is refused: it starts ``psql`` outside Django, where none of this runs.
 """
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
@@ -25,7 +33,7 @@ from django.db.backends.postgresql import client as postgresql_client
 from django.db.backends.postgresql.psycopg_any import IsolationLevel
 
 from glow_api.telemetry import Event, emit_event
-from glow_server import identity, loader, secret_files
+from glow_server import connections, identity, loader, secret_files
 
 SETTINGS_CHANGED = "database_settings_changed"
 # The only OPTIONS the settings may hold: another could name another route (``hostaddr``).
@@ -39,6 +47,8 @@ class DatabaseClient(postgresql_client.DatabaseClient):  # type: ignore[misc]
 
 class DatabaseWrapper(postgresql.DatabaseWrapper):  # type: ignore[misc]
     client_class = DatabaseClient
+    # The driver's own connection, or none: Django's attribute, named here for its type alone.
+    connection: Any
 
     def get_connection_params(self) -> dict[str, Any]:
         configuration = loader.process_configuration()
@@ -52,14 +62,20 @@ class DatabaseWrapper(postgresql.DatabaseWrapper):  # type: ignore[misc]
         params["password"] = configuration.secrets.value(secret_files.DATABASE_RUNTIME_SECRET)
         # Never in clear, whatever the other end asks for.
         params["require_auth"] = "scram-sha-256"
+        # D10: the timeouts and the keepalives of this thread's set.
+        params.update(connections.current(configuration.timeout_seconds).parameters())
         return params
 
     def connect(self) -> None:
-        """Django keeps the connection before its set-up has finished: a failure closes it."""
+        """Django keeps the connection before its set-up has finished: a failure closes it, in any
+        thread, and is the exception raised."""
         try:
             super().connect()
         except BaseException:
-            self.close()
+            unfinished, self.connection = self.connection, None
+            if unfinished is not None:
+                with contextlib.suppress(Exception):
+                    unfinished.close()
             raise
 
     def get_new_connection(self, conn_params: Any) -> Any:
