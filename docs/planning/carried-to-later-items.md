@@ -152,11 +152,11 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 
 ## Carried to AC1's brief (DM-108, 22 December 2026)
 
-- **allauth's upgrade.** The pin, 65.21.1, is five releases behind 65.23.2 (17 December 2026). What changed since in parts Glow uses:
+- **allauth's upgrade.** The pin, 65.21.1, is six releases behind 65.23.3 (22 December 2026). What changed since in parts Glow uses:
   - fixes: a password change or reset cancels a sign-in in progress (65.23.2); callers whose IPv4 addresses arrive in IPv6 form no longer share one rate limit, and a deeply nested JSON body no longer causes a server error (65.23.0);
   - new: three routes, and a second way to reauthenticate, by a mailed code, on unless a setting says otherwise (65.22.0). SV1's rule is the password alone (its brief's D3), so the upgrade sets `ACCOUNT_REAUTHENTICATION_METHODS` to it.
   - **So it is a reviewed change of its own,** with the identity suite and every release's notes read (SV1's D12), never a line in another session. Recommended before AC1, whose client is written against these routes; at the latest before any environment serves sign-in to a person. AC1's brief places it. The reset route's own `get` (SV5's D8) goes with it.
-  - **The key of an address's failed sign-ins stays Glow's** (SV5 A2-C1, `glow_identity/adapter.py`; DM-109's AV4): 65.23.2 still puts the host in it. If a later release changes the same code, that upgrade's review may drop Glow's method, but only if A2-C1's cases still pass without it.
+  - **Two of Glow's own fixes can go with it:** the reset route's view and input (SV5 A2, `glow_identity/reset.py`), and the key of an address's failed sign-ins (A2-C1, `glow_identity/adapter.py`; DM-109's AV4). allauth 65.23.3 fixes both itself (its release notes). In memory, on 65.23.3 with neither of Glow's, the reset route answered alike in all 50 kinds of request DM-108 compared, and the count held for each of the eight other ways of writing the host DM-109 tried (DM-110). So the upgrade goes to 65.23.3 or later, and its review takes Glow's out only if A2's and A2-C1's cases pass without them.
 
 ## Carried to P11B (from SV4; with "Carried from B2's post-merge exact-head review")
 
