@@ -3413,3 +3413,10 @@ Under P06.DB's D4, with a scratch emulator of the chat job's database steps (out
 - **Checks re-run by the review:** the API's 760 tests, the proof's 431 offline tests and the cleanup's 18, each clean, with Ruff, format and mypy; the chat suite 65/65 on a throwaway database; reversals r1 to r9 and r12 as recorded.
 - **Runs and Codex:** 50906459232 (`4a8d20a`) and PR64's 50911351286 (`fa25be1`), twelve of twelve jobs and the gate's line in each; Codex completed on `fa25be1` with no findings and no thread.
 - **Not read whole, by its own list:** `reads.py`, `glow_domain/notifications.py`, `notification_fixtures.py`, `models.py`, `chat_cases.py`, `chat_support.py` and `row_locks.py`, and part of this record's section "B2"; `services/api/README.md` only searched. **Not run:** r10, r11, the other database suites, and the mobile and contract checks, which CI ran.
+
+### Dev Manager 8's pre-merge read (DM-106, 21 December 2026)
+
+- **[DM-106's report](../../continuity/dev-manager/reviews/2026-12-21-dm-106-sv4-b2-c1-pre-merge-read.md)** (`5d404a1`, a read of `51d036d`): B2-C1 approved as settled. PR64 merges once AS1 to AS6, all Markdown, are applied and its gates are met.
+- **S1:** option (a). D24's exception covers one dropped connection by its words, not by its purpose (AS1, the brief's revision 16). The fix is a precondition of SV5 (AS2). The Dev Manager modelled S1 in memory on the repository's own sweep code and Django's PostgreSQL backend, and got the review's figures (taken 1, failed 3, lost 4). The model also shows that the review's prototype, `close_if_unusable_or_obsolete()`, works only because the proof's `CONN_MAX_AGE` is 0: with long-lived connections, a drop during the store's call still loses the token. It recommends that SV5 change the row's key instead of deleting the row, so that no rewrite is left to fail.
+- **N1 to N3** go to SV5 inside AS2; N2 is not a correction. One new nit, `logout.py`'s `Row` docstring, is carried.
+- **PR64's run on `51d036d`,** 50919529152: twelve of twelve jobs.
