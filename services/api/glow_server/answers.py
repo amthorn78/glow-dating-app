@@ -10,20 +10,31 @@ exception or the path.
   handlers, which Django calls in place of its pages.
 - ``JsonAnswersMiddleware`` stands outside every other middleware but telemetry's: any answer of
   status 400 or more that is not JSON is replaced by the fixed body for its status, whoever made it
-  (an empty 400 from a library, a 405 from Django's own view class). A JSON answer is never touched.
+  (an empty 400 from a library, a 405 from Django's own view class). A JSON answer is never touched,
+  allauth's own errors among them, which are in allauth's shape and not the contract's.
 
 **The codes** are the contract's (``gapp-api-v1``, ``Error``); it has none for a server's own fault,
 so an uncaught error answers 500 with ``provider_unavailable``, not retryable: no repeat helps until
 the server changes. ``request_id`` is new for each answer.
+
+**A timeout or a lost connection is not that fault** (the brief's D10). Inside a slice's own
+transaction the slice answers it, 503 ``provider_unavailable``, retryable. Where nothing of a slice
+catches it (the read of the session, a read before the locks, allauth's own routes), it reaches
+``server_error``, which gives the same answer (``database_unavailable``). Every command is safe to
+repeat under its own key.
 """
 
 from __future__ import annotations
 
+import sys
 import uuid
 from collections.abc import Callable
 from typing import Any
 
+from django.db import InterfaceError, InternalError, OperationalError
 from django.http import HttpRequest, HttpResponse, JsonResponse
+
+from glow_domain.chat_projections import DATABASE_UNAVAILABLE
 
 CONTRACT_VERSION = "gapp-api-v1"
 INVALID_REQUEST = "invalid_request"
@@ -47,6 +58,10 @@ CODE_OF: dict[int, str] = {
 # The headers of a replaced answer that are kept: they say what the caller may do next, and hold
 # nothing of the request.
 KEPT_HEADERS = ("Allow", "WWW-Authenticate", "Retry-After")
+# PostgreSQL's code for a connection it ended because its transaction was left idle. The driver
+# raises it as an ``InternalError``, where every other timeout and drop is an ``OperationalError``
+# or an ``InterfaceError``. Read by its code: this package installs no driver.
+IDLE_IN_TRANSACTION = "25P03"
 
 
 def code_of(status: int) -> str:
@@ -55,14 +70,14 @@ def code_of(status: int) -> str:
     return CODE_OF.get(status, INVALID_REQUEST)
 
 
-def error(status: int) -> JsonResponse:
+def error(status: int, *, retryable: bool = False) -> JsonResponse:
     """The fixed body for a status: the contract's ``Error``, and no detail."""
     response = JsonResponse(
         {
             "contract_version": CONTRACT_VERSION,
             "request_id": str(uuid.uuid4()),
             "code": code_of(status),
-            "retryable": False,
+            "retryable": retryable,
         },
         status=status,
     )
@@ -82,7 +97,27 @@ def not_found(request: HttpRequest, exception: Any = None) -> HttpResponse:
     return error(404)
 
 
+def database_unavailable(exception: BaseException | None) -> bool:
+    """Whether ``exception`` is a timeout or a lost connection, by its type; or SV1's
+    ``RevocationError`` for a step that ended in one (a sign-out, a password change), whose repeat
+    completes it. ``ForeignDatabase`` is neither: a repeat reaches the same other database."""
+    if isinstance(exception, OperationalError | InterfaceError):
+        return True
+    if isinstance(exception, InternalError):
+        return getattr(exception.__cause__, "sqlstate", None) == IDLE_IN_TRANSACTION
+    # Imported here: it loads the models, which an installed app alone can.
+    from glow_identity.revocation import RevocationError
+
+    if not isinstance(exception, RevocationError):
+        return False
+    outcome, _, reason = exception.code.partition(":")
+    return outcome == "error" and reason in DATABASE_UNAVAILABLE
+
+
 def server_error(request: HttpRequest) -> HttpResponse:
+    # Django calls this handler while it handles the error nothing caught.
+    if database_unavailable(sys.exception()):
+        return error(503, retryable=True)
     return error(500)
 
 

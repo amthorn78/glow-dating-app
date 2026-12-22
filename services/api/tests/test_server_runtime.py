@@ -2,9 +2,10 @@
 ``python -m glow_server.runtime``, on the served runtime's pattern.
 
 The loader runs before any server or application import; the command line is fixed; the address is
-loopback; one worker process and one thread; and a refusal prints one fixed code and exits 78,
-with no value. The server itself is started, from its own lock's environment, by the composed
-suite's job (``proofs/postgres-ordering``): this environment has no PostgreSQL driver.
+loopback; one worker process and one thread; a refusal prints one fixed code and exits 78, with no
+value; and the server is given the names it needs and no other (SV5 B). The server itself is
+started, from its own lock's environment, by the composed suite's job
+(``proofs/postgres-ordering``): this environment has no PostgreSQL driver.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ import json
 import subprocess
 import sys
 import unittest
+from typing import Any
+from unittest import mock
 
 from glow_server import loader, runtime
 from tests.server_support import API_ROOT, SecretsDirectory, good_environ, process_environ
@@ -196,21 +199,119 @@ class CommandTests(RuntimeCase):
         self.assertLessEqual({"glow_server.loader", "glow_server.runtime"}, loaded)
 
     def test_the_entrypoint_checks_before_it_becomes_the_server(self) -> None:
-        # The source's order: arguments, the command (the loader), then the settings module is
-        # fixed and the process replaced. Nothing else runs between.
+        # The source's order: arguments, the command (its checks and the loader), then the
+        # environment is made from the names it needs and the process replaced. Nothing else runs
+        # between.
         source = (API_ROOT / "glow_server" / "runtime.py").read_text(encoding="utf-8")
         main = source[source.index("def main()") :]
         order = [
             "if len(sys.argv) != 1:",
             "command = runtime_command(os.environ)",
             "raise SystemExit(REFUSED_STATUS) from None",
-            'environ["DJANGO_SETTINGS_MODULE"] = SETTINGS',
+            "environ = server_environ(os.environ)",
             "os.execvpe(command[0], command, environ)",
         ]
         at = [main.index(line) for line in order]
         self.assertEqual(at, sorted(at))
         self.assertEqual(runtime.SETTINGS, "glow_server.settings")
         self.assertEqual(runtime.REFUSED_STATUS, 78)
+
+    def test_what_needs_no_secret_is_refused_before_a_secret_file_is_opened(self) -> None:
+        # ER-9's other half (SV5 B): each of the three refusals, with a secrets directory that
+        # would itself be refused if it were looked at.
+        for changes, code in (
+            ({"GUNICORN_CMD_ARGS": MARKER}, "server_override_unsupported"),
+            ({"LISTEN_FDS": "1"}, "server_override_unsupported"),
+            ({"DJANGO_SETTINGS_MODULE": "glow_api.settings"}, "settings_override_unsupported"),
+            ({"PORT": "80"}, "port_invalid"),
+        ):
+            with self.subTest(changes=tuple(changes)):
+                environ = self.environ(GLOW_SECRETS_DIR="/nonexistent/secrets", **changes)
+                with mock.patch.object(loader.secret_files, "FileSecrets") as opened:
+                    with self.assertRaises(loader.ServerRefused) as raised:
+                        runtime.runtime_command(environ)
+                self.assertEqual(raised.exception.code, code)
+                opened.assert_not_called()
+        # With none of them, the loader does look, and refuses.
+        with self.assertRaises(loader.ServerRefused) as raised:
+            runtime.runtime_command(self.environ(GLOW_SECRETS_DIR="/nonexistent/secrets"))
+        self.assertEqual(raised.exception.code, "secrets_dir_invalid")
+
+
+class _Watched(dict[str, str]):
+    """An environment that says whose values were read."""
+
+    def __init__(self, given: dict[str, str]) -> None:
+        super().__init__(given)
+        self.read: set[str] = set()
+
+    def __getitem__(self, name: str) -> str:
+        self.read.add(name)
+        return super().__getitem__(name)
+
+    def get(self, name: str, default: Any = None) -> Any:
+        self.read.add(name)
+        return super().get(name, default)
+
+    def refuse(self, *args: Any) -> Any:
+        raise AssertionError("every value was read at once")
+
+    items = values = copy = pop = refuse
+
+
+class EnvironmentTests(RuntimeCase):
+    """SV5 B (DM-111's AX3b): what the entrypoint passes on to the server."""
+
+    INHERITED = {
+        "AWS_SECRET_ACCESS_KEY": MARKER,
+        "GITHUB_TOKEN": MARKER,
+        "SOME_PLATFORM_VALUE": MARKER,
+        "PYTHONPATH": MARKER,
+        "PYTHONSTARTUP": MARKER,
+        "WEB_CONCURRENCY": "4",
+        "FORWARDED_ALLOW_IPS": "*",
+        "HTTPS_PROXY": MARKER,
+    }
+
+    def test_only_the_names_the_server_needs_are_passed_on(self) -> None:
+        needed = {
+            "PATH": "/usr/bin",
+            "HOME": "/home/x",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C",
+            "TZ": "UTC",
+            "TMPDIR": "/tmp",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+        }
+        self.assertEqual(sorted(runtime.PROCESS_NAMES), sorted(needed))
+        own = self.environ(GLOW_PROVIDER_TIMEOUT_SECONDS="7", GLOW_ALLOWED_HOSTS="localhost")
+        environ = _Watched({**own, **needed, **self.INHERITED, "PORT": "8123"})
+        self.assertEqual(
+            runtime.server_environ(environ),
+            {**own, **needed, "DJANGO_SETTINGS_MODULE": "glow_server.settings"},
+        )
+        # Each by its own name, and no other value read.
+        self.assertEqual(environ.read, {*own, *needed})
+
+    def test_the_whole_start_reads_no_other_value(self) -> None:
+        environ = _Watched({**self.environ(), **self.INHERITED, "PATH": "/usr/bin"})
+        runtime.runtime_command(environ)
+        runtime.server_environ(environ)
+        self.assertEqual(environ.read & set(self.INHERITED), set())
+
+    def test_every_name_the_loader_reads_is_passed_on_and_no_secret_slot(self) -> None:
+        from glow_api.configuration_profiles import PROFILE_NAMES, SECRET_SLOT_NAMES
+
+        passed = set(runtime.PASSED_ON)
+        self.assertEqual(len(passed), len(runtime.PASSED_ON))
+        self.assertLessEqual({*PROFILE_NAMES, *loader.SERVER_NAMES, loader.PERSISTENCE}, passed)
+        self.assertEqual(passed & {*SECRET_SLOT_NAMES, "PORT", "DJANGO_SETTINGS_MODULE"}, set())
+        # What was passed on starts the server again, from its own settings, in the same way.
+        first = loader.load(self.environ())
+        again = loader.load(runtime.server_environ(self.environ()))
+        self.assertEqual(first.database, again.database)
+        self.assertEqual(first.adapters, again.adapters)
 
 
 class ProcessTests(RuntimeCase):

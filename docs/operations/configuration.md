@@ -212,7 +212,14 @@ refuses each (`unknown_glow_variable`):
 `PORT` (1024 to 65535, default 8000) chooses the loopback port. No argument, no
 `GUNICORN_` or `LISTEN_` variable and no other settings module is accepted: a socket
 handed over by `LISTEN_FDS` would take the place of the loopback address. Gunicorn's
-control socket is off.
+control socket is off. These four are checked before the loader runs, so a start they refuse opens
+no secret file.
+
+**The names the server is given.** The entrypoint starts the server with the names the loader
+reads, `DJANGO_SETTINGS_MODULE`, and the few any process needs: `PATH`, `HOME`, `LANG`, `LC_ALL`,
+`TZ`, `TMPDIR`, `PYTHONDONTWRITEBYTECODE` and `PYTHONUNBUFFERED`. Each is read by its own name.
+Whatever else the entrypoint inherited is neither read nor passed on, so the server that runs does
+not hold it.
 
 **No connection URL.** A connection URL, a libpq name (`PG…`), every inherited name
 of the denylists above and every secret slot set as a variable is refused by
@@ -237,6 +244,39 @@ database that would let the role in by trust or peer, or that asks for the passw
 clear or as MD5, is refused, and the password is not sent. The settings' `OPTIONS` may
 hold `sslmode`, `gssencmode`, `connect_timeout` and `application_name` only; any other
 key is refused (`database_settings_changed`).
+
+**How long the database may take** (SV5 B; the brief's D10; provisional). Every connection carries
+three timeouts and TCP keepalives. The server's own database backend gives them to the
+driver, in the connection's options, so no connection is without them and no setting can
+name them (`glow_server.connections`):
+
+| | A wait on a lock | A statement | A transaction left idle |
+|---|---|---|---|
+| The server, by the request timeout `T` (`GLOW_PROVIDER_TIMEOUT_SECONDS`) | two fifths of `T` | three fifths | four fifths |
+| … at 1 s | 0.4 s | 0.6 s | 0.8 s |
+| … at 10 s, the default | 4 s | 6 s | 8 s |
+| … at 30 s, held to the worker's | 5 s | 15 s | 24 s |
+| The worker, and the two sweep commands | 5 s | 15 s | 30 s |
+| `migrate` | none | none | none |
+
+- **The server's always end before its request timeout, the lock's first,** so the member gets an
+  answer: otherwise the watchdog kills the process while the database still waits. Each bounds one
+  wait or one statement, not the request, so a request that waits several times can still reach
+  the watchdog.
+- **At the default they are above the longest wait a reviewed case relies on,** 3 seconds (the
+  ordering suite's send that waits on a lock until its session has expired), and so is the
+  worker's. The server's are from 8 seconds up. PostgreSQL looks for a deadlock after 1 second,
+  so from 3 seconds up a deadlock is still answered as one.
+- **Keepalives:** a silent connection is asked after 10 seconds, then every 5, and given up after 3
+  without an answer; data the other end never acknowledges is given up after the statement's
+  timeout (`tcp_user_timeout`). They do nothing on a local socket.
+- **`migrate`** is the server's own command under these settings: Django's, with no timeout.
+
+**How long a connection lives.** `CONN_MAX_AGE` is 0 and `CONN_HEALTH_CHECKS` is on for the
+server: one connection for each request. The worker's has no age, since a worker has no request at
+whose end Django would close it; before each pass, and after each provider call, it asks the
+connection itself and replaces one that does not answer (`usable_connection`). A connection whose
+set-up fails is closed, in any thread, and the first error is the one raised.
 
 **Every refusal is one fixed code** that may name a variable or a slot, and never
 holds a value or a path. The entrypoint prints one line,
@@ -316,13 +356,36 @@ worker is never recycled by a request count.
 
 **Answers and the log.** Every answer Django gives is JSON: an address no slice serves, a
 request Django refuses itself (a wrong host, a body over 16,384 bytes, a malformed
-one) and an uncaught error each get the contract's `Error` with no detail.
+one) and an uncaught error each get the contract's `Error` with no detail. A timeout or a lost
+connection to the database is 503 `provider_unavailable`, retryable, on every route, whether a
+slice's own transaction met it or nothing of a slice did; any other uncaught error is 500, not
+retryable. No middleware sends `X-Frame-Options`: no answer is a page.
 A request Gunicorn refuses itself (a request line over 2,048 bytes, a header over
 4,096 or more than 32 of them, a bad method) gets Gunicorn's own short HTML page.
 `/health/live` answers 200; `/health/ready` answers 200 only when the database is
 reachable, is the app's own and has every migration applied, and otherwise 503
 with no detail. Each log line is one declared event; a request is named by the URL
 that matched it, from a closed set, so no path parameter is logged.
+
+**The sweeps** (SV5 B; D9 and D10). Two management commands, each one run, for which SV5's session C
+builds the schedule; until then nothing but the proof runs them. Each exists only under settings
+that install its app, connects as the worker does, and prints counts only. A database error ends
+one with a fixed code (`database_unavailable`).
+
+- **`python -m django notification_sweeps`:** the expired sessions, the inert registrations, the
+  notification ledger's retention and the pending token discards
+  ([data model](../architecture/data-model.md)).
+- **`python -m django retention_sweeps`:** four tables that would otherwise only grow, at most 500
+  rows of each per run, the oldest first, each in a transaction of its own. A row another
+  transaction holds is left for the next run. It refuses unless the loader ran
+  (`loader_required`), and ends with `retention_incomplete`, its counts printed, if a step failed.
+
+| Table | Removed | Never removed |
+|---|---|---|
+| Request keys (`IdempotencyRecord`) | Past `expires_at` (24 hours after the command) | |
+| Django's sessions (`django_session`) | Past `expire_date` | |
+| The shared cache (`glow_server_cache`) | Past `expires` | |
+| Outbox events, with their notification ledger rows | `delivered` 30 days ago (provisional; A05) | `message_submitted`, which chat's history, list, unread count and read cursor are read from; any event that is not `delivered`, `dead_letter` above all; and a type the sweep's own list does not name (`events_unlisted` counts those) |
 
 How to start it, and its proof: [local development](local-development.md) and the
 [proof README](../../proofs/postgres-ordering/README.md), "The composed suite".

@@ -256,9 +256,21 @@ class SendRefusalTests(unittest.TestCase):
         self.assertEqual(
             contract.send_error("deadlock", "DeadlockDetected"), ("state_conflict", True)
         )
-        self.assertEqual(
-            contract.send_error("error", "OperationalError"), ("state_conflict", False)
-        )
+        # The SV5 brief's D10: a timeout or a lost connection is an outage, on the send and on the
+        # reads; the other database errors stay as they were.
+        for reason in ("OperationalError", "InterfaceError", "InternalError"):
+            with self.subTest(reason=reason):
+                self.assertEqual(
+                    contract.send_error("error", reason), ("provider_unavailable", True)
+                )
+                for conversation in (True, False):
+                    self.assertEqual(
+                        contract.read_error("error", reason, conversation=conversation),
+                        ("provider_unavailable", True),
+                    )
+        for reason in ("IntegrityError:UniqueViolation", "transaction_open"):
+            with self.subTest(reason=reason):
+                self.assertEqual(contract.send_error("error", reason), ("state_conflict", False))
 
 
 # -- the mapping is complete (A2-C1; DM-99's AK2) -------------------------------------------------

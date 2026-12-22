@@ -16,7 +16,9 @@ loader's table (``adapters``). A feature that is off leaves its setting unset.
 **The database** is the app's own (``database``): its target and its password come from the loader,
 and the password is in no setting. ``ATOMIC_REQUESTS`` is off: each operation of a slice is the
 whole of its transaction, and allauth's limits are counted on the request's own connection, where
-a rollback would undo the count (D7). ``DEBUG`` is off.
+a rollback would undo the count (D7). ``DEBUG`` is off. How long a connection lives is named here
+(``CONN_MAX_AGE``, ``CONN_HEALTH_CHECKS``), from the server's set (``connections``); its timeouts
+and keepalives are not, because the backend gives them itself (D10).
 
 **Secrets here.** Django reads ``SECRET_KEY``, and allauth the signing key, from settings, so those
 two are settings; nothing prints them (``diffsettings`` is refused by this package's own command).
@@ -41,7 +43,7 @@ from glow_discovery import conf as _discovery
 from glow_identity import conf as _identity
 from glow_notifications import conf as _notifications
 from glow_profiles import conf as _profiles
-from glow_server import loader, secret_files
+from glow_server import connections, loader, secret_files
 
 configure_logging()
 try:
@@ -75,12 +77,12 @@ ROOT_URLCONF = "glow_server.urls"
 WSGI_APPLICATION = "glow_server.wsgi.application"
 DEBUG = False
 ALLOWED_HOSTS = list(_configuration.allowed_hosts)
-X_FRAME_OPTIONS = "DENY"
 
 SECRET_KEY = _configuration.secrets.value(secret_files.DJANGO_SECRET_KEY)
 HEADLESS_JWT_PRIVATE_KEY = _configuration.secrets.value(secret_files.JWT_SIGNING_KEY)
 
 _database = _configuration.database
+_connections = connections.server(_configuration.timeout_seconds)
 DATABASES = {
     "default": {
         # Django's PostgreSQL backend, with the app's identity checked on every new connection.
@@ -91,6 +93,8 @@ DATABASES = {
         "USER": _database.user,
         # No PASSWORD: the backend takes it from the loader's configuration.
         "ATOMIC_REQUESTS": False,
+        "CONN_MAX_AGE": _connections.max_age,
+        "CONN_HEALTH_CHECKS": _connections.health_checks,
         "OPTIONS": {
             # A loopback address or a local socket (the loader refuses any other host).
             "sslmode": "disable",

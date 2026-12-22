@@ -715,7 +715,9 @@ class NoDefaultTests(unittest.TestCase):
         self.assertTrue(seen["media"])
         self.assertGreater(seen["count"], 10)
         self.assertEqual(
-            [seen["status"], seen["code"], seen["retryable"]], [503, "provider_unavailable", True]
+            # Not retryable, as chat and F12 answer an adapter nobody configured (SV5's D10).
+            [seen["status"], seen["code"], seen["retryable"]],
+            [503, "provider_unavailable", False],
         )
         # The contract's error, with no reason in it.
         self.assertEqual(seen["keys"], ["code", "contract_version", "request_id", "retryable"])

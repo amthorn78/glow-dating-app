@@ -55,10 +55,14 @@ def install(comment: str | None) -> None:
             pass
 
     def get_new_connection(self: Any, conn_params: dict[str, Any]) -> object:
-        # What the server's backend asked the driver for: the names only, and whether a password
-        # was given. No value is recorded.
+        # What the server's backend asked the driver for: the names, whether a password was given,
+        # and the timeouts (SV5 B). No other value is recorded.
         OPENED.append(
-            {"names": sorted(conn_params), "password_given": bool(conn_params.get("password"))}
+            {
+                "names": sorted(conn_params),
+                "password_given": bool(conn_params.get("password")),
+                "options": conn_params.get("options"),
+            }
         )
         made = SimpleNamespace(isolation_level=None)
         CONNECTIONS.append(made)

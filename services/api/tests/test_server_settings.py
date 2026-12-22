@@ -39,6 +39,10 @@ print(json.dumps({
                connections.settings["default"]["ATOMIC_REQUESTS"]],
     "debug": settings.DEBUG,
     "engine": settings.SERVER_ENGINE,
+    "aliases": sorted(settings.DATABASES),
+    "lifetime": [settings.DATABASES["default"]["CONN_MAX_AGE"],
+                 settings.DATABASES["default"]["CONN_HEALTH_CHECKS"]],
+    "frame": settings.is_overridden("X_FRAME_OPTIONS"),
     "password": connections.settings["default"]["PASSWORD"],
     "target": [settings.DATABASES["default"][name] for name in ("HOST", "PORT", "NAME", "USER")],
     "options": settings.DATABASES["default"]["OPTIONS"],
@@ -87,6 +91,7 @@ print(json.dumps({
     "slices": {module: own(module) for module in MODULES},
     "health": sorted(walk(urls.health_routes)),
     "names": sorted(urls.ROUTE_NAMES),
+    "every_name": sorted(urls._named(urls.urlpatterns)),
     "handlers": [urls.handler400, urls.handler403, urls.handler404, urls.handler500],
 }))
 """
@@ -245,6 +250,20 @@ class SettingsTests(ServerCase):
                 "application_name": "glow-server",
             },
         )
+
+    def test_there_is_one_database_and_how_long_its_connections_live_is_named(self) -> None:
+        # ER-16: another alias would be a second way to a database. SV5 B (D10): one connection for
+        # each request, and the health check named beside it.
+        seen = self.under(f"NAMES = {FACTORY_SETTINGS!r}\n" + SETTINGS)
+        self.assertEqual(seen["aliases"], ["default"])
+        self.assertEqual(seen["lifetime"], [0, True])
+
+    def test_no_setting_says_what_nothing_here_sends(self) -> None:
+        # ER-11: no middleware of this server sends ``X-Frame-Options``, and every answer is JSON,
+        # so the setting is gone rather than promising a header.
+        seen = self.under(f"NAMES = {FACTORY_SETTINGS!r}\n" + SETTINGS)
+        self.assertFalse(seen["frame"])
+        self.assertFalse([name for name in seen["middleware"] if "XFrameOptions" in name])
 
     def test_the_secrets_are_the_files_and_nothing_prints_them(self) -> None:
         seen = self.under(f"NAMES = {FACTORY_SETTINGS!r}\n" + SETTINGS)
@@ -411,7 +430,9 @@ class RouteTests(ServerCase):
             with self.subTest(path=path):
                 self.assertTrue(name)
         names = seen["names"]
-        self.assertEqual(len(names), len(set(names)))
+        # ER-16: every route's own name, before the set is made of them: no two share one, so a
+        # log line names one route.
+        self.assertEqual(seen["every_name"], names)
         for name in names:
             with self.subTest(name=name):
                 self.assertIsNotNone(telemetry.ROUTE_NAME.fullmatch(name))

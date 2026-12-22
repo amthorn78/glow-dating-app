@@ -14,7 +14,8 @@ The requests go the other way: ``page_request`` and ``read_cursor_command`` turn
 validated ``MessagePageRequest`` or ``ReadCursorIntent`` and the authenticated session
 into the domain's request; the session, never a field of the request, names the actor.
 
-Nothing here logs, and nothing is served: P11 serves the endpoints.
+Nothing here logs or serves: ``glow_chat``'s routes serve these DTOs, sealed until integration
+(SV4 A2), and SV5's composed server runs those routes in development and test.
 """
 
 from __future__ import annotations
@@ -39,6 +40,12 @@ from .chat_reads import (
 )
 
 CONTRACT_VERSION = "gapp-api-v1"
+
+# A timeout or a lost connection (the SV5 brief's D10), as a slice's transaction names a database
+# error: by Django's own type. An ``InternalError`` is what PostgreSQL's idle-in-transaction
+# timeout raises. Nothing was stored, or the command's own key answers a repeat, so every slice
+# answers it as retryable.
+DATABASE_UNAVAILABLE = frozenset({"OperationalError", "InterfaceError", "InternalError"})
 
 # Reasons about the member's own session: the client restarts authentication.
 _UNAUTHENTICATED = frozenset(
@@ -120,11 +127,14 @@ def error_for(outcome: str, reason: str) -> tuple[str, bool]:
 
     The member's own session: ``unauthenticated``. A page cursor that is not this match's
     (6.4): ``stale_version``. A provider failure: ``provider_unavailable``, retryable only
-    for an outage (2.4). A deadlock: ``state_conflict``, retryable; another database
-    error: ``state_conflict``. Everything about the conversation or the other member:
-    ``not_found``, the generic unavailable object (F10, F13)."""
+    for an outage (2.4). A timeout or a lost connection (``DATABASE_UNAVAILABLE``):
+    ``provider_unavailable``, retryable. A deadlock: ``state_conflict``, retryable; another
+    database error: ``state_conflict``. Everything about the conversation or the other
+    member: ``not_found``, the generic unavailable object (F10, F13)."""
     if outcome == "deadlock":
         return "state_conflict", True
+    if outcome == "error" and reason in DATABASE_UNAVAILABLE:
+        return "provider_unavailable", True
     if outcome == "error":
         return "state_conflict", False
     if reason in _UNAUTHENTICATED:
