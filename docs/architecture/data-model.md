@@ -131,8 +131,9 @@ their place in export and deletion. The same rows hold the session key, a creden
 never include it, and deletion removes it with its session.
 
 **Still for P11:** the routes, settings, keys and mail provider in the runtime; allauth's client-IP
-settings behind P11's proxy; a shared cache for allauth's rate limits once more than one worker
-runs; and validation with the real target's persistence. A schema change to the user model is no
+settings behind P11's proxy; and validation with the real target's persistence. **The shared cache
+for allauth's rate limits** is built (SV5 A2, below: `glow_server_cache`), for the composed server,
+which runs in development and test. A schema change to the user model is no
 longer cheap: allauth's tables now reference `auth.User`.
 
 References: django-allauth 65.21.1, read from its installed source on 9 November 2026 (the
@@ -178,6 +179,7 @@ migration is activated by this fixture work.
 | `SupportRequest` | Optional account or secure contact reference, bounded subject/description, explicit lifecycle and retention metadata. | Account-private/support-restricted. Public requests get generic acknowledgment; contact verification precedes account action. Category is server-classified, not an undeclared mandatory client field. |
 | `ExportJob`, `DeletionJob`, `ProviderLifecycleStep` | Own-account export with ready artifact/expiry requirements. Unique deletion subject and nullable account FK survive purge. Each step belongs to exactly one export or deletion; unique idempotency key and verified evidence requirement. Retry queue index. | App orchestration; processor owns actual export/purge. Required processor manifest and scope completeness are UOW/domain checks. Completed deletion cannot be inferred from row state alone. |
 | `DeletionTombstone`, `IdempotencyRecord` | Tombstone UUID subject survives without account FK; protected deletion job. Intent dedup unique by actor/operation/key, with target and complete canonical intent bound by the digest; immutable outcome code, result reference and committed version. | Restore-replay and operational-minimized. No email/birth/chat payloads or cached grants in tombstones/receipts. Tombstone must exist at revocation, before eventual hard purge. |
+| `glow_server_cache` (SV5 A2; `glow_server` migration 0001). Not a model: the table of Django's database cache | `cache_key` (`varchar(255)`, the primary key), `value` (`text`), `expires` (`timestamp with time zone`, indexed): exactly what Django's own `createcachetable` makes, written as a reviewed migration and held equal to it by a test and by a case on the database. No foreign key | allauth's limit counts and their locks, and nothing else. Each key is an HMAC-SHA256 of allauth's own key under `SECRET_KEY`, so no network address and no digest of an email address is stored; a value is a short list of times. Rows expire with their limit (at most 300 seconds); expired rows go when Django next reads one, or by session B's sweep. Each value is a Python pickle, so whoever can write this table can run code in the server: no role but the app's own may write it, and it is in no export. A restore may drop it: the counts start again |
 | `Entitlement` | Unique account/product reference; only permitted state `disabled`. | Conditional boundary only. No paid entitlement can be activated with these definitions; A06 and maintained provider integration require later schema change. |
 
 ## Trusted eligibility and unit-of-work boundaries

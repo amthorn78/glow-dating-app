@@ -1164,14 +1164,17 @@ def _source(name: str) -> str:
 
 
 class RunnerTests(unittest.TestCase):
-    """Each of the four suites installs the record before its first statement and prints the
-    check's lines, which fold into its result, before its verdict."""
+    """Each suite installs the record before its first statement and prints the check's lines,
+    which fold into its result, before its verdict. SV5 A2 adds the two this test did not name:
+    the chat suite (SV4 A2) and the composed suite, the sixth."""
 
     def test_the_three_django_suites_install_first_and_check_before_the_verdict(self) -> None:
         for name, first, verdict in (
             ("identity_suite.py", "used_database_reasons()", "IDENTITY VERDICT"),
             ("profile_suite.py", "used_database_reasons()", "PROFILE VERDICT"),
             ("discovery_suite.py", "used_database_reasons()", "DISCOVERY VERDICT"),
+            ("chat_suite.py", "used_database_reasons()", "CHAT VERDICT"),
+            ("composed_suite.py", "used_database_reasons()", "COMPOSED VERDICT"),
         ):
             with self.subTest(suite=name):
                 text = _source(name)

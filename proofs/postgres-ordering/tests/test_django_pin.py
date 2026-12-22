@@ -1,5 +1,6 @@
 """The proof pins the same Django as services/api (D1's pin test), and since SV1 the same
-allauth and the packages glow_identity runs on."""
+allauth and the packages glow_identity runs on. Since SV5 A2 the composed server's own lock,
+``services/api/requirements-server.lock``, takes the proof's pin of the PostgreSQL driver."""
 
 from __future__ import annotations
 
@@ -69,6 +70,29 @@ class DjangoPinTests(unittest.TestCase):
                     self.assertEqual(hashes, api_hashes)
         proof_input = (PROOF / "requirements.in").read_text(encoding="utf-8")
         self.assertRegex(proof_input, r"(?m)^django-allauth\[headless\]==65\.21\.1$")
+
+    def test_the_composed_servers_lock_takes_the_proofs_pins(self) -> None:
+        # SV5 A2 (its brief's D6): the server's lock is installed, alone, into the second
+        # environment the composed suite's job starts its real processes from. Every package the
+        # two locks share is the same build, the driver first: the processes the job starts and
+        # the suite's own process run on one PostgreSQL driver, one Django and one allauth.
+        server = API / "requirements-server.lock"
+        proof = (PROOF / "requirements.lock").read_text(encoding="utf-8")
+        names = re.findall(r"^([a-z0-9-]+)==", server.read_text(encoding="utf-8"), re.MULTILINE)
+        self.assertEqual(len(names), 13)
+        for package in ("psycopg", "psycopg-binary", "django", "django-allauth", "pyjwt"):
+            self.assertIn(package, names)
+        shared = [name for name in names if re.search(rf"^{re.escape(name)}==", proof, re.M)]
+        # Only the web server itself is the server's alone: the suite's process needs none.
+        self.assertEqual(sorted(set(names) - set(shared)), ["gunicorn"])
+        for package in shared:
+            with self.subTest(package=package):
+                self.assertEqual(
+                    pinned(server, package), pinned(PROOF / "requirements.lock", package)
+                )
+        self.assertEqual(pinned(server, "psycopg")[0], "3.3.6")
+        self.assertEqual(pinned(server, "psycopg-binary")[0], "3.3.6")
+        self.assertEqual(pinned(server, "gunicorn"), pinned(API / "requirements.lock", "gunicorn"))
 
     def test_ruff_and_mypy_match_the_api_dev_lock(self) -> None:
         for package in ("ruff", "mypy"):

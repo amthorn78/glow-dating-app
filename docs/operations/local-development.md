@@ -51,6 +51,48 @@ set +a
 
 The standard-library loopback server performs no migration checks. Python/Django does **not** automatically read `.env`; the explicit shell loading above supplies the safe local example. `.env` files are ignored. `GET /health/live` returns 200, `/health/ready` deliberately returns 503, and `/api/v1/development/recommendations` serves synthetic smoke records. There are no real account/token/provider mutation routes. Stop with Ctrl-C. Do not run `migrate`.
 
+## The composed server (SV5 A2)
+
+`python -m glow_server.runtime` serves the slices together (sign-in, profiles, discovery,
+chat, notifications) on loopback, in development and test only, with sample adapters. It
+needs a PostgreSQL database of its own, so it is for a session whose assignment allows a
+local database (P06.DB's D4: a throwaway PostgreSQL from the pinned image, on loopback,
+with generated values, removed afterwards); the fixture server above needs none.
+
+1. **An environment of its own lock:** `python3.12 -m venv <dir>` and
+   `<dir>/bin/python -m pip install --require-hashes --only-binary=:all: -r services/api/requirements-server.lock`.
+2. **A database that names itself.** Create a role and a database it owns, and set the
+   database's comment to an identity made for it: `COMMENT ON DATABASE <name> IS
+   'glow-app:<32 random hex digits>'`. The server refuses a database whose comment is
+   anything else.
+3. **Three secret files,** in a directory only you can read (`chmod 700`), each readable
+   only by you (`chmod 600`) and named as its slot: `GLOW_DJANGO_SECRET_KEY` (one line of
+   50 characters or more), `GLOW_DATABASE_RUNTIME_SECRET` (the role's password) and
+   `GLOW_JWT_SIGNING_KEY` (an unencrypted PEM RSA key of 2048 bits or more). Generate
+   them; never copy one from anywhere, and never put one in a variable.
+4. **Migrations** reach the database only through the proof's own commands, under the
+   composed settings (the [proof README](../../proofs/postgres-ordering/README.md), "The
+   composed suite"), never `manage.py migrate`.
+5. **Start it** from `services/api/`, in a clean environment with only its own names:
+
+```bash
+env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+  GLOW_ENV=development GLOW_PERSISTENCE_ADAPTER=postgresql \
+  GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 \
+  GLOW_DATABASE_NAME=<name> GLOW_DATABASE_USER=<role> \
+  GLOW_DATABASE_IDENTITY="$(cat <identity file>)" GLOW_SECRETS_DIR=<directory> \
+  GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true \
+  PORT=8000 <dir>/bin/python -m glow_server.runtime
+```
+
+`GET /health/live` answers 200, and `/health/ready` 200 once every migration is applied.
+A wrong or missing input ends the start with one line naming a fixed code, and exit status
+78; the [configuration guide](configuration.md), "The composed server's loader", lists
+them. Mail, photos, chat texts and pushes stay in the one process's memory; nothing
+reaches a provider or HDE. A browser cannot use it yet: it gives no cross-origin
+permission, and the mailed code is in the server's memory (SV5's session C builds the
+proof command that serves AC1).
+
 ## Mobile
 
 In a separate shell:

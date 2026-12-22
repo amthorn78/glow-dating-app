@@ -58,8 +58,9 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # D4's two sample defaults, given by ``settings`` alone, under the guard.
-# The limits use Django's cache: a local-memory cache in the proof; P11 needs a shared cache for
-# more than one worker.
+# The limits use Django's cache: a local-memory cache in the identity suite's proof. The composed
+# server names its own (SV5, its brief's D7): Django's database cache, from its loader's table
+# (``glow_server.adapters``), so that every server process counts the same limits.
 SAMPLE_CACHES: dict[str, Any] = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -150,7 +151,8 @@ _SETTINGS: dict[str, Any] = {
     # Nathan decides the members' limit before P11 serves sign-in.
     "GLOW_IDENTITY_SESSION_LIFETIME": timedelta(days=30),
     # The provider name glow_chat's adapter is built with; its session and account operations
-    # do not use it. P11 sets the served provider.
+    # do not use it. The composed server takes the name from the chat entry of its loader's table
+    # (SV5, its brief's D3), which also gives the provider itself.
     "GLOW_IDENTITY_CHAT_PROVIDER": "fixture",
 }
 

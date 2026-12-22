@@ -6,6 +6,9 @@
     python -m glow_ordering_proof profile --results profile.json     # SV2, profile settings
     python -m glow_ordering_proof discovery --results discovery.json # SV3, discovery settings
     python -m glow_ordering_proof chat --results chat.json           # SV4 A2, chat settings
+    python -m glow_ordering_proof composed --server-python PY --decoy-database NAME \\
+        --results composed.json                                      # SV5 A2, composed settings
+    python -m glow_ordering_proof composed-readiness --server-python PY --expect not_ready
 
 ``run`` executes the suite on two subjects (P06.2, D3): the reference design, then the
 app's adapter (``services/api``'s ``glow_chat``), each with the forced and named cases,
@@ -37,6 +40,16 @@ those settings, and ``discovery`` refuses every other settings module.
 ``chat`` (SV4 A2) runs the chat suite on its own disposable database, under
 ``glow_ordering_proof.chat_settings`` only (``chat_suite``); every other command refuses those
 settings, and ``chat`` refuses every other settings module.
+
+``composed`` (SV5 A2) runs the composed suite on its own disposable database, under
+``glow_ordering_proof.composed_settings`` only (``composed_suite``): the composed server's own
+settings, through its own loader, with the server's own variables and no ``PROOF_DB_*`` name.
+``--server-python`` names the interpreter of the second environment, installed from
+``services/api/requirements-server.lock`` alone, with which its cases start the real server as a
+process; ``--decoy-database`` names another database of the same PostgreSQL, which carries another
+identity. ``composed-readiness`` starts that server once and reads its health routes, with no
+Django set up in this process: the job runs it before the migrations. Every other command refuses
+the composed settings, and both refuse every other settings module.
 """
 
 from __future__ import annotations
@@ -297,8 +310,30 @@ def main(argv: list[str] | None = None) -> int:
     # SV4 A2: the chat suite, under glow_ordering_proof.chat_settings only.
     chat_parser = commands.add_parser("chat")
     chat_parser.add_argument("--results", type=Path, default=None)
+    # SV5 A2: the composed suite, under glow_ordering_proof.composed_settings only.
+    composed_parser = commands.add_parser("composed")
+    composed_parser.add_argument("--results", type=Path, default=None)
+    composed_parser.add_argument("--server-python", required=True)
+    composed_parser.add_argument("--decoy-database", required=True)
+    readiness_parser = commands.add_parser("composed-readiness")
+    readiness_parser.add_argument("--server-python", required=True)
+    readiness_parser.add_argument("--expect", required=True, choices=("ready", "not_ready"))
     args = parser.parse_args(argv)
     settings_module = os.environ.get("DJANGO_SETTINGS_MODULE")
+    if args.command in ("composed", "composed-readiness"):
+        if settings_module != "glow_ordering_proof.composed_settings":
+            print("refusing: set DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings")
+            return 1
+        from glow_ordering_proof import composed_suite
+
+        if args.command == "composed-readiness":
+            # No Django here: the server is another process, and this one only asks it.
+            return composed_suite.readiness(args.server_python, args.expect)
+        _setup()
+        return composed_suite.run(args.results, args.server_python, args.decoy_database)
+    if settings_module == "glow_ordering_proof.composed_settings":
+        print("refusing: only the composed suite runs under the composed settings")
+        return 1
     if args.command == "chat":
         if settings_module != "glow_ordering_proof.chat_settings":
             print("refusing: set DJANGO_SETTINGS_MODULE=glow_ordering_proof.chat_settings")

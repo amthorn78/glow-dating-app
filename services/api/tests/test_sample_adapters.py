@@ -10,6 +10,16 @@
   each media operation that needs a port answers ``provider_unavailable`` without touching the
   database, and a discovery page shows no photo. Importing the slices makes no sample.
 - **The served runtime** names no media port and installs none of the slices.
+
+SV5 A2 (the brief's D3 and D4, with DM-108's AU2; A1's review, R2 and R3):
+
+- **The list is the loader's table's own** (``glow_server.adapters``), and keeps every sample A1's
+  list named. The completeness check covers ``glow_server`` too.
+- **The table, asked for ``staging`` and ``production``,** gives no sample and none of Django's
+  in-process backends (``TableTests``). The composed server never starts there, so the table
+  itself is asked.
+- **What a caller names itself:** ``glow_server`` gives the identity settings their mail backend and
+  cache, and no other module of ``services/api`` passes either.
 """
 
 import ast
@@ -171,10 +181,42 @@ class EverySampleTests(unittest.TestCase):
 
 # -- the list is complete -----------------------------------------------------------------------
 
+# The 25 samples SV5 A1's own list named. The table's list replaced it and keeps each one.
+A1_SAMPLES = frozenset(
+    {
+        "glow_identity.mail.FixtureEmailBackend",
+        "glow_domain.identity_verification.FixtureIdentityCheck",
+        "glow_profiles.media_fixtures.FixtureStorage",
+        "glow_profiles.media_fixtures.FixtureProcessing",
+        "glow_profiles.media_fixtures.NoDetector",
+        "glow_profiles.media_fixtures.FixtureCheck",
+        "glow_profiles.media_fixtures.NoHold",
+        "glow_domain.chat_provider_fixtures.FixtureChatProvider",
+        "glow_domain.notification_fixtures.FixtureTokenStore",
+        "glow_domain.notification_fixtures.FixturePushTransport",
+        "glow_domain.notification_fixtures.FixtureNotificationWorld",
+        "glow_domain.notifications.NotificationService",
+        "glow_domain.compatibility.FixtureCompatibilityProvider",
+        "glow_domain.provider_fixtures.FixtureChartResolver",
+        "glow_domain.provider_fixtures.ScriptedCompatibilityProvider",
+        "glow_domain.provider_fixtures.FixtureEngineLifecycle",
+        "glow_domain.provider_fixtures.FixtureMappingUnitOfWork",
+        "glow_domain.provider_fixtures.FixtureCompatibilityBatchService",
+        "glow_domain.fixture_coherence.FixtureChartMappingRepository",
+        "glow_domain.eligibility_facts.FixtureEligibilityRepository",
+        "glow_domain.pair_evaluation.FixturePairEvaluationService",
+        "glow_domain.discovery.FixtureDiscoverySource",
+        "glow_domain.discovery.FixtureDiscoveryService",
+        "glow_domain.interactions.FixtureInteractionRepository",
+        "glow_domain.interactions.FixtureInteractionService",
+    }
+)
+
 # The packages of ``services/api`` a slice or a domain service lives in. ``glow_api`` is left out:
 # the served runtime's ``fixtures.py`` and its development route are guarded by its own loader,
 # which refuses every environment but development and test before it starts.
-SCANNED = (*SLICES, "glow_domain", "glow_persistence")
+# SV5 A2 adds ``glow_server``, the composed server's own package (A1's review, R3).
+SCANNED = (*SLICES, "glow_domain", "glow_persistence", "glow_server")
 # What a stand-in is called here.
 SAMPLE_WORDS = (
     "Fixture",
@@ -242,7 +284,11 @@ NOT_STAND_INS = {
     "glow_chat.contact.OrmContactPersistence": DATABASE,
     "glow_chat.reads.OrmConversationReads": DATABASE,
     "glow_chat.route_reads.RouteConversationReads": DATABASE,
-    "glow_notifications.delivery._Facts": DATABASE,
+    # SV5 A1's review, R7: it is no reader or writer itself.
+    "glow_notifications.delivery._Facts": (
+        "no sample: the rows the deliverer already read from Glow's own database under its "
+        "locks, answered from memory; it reads and writes nothing itself"
+    ),
     "glow_notifications.persistence.OrmNotificationPersistence": DATABASE,
     "glow_domain.chat_provider_stream.StreamChatProvider": (
         "no sample: it calls the real provider through the client it is given"
@@ -252,6 +298,15 @@ NOT_STAND_INS = {
     ),
     "glow_domain.trusted_eligibility.TrustedEligibilityService": (
         "no sample: Glow's own rule over the evidence repository it is given"
+    ),
+    "glow_identity.reset.GlowResetPasswordView": (
+        "no sample: allauth's own HTTP view of the reset route, subclassed (SV5 A2). Its ``get`` "
+        "answers a request; it is no repository's, though a port of that one method matches it "
+        "outside a ``views`` module"
+    ),
+    "glow_server.secret_files.FileSecrets": (
+        "no sample: the composed server's own secret source, which reads the private files of "
+        "the directory it is given"
     ),
 }
 EXCEPTIONS = {**RECORDS_AND_VALUES, **HELPERS, **NOT_STAND_INS}
@@ -342,7 +397,81 @@ class CompletenessTests(unittest.TestCase):
     test below reads the strings; and anything outside the packages, such as the proofs' own test
     doubles. It does not check that a class it finds is guarded: ``EverySampleTests`` does, for each
     one the list names.
+
+    **Two more it cannot see** (SV5 A1's review, R3; shown by a test below, so that the limit is a
+    fact and not a hope): a class given a port's method by assignment in its body
+    (``held = _answer``), which defines no function of that name; and a subclass of a sample
+    reached through another name (``from x import FixtureStore as Base``) that has a constructor
+    of its own and so never calls its base's guard. Both are read for in review.
     """
+
+    def test_the_list_is_the_tables_and_keeps_every_sample_a1_named(self) -> None:
+        # SV5 A2: the table's list took the place of this module's. Nothing A1 named was lost,
+        # nothing is named twice, and each has a maker.
+        from glow_server import adapters
+
+        self.assertEqual(set(adapters.SAMPLES), A1_SAMPLES)
+        self.assertEqual(len(adapters.SAMPLES), len(A1_SAMPLES))
+        self.assertEqual(list(sample_adapters.SAMPLES), list(adapters.SAMPLES))
+        given = [
+            name
+            for entries in adapters.FEATURE_ADAPTERS.values()
+            for entry in entries
+            for name in entry.gives
+        ]
+        others = [name for names in adapters.OTHER_SAMPLES.values() for name in names]
+        self.assertEqual(sorted([*given, *others]), sorted(A1_SAMPLES))
+        self.assertEqual(len(given), 10)
+
+    def test_what_the_recogniser_cannot_see(self) -> None:
+        port = "class Hold(Protocol):\n    def held(self, a): ...\n"
+        sample = "class FixtureStore:\n    def __init__(self):\n        sample_environment()\n"
+        unseen = {
+            "a method bound by assignment": (
+                port + "def _answer(self, a): ...\nclass Quiet:\n    held = _answer\n"
+            ),
+            "a subclass under another name with a constructor of its own": (
+                "from elsewhere import FixtureStore as Base\n"
+                "class Quiet(Base):\n    def __init__(self):\n        self.ready = True\n"
+            ),
+        }
+        for blind_spot, source in unseen.items():
+            with self.subTest(blind_spot=blind_spot):
+                tree = ast.parse(source)
+                classes = {
+                    f"glow_x.rules.{node.name}": node
+                    for node in tree.body
+                    if isinstance(node, ast.ClassDef)
+                }
+                self.assertNotIn("glow_x.rules.Quiet", candidates(classes))
+        # Under its base's own name the same subclass is seen.
+        tree = ast.parse(
+            sample + "class Quiet(FixtureStore):\n    def __init__(self):\n        pass\n"
+        )
+        classes = {
+            f"glow_x.rules.{node.name}": node
+            for node in tree.body
+            if isinstance(node, ast.ClassDef)
+        }
+        self.assertIn("glow_x.rules.Quiet", candidates(classes))
+
+    def test_the_check_covers_the_composed_servers_own_package(self) -> None:
+        classes = scanned_classes()
+        own = sorted(name for name in classes if name.startswith("glow_server."))
+        self.assertGreater(len(own), 15)
+        for expected in (
+            "glow_server.adapters.Adapter",
+            "glow_server.secret_files.FileSecrets",
+            "glow_server.database.base.DatabaseWrapper",
+            "glow_server.answers.JsonAnswersMiddleware",
+        ):
+            self.assertIn(expected, own)
+        # It defines no sample of its own: what it gives are the slices' and the domain's.
+        taken = {name for name in candidates(classes) if name.startswith("glow_server.")}
+        self.assertEqual(taken, {"glow_server.secret_files.FileSecrets"})
+        from glow_server import adapters
+
+        self.assertEqual([n for n in adapters.SAMPLES if n.startswith("glow_server.")], [])
 
     def test_every_sample_adapter_is_in_the_list(self) -> None:
         found = candidates(scanned_classes())
@@ -398,7 +527,12 @@ class CompletenessTests(unittest.TestCase):
                     ):
                         named.add((str(path.relative_to(API_ROOT)), node.value))
         self.assertEqual(
-            named, {("glow_identity/conf.py", "django.core.cache.backends.locmem.LocMemCache")}
+            named,
+            {
+                ("glow_identity/conf.py", "django.core.cache.backends.locmem.LocMemCache"),
+                # SV5 A2 (D7): the composed server's cache, the database one, from the table.
+                ("glow_server/adapters.py", "django.core.cache.backends.db.DatabaseCache"),
+            },
         )
         # The two samples are given by ``settings`` alone, after the guard.
         tree = ast.parse((API_ROOT / "glow_identity" / "conf.py").read_text(encoding="utf-8"))
@@ -633,6 +767,285 @@ class NoDefaultTests(unittest.TestCase):
         self.assertEqual(seen["kinds"], len(sample_adapters.SAMPLES))
         self.assertEqual(seen["calls"], 0)
         self.assertEqual(seen["alive"], [])
+
+
+# -- the loader's table --------------------------------------------------------------------------
+
+# Under the composed server's settings: what each factory the table names gives, twice.
+FACTORIES = """
+import json
+from django.conf import settings
+from django.core.mail import get_connection
+from django.utils.module_loading import import_string
+from glow_server import adapters
+
+def kind(made):
+    return f"{type(made).__module__}.{type(made).__qualname__}"
+
+found = {}
+for feature, entries in adapters.FEATURE_ADAPTERS.items():
+    for entry in entries:
+        for name, value in entry.settings.items():
+            assert getattr(settings, name) == value, name
+            if not isinstance(value, str) or not value.startswith("glow_server.samples."):
+                continue
+            factory = import_string(value)
+            first, second = factory(), factory()
+            parts = [first]
+            if name == "GLOW_PROFILES_MEDIA_PORTS":
+                parts = [first.storage, first.processing, first.detection, first.check, first.hold]
+            found[name] = {"gives": [kind(part) for part in parts], "one": first is second}
+mail = get_connection()
+found["EMAIL_BACKEND"] = {"gives": [kind(mail)], "one": None}
+print(json.dumps(found))
+"""
+
+# Under the composed server's settings with every feature but mail off, and the guard replaced by
+# one that counts: the server boots, announces and answers, and no sample is made or asked for.
+FEATURES_OFF = """
+import gc, importlib, json
+from glow_domain import sample_environment as guard
+
+calls = []
+def counting():
+    calls.append(1)
+    return "test"
+guard.sample_environment = counting
+
+import django
+django.setup()
+from django.test import Client
+from glow_server import adapters, samples, start
+off = start.announce()
+client = Client(raise_request_exception=False)
+statuses = [client.get(path).status_code for path in ("/health/live", "/api/v1/profile")]
+kinds = []
+for name in adapters.SAMPLES:
+    where, _, own = name.rpartition(".")
+    kinds.append(getattr(importlib.import_module(where), own))
+gc.collect()
+alive = sorted({type(o).__qualname__ for o in gc.get_objects() if type(o) in kinds})
+print(json.dumps({"off": list(off), "statuses": statuses, "calls": len(calls), "alive": alive,
+                  "made": sorted(samples._made)}))
+"""
+
+
+def _strings(value: Any) -> list[str]:
+    """Every string in a settings value, at any depth, keys included."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [text for pair in value.items() for part in pair for text in _strings(part)]
+    if isinstance(value, list | tuple):
+        return [text for part in value for text in _strings(part)]
+    return []
+
+
+class TableTests(unittest.TestCase):
+    """SV5 A2 (the brief's D3 and D4, with DM-108's AU2; A1's review, R2): the loader's table.
+
+    The composed server starts in development and test only, so a test of the server could not
+    show what the table gives anywhere else. The table itself is asked."""
+
+    ELSEWHERE = ("staging", "production")
+
+    def setUp(self) -> None:
+        from glow_server import adapters
+
+        self.adapters = adapters
+
+    def test_asked_for_staging_or_production_it_gives_no_sample(self) -> None:
+        adapters = self.adapters
+        for environment in self.ELSEWHERE:
+            for feature, entries in adapters.FEATURE_ADAPTERS.items():
+                with self.subTest(environment=environment, feature=feature):
+                    # Each entry by its name, and the samples' name whatever the entries are.
+                    for name in {*(entry.name for entry in entries), adapters.SAMPLE}:
+                        with self.assertRaises(adapters.AdapterRefused) as refused:
+                            adapters.adapter_for(environment, feature, name)
+                        self.assertEqual(refused.exception.code, "sample_adapter_refused")
+                        self.assertEqual(refused.exception.name, adapters.variable(feature))
+                        with self.assertRaises(adapters.AdapterRefused):
+                            adapters.select(
+                                environment, {adapters.MAIL: adapters.SAMPLE, feature: name}
+                            )
+                    # No entry of the feature is given there at all.
+                    self.assertEqual(
+                        [entry.name for entry in entries if environment in entry.environments], []
+                    )
+            # With nothing asked for, the table gives nothing: mail has no adapter there.
+            with self.subTest(environment=environment, asked="nothing"):
+                with self.assertRaises(adapters.AdapterRefused) as refused:
+                    adapters.select(environment, {})
+                self.assertEqual(refused.exception.code, "mail_required")
+
+    def test_what_it_gives_there_names_no_sample_and_no_in_process_backend(self) -> None:
+        adapters = self.adapters
+        self.assertEqual(adapters.IN_PROCESS_BACKENDS, ("locmem", "dummy", "console", "filebased"))
+        every = [
+            *(entry for entries in adapters.FEATURE_ADAPTERS.values() for entry in entries),
+            adapters.CACHE,
+        ]
+        for environment in self.ELSEWHERE:
+            given = [entry for entry in every if environment in entry.environments]
+            # Only the cache: Django's database cache.
+            self.assertEqual(given, [adapters.CACHE])
+            for entry in given:
+                with self.subTest(environment=environment, adapter=entry.name):
+                    self.assertFalse(entry.sample)
+                    self.assertEqual(entry.gives, ())
+                    for text in _strings({**entry.settings, **entry.always}):
+                        self.assertNotIn("glow_server.samples", text)
+                        self.assertNotIn("fixture", text.lower())
+                        self.assertNotIn(text, adapters.SAMPLES)
+                        for backend in adapters.IN_PROCESS_BACKENDS:
+                            self.assertNotIn(f".{backend}.", text)
+
+    def test_no_entry_names_an_in_process_backend_in_any_environment(self) -> None:
+        adapters = self.adapters
+        every = [
+            *(entry for entries in adapters.FEATURE_ADAPTERS.values() for entry in entries),
+            adapters.CACHE,
+        ]
+        for entry in every:
+            for text in _strings({**entry.settings, **entry.always}):
+                with self.subTest(adapter=entry.name, text=text):
+                    for backend in adapters.IN_PROCESS_BACKENDS:
+                        self.assertNotIn(f"django.core.cache.backends.{backend}", text)
+                        self.assertNotIn(f"django.core.mail.backends.{backend}", text)
+
+    def test_every_sample_entry_is_for_development_and_test_alone(self) -> None:
+        adapters = self.adapters
+        for feature, entries in adapters.FEATURE_ADAPTERS.items():
+            for entry in entries:
+                with self.subTest(feature=feature, adapter=entry.name):
+                    named = _strings({**entry.settings, **entry.always})
+                    is_sample = (
+                        bool(set(entry.gives) & set(adapters.SAMPLES))
+                        or any("glow_server.samples" in text for text in named)
+                        or any("fixture" in text.lower() for text in named)
+                        or entry.name == adapters.SAMPLE
+                    )
+                    self.assertEqual(entry.sample, is_sample)
+                    if entry.sample:
+                        self.assertEqual(entry.environments, frozenset({"development", "test"}))
+                        self.assertTrue(entry.gives)
+                        self.assertLessEqual(set(entry.gives), set(adapters.SAMPLES))
+
+    def test_each_factory_the_table_names_gives_the_samples_its_entry_says(self) -> None:
+        from tests.server_support import SecretsDirectory, good_environ, under_server_settings
+
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        seen = last_json(under_server_settings(FACTORIES, good_environ(directory)))
+        adapters = self.adapters
+        by_setting = {
+            name: entry
+            for entries in adapters.FEATURE_ADAPTERS.values()
+            for entry in entries
+            for name in entry.settings
+        }
+        self.assertEqual(
+            set(seen),
+            {
+                "GLOW_CHAT_TEXT_READER",
+                "GLOW_NOTIFICATIONS_TOKEN_STORE",
+                "GLOW_NOTIFICATIONS_PUSH_TRANSPORT",
+                "GLOW_PROFILES_MEDIA_PORTS",
+                "EMAIL_BACKEND",
+            },
+        )
+        made = []
+        for name, found in seen.items():
+            with self.subTest(setting=name):
+                self.assertLessEqual(set(found["gives"]), set(by_setting[name].gives))
+                # One instance for the whole process, where the slice asks at each operation.
+                self.assertIn(found["one"], (True, None))
+                made.extend(found["gives"])
+        # Between them the factories give every sample the entries name, but the compatibility
+        # provider, which the discovery app makes from the case the table names.
+        given = {
+            name
+            for entries in adapters.FEATURE_ADAPTERS.values()
+            for e in entries
+            for name in e.gives
+        }
+        self.assertEqual(
+            given - set(made), {"glow_domain.compatibility.FixtureCompatibilityProvider"}
+        )
+        from glow_domain.compatibility import FixtureCase
+
+        (compatibility,) = adapters.FEATURE_ADAPTERS["compatibility"]
+        self.assertEqual(
+            FixtureCase(compatibility.settings["GLOW_DISCOVERY_COMPATIBILITY_FIXTURE"]),
+            FixtureCase.READY_SYNTHETIC,
+        )
+
+    def test_a_factory_refuses_outside_development_and_test_whoever_names_it(self) -> None:
+        # The table refuses first; a factory named some other way is still its sample's guard's.
+        code = (
+            "import json\n"
+            "from glow_server import samples\n"
+            "from tests.sample_adapters import outcome\n"
+            "print(json.dumps({name: outcome(getattr(samples, name)) for name in\n"
+            "    ('chat_provider', 'token_store', 'push_transport', 'media_ports')}))\n"
+        )
+        for glow_env in REFUSED:
+            with self.subTest(glow_env=glow_env):
+                for name, happened in last_json(child(code, glow_env)).items():
+                    self.assertEqual(happened, f"SampleRefused: {MESSAGE}", name)
+
+    def test_a_server_with_its_features_off_makes_no_sample(self) -> None:
+        from tests.server_support import SecretsDirectory, good_environ, run_python
+
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        environ = good_environ(
+            directory,
+            GLOW_FEATURE_MEDIA=None,
+            GLOW_FEATURE_CHAT=None,
+            GLOW_FEATURE_PUSH=None,
+            GLOW_FEATURE_COMPATIBILITY="false",
+            GLOW_COMPATIBILITY_PROVIDER="disabled",
+        )
+        seen = last_json(run_python(FEATURES_OFF, environ))
+        self.assertEqual(seen["off"], ["compatibility", "media", "chat", "push"])
+        self.assertEqual(seen["statuses"], [200, 401])
+        self.assertEqual(seen["calls"], 0)
+        self.assertEqual(seen["alive"], [])
+        self.assertEqual(seen["made"], [])
+
+    def test_only_the_composed_server_names_the_identity_settings_mail_and_cache(self) -> None:
+        # What a caller names itself (A1's review, R2): the two arguments of the identity
+        # fragment's ``settings``. No module of ``services/api``'s packages passes either but the
+        # composed server's settings, which take both from the table.
+        passing = set()
+        for path in [*API_ROOT.glob("glow_*/**/*.py"), API_ROOT / "manage.py"]:
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Call):
+                    for keyword in node.keywords:
+                        if keyword.arg in ("email_backend", "caches"):
+                            passing.add(
+                                (
+                                    str(path.relative_to(API_ROOT)),
+                                    keyword.arg,
+                                    ast.unparse(keyword.value),
+                                )
+                            )
+        self.assertEqual(
+            passing,
+            {
+                ("glow_server/settings.py", "email_backend", "_adapters.pop('EMAIL_BACKEND')"),
+                ("glow_server/settings.py", "caches", "_adapters.pop('CACHES')"),
+            },
+        )
+        # And the server's settings name no backend themselves: no string of the module is one.
+        source = (API_ROOT / "glow_server" / "settings.py").read_text(encoding="utf-8")
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                self.assertNotIn("django.core.mail.backends", node.value)
+                self.assertNotIn("django.core.cache.backends", node.value)
+                self.assertNotIn("glow_server.samples", node.value)
 
 
 class ServedRuntimeTests(unittest.TestCase):

@@ -1,9 +1,12 @@
 """Every sample adapter of ``services/api``, by name, with how to make it (the SV5 brief's D4).
 
-``SAMPLES`` is SV5 A1's own list, until A2's table of adapters replaces it. Each maker is given
-``"test"`` wherever a sample takes an environment argument, and plain placeholders for its other
-arguments, so that what refuses is the sample's own call of the guard and nothing it was given.
-``FRAGMENT`` holds the identity fragment's two sample defaults, each asked for alone.
+**The list is the loader's table's** (SV5 A2; A1's review, R3): ``glow_server.adapters.SAMPLES``,
+which names what its entries give and the samples no entry gives. ``MAKERS`` says how to make each
+module's; ``SAMPLES`` joins the two, and fails at import for a name of the table that nothing here
+can make. Each maker is given ``"test"`` wherever a sample takes an environment argument, and plain
+placeholders for its other arguments, so that what refuses is the sample's own call of the guard
+and nothing it was given. ``FRAGMENT`` holds the identity fragment's two sample defaults, each
+asked for alone.
 
 ``main`` runs in a child process, whose ``GLOW_ENV`` the test chooses, under Django settings that
 claim every environment name the slices ever read is ``test``: it tries to make each one and prints
@@ -141,52 +144,37 @@ def _maker(make: Callable[[str], Any], name: str) -> Callable[[], Any]:
     return lambda: make(name)
 
 
-# ``module.Class``, as the class itself reports it, and how to make one.
-SAMPLES: dict[str, Callable[[], Any]] = {
-    f"{module}.{name}": _maker(make, name)
-    for module, make, names in (
-        ("glow_identity.mail", _identity, ("FixtureEmailBackend",)),
-        ("glow_domain.identity_verification", _identity, ("FixtureIdentityCheck",)),
-        (
-            "glow_profiles.media_fixtures",
-            _media,
-            ("FixtureStorage", "FixtureProcessing", "NoDetector", "FixtureCheck", "NoHold"),
-        ),
-        ("glow_domain.chat_provider_fixtures", _chat_and_push, ("FixtureChatProvider",)),
-        (
-            "glow_domain.notification_fixtures",
-            _chat_and_push,
-            ("FixtureTokenStore", "FixturePushTransport", "FixtureNotificationWorld"),
-        ),
-        ("glow_domain.notifications", _chat_and_push, ("NotificationService",)),
-        ("glow_domain.compatibility", _compatibility, ("FixtureCompatibilityProvider",)),
-        (
-            "glow_domain.provider_fixtures",
-            _provider_fixtures,
-            (
-                "FixtureChartResolver",
-                "ScriptedCompatibilityProvider",
-                "FixtureEngineLifecycle",
-                "FixtureMappingUnitOfWork",
-                "FixtureCompatibilityBatchService",
-            ),
-        ),
-        ("glow_domain.fixture_coherence", _discovery, ("FixtureChartMappingRepository",)),
-        ("glow_domain.eligibility_facts", _discovery, ("FixtureEligibilityRepository",)),
-        ("glow_domain.pair_evaluation", _discovery, ("FixturePairEvaluationService",)),
-        (
-            "glow_domain.discovery",
-            _discovery,
-            ("FixtureDiscoverySource", "FixtureDiscoveryService"),
-        ),
-        (
-            "glow_domain.interactions",
-            _interactions,
-            ("FixtureInteractionRepository", "FixtureInteractionService"),
-        ),
-    )
-    for name in names
+# How to make a sample of each module that has one.
+MAKERS: dict[str, Callable[[str], Any]] = {
+    "glow_identity.mail": _identity,
+    "glow_domain.identity_verification": _identity,
+    "glow_profiles.media_fixtures": _media,
+    "glow_domain.chat_provider_fixtures": _chat_and_push,
+    "glow_domain.notification_fixtures": _chat_and_push,
+    "glow_domain.notifications": _chat_and_push,
+    "glow_domain.compatibility": _compatibility,
+    "glow_domain.provider_fixtures": _provider_fixtures,
+    "glow_domain.fixture_coherence": _discovery,
+    "glow_domain.eligibility_facts": _discovery,
+    "glow_domain.pair_evaluation": _discovery,
+    "glow_domain.discovery": _discovery,
+    "glow_domain.interactions": _interactions,
 }
+
+
+def _samples() -> dict[str, Callable[[], Any]]:
+    from glow_server import adapters
+
+    made = {}
+    for name in adapters.SAMPLES:
+        module, _, own = name.rpartition(".")
+        # A sample the table names and nothing here can make is an error, not a gap.
+        made[name] = _maker(MAKERS[module], own)
+    return made
+
+
+# ``module.Class``, as the class itself reports it and as the table names it, and how to make one.
+SAMPLES: dict[str, Callable[[], Any]] = _samples()
 
 
 def _fragment(**own: Any) -> Any:

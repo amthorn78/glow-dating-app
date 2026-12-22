@@ -7,8 +7,14 @@ allauth, ``jwt`` or ``cryptography`` (nor ``cryptography``'s own ``cffi`` and ``
 the database backend is still Django's dummy one; no identity setting or route is served; the
 connection refusal is unchanged; and ``glow_identity`` cannot even load under the runtime's
 settings. ``glow_api/`` is not changed by SV1. P11 wires the identity routes and settings.
+
+SV5 A2 (its brief's D3; its prompt's revision 2) adds one name to the secret slots the served
+runtime refuses by presence, the composed server's signing key's. That one quoted name, in
+``configuration_profiles.py`` and inside ``SECRET_SLOT_NAMES`` alone, is taken out of that file's
+text before the four words are looked for; the words and every module stay.
 """
 
+import ast
 import json
 import os
 import subprocess
@@ -20,6 +26,10 @@ from glow_api.configuration import ConfigurationError, load_configuration
 from glow_api.configuration_profiles import FORBIDDEN_CONNECTION_NAMES
 
 API_ROOT = Path(__file__).resolve().parents[1]
+# SV5 A2: the composed server's signing-key slot, which the served runtime only refuses.
+SLOT = "GLOW_JWT_SIGNING_KEY"
+QUOTED_SLOT = f'"{SLOT}"'
+SLOT_MODULE = "configuration_profiles.py"
 
 SEALED_FROM = (
     "glow_identity",
@@ -137,9 +147,51 @@ class IdentitySealedRuntimeTests(unittest.TestCase):
     def test_no_runtime_module_names_the_identity_slice(self) -> None:
         for path in sorted((API_ROOT / "glow_api").glob("*.py")):
             with self.subTest(module=path.name):
-                source = path.read_text(encoding="utf-8").lower()
+                text = path.read_text(encoding="utf-8")
+                if path.name == SLOT_MODULE:
+                    # SV5 A2: the one slot's quoted name, once, and nothing else of it.
+                    self.assertEqual(text.count(QUOTED_SLOT), 1)
+                    text = text.replace(QUOTED_SLOT, "")
+                else:
+                    self.assertNotIn(SLOT, text)
+                source = text.lower()
                 for name in ("glow_identity", "allauth", "jwt", "cryptography"):
                     self.assertNotIn(name, source)
+
+    def test_the_one_slot_name_stands_inside_the_secret_slots_and_nowhere_else(self) -> None:
+        # SV5 A2 (the prompt's revision 2): where the quoted name may appear. It is a string of
+        # ``SECRET_SLOT_NAMES``'s own set, the only string of the module that holds it, and no
+        # other module of the served runtime has it.
+        tree = ast.parse((API_ROOT / "glow_api" / SLOT_MODULE).read_text(encoding="utf-8"))
+        (assignment,) = [
+            node
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and [ast.unparse(target) for target in node.targets] == ["SECRET_SLOT_NAMES"]
+        ]
+
+        def holding(node: ast.AST) -> list[str]:
+            return [
+                constant.value
+                for constant in ast.walk(node)
+                if isinstance(constant, ast.Constant)
+                and isinstance(constant.value, str)
+                and "jwt" in constant.value.lower()
+            ]
+
+        self.assertEqual(holding(assignment), [SLOT])
+        self.assertEqual(holding(tree), [SLOT])
+        from glow_api.configuration_profiles import SECRET_SLOT_NAMES
+
+        self.assertIn(SLOT, SECRET_SLOT_NAMES)
+        for path in sorted((API_ROOT / "glow_api").glob("*.py")):
+            if path.name != SLOT_MODULE:
+                with self.subTest(module=path.name):
+                    self.assertNotIn(SLOT.lower(), path.read_text(encoding="utf-8").lower())
+        # The served runtime refuses it by presence, as it refuses every slot.
+        with self.assertRaises(ConfigurationError) as raised:
+            load_configuration({"GLOW_ENV": "test", SLOT: ""})
+        self.assertEqual(raised.exception.code, "inherited_connection")
 
     def test_the_identity_slice_cannot_load_under_the_runtime_settings(self) -> None:
         # Neither allauth's apps nor the models they need are installed there, so the

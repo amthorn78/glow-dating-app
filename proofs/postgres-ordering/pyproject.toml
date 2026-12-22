@@ -36,3 +36,9 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["glow_discovery", "glow_discovery.*"]
 ignore_missing_imports = true
+
+# SV5 A2: the composed suite runs the composed server itself, glow_server, imported from
+# services/api the same way, with the telemetry and the safe loopback server of glow_api it uses.
+[[tool.mypy.overrides]]
+module = ["glow_server", "glow_server.*", "glow_api", "glow_api.*"]
+ignore_missing_imports = true

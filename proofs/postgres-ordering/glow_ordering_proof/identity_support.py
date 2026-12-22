@@ -136,6 +136,9 @@ class OutputCapture:
 class Reply:
     status: int
     body: dict[str, Any] | None
+    # The answer's headers, by name (SV5 A2): what ``reset.answers_every_address_alike`` compares
+    # beside the status and the body.
+    headers: tuple[tuple[str, str], ...] = ()
 
     def meta(self) -> dict[str, Any]:
         meta = (self.body or {}).get("meta")
@@ -225,7 +228,11 @@ class Device:
                 parsed = value if isinstance(value, dict) else None
             except ValueError:
                 parsed = None
-        reply = Reply(response.status_code, parsed)
+        reply = Reply(
+            response.status_code,
+            parsed,
+            tuple(sorted((str(name), str(value)) for name, value in response.items())),
+        )
         # A sign-in puts its credentials in ``meta``; a refresh puts the new pair in ``data``
         # (allauth's RefreshTokenResponse).
         carriers = [reply.meta()]
