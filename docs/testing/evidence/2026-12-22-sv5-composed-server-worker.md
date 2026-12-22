@@ -852,3 +852,20 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 - **Run again on a clean export of `a9e2595`:** the API's 918 tests, the proof's 470, Ruff and mypy in the API: all pass.
 - **A probe of the manager's own,** a mapping that records each value read: at `d7ed976`'s code the loader read `DATABASE_URL`, `AWS_SECRET_ACCESS_KEY` and `GITHUB_TOKEN`; at `a9e2595` it reads none of them.
 - **The session's two questions** go to the Dev Manager's pre-merge read. The manager recommends: the entrypoint's `dict(os.environ)`, which hands Gunicorn what any child process inherits and stands in the served runtime too since P03, is narrowed in both with MN-3; and the docstring's "any value" becomes "its value" in session B, with ER-15.
+
+## Delta review of A2-C2 and A2-C3 (22 December 2026)
+
+- **The review:** an independent session, from the delta review prompt's revision 2 at `fda5844`, of code head `a9e2595`. Start gate and classification passed; the line count, 53, confirmed; the checkout left clean. **Verdict: approve with nits.** Nothing blocking, and nothing in a correction class of D-07.
+- **What it ran:** the API's 918 tests, the proof's 470, both packages' lint and types; the identity suite, 55 of 55, and the composed suite, 16 of 16, on a throwaway PostgreSQL; 18 offline reversals and two on the database; and its own probes: 200,000 generated hosts, of which each admitted one gave the driver one local place; 12 answers of a rogue server, none given the password or its MD5; trust, password and MD5 refused by a real PostgreSQL's own settings; 60,000 generated environments with the same outcome under the old and the new loader; and the real server under hostile variables, files and signals, with one loopback address each time.
+- **What it read on GitHub:** runs 51123512703, 51136849532 and 51140509893, thirteen of thirteen jobs each; Codex on `fda5844`, no finding; pull request 66's two threads, both resolved.
+- **Read more narrowly:** the changed tests and case modules as diffs; libpq tested, not read.
+
+| Finding | What | Disposition (App Manager 15; for DM-111) |
+|---|---|---|
+| N1, nit | `connect` run by a second thread on another thread's wrapper: `close()` refuses the thread, so a connection whose set-up failed is kept, unchecked. Shown on a real PostgreSQL; the manager confirmed it with a stand-in. Nothing in the tree hands a wrapper to another thread, and the server runs one thread | Carried to session B, with the form the review tried |
+| N2, nit | If closing fails, its exception takes the original's place; no connection is kept | Carried to session B, with N1's form |
+| N3, nit | Loose sentences: `local-development.md` on `pg_hba.conf` (an `md5` line works too when the stored password is SCRAM); `glow_server/database/__init__.py`, "three things" | Carried to session B, with ER-15 |
+| N4, nit | No test holds the `.strip()` and the `or ""` in `adapter.py`, and `BaseException` in `connect` only by its text | Carried to session B |
+| N5, older | `SIGTTIN` adds a worker, from a process that may signal the server; `NOTIFY_SOCKET` receives a "ready" message | A recorded limit |
+
+**The entrypoint's `dict(os.environ)`** gives the child process no more than it would inherit, in the review's reading; Gunicorn copies its environment itself.
