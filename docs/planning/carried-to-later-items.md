@@ -142,11 +142,18 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 
 ## Carried to SV5 A2 (from SV5 A1's exact-head review, 22 December 2026)
 
-- **R1, the reset route tells a stranger which addresses have an account** (the SV5 record, "Exact-head review of A1"; its home and form are DM-108's). Whatever its home, it is closed before any environment serves the identity routes.
+- **R1, the reset route tells a stranger which addresses have an account** (the SV5 record, "Exact-head review of A1"; DM-108). **Binding: no environment serves the identity routes to a person until SV5 A2 has closed it,** in the form of the brief's D8, which covers the whole route and not `GET` alone.
 - **R2:** no mail backend or cache that is a sample, or one of Django's in-process ones (`locmem`, `dummy`, `console`, `filebased`), outside development and test, whoever names it.
 - **R3:** the table's test covers `glow_server`, and names what it cannot see: a method bound by assignment, and a subclass with a constructor of its own.
 - **R5:** a server with no media ports says so at its start, by a fixed line, since a discovery page only shows no photo.
 - **With the next change to each file:** R4, the two short margins in `identity_cases.py` (6 of 10 seconds, 175 of 180); R7's docstrings (`glow_ordering_proof/settings.py`'s "Run with", `test_sample_environment_offline.py`'s "inside its own `env -i`", `_Facts`' reason in `test_sample_adapters.py`, `proofs/stream-chat/checks/run_plan.py`'s usage).
+
+## Carried to AC1's brief (DM-108, 22 December 2026)
+
+- **allauth's upgrade.** The pin, 65.21.1, is five releases behind 65.23.2 (17 December 2026). What changed since in parts Glow uses:
+  - fixes: a password change or reset cancels a sign-in in progress (65.23.2); callers whose IPv4 addresses arrive in IPv6 form no longer share one rate limit, and a deeply nested JSON body no longer causes a server error (65.23.0);
+  - new: three routes, and a second way to reauthenticate, by a mailed code, on unless a setting says otherwise (65.22.0). SV1's rule is the password alone (its brief's D3), so the upgrade sets `ACCOUNT_REAUTHENTICATION_METHODS` to it.
+  - **So it is a reviewed change of its own,** with the identity suite and every release's notes read (SV1's D12), never a line in another session. Recommended before AC1, whose client is written against these routes; at the latest before any environment serves sign-in to a person. AC1's brief places it. The reset route's own `get` (SV5's D8) goes with it.
 
 ## Carried to P11B (from SV4; with "Carried from B2's post-merge exact-head review")
 
