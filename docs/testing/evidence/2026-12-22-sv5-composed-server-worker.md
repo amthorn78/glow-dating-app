@@ -221,3 +221,12 @@ App Manager 15 read the whole diff `a318633` to `a376f06` and this record, and c
 - **Its verdicts on the two facts to weigh:** neither the 360 seconds nor the suspended member's answer to the right password is a defect.
 - **One thing this record did not say:** the served runtime now imports one more module, `glow_domain.sample_environment`; its answers are `main`'s.
 - **No correction pass.** No finding is in a correction class for A1's own code. The code head stays `a376f06`.
+
+### A1's merge (22 December 2026)
+
+- **PR65** merged into `main` at `2d8dbe8` on 22 December 2026, 06:30:39 UTC, with the expected head `7708436` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal A1's code head `a376f06`.
+- **The gates, on `7708436`:** PR run 50988884590, all twelve jobs, with "Application checks passed"; A1's exact-head review; DM-108's AU1 to AU6, applied as given; Codex's review, started by marking the draft ready, completed with no findings and no thread.
+- **`main`'s push run** 50990926424 on `2d8dbe8`: twelve of twelve jobs, the gate's "Application checks passed", identity 52/52.
+- **The branch cleanup** (run 50990926512) deleted only `claude/stoic-hopper-vj1mqd` (`cb1f6da`), merged.
+- **Pruned,** their links pinned at `2d8dbe8`: A1's prompt, its review prompt and the DM-108 consultation. DM-107's stays until SV5's last pull request.
+- **Next:** SV5 A2, the composed server.
