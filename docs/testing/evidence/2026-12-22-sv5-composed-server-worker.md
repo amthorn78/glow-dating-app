@@ -758,3 +758,86 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 - **Four reversals of the manager's own choosing,** each caught: `connect` raising without closing; MD5 admitted beside SCRAM; a comma admitted in the socket's path; a reset that clears the network address's rate in place of the address's own.
 - **Not run again:** the database suites (CI's run is the evidence).
 - **The observation outside the session's paths** is MN-3, which has its home.
+
+## A2-C3
+
+- **Session:** a new session, started by Nathan from [A2-C3's prompt](https://github.com/amthorn78/glow-dating-app/blob/d7ed976d4cb3b665261473ddd9f8a22ce26945df/docs/ephemeral/2026-12-22-sv5-a2-c3-prompt.md) at **`d7ed976d4cb3b665261473ddd9f8a22ce26945df`** of the manager branch `claude/practical-maxwell-nw906f`.
+- **Branch:** `claude/cool-pasteur-jp7lfc`.
+- **Code head:** `a9e2595d4c2b6f55394d7b24e473bad3a9ec3e2b`, one commit. **Records head:** the commit that adds this section, pushed after the code head's run had finished.
+
+### The fault and the change
+
+`load` built the profile's view from `environ.items()` before it called `forbidden_configuration`. So it read and copied every value of the process environment, a refused name's included, and in an admitted start also the values of inherited names nothing refuses (`AWS_*`, `GITHUB_TOKEN`).
+
+It now keeps every name, and takes `environ[name]` only for a name in `PROFILE_NAMES`; any other name gets an empty string. Checked first, in the source: `forbidden_configuration` reads names only, and every value `validate_profile` reads belongs to a name in `PROFILE_NAMES`. So no refusal changes. `configuration_profiles.py` and the served runtime do not change.
+
+**The count:** 7 non-test lines, 4 added and 3 removed (`git diff --numstat`, the comment included), of the 14 allowed. With A2-C2's 46 that is 53, within the 60 of one delta review.
+
+### The test
+
+`test_the_value_of_a_refused_name_is_never_read` is replaced by `test_no_value_is_read_but_those_of_the_servers_own_names`, over `Recording`, a mapping that records each name whose value is read and hides nothing.
+
+- **The control:** a read by `[]`, `get`, `in`, `items`, `values`, `copy`, `dict()` or `**` is recorded, and a list of the names is not. `in` counts as a read because `os.environ` answers it by reading the value.
+- **Refused, each kind:** `DATABASE_URL`, `HD_API_KEY`, `DATABASE_PUBLIC_URL`, `PGSSLMODE` (by its prefix) and `GLOW_JWT_SIGNING_KEY` (a slot). The code and the label are as before, the name's value was not read, and nothing outside `PROFILE_NAMES`, `SERVER_NAMES` and `GLOW_PERSISTENCE_ADAPTER` was.
+- **Admitted,** with `AWS_SECRET_ACCESS_KEY`, `GITHUB_TOKEN` and `EXPO_PUBLIC_GLOW_MODE` beside it: the values read are exactly those of the server's own names that are set.
+
+No other test changed, and `server_support.py` did not need to.
+
+### The reversal
+
+In a copy outside the checkout, the new test over the loader of `d7ed976`: 35 tests, 6 failures, one for each kind and one for the admitted start; the control's eight routes pass. The output, with the test's name and the rest of each set left out:
+
+```text
+FAIL: (kind='a connection URL')               'DATABASE_URL' unexpectedly found in {…}
+FAIL: (kind='a listed connection name')       'HD_API_KEY' unexpectedly found in {…}
+FAIL: (kind='a listed inherited name')        'DATABASE_PUBLIC_URL' unexpectedly found in {…}
+FAIL: (kind='a name refused by its prefix')   'PGSSLMODE' unexpectedly found in {…}
+FAIL: (kind='a secret slot')                  'GLOW_JWT_SIGNING_KEY' unexpectedly found in {…}
+FAIL: (kind='an admitted start')              Items in the first set but not the second:
+                                              'GITHUB_TOKEN' 'EXPO_PUBLIC_GLOW_MODE' 'AWS_SECRET_ACCESS_KEY'
+Ran 35 tests in 1.321s
+FAILED (failures=6)
+```
+
+### The checks
+
+- **Environment, names only:** none of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY`, and no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name. Present, by name only (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`. Every check ran under `env -i`, with Python 3.12.14; the packages' install also had the proxy's address and its certificate file.
+- **The start gate:** every check passed. The manager branch was still at `d7ed976` at the push.
+
+| Check | Result |
+|---|---|
+| The trusted classifier from `main` (`2d8dbe8`), outside the checkout, `python3 -I`, `--merge-base`, to the code head | `"full": true` |
+| `git diff --name-only d7ed976… a9e2595…` | `loader.py` and `test_server_loader.py`, both owned |
+| API: `manage.py test`, every module of `tests`, in three processes side by side | 325, 351 and 242: 918 tests, OK. CI ran them in one process |
+| API: `manage.py check`; `makemigrations --check --dry-run` | no issues; No changes detected |
+| API: `ruff check .`, `ruff format --check .`, `mypy` | passed; 231 files; no issues in 139 source files |
+| Proof: offline tests, from its own lock | 470 tests, OK |
+
+### The run of record
+
+[Foundation run 51136849532](https://github.com/amthorn78/glow-dating-app/actions/runs/51136849532), started by the push of the code head `a9e2595d4c2b6f55394d7b24e473bad3a9ec3e2b` on 22 December 2026 at 18:30 UTC, finished at 18:40 UTC: **success**, thirteen of thirteen jobs, attempt 1. It is the only run on that head; nothing was pushed while it ran, and it was not re-run.
+
+| Job | Duration | What it showed |
+|---|---|---|
+| Change scope | 6 s | full scope |
+| API checks | 97 s | 918 tests, OK (2 skipped) |
+| Mobile checks | 405 s | |
+| API mobile smoke | 76 s | PASS |
+| API artifact checks | 18 s | |
+| Stream proof checks | 79 s | 648 tests, OK |
+| Database proof checks (ordering) | 558 s | reference 56 of 56, adapter 108 of 108, read 66 of 66 |
+| Database proof checks (identity) | 119 s | 55 of 55 |
+| Database proof checks (profile) | 180 s | 77 of 77 |
+| Database proof checks (discovery) | 251 s | 70 of 70 |
+| Database proof checks (chat) | 258 s | 65 of 65 |
+| Database proof checks (composed) | 117 s | 16 of 16 |
+| Foundation gate | 4 s | "Application checks passed" |
+
+Each database job also ran the proof's 470 offline tests. The secret scans of the identity, profile, discovery, chat and composed suites were clean.
+
+### Limits
+
+- **What is read before a refusal by presence:** `GLOW_ENV` and the values of the profile's names that are set. So the loader's docstring, item 2, "before any value is read", is exact for the refused and inherited names, not for the profile's own. `configuration.md`'s "before its value is read" is exact. The docstring was left, as the prompt says.
+- **Outside the owned paths, and unchanged:** once the loader has admitted the configuration, the entrypoint (`glow_server/runtime.py`, `main`) makes `dict(os.environ)` and hands it to Gunicorn. An admitted start therefore still copies inherited values such as `AWS_*` there. A refused start never reaches it.
+- **The test covers `load`,** not the whole process: Python itself holds the environment it was started with.
+- **Not done:** a database run outside CI, a pull request, a review, and any change to the brief, the handoff or Notion.
