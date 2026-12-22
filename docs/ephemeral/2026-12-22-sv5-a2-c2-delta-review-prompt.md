@@ -1,7 +1,7 @@
 # SV5 A2-C2 delta review prompt — the correction after A2's exact-head review
 
 - **Owner:** App Manager 15. Nathan starts this session manually, in the `Glow App - No Stream` environment (OD-36), and relays its report.
-- **Revision 1, 22 December 2026.**
+- **Revision 1, 22 December 2026, on hold:** never given. Codex's P1 on `8800ec0` gives a second correction, A2-C3; revision 2 will cover both.
 - **Durable brief:** [SV5 — the composed server and the worker](../planning/sv5-composed-server-worker.md), D3, D5, D8's last paragraph, A2's owned paths and acceptance. The form of the correction: the SV5 record, "A2-C2", and DM-110.
 - **Where the result goes:** the report Nathan relays. The manager records it in the SV5 record, "Delta review of A2-C2", with a disposition for each finding, and in the brief's "Sessions".
 - **Why a delta review:** the correction is 46 non-test lines, within the 60 of the manager workflow, step 6; Dev Manager 8 confirmed it on that count (DM-110).

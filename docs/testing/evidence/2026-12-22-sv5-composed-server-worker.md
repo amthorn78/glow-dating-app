@@ -592,7 +592,7 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 | ER-6a, nit; Codex's P2 | A FIFO in a secret's place blocked the start | **Corrected by A2-C2** |
 | ER-6b to d, nits | A link followed as the secrets' directory when its name ends in `/`; the directory's parents not checked; one `os.read` | Carried to stage 2's secret source |
 | ER-7, nit | `LISTEN_FDS` and Gunicorn's control socket | **Corrected by A2-C2;** the served runtime's (MN-3) carried |
-| ER-8 to ER-11, ER-13, nits | Gunicorn's own refusals are HTML; the order of the entrypoint's refusals; a refusal's exception chain; `X_FRAME_OPTIONS` without its middleware; a request past the timeout ends the one worker | Carried to session B |
+| ER-8 to ER-11, ER-13, nits | Gunicorn's own refusals are HTML; the order of the entrypoint's refusals; a refusal's exception chain; `X_FRAME_OPTIONS` without its middleware; a request past the timeout ends the one worker | Carried to session B, but for one half of ER-9: the loader reads every value before it refuses a name. Codex found it again on `8800ec0`, as a P1, and it is against root `AGENTS.md` and two sentences of ours. **Corrected by A2-C3,** before the merge |
 | ER-12, nit | Three rules on a secret's text not in the guide | **Corrected by A2-C2** |
 | ER-14, nits | The composed suite's and its job's reach | The cases to session B; the job to the workflow's next change |
 | ER-15, ER-16, nits | Loose sentences; four tests' reach | Carried to session B |

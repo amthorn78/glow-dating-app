@@ -1,4 +1,4 @@
-# Current handoff — App Manager 15 (22 December 2026; SV5 A2-C2 verified; its delta review next)
+# Current handoff — App Manager 15 (22 December 2026; SV5 A2-C3, a small correction, with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`, the last as [P06.2 to its merge](history/p06-2-handoff.md).
 
@@ -19,16 +19,16 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 15 | PR66's run and Codex, then Nathan and the review session | The delta review of A2-C2 (`docs/ephemeral/2026-12-22-sv5-a2-c2-delta-review-prompt.md`), given once both are done | Read PR66, then ask Nathan |
+| App Manager 15 | Nathan, then SV5 A2-C3's session | A2-C3's report (`docs/ephemeral/2026-12-22-sv5-a2-c3-prompt.md`), given 22 December | Ask Nathan; look for its branch and run |
 
 ## Next actions
 
-1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-110 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, with its correction A2-C1 (`8e4e8af`, run 51026586641): in PR66, reviewed: corrected by A2-C2 (`fb438b9`, run 51123512703): next its delta review, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
-2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-10; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
+1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-110 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, with its correction A2-C1 (`8e4e8af`, run 51026586641): in PR66, reviewed: corrected by A2-C2 (`fb438b9`, run 51123512703): next A2-C3 (Codex's P1), one delta review of both, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
+2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-11; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs (22 December 2026)
 
-- **Open PRs:** PR66 (SV5 A2 with A2-C1), a draft. Codex's one finding (on `ec94d23`) is corrected by A2-C2.
+- **Open PRs:** PR66 (SV5 A2 with A2-C1), a draft. Codex's P1 on `8800ec0` waits for A2-C3, its thread open.
 - **Remote branches, nine:** `claude/magical-hawking-77tgda` (`060c2df`, A2-C2's, merged into the manager branch); `claude/sleepy-dijkstra-7lzb67` (`af50c41`, SV5 A2's) and `claude/eloquent-bohr-6ltnk7` (`f031eb2`, A2-C1's), both merged into the manager branch; `main` (`2d8dbe8`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`4987fe6`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
