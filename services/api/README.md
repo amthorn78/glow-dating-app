@@ -151,7 +151,7 @@ composed server reads.
   and one thread, a fixed command line, exit 78 with one fixed code on a refusal.
 - **Its database** must carry the app's identity as its comment, which the server's own
   backend (`glow_server.database`) reads on every new connection before any statement of
-  the app's.
+  the app's. The role signs in by SCRAM-SHA-256 only: trust, peer and MD5 are refused.
 - **Its limits are shared** through Django's database cache, in one table
   (`glow_server` migration 0001).
 - **Its lock** is `requirements-server.lock`: the runtime lock's packages with allauth

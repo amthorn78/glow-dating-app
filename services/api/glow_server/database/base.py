@@ -28,6 +28,8 @@ from glow_api.telemetry import Event, emit_event
 from glow_server import identity, loader, secret_files
 
 SETTINGS_CHANGED = "database_settings_changed"
+# The only OPTIONS the settings may hold: another could name another route (``hostaddr``).
+OPTIONS = frozenset({"sslmode", "gssencmode", "connect_timeout", "application_name"})
 
 
 class DatabaseClient(postgresql_client.DatabaseClient):  # type: ignore[misc]
@@ -43,11 +45,22 @@ class DatabaseWrapper(postgresql.DatabaseWrapper):  # type: ignore[misc]
         target = configuration.database
         params: dict[str, Any] = super().get_connection_params()
         named = tuple(str(params.get(name)) for name in ("host", "port", "dbname", "user"))
-        if named != (target.host, str(target.port), target.name, target.user):
+        extra = set(self.settings_dict["OPTIONS"]) - OPTIONS
+        if extra or named != (target.host, str(target.port), target.name, target.user):
             # A fixed code: no setting's value and none of the loader's.
             raise ImproperlyConfigured(SETTINGS_CHANGED)
         params["password"] = configuration.secrets.value(secret_files.DATABASE_RUNTIME_SECRET)
+        # Never in clear, whatever the other end asks for.
+        params["require_auth"] = "scram-sha-256"
         return params
+
+    def connect(self) -> None:
+        """Django keeps the connection before its set-up has finished: a failure closes it."""
+        try:
+            super().connect()
+        except BaseException:
+            self.close()
+            raise
 
     def get_new_connection(self, conn_params: Any) -> Any:
         connection = super().get_new_connection(conn_params)

@@ -7,8 +7,8 @@ and its three routes do not change.
   application module is imported. It reads everything the server may start with, the secret files
   among them, so a configuration the server would refuse is refused here, with one fixed code and
   exit status 78, and nothing is started.
-- **A fixed command line.** No argument is accepted, no ``GUNICORN_`` variable, and no settings
-  module but this server's own.
+- **A fixed command line.** No argument is accepted, no ``GUNICORN_`` or ``LISTEN_`` variable (a
+  socket handed over would replace the address), and no settings module but this server's own.
 - **Loopback only.** The address is ``127.0.0.1``; ``PORT`` chooses the port.
 
 **One process, one thread, and the request timeout.** One worker process: in development and test
@@ -50,7 +50,7 @@ CODES: tuple[str, ...] = (
 def runtime_command(environ: Mapping[str, str]) -> list[str]:
     """Validate before any server or application import, and return the fixed arguments."""
     configuration = loader.load(environ)
-    if any(name.startswith("GUNICORN_") for name in environ):
+    if any(name.startswith(("GUNICORN_", "LISTEN_")) for name in environ):
         raise loader.ServerRefused(SERVER_OVERRIDE_UNSUPPORTED)
     if environ.get("DJANGO_SETTINGS_MODULE", SETTINGS) != SETTINGS:
         raise loader.ServerRefused(SETTINGS_OVERRIDE_UNSUPPORTED, ("DJANGO_SETTINGS_MODULE",))
@@ -87,6 +87,7 @@ def runtime_command(environ: Mapping[str, str]) -> list[str]:
         "",
         "--worker-tmp-dir",
         "/tmp",
+        "--no-control-socket",
         "--preload",
         "glow_server.wsgi:application",
     ]

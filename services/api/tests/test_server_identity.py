@@ -136,13 +136,13 @@ class BackendSourceTests(unittest.TestCase):
     def lines(self, name: str) -> list[str]:
         return [ast.unparse(statement) for statement in self.methods[name].body]
 
-    def test_it_is_djangos_postgresql_backend_with_three_methods_of_its_own(self) -> None:
+    def test_it_is_djangos_postgresql_backend_with_four_methods_of_its_own(self) -> None:
         self.assertEqual(
             [ast.unparse(base) for base in self.wrapper.bases], ["postgresql.DatabaseWrapper"]
         )
         self.assertEqual(
             sorted(self.methods),
-            ["get_connection_params", "get_new_connection", "init_connection_state"],
+            ["connect", "get_connection_params", "get_new_connection", "init_connection_state"],
         )
 
     def test_the_identity_is_checked_straight_after_djangos_own_session_settings(self) -> None:
@@ -172,6 +172,50 @@ class BackendSourceTests(unittest.TestCase):
         # Settings that name another target than the loader's are refused, not followed.
         self.assertIn("raise ImproperlyConfigured(SETTINGS_CHANGED)", text)
         self.assertIn("(target.host, str(target.port), target.name, target.user)", text)
+
+    def test_the_password_is_only_ever_given_by_scram(self) -> None:
+        # SV5 A2-C2: beside the password, in the backend, where no settings module can leave it
+        # out. The proof shows the driver's answer to a request for the password in clear.
+        lines = self.lines("get_connection_params")
+        password = next(i for i, line in enumerate(lines) if line.startswith("params['password']"))
+        self.assertEqual(
+            lines[password + 1 :], ["params['require_auth'] = 'scram-sha-256'", "return params"]
+        )
+        settings = (API_ROOT / "glow_server" / "settings.py").read_text(encoding="utf-8")
+        self.assertNotIn("require_auth", settings)
+
+    def test_the_settings_hold_only_the_options_the_backend_admits(self) -> None:
+        # SV5 A2-C2: the check reads the setting itself, whose keys Django takes some of out before
+        # the driver's parameters are made. The proof shows each other key refused.
+        self.assertIn(
+            "extra = set(self.settings_dict['OPTIONS']) - OPTIONS",
+            self.lines("get_connection_params"),
+        )
+        (admitted,) = [
+            ast.literal_eval(node.value.args[0])
+            for node in self.tree.body
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and ast.unparse(node.targets[0]) == "OPTIONS"
+        ]
+        settings = ast.parse((API_ROOT / "glow_server" / "settings.py").read_text(encoding="utf-8"))
+        (named,) = [
+            ast.literal_eval(value)
+            for node in ast.walk(settings)
+            if isinstance(node, ast.Dict)
+            for key, value in zip(node.keys, node.values, strict=True)
+            if isinstance(key, ast.Constant) and key.value == "OPTIONS"
+        ]
+        self.assertEqual(admitted, {"sslmode", "gssencmode", "connect_timeout", "application_name"})
+        self.assertEqual(set(named), admitted)
+
+    def test_a_connection_whose_set_up_fails_is_closed(self) -> None:
+        # SV5 A2-C2: whatever failed, and still raised. The proof shows each place.
+        (attempt,) = self.lines("connect")[1:]
+        self.assertEqual(
+            attempt,
+            "try:\n    super().connect()\nexcept BaseException:\n    self.close()\n    raise",
+        )
 
     def test_every_transaction_begins_read_committed(self) -> None:
         lines = self.lines("get_new_connection")

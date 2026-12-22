@@ -203,14 +203,16 @@ refuses each (`unknown_glow_variable`):
 
 | Name | What it is | Rule |
 |---|---|---|
-| `GLOW_DATABASE_HOST` | Where PostgreSQL listens | `127.0.0.1`, `localhost`, `::1`, or the absolute directory of a local socket; anything else is refused |
+| `GLOW_DATABASE_HOST` | Where PostgreSQL listens | `127.0.0.1`, `localhost`, `::1`, or the absolute directory of a local socket: one path of letters, digits, `.`, `_` and `-` between slashes, with no slash at its end. A list of hosts and anything else is refused |
 | `GLOW_DATABASE_PORT` | Its port | 1 to 65535, ASCII digits |
 | `GLOW_DATABASE_NAME`, `GLOW_DATABASE_USER` | The database and the role | A plain PostgreSQL identifier of at most 63 characters |
 | `GLOW_DATABASE_IDENTITY` | The identity the database must carry as its comment | `glow-app:` and 16 to 120 lower-case letters, digits, `.`, `_`, `:` or `-`. Not a secret, and never printed |
 | `GLOW_SECRETS_DIR` | The directory of the secret files | Absolute, a real directory (no symbolic link), owned by the server's user, with no access for anyone else |
 
 `PORT` (1024 to 65535, default 8000) chooses the loopback port. No argument, no
-`GUNICORN_` variable and no other settings module is accepted.
+`GUNICORN_` or `LISTEN_` variable and no other settings module is accepted: a socket
+handed over by `LISTEN_FDS` would take the place of the loopback address. Gunicorn's
+control socket is off.
 
 **No connection URL.** A connection URL, a libpq name (`PG…`), every inherited name
 of the denylists above and every secret slot set as a variable is refused by
@@ -222,11 +224,19 @@ behind a small port (`glow_server.secret_files`), and each is read once:
 placeholders this repository commits), `GLOW_DATABASE_RUNTIME_SECRET` (the role's
 password, one line of at least 16 characters) and `GLOW_JWT_SIGNING_KEY` (above).
 A file must be a regular file (no symbolic link), owned by the server's user,
-readable by no one else, not empty and at most 16,384 bytes. The database's
-password never enters Django's settings: the server's own database backend hands
-it to the driver. `SECRET_KEY` and the signing key must be settings, because
-Django and allauth read them there; no configuration object prints one, and
-`diffsettings` is refused under the server's settings.
+readable by no one else, not empty and at most 16,384 bytes. Its text is ASCII
+only; a one-line secret has no space inside it, and at least five different
+characters. The database's password never enters Django's settings: the server's own
+database backend hands it to the driver.
+`SECRET_KEY` and the signing key must be settings, because Django and allauth read
+them there; no configuration object prints one, and `diffsettings` is refused under
+the server's settings.
+
+**How it signs in to the database.** By SCRAM-SHA-256 only (`require_auth`): a
+database that would let the role in by trust or peer, or that asks for the password in
+clear or as MD5, is refused, and the password is not sent. The settings' `OPTIONS` may
+hold `sslmode`, `gssencmode`, `connect_timeout` and `application_name` only; any other
+key is refused (`database_settings_changed`).
 
 **Every refusal is one fixed code** that may name a variable or a slot, and never
 holds a value or a path. The entrypoint prints one line,

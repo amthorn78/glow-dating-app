@@ -468,7 +468,15 @@ def identity_refused(ctx: ComposedContext) -> str:
 
 @case("database.read_committed_and_no_transaction_around_a_request", "D5", "D7")
 def read_committed(ctx: ComposedContext) -> str:
-    from django.db import connection
+    """Each half is shown where it could fail (SV5 A2-C2). The backend asks for READ COMMITTED
+    itself: with the session's own default set to another level, a transaction is still READ
+    COMMITTED. And no transaction is around a request: one that ends in an uncaught error after its
+    failed sign-in was counted leaves the count, which a rollback would have undone."""
+    from unittest import mock
+
+    from allauth.core.internal import ratelimit
+    from django.core.cache import cache
+    from django.db import connection, transaction
 
     with connection.cursor() as cursor:
         cursor.execute("SHOW transaction_isolation")
@@ -476,6 +484,16 @@ def read_committed(ctx: ComposedContext) -> str:
         cursor.execute("SELECT current_setting('default_transaction_isolation')")
         (default,) = cursor.fetchone()
     expect(level == "read committed", "transactions are READ COMMITTED")
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SET default_transaction_isolation = 'repeatable read'")
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("SELECT current_setting('default_transaction_isolation')")
+            expect(cursor.fetchone() == ("repeatable read",), "the session's default is another")
+            cursor.execute("SHOW transaction_isolation")
+            expect(cursor.fetchone() == ("read committed",), "and a transaction does not take it")
+    finally:
+        connection.close()
     # A request's count is committed when the request ends: this thread's connection reads it at
     # once, though the request ran on the server's thread and its own connection.
     _clear_limits()
@@ -485,7 +503,27 @@ def read_committed(ctx: ComposedContext) -> str:
     expect(answer.status_code == 400, "a failed sign-in")
     expect(_cache_rows() > before, "its count is in the table when its answer arrives")
     _clear_limits()
-    return f"transaction_isolation: {level} (the server's default is {default}); a count commits"
+    failing = f"limit.{uuid4().hex[:8]}@example.invalid"
+    (rate,) = [
+        rate
+        for rate in ratelimit.get_rates(app="allauth.account", action="login_failed")
+        if rate.per == "key"
+    ]
+    own = ratelimit.get_cache_key(
+        None, app="allauth.account", action="login_failed", rate=rate, key=failing
+    )
+    expect(cache.get(own) is None, "nothing is counted for a new address")
+    with mock.patch("allauth.account.adapter.authenticate", side_effect=RuntimeError):
+        broken = ctx.client.post(
+            LOGIN, {"email": failing, "password": "Synthetic-wrong-password-4"}
+        )
+    _error(broken, 500, "provider_unavailable", "a sign-in that ends in an uncaught error")
+    expect(len(cache.get(own, [])) == 1, "its count is still in the table after the error")
+    _clear_limits()
+    return (
+        f"transaction_isolation: {level} (the server's default is {default}), also where the"
+        " session's default is repeatable read; a count commits, also when its request fails"
+    )
 
 
 # =============================================================================================

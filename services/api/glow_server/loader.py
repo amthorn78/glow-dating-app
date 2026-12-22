@@ -63,6 +63,8 @@ SERVER_NAMES: tuple[str, ...] = (*DATABASE_NAMES, SECRETS_DIR)
 ADMITTED_ENVIRONMENTS: tuple[str, ...] = ("development", "test")
 POSTGRESQL = "postgresql"
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+# One absolute path. With a comma it would be a list, whose later hosts the driver tries over TCP.
+SOCKET_DIRECTORY = re.compile(r"(?:/[A-Za-z0-9._-]+)+")
 # PostgreSQL's limit on an identifier, and the only characters the server gives one.
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}")
 # The whole comment the app's database carries (ADR 0004): this prefix, then 16 to 120 characters
@@ -146,7 +148,7 @@ def _database(environ: Mapping[str, str]) -> DatabaseTarget:
     host = environ[DATABASE_HOST]
     # A loopback address, or the absolute directory of a local socket. Nothing else, in
     # development and test, names this machine's own PostgreSQL.
-    if host not in LOOPBACK_HOSTS and not (host.startswith("/") and "\x00" not in host):
+    if host not in LOOPBACK_HOSTS and SOCKET_DIRECTORY.fullmatch(host) is None:
         raise ServerRefused(DATABASE_HOST_NOT_LOCAL, (DATABASE_HOST,))
     raw_port = environ[DATABASE_PORT]
     if re.fullmatch(r"[0-9]{1,5}", raw_port) is None or not 1 <= int(raw_port) <= 65535:

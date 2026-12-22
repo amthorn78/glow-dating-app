@@ -64,7 +64,9 @@ with generated values, removed afterwards); the fixture server above needs none.
 2. **A database that names itself.** Create a role and a database it owns, and set the
    database's comment to an identity made for it: `COMMENT ON DATABASE <name> IS
    'glow-app:<32 random hex digits>'`. The server refuses a database whose comment is
-   anything else.
+   anything else. It signs in by SCRAM-SHA-256 only, so the role needs a password and the
+   server's `pg_hba.conf` a `scram-sha-256` line for this connection: trust, peer and MD5
+   are refused.
 3. **Three secret files,** in a directory only you can read (`chmod 700`), each readable
    only by you (`chmod 600`) and named as its slot: `GLOW_DJANGO_SECRET_KEY` (one line of
    50 characters or more), `GLOW_DATABASE_RUNTIME_SECRET` (the role's password) and

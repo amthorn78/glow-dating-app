@@ -7,7 +7,9 @@
 - **The server's own database backend,** on Django's real connection path with a stand-in server
   (``tests.composed_harness``): the loader's target and the role's password reach the driver; the
   database's comment is read before any statement of the app's; any other comment closes the
-  connection and refuses; READ COMMITTED; ``dbshell`` refused under both settings modules.
+  connection and refuses; READ COMMITTED; ``dbshell`` refused under both settings modules. A set-up
+  that fails leaves no connection, the settings' ``OPTIONS`` can name nothing else, and a server
+  that asks for anything but SCRAM is given no password (SV5 A2-C2).
 - **The commands:** ``composed`` and ``composed-readiness`` refuse every other settings module, and
   every other command refuses the composed settings.
 - **The job's own secret check** (``composed_scan``).
@@ -22,10 +24,12 @@ import json
 import os
 import re
 import secrets
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -150,6 +154,96 @@ class ComposedCase(unittest.TestCase):
         self.assertNotIn(str(self.secrets.root), text)
         for value in self.secrets.every_value():
             self.assertNotIn(value, text)
+
+
+# A failure at each step of Django's own set-up of a connection (SV5 A2-C2), under the server's
+# real backend and a stand-in for the driver's connection: what Django holds afterwards, whether the
+# driver's connection was closed, and whether the next use opens and checks a new one.
+FAILED_SET_UP = """
+import json
+from types import SimpleNamespace
+from unittest import mock
+import django
+django.setup()
+from django.db import connection
+from django.db.backends.base import base
+from django.db.backends.postgresql.base import DatabaseWrapper
+from django.db.backends.signals import connection_created
+from glow_server import identity
+
+class Planted(Exception):
+    pass
+
+def planted(*args, **kwargs):
+    raise Planted
+
+made, checked = [], []
+
+def opened(self, params):
+    made.append(SimpleNamespace(closed=0, isolation_level=None))
+    made[-1].close = lambda held=made[-1]: setattr(held, "closed", held.closed + 1)
+    return made[-1]
+
+def ready(**given):
+    steps = {"get_new_connection": opened, "_set_autocommit": lambda self, on: None,
+             "check_database_version_supported": lambda self: None,
+             "_configure_connection": lambda self, held: False, **given}
+    return mock.patch.multiple(DatabaseWrapper, **steps)
+
+places = {"autocommit": {"_set_autocommit": planted},
+          "the version check": {"check_database_version_supported": planted},
+          "the time zone": {"_configure_connection": DatabaseWrapper._configure_connection,
+                            "_configure_timezone": planted},
+          "a connection_created receiver": {}}
+found = {}
+with mock.patch.object(identity, "verify", lambda held, expected: checked.append(1)):
+    for place, given in places.items():
+        base.RAN_DB_VERSION_CHECK.clear()
+        made.clear()
+        if not given:
+            connection_created.connect(planted)
+        try:
+            with ready(**given):
+                connection.ensure_connection()
+            outcome = "connected"
+        except Planted:
+            outcome = "raised"
+        finally:
+            connection_created.disconnect(planted)
+        kept = connection.connection is not None
+        checked.clear()
+        with ready():
+            connection.ensure_connection()
+        found[place] = {"outcome": outcome, "kept": kept, "closed": made[0].closed,
+                        "opened": len(made), "checked": len(checked)}
+        connection.close()
+print(json.dumps(found))
+"""
+
+# Each way a settings module's OPTIONS could name another route or another role (SV5 A2-C2).
+OTHER_OPTIONS = """
+import json
+import django
+django.setup()
+from django.core.exceptions import ImproperlyConfigured
+from django.db import connection
+
+held = dict(connection.settings_dict["OPTIONS"])
+
+def asked(**extra):
+    connection.settings_dict["OPTIONS"] = {**held, **extra}
+    try:
+        connection.get_connection_params()
+    except ImproperlyConfigured as refused:
+        return str(refused)
+    return "admitted"
+
+others = ("hostaddr", "service", "host", "port", "dbname", "user", "password", "passfile",
+          "options", "require_auth", "sslrootcert", "target_session_attrs", "conninfo",
+          "assume_role", "pool", "isolation_level", "server_side_binding")
+print(json.dumps({"as they are": asked(),
+                  "others": {name: asked(**{name: "SYNTHETIC"}) for name in others}}))
+""".replace("SYNTHETIC", SYNTHETIC)
 
 
 DIFFERENCE = """
@@ -357,6 +451,95 @@ class BackendTests(ComposedCase):
         result = run(code, self.secrets.environ())
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ImproperlyConfigured: database_settings_changed", result.stderr)
+
+    def test_a_failure_in_djangos_own_set_up_leaves_no_connection(self) -> None:
+        # SV5 A2-C2: Django holds the connection before its set-up has finished, so one whose
+        # identity was never read, or whose set-up is unfinished, would serve the next statement.
+        result = run(FAILED_SET_UP, self.secrets.environ())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(
+            list(found),
+            [
+                "autocommit",
+                "the version check",
+                "the time zone",
+                "a connection_created receiver",
+            ],
+        )
+        for place, seen in found.items():
+            with self.subTest(place=place):
+                self.assertEqual(seen["outcome"], "raised")
+                self.assertFalse(seen["kept"])
+                self.assertEqual(seen["closed"], 1)
+                # The next use opens another, which is checked.
+                self.assertEqual((seen["opened"], seen["checked"]), (2, 1))
+
+    def test_options_the_settings_do_not_hold_are_refused(self) -> None:
+        result = run(OTHER_OPTIONS, self.secrets.environ())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(found["as they are"], "admitted")
+        self.assertEqual(len(found["others"]), 17)
+        for name, answer in found["others"].items():
+            with self.subTest(option=name):
+                self.assertEqual(answer, "database_settings_changed")
+
+    def answered_with(self, ask: bytes) -> tuple[Any, bytes, bytes]:
+        """The real driver under the composed settings, against a listener of this test's own on
+        loopback, which answers its start-up message with ``ask``: how the process ended, the
+        start-up message, and whatever the driver sent next (nothing, if it hung up)."""
+        received: list[bytes] = []
+        with socket.create_server(("127.0.0.1", 0)) as listener:
+            listener.settimeout(60)
+
+            def answer() -> None:
+                accepted, _ = listener.accept()
+                with accepted:
+                    accepted.settimeout(10)
+                    received.append(accepted.recv(4096))
+                    accepted.sendall(ask)
+                    try:
+                        received.append(accepted.recv(4096))
+                    except TimeoutError:
+                        received.append(b"<still connected>")
+
+            thread = threading.Thread(target=answer)
+            thread.start()
+            result = run(
+                "import django\n"
+                "django.setup()\n"
+                "from django.db import connection\n"
+                "connection.ensure_connection()\n",
+                self.secrets.environ(GLOW_DATABASE_PORT=str(listener.getsockname()[1])),
+            )
+            thread.join(timeout=90)
+        self.assertFalse(thread.is_alive())
+        started, then = received
+        return result, started, then
+
+    def test_a_server_that_asks_for_anything_but_scram_is_given_no_password(self) -> None:
+        # SV5 A2-C2: PostgreSQL's authentication requests ("R", a length, a code): the password in
+        # clear (3), as MD5 with a salt (5), and none at all, as trust and peer give it (0).
+        password = self.secrets.values["GLOW_DATABASE_RUNTIME_SECRET"].encode("ascii")
+        for name, body in (
+            ("in clear", (3).to_bytes(4, "big")),
+            ("MD5", (5).to_bytes(4, "big") + b"salt"),
+            ("trust or peer", (0).to_bytes(4, "big")),
+        ):
+            with self.subTest(asks=name):
+                ask = b"R" + (4 + len(body)).to_bytes(4, "big") + body
+                result, started, then = self.answered_with(ask)
+                # The start-up message (protocol 3.0) came, so the driver did ask; then no "p"
+                # message, nor any other: it hung up.
+                self.assertEqual(started[4:8], (196608).to_bytes(4, "big"))
+                self.assertEqual(then, b"")
+                self.assertNotIn(password, started)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(
+                    'authentication method requirement "scram-sha-256" failed', result.stderr
+                )
+                self.assert_no_value(result.stdout + result.stderr)
 
 
 class CommandTests(ComposedCase):
@@ -684,6 +867,137 @@ class WorkflowTests(unittest.TestCase):
             ["glow_ordering_proof.composed_settings", "glow_server.settings"],
         )
 
+    def assert_in_order(
+        self, lines: list[str], sequence: list[str], together: list[tuple[str, str]]
+    ) -> None:
+        """Each line of ``sequence`` is a whole line of the script, once, in this order; and the
+        second of each pair of ``together`` comes straight after the first."""
+        for line in sequence:
+            with self.subTest(line=line):
+                self.assertEqual(lines.count(line), 1)
+        at = [lines.index(line) for line in sequence if line in lines]
+        self.assertEqual(at, sorted(at))
+        for first, second in together:
+            with self.subTest(after=first):
+                self.assertEqual(lines.index(second), lines.index(first) + 1)
+
+    def test_the_decoy_step_fails_unless_every_part_of_it_holds(self) -> None:
+        # SV5 A2-C2, as the chat suite's test pins its own step: the decoy exists with an identity
+        # of its own; the refusal is there; no schema's relations changed; and none is outside
+        # PostgreSQL's own schemas. Each failure reaches ``test "$fail" = 0``.
+        step = workflow_step(JOB, "SV5: show the composed database refuses the decoy")
+        self.assertIn("        shell: bash\n", step)
+        refused = (
+            "composed decoy-identity python -m django migrate --verbosity 1"
+            ' > "$DIR/composed-wrong-identity.log" 2>&1'
+        )
+        compared = (
+            'cmp -s "$DIR/composed-relations-before.txt" "$DIR/composed-relations-after.txt" \\'
+        )
+        changed = '|| { echo "FAIL: a schema\'s relation count changed"; fail=1; }'
+        missing = 'echo "FAIL: the refusal message is missing (diagnostics withheld)"; fail=1'
+        outside = 'if [ "$outside_before" != 0 ] || [ "$outside_after" != 0 ]; then'
+        found_outside = (
+            'echo "FAIL: a relation exists outside information_schema and the pg_ schemas"; fail=1'
+        )
+        self.assert_in_order(
+            script_lines(step),
+            [
+                "docker exec \"$CONTAINER\" psql -X -q -At -F ' ' -v ON_ERROR_STOP=1 -U postgres"
+                ' -d glow_composed_proof -c "$1"',
+                'decoy=$(in_composed_db "SELECT count(*) FROM pg_catalog.pg_database WHERE datname'
+                " = 'glow_proof' AND starts_with(shobj_description(oid, 'pg_database'),"
+                " 'glow-app:')\")",
+                'distinct=$(in_composed_db "SELECT shobj_description((SELECT oid FROM'
+                " pg_catalog.pg_database WHERE datname = 'glow_proof'), 'pg_database') IS"
+                " DISTINCT FROM shobj_description((SELECT oid FROM pg_catalog.pg_database WHERE"
+                " datname = 'glow_composed_proof'), 'pg_database')\")",
+                'if [ "$decoy" != 1 ] || [ "$distinct" != t ]; then echo "FAIL: the decoy database'
+                ' or its own identity is missing"; exit 1; fi',
+                'per_schema="SELECT n.nspname, count(c.oid) FROM pg_catalog.pg_namespace AS n LEFT'
+                " JOIN pg_catalog.pg_class AS c ON c.relnamespace = n.oid GROUP BY n.nspname ORDER"
+                ' BY n.nspname"',
+                'outside_pg="SELECT count(c.oid) FROM pg_catalog.pg_class AS c JOIN'
+                " pg_catalog.pg_namespace AS n ON c.relnamespace = n.oid WHERE n.nspname <>"
+                " 'information_schema' AND NOT starts_with(n.nspname, 'pg_')\"",
+                'in_composed_db "$per_schema" > "$DIR/composed-relations-before.txt"',
+                'outside_before=$(in_composed_db "$outside_pg")',
+                "set +e",
+                refused,
+                "status=$?",
+                "set -e",
+                'in_composed_db "$per_schema" > "$DIR/composed-relations-after.txt"',
+                'outside_after=$(in_composed_db "$outside_pg")',
+                "no_ledger=$(in_composed_db \"SELECT to_regclass('public.django_migrations') IS"
+                ' NULL")',
+                "refusal=$(grep -m 1 -F 'ForeignDatabase: refusing this database'"
+                ' "$DIR/composed-wrong-identity.log" || true)',
+                "fail=0",
+                'if [ "$status" -eq 0 ]; then echo "FAIL: migrate with another database\'s'
+                ' identity exited 0"; fail=1; fi',
+                'if [ -n "$refusal" ]; then',
+                "else",
+                missing,
+                compared,
+                changed,
+                outside,
+                found_outside,
+                'if [ "$no_ledger" != t ]; then echo "FAIL: django_migrations exists"; fail=1; fi',
+                'test "$fail" = 0',
+                "composed identity python -m django migrate --verbosity 1",
+            ],
+            together=[
+                (refused, "status=$?"),
+                ("else", missing),
+                (compared, changed),
+                (outside, found_outside),
+            ],
+        )
+
+    def test_the_suites_output_is_shown_and_saved_only_on_its_scans_own_pass(self) -> None:
+        # SV5 A2-C2: the status is the suite's own and the scan's result the scan's own; the
+        # output the upload waits for is written once, on a pass and after the scan.
+        step = workflow_step(JOB, "SV5: run the composed suite")
+        self.assertIn("        shell: bash\n", step)
+        self.assertIn("        id: composed\n", step)
+        ran = (
+            'composed python -m glow_ordering_proof composed --server-python "$SERVER_PYTHON"'
+            " --decoy-database glow_proof --results .work/composed-results.json"
+            ' > "$DIR/composed.log" 2>&1'
+        )
+        scanned = (
+            'python -m glow_ordering_proof.composed_scan "$DIR" "$DIR/composed.log"'
+            " .work/composed-results.json"
+        )
+        passed, output = 'if [ "$scan" -eq 0 ]; then', 'echo "scan=passed" >> "$GITHUB_OUTPUT"'
+        lines = script_lines(step)
+        self.assert_in_order(
+            lines,
+            [
+                "set +e",
+                ran,
+                "status=$?",
+                scanned,
+                "scan=$?",
+                "set -e",
+                passed,
+                output,
+                "else",
+                'if [ "$scan" -ne 0 ]; then echo "FAIL: the secret check did not pass"; exit 1; fi',
+                'test "$status" -eq 0',
+            ],
+            together=[(ran, "status=$?"), (scanned, "scan=$?"), (passed, output)],
+        )
+        # Neither result is set again, and nothing else writes the output.
+        job = "\n".join(workflow_steps(JOB))
+        results = [line for line in lines if re.match(r"(scan|status)=", line)]
+        self.assertEqual(results, ["status=$?", "scan=$?"])
+        self.assertEqual(job.count("scan=passed"), 1)
+        upload = workflow_step(JOB, "SV5: save the composed suite's results JSON")
+        self.assertIn(
+            "        if: ${{ always() && steps.composed.outputs.scan == 'passed' }}\n", upload
+        )
+
     def test_the_steps_show_each_refusal_then_run_the_suite_and_scan_it(self) -> None:
         names = [step_name(step) for step in workflow_steps(JOB)]
         self.assertEqual(
@@ -694,6 +1008,22 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("'ForeignDatabase: refusing dbshell'", refusals)
         self.assertIn(
             'if [ "$status" -eq 0 ]; then echo "FAIL: dbshell exited 0"; exit 1; fi', refusals
+        )
+        # SV5 A2-C2: the exit status is the command's own, and a missing refusal fails the step.
+        self.assert_in_order(
+            script_lines(refusals),
+            [
+                "set +e",
+                '"${@:3}" < /dev/null > "$DIR/composed-dbshell.log" 2>&1',
+                "status=$?",
+                "set -e",
+                'refusal=$(grep -m 1 -F "$words" "$DIR/composed-dbshell.log" || true)',
+                'if [ "$status" -eq 0 ]; then echo "FAIL: dbshell exited 0"; exit 1; fi',
+                'if [ -z "$refusal" ]; then echo "FAIL: the dbshell refusal is missing'
+                ' (diagnostics withheld)"; exit 1; fi',
+                'echo "refusal: $refusal"',
+            ],
+            together=[('"${@:3}" < /dev/null > "$DIR/composed-dbshell.log" 2>&1', "status=$?")],
         )
         migrations = workflow_step(JOB, "SV5: show the composed database refuses the decoy")
         lines = script_lines(migrations)

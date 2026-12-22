@@ -354,7 +354,8 @@ class IdentityPlanTests(unittest.TestCase):
         # SV5 A1 (its brief's D8): SV1's 49 cases and the three it left open, by their own label.
         # SV5 A2 (D8's end; DM-108's AU1) adds one, the reset route's, under a label of its own.
         # Its correction C1 (DM-109's AV3) adds one, for the count of an address's failed sign-ins.
-        self.assertEqual(len(plan), 54)
+        # Its correction C2 (DM-110's AW4) adds one, for the count of one network address.
+        self.assertEqual(len(plan), 55)
         self.assertEqual(
             [case.case_id for case in identity_cases.CASES if "SV5 D8" in case.checks],
             ["enum.ten_second_window", "signin.suspended_member", "reset.code_limits"],
@@ -366,6 +367,10 @@ class IdentityPlanTests(unittest.TestCase):
         self.assertEqual(
             [case.case_id for case in identity_cases.CASES if "SV5 AV3" in case.checks],
             ["ratelimit.one_count_however_the_host_is_written"],
+        )
+        self.assertEqual(
+            [case.case_id for case in identity_cases.CASES if "SV5 AW4" in case.checks],
+            ["ratelimit.a_reset_leaves_the_network_addresss_count"],
         )
 
     def test_the_one_count_case_writes_the_host_in_ways_the_suite_admits(self) -> None:

@@ -758,20 +758,21 @@ class ResetRouteTests(unittest.TestCase):
         )
 
 
-# The method Glow's adapter replaces for the count of an address's failed sign-ins, and the three
-# that take their key from it, unchanged (``glow_identity.adapter``; SV5 A2-C1).
+# The methods Glow's adapter replaces for the count of an address's failed sign-ins, its key (SV5
+# A2-C1) and what a reset clears (SV5 A2-C2), and the two that take their key from it, unchanged
+# (``glow_identity.adapter``).
 LOGIN_KEY_REPLACED = {
     "_get_login_attempts_cache_key": (
         "c6624cbc81a7fb6e804936d031caa521180effef14876125a212a83434b3fed7"
+    ),
+    "_delete_login_attempts_cached_email": (
+        "0dffc284a41d8bcaee7d4f7586062ef83e8e479a8de200c083e60df2a216e2b9"
     ),
 }
 LOGIN_KEY_RELIED_ON = {
     "pre_authenticate": "e70584ff314afb04623a5026779ec3704f8242e0fd7f1ff809c308ff506a5027",
     "_rollback_login_failed_rl_usage": (
         "a1346ed551ddf8ab865c6c476586961390c1e32375e6b7b7ed297976983863c6"
-    ),
-    "_delete_login_attempts_cached_email": (
-        "0dffc284a41d8bcaee7d4f7586062ef83e8e479a8de200c083e60df2a216e2b9"
     ),
 }
 
@@ -832,14 +833,34 @@ with override_settings(ALLOWED_HOSTS=["testserver", "glow.example.invalid", "[::
         cache.clear()
         seen["of 60"] = sum(
             checked(adapter, f"testserver:{8000 + n}") == "checked" for n in range(60))
+        # One network address (SV5 A2-C2): five failures at the caller's own address and five at
+        # others, a reset of the caller's own, then one more at another address, and the count at
+        # the caller's own from elsewhere.
+        cache.clear()
+        def from_one(email, ip="203.0.113.9"):
+            sent = RequestFactory().post("/_allauth/app/v1/auth/login", REMOTE_ADDR=ip)
+            try:
+                adapter.pre_authenticate(sent, email=email, password="Synthetic-wrong")
+            except ValidationError as refused:
+                return refused.code
+            return "checked"
+        tried = [ADDRESS] * 5 + [f"other{n}@example.invalid" for n in range(5)]
+        seen["ten from one"] = [from_one(email) for email in tried]
+        seen["eleventh"] = from_one("other9@example.invalid")
+        seen["own from elsewhere"] = from_one(ADDRESS, "203.0.113.10")
+        sent = RequestFactory().post("/_allauth/app/v1/auth/password/reset",
+                                     REMOTE_ADDR="203.0.113.9")
+        adapter._delete_login_attempts_cached_email(sent, email=ADDRESS)
+        seen["eleventh after a reset"] = from_one("other9@example.invalid")
+        seen["own from elsewhere after a reset"] = from_one(ADDRESS, "203.0.113.10")
 print(json.dumps(found))
 """
 
 
 class LoginAttemptsKeyTests(unittest.TestCase):
     """SV5 A2-C1 (DM-109's AV3): one address's failed sign-ins are one count, however the caller
-    writes the host. Here, with no database: the allauth method Glow replaces and the three that
-    rely on it, pinned; and Glow's beside allauth's own, the control. The identity suite shows it
+    writes the host. Here, with no database: the allauth methods Glow replaces and the two that
+    rely on them, pinned; and Glow's beside allauth's own, the control. The identity suite shows it
     over the routes (``ratelimit.one_count_however_the_host_is_written``), and the composed suite
     across two server processes."""
 
@@ -917,6 +938,20 @@ class LoginAttemptsKeyTests(unittest.TestCase):
         self.assertEqual(
             [kind for kind, answer in cleared.items() if answer == "checked"], ["the name"]
         )
+
+    def test_a_reset_leaves_the_network_addresss_count(self) -> None:
+        # SV5 A2-C2: whoever resets an account of their own goes on from the ten failures their
+        # network address has spent; the account's own count is cleared, as before.
+        for name in ("glow", "allauth"):
+            with self.subTest(adapter=name):
+                seen = self.found[name]
+                self.assertEqual(seen["ten from one"], ["checked"] * 10)
+                self.assertEqual(seen["eleventh"], "too_many_login_attempts")
+                self.assertEqual(seen["own from elsewhere"], "too_many_login_attempts")
+                self.assertEqual(seen["own from elsewhere after a reset"], "checked")
+        self.assertEqual(self.found["glow"]["eleventh after a reset"], "too_many_login_attempts")
+        # The control: allauth's own clears both, and the eleventh password is checked.
+        self.assertEqual(self.found["allauth"]["eleventh after a reset"], "checked")
 
 
 class StaticGuardTests(unittest.TestCase):

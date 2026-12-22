@@ -16,10 +16,13 @@ from __future__ import annotations
 
 import os
 import pickle
+import subprocess
+import sys
 import unittest
 from collections.abc import Iterator, Mapping
 from dataclasses import asdict
 from typing import Any
+from unittest import mock
 
 from glow_api.configuration import ConfigurationError, load_configuration
 from glow_api.configuration_profiles import (
@@ -30,10 +33,12 @@ from glow_api.configuration_profiles import (
 )
 from glow_server import adapters, loader, secret_files
 from tests.server_support import (
+    API_ROOT,
     IDENTITY,
     SecretsDirectory,
     ec_pem,
     good_environ,
+    process_environ,
     rsa_pem,
 )
 
@@ -362,6 +367,16 @@ class DatabaseNameTests(LoaderCase):
             "relative/socket",
             "127.0.0.1,db.example.internal",
             "127.0.0.1 ",
+            # SV5 A2-C2: a list that begins as a socket's directory, and what is no directory.
+            "/var/run/postgresql,db.example.internal",
+            "/var/run/postgresql,/tmp",
+            "/,127.0.0.2",
+            "/",
+            "/var/run/postgresql/",
+            "//var/run",
+            "/var/run/postgresql\n",
+            "/var/run/post gresql",
+            "/var/run\x00/postgresql",
         ):
             with self.subTest(host=host):
                 refusal = self.refused(self.environ(GLOW_DATABASE_HOST=host))
@@ -545,6 +560,55 @@ class SecretFileTests(LoaderCase):
                 (self.directory.root / slot).rmdir()
                 elsewhere.unlink()
                 self.directory.write(slot, kept)
+
+    def test_a_fifo_in_a_files_place_is_refused_and_never_waited_on(self) -> None:
+        # SV5 A2-C2. In a process with a time limit of its own: opening a FIFO that nothing
+        # writes to waits for ever, and would hang this one.
+        slot = secret_files.DATABASE_RUNTIME_SECRET
+        self.directory.remove(slot)
+        os.mkfifo(self.directory.root / slot, 0o600)
+        code = (
+            "import os\n"
+            "from glow_server import loader\n"
+            "try:\n"
+            "    loader.load(os.environ)\n"
+            "except loader.ServerRefused as refused:\n"
+            "    print(refused.safe_message())\n"
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", code],
+                cwd=API_ROOT,
+                env=process_environ(self.environ()),
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            self.fail("the start waited on a FIFO")
+        self.assertEqual(result.stdout.strip(), f"secret_not_private ({slot})", result.stderr)
+
+    def test_a_directory_and_a_file_of_another_user_are_each_refused(self) -> None:
+        # SV5 A2-C2: each owner's check on its own. The process's user is replaced for the one
+        # check, so what is refused is the owner and nothing else about the directory or file.
+        other = mock.patch.object(os, "geteuid", return_value=os.geteuid() + 1)
+        with other, self.assertRaises(secret_files.SecretRefused) as refused:
+            secret_files.FileSecrets(self.directory.path)
+        self.assertEqual(
+            (refused.exception.code, refused.exception.name),
+            ("secrets_dir_invalid", "GLOW_SECRETS_DIR"),
+        )
+        source = secret_files.FileSecrets(self.directory.path)
+        self.addCleanup(source.close)
+        for slot in secret_files.SLOTS:
+            with self.subTest(slot=slot):
+                with other, self.assertRaises(secret_files.SecretRefused) as refused:
+                    source.secret(slot)
+                self.assertEqual(
+                    (refused.exception.code, refused.exception.name), ("secret_not_private", slot)
+                )
+                self.assertEqual(source.secret(slot).strip(), self.directory.values[slot].strip())
 
     def test_a_file_that_does_not_hold_its_slots_value_refuses_the_start(self) -> None:
         key, password, signing = secret_files.SLOTS
