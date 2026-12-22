@@ -580,7 +580,28 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 - **What it ran:** the API's 910 tests and the proof's 465, both packages' lint and types; the real entrypoint from the server's own lock; 13 of the record's reversals, each failing as recorded, and its own; the composed suite, 16 of 16, and the identity suite, 54 of 54, on a throwaway PostgreSQL. It read runs 51012892192, 51026586641 and 51031123263, thirteen of thirteen jobs each.
 - **Codex** had read none of this code at the review: it answered twice, by 10:13 UTC, that its usage limit was reached. Asked again at 16:32 UTC, it completed its review of `ec94d23`, whose code is `8e4e8af`'s, with one finding, P2: a FIFO in a secret file's place blocks the start (`secret_files.py:119`). It is the review's ER-6a; the manager reproduced it, and A2-C2 takes it.
 - **What it found:** four findings in D-07's classes (ER-1 to ER-4), one should-fix finding in no class, and nits; and, apart from this change, five points older than it. No served process reaches any of them.
-- **The findings' detail is held** until their correction, A2-C2, is pushed, as for A2-C1. Then this section takes them, with a disposition for each. The manager confirmed the four and the two most serious older points in the source and in memory. DM-110 asks for the correction's form and the homes.
+- **The findings' detail was held** until their correction, A2-C2, was pushed (`fb438b9`). The manager confirmed the four and the two most serious older points in the source and in memory. Dev Manager 8 gave the correction's form and the homes (DM-110).
+
+| Finding | What | Disposition (App Manager 15, by DM-110) |
+|---|---|---|
+| ER-1, should fix | The loader admitted a host list that begins with `/` | **Corrected by A2-C2** |
+| ER-2, should fix | A connection stayed open and unchecked when Django's own set-up failed | **Corrected by A2-C2** |
+| ER-3, should fix | `OPTIONS` could name another route | **Corrected by A2-C2** |
+| ER-4, should fix | Three protections had no test that fails without them | **Corrected by A2-C2** |
+| ER-5, should fix, no class | The READ COMMITTED case could not fail for its name | **Corrected by A2-C2** |
+| ER-6a, nit; Codex's P2 | A FIFO in a secret's place blocked the start | **Corrected by A2-C2** |
+| ER-6b to d, nits | A link followed as the secrets' directory when its name ends in `/`; the directory's parents not checked; one `os.read` | Carried to stage 2's secret source |
+| ER-7, nit | `LISTEN_FDS` and Gunicorn's control socket | **Corrected by A2-C2;** the served runtime's (MN-3) carried |
+| ER-8 to ER-11, ER-13, nits | Gunicorn's own refusals are HTML; the order of the entrypoint's refusals; a refusal's exception chain; `X_FRAME_OPTIONS` without its middleware; a request past the timeout ends the one worker | Carried to session B |
+| ER-12, nit | Three rules on a secret's text not in the guide | **Corrected by A2-C2** |
+| ER-14, nits | The composed suite's and its job's reach | The cases to session B; the job to the workflow's next change |
+| ER-15, ER-16, nits | Loose sentences; four tests' reach | Carried to session B |
+| ER-17 | Four points for stage 2 | Carried to the P11 plan |
+| MN-1, older | The time of the two reset routes' answers | Carried to P11B's C-12, binding on the mail provider |
+| MN-2, older | A reset cleared the network address's count | **Corrected by A2-C2** |
+| MN-3, older | The served runtime's entrypoint, as ER-7 | Carried to the next change to the served runtime |
+| MN-4, older | The proof's host check, as ER-1 | **Corrected by A2-C2** |
+| MN-5, older | One more point about allauth's sign-in route is on the DM-110 page, for the upgrade | Carried to allauth's upgrade |
 
 ## A2-C2
 
@@ -724,3 +745,16 @@ Each database job also ran the proof's 470 offline tests; every suite's scans we
 - **"A2" and "A2-C1" above are left as they were.** Their counts of cases, and "A2"'s sentence that the entrypoint refuses `GUNICORN_*`, are what was so then.
 - **One observation outside the owned paths** is in the session's final message, for the manager.
 - **Not done:** a pull request, a review, and any change to the brief, the handoff or Notion.
+
+### Manager verification of A2-C2 (22 December 2026)
+
+App Manager 15 read the code commit's whole diff and this section, and checked the claims below itself.
+
+- **The branch:** two commits on `18de781`, code `fb438b9` and records `060c2df`; the second changes this record only. Nineteen paths, all owned. The trusted classifier prints `"full": true`.
+- **The count,** from `git diff --numstat`: 46 non-test lines (39 added, 7 removed), within the 60 of a delta review.
+- **The form** is DM-110's, line by line: the host's pattern, `require_auth` beside the password, `connect`, the four options read from the setting, `O_NONBLOCK`, `LISTEN_`, `--no-control-socket`, and the rates that end in `/key` in the setting's own text.
+- **The run of record,** 51123512703, read from GitHub: event `push`, head `fb438b9`, attempt 1, thirteen of thirteen jobs. From the jobs' logs: 918 API tests (2 skipped), 470 proof tests in each database job, 648 Stream proof tests; every verdict PASS, every scan clean; the gate's "Application checks passed".
+- **Run again on a clean export of `fb438b9`:** the API's 918 tests, the proof's 470, the contracts' 55, `makemigrations --check`, Ruff and mypy in both packages: all pass.
+- **Four reversals of the manager's own choosing,** each caught: `connect` raising without closing; MD5 admitted beside SCRAM; a comma admitted in the socket's path; a reset that clears the network address's rate in place of the address's own.
+- **Not run again:** the database suites (CI's run is the evidence).
+- **The observation outside the session's paths** is MN-3, which has its home.

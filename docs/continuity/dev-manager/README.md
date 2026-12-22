@@ -753,12 +753,12 @@ App Manager 15 read Dev Manager 8's report (`4987fe6`, a read of `e8d5384`) whol
 |---|---|---|---|
 | 1 The correction, A2-C2 | Approved with changes (AW4); the should-fix finding in no class taken in | **Applied as given (AW1);** A2-C2's prompt written | The brief, D8, owned paths, acceptance; `docs/ephemeral/2026-12-22-sv5-a2-c2-prompt.md` |
 | 2 Its re-review | A delta review, on the workflow's count (AW5) | **Accepted;** the count and what comes out first are in the text beside the prompt | That text |
-| 3 The older points | Homes given (AW6) | **Accepted;** the words go in after the push | The DM-110 page in Notion, until then |
-| 4 The public text | AW1's words until the push, then AW7 | **Accepted** | The same page |
+| 3 The older points | Homes given (AW6) | **Applied after the push of `fb438b9`** | The carried-items file (SV5 B, the served runtime, AC1's brief, C-12, the workflow's next change); the P11 plan, "SV5 A2 carryforward"; OD-94 |
+| 4 The public text | AW1's words until the push, then AW7 | **Applied as given:** the SV5 record holds each finding and its disposition, but for AW7's exceptions | The SV5 record |
 | New: allauth 65.23.3 has its own fixes of the two flaws Nathan reported | Equal to Glow's; Glow's stay until the upgrade (AW1a, AW2) | **Applied as given;** OD-93 | The brief, D8; the carried-items file |
 | New: the CI policy's stale counts and names | AW3a to AW3g | **Applied as given** | The CI policy |
 
-The relay message holds a part that Dev Manager 8 asked to keep out of this public repository until A2-C2 is pushed. It is not quoted here; Nathan gives it to A2-C2's session beside its prompt.
+The part that Dev Manager 8 asked to keep out of this public repository until A2-C2 was pushed is in the SV5 record, "A2-C2", since `060c2df`, but for AW7's exceptions, which stay on the DM-110 page in Notion.
 
 ### DM-109 (App Manager 15, 22 December 2026)
 

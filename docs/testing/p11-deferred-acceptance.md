@@ -289,3 +289,13 @@ From SV2-R (its [brief](../planning/sv2-r-od-68-requirements-change.md); its [re
 - **The recheck's worker.** SV2-R adds the system steps `recheck` and `awaiting_recheck` with no caller: a photo approved while the photo check's toggle was off is rechecked by P11's worker once the toggle is on. `awaiting_recheck()` reads every matching photo in one unbounded query and takes no lock (the exact-head review's N4). The worker pages it; each `recheck` takes its own locks and reads the toggle again.
 - **A second `media_approved`.** The recheck's approval emits `media_approved` again for a photo already approved. Nothing reads it today; a later consumer must not take it as a first approval (DM-91 section 4.3).
 - **The launch default.** Since SV2-R (merged at `6edae78`), the photo check's toggle is off at launch, and `run_check` then approves a photo under the toggle's own subject and reason without asking the check port; SV2 Stage B's line above, that approval and rejection are an automated check's, describes the toggle on. SV2-R's eight `sv2r.` profile cases show both states on the disposable database with fixture adapters only. **Nathan, 19 November 2026 (OD-75, M09's D-03 (a)): the launch value is on,** with hash matching for known child sexual abuse material. The seeded value stays off until a real check adapter exists, since with the toggle on every new photo waits for the check. Once that adapter passes on its target (P11B), staff publish the toggle on before the first real member, and the recheck worker then takes every photo approved while it was off; the service is chosen with D-08 at P07.1 and costed in M07.
+
+## SV5 A2 carryforward
+
+From SV5 A2 (its [brief](../planning/sv5-composed-server-worker.md); its [record](evidence/2026-12-22-sv5-composed-server-worker.md), "Exact-head review of A2"; DM-110):
+
+- **The shared cache.** Before stage 2, the shared cache's values are stored as data, not pickles.
+- **Limits by network address** read `REMOTE_ADDR`: behind a proxy every caller shares one. The proxy's own address header is settled before any limit is relied on there.
+- **`GLOW_IDENTITY_CHAT_PROVIDER`** keeps the identity fragment's `fixture` where the server's table gives no entry for the environment; stage 2's table gives one.
+- **Readiness** is open to anyone and builds the migration graph at each request (about 35 ms in the review's run, against 0.4 ms for liveness).
+- **The secret source** (ER-6b to d): the directory's name may not end in `/` and lead through a link; its parents are not checked; a file is read with one `os.read`.
