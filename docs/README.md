@@ -27,7 +27,7 @@ Each kind of fact has one home. Other documents link to it rather than copy it.
 | Architecture decisions | `docs/adr/` |
 | What the app asks of HDE's contract, and the delivered contract's receipt | The [HDE contract request](planning/hde-contract-request.md); the receipt goes in `docs/architecture/` when the contract arrives |
 | Nathan's standing directions | The [owner-direction register](continuity/owner-directions.md) |
-| The reasoning-strength matrix (models and levels), its evidence and the history of requests v5 and v6 | The [reasoning-strength matrix](planning/reasoning-level-matrix.md), with the verified claim sets in the [evidence record](planning/reasoning-level-evidence.md); the reading is produced by Nathan's Claude skill `typesafe-scoring`; Notion's usage log carries a copy and the uses table; the request in force (v8.2) and its rule: the installed skill (OD-42) |
+| The reasoning-strength matrix (models and levels), its evidence and the history of requests v5 and v6 | The [reasoning-strength matrix](planning/reasoning-level-matrix.md), with the verified claim sets in the [evidence record](planning/reasoning-level-evidence.md); the reading is produced by Nathan's Claude skill `typesafe-scoring`; Notion's usage log carries a copy and the uses table; the request in force and its rule: the installed skill (OD-42, OD-90) |
 | Dev Manager consultations, verdicts and dispositions | The [review log](continuity/dev-manager/README.md) |
 | Managers' mistakes | The [mistakes log](continuity/manager-mistakes.md) |
 | The managers' standing practice rules | [GAPP-PF02](pf-canon/GAPP-PF02-Manager-Practice-Rules.md), each rule traced to the mistakes log's entries; a rule a governing home already states is cited there |

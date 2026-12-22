@@ -23,6 +23,7 @@ TOKEN = "test-token-0123456789abcdef"
 # D5, by name: the test checks these, not the script's own list.
 KEEP = (
     "main",
+    "claude/practical-maxwell-nw906f",
     "claude/fervent-cannon-68k6t6",
     "claude/magical-wozniak-yfmmx2",
     "claude/dev-manager",

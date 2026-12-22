@@ -364,7 +364,8 @@ class LogoutAndSweepTests(unittest.TestCase):
             "deleted, _ = PendingTokenDiscard.objects.filter(pk=key).delete()",
         )
         self.assertEqual(len(with_block.body), 1)
-        # A failed delete leaves its row as it was and goes to the next row, discarding nothing.
+        # A failed delete discards nothing and goes to the next row, its row answered by
+        # _after_failed_delete (DM-105), never by _again, whose refusals are all the exception.
         guard = next(
             node for node in ast.walk(step) if isinstance(node, ast.Try) and with_block in node.body
         )
@@ -372,6 +373,10 @@ class LogoutAndSweepTests(unittest.TestCase):
         self.assertIsInstance(guard.handlers[0].body[-1], ast.Continue)
         self.assertNotIn("discard(", ast.unparse(guard.handlers[0]))
         self.assertNotIn("_again(", ast.unparse(guard.handlers[0]))
+        self.assertIn(
+            "_after_failed_delete(str(value), counts)",
+            [ast.unparse(statement) for statement in guard.handlers[0].body],
+        )
         # Each stop ends its iteration, discarding nothing.
         stops = {
             ast.unparse(node.test): node
@@ -406,6 +411,62 @@ class LogoutAndSweepTests(unittest.TestCase):
         # A new key: no primary key is given, so the model makes a new one.
         self.assertEqual([k.arg for k in create.keywords], ["token_secret_ref"])
         self.assertFalse(create.args)
+
+    def test_a_failed_deletes_rewrite_reads_only_the_references_duplicate(self) -> None:
+        # B2-C1 (DM-105): after a failed delete, the registrations read with no lock (a holder
+        # stops it), then the row written again under a new key; a refusal of that write is "left"
+        # only as PostgreSQL's unique violation of the pending discards' reference, reached through
+        # Django's IntegrityError, and any other failure is the custody exception.
+        text = code_of(top(parsed(SWEEPS), "_after_failed_delete"))
+        read = text.index(
+            "held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()"
+        )
+        stop = text.index("if held:")
+        write = text.index("PendingTokenDiscard.objects.create(token_secret_ref=value)")
+        self.assertLess(read, stop)
+        self.assertLess(stop, write)
+        # A failed read cannot tell, so the row is written again, never left in no row.
+        self.assertIn("except Exception:\n        held = False", text)
+        self.assertNotIn("discard(", text)
+        for word in (" FOR ", "lock_account", "select_for_update", "lock_registrations"):
+            with self.subTest(lock=word):
+                self.assertNotIn(word, text)
+        values = last_json(
+            under_discovery_settings(
+                "import json\n"
+                "from types import SimpleNamespace\n"
+                "from django.db import IntegrityError, OperationalError\n"
+                "from glow_notifications import sweeps\n"
+                "def raised(error, sqlstate, constraint):\n"
+                "    cause = Exception('a driver error')\n"
+                "    cause.sqlstate = sqlstate\n"
+                "    cause.diag = SimpleNamespace(constraint_name=constraint)\n"
+                "    try:\n"
+                "        raise error('synthetic') from cause\n"
+                "    except Exception as caught:\n"
+                "        return sweeps._duplicate(caught)\n"
+                "ref = sweeps.PENDING_REFERENCE_UNIQUE\n"
+                "print(json.dumps([\n"
+                "    raised(IntegrityError, '23505', ref),\n"
+                "    raised(IntegrityError, '23505', 'pendingtokendiscard_pkey'),\n"
+                "    raised(IntegrityError, '23514', ref),\n"
+                "    raised(IntegrityError, None, None),\n"
+                "    raised(OperationalError, '23505', ref),\n"
+                "    sweeps.UNIQUE_VIOLATION, ref]))\n"
+            )
+        )
+        self.assertEqual(
+            values,
+            [
+                True,
+                False,
+                False,
+                False,
+                False,
+                "23505",
+                "glow_persistence_pendingtokendiscard_token_secret_ref_key",
+            ],
+        )
 
     def test_every_step_is_bounded_and_the_bounds_are_the_prompts(self) -> None:
         values = last_json(

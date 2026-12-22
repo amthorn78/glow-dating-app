@@ -46,6 +46,10 @@ way there is, reciprocal likes through SV3's like (``interaction_cases._matched`
   point after its lease commits and before any call (``DeliveryProbe.after_lease``); and one more
   failure simulated from the suite's side, ``registrations_read_fails``, which makes the sweep's
   read of the registrations raise Django's ``OperationalError`` once, through an execute wrapper.
+- **SV4 B2-C1** (DM-105's AQ8): one more failure simulated from the suite's side,
+  ``pending_discard_delete_fails``, which makes the sweep's delete of a pending discard by its key
+  raise Django's ``OperationalError`` once, before it reaches the server, through an execute
+  wrapper; ``commit_answer_lost`` stands for the delete whose commit took effect.
 
 Rows written only in setup (a seeded population and its matches, a state no writer leaves) are test
 data, never an application writer, and each is named where a case writes it.
@@ -352,6 +356,29 @@ def registrations_read_fails() -> Iterator[list[int]]:
 
     def refuse(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
         if not refused and marker in sql and sql.lstrip().upper().startswith("SELECT"):
+            refused.append(1)
+            raise OperationalError("simulated: the database unreachable for this statement")
+        return execute(sql, params, many, ctx)
+
+    with connection.execute_wrapper(refuse):
+        yield refused
+
+
+@contextmanager
+def pending_discard_delete_fails() -> Iterator[list[int]]:
+    """SV4 B2-C1's simulation of a delete that fails before its commit (DM-105's AQ8 (ii)): on this
+    thread's connection, the next statement that deletes a pending discard by its key (the sweep's
+    first step) raises Django's ``OperationalError`` before it reaches the server, as a database
+    unreachable for that one statement would, so its transaction rolls back and the row stays;
+    every other statement runs. Yields the count of statements it refused."""
+    from django.db import OperationalError, connection
+
+    refused: list[int] = []
+    marker = 'DELETE FROM "glow_persistence_pendingtokendiscard" WHERE'
+    key = '"glow_persistence_pendingtokendiscard"."id"'
+
+    def refuse(execute: Callable[..., Any], sql: str, params: Any, many: bool, ctx: Any) -> Any:
+        if not refused and sql.lstrip().startswith(marker) and key in sql:
             refused.append(1)
             raise OperationalError("simulated: the database unreachable for this statement")
         return execute(sql, params, many, ctx)
