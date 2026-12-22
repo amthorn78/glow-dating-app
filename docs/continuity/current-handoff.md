@@ -24,11 +24,11 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Next actions
 
 1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-109 applied). Four sessions: A1 (the sample adapters' guard) is merged; A2 (the composed server) is built (`a88cab8`, run 51012892192) and verified, with its correction A2-C1 (`8e4e8af`, run 51026586641): in PR66, reviewed: next DM-110, the correction A2-C2, its re-review, the pre-merge read; then B (the safe sweeps) and C (the worker). A2 closes the reset route's leak (D8; binding until it merges). **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107).
-2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-08; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
+2. **Manager records:** PF02 1.9 (AM12-31 to AM12-49, AM13-01 to AM13-24, AM14-01 to AM14-06, AM15-01 to AM15-09; proposed rules: AM12-49's GitHub routes, AM14-02's keep list, AM14-04's prompt from its file; DM-98's false-claim wording); the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs (22 December 2026)
 
-- **Open PRs:** PR66 (SV5 A2 with A2-C1), a draft. Codex's usage limit was reached on 22 December; its review of the final head is still a gate before the merge (step 7).
+- **Open PRs:** PR66 (SV5 A2 with A2-C1), a draft. Codex completed on `ec94d23` with one finding, P2, for A2-C2; its thread stays open until then.
 - **Remote branches, eight:** `claude/sleepy-dijkstra-7lzb67` (`af50c41`, SV5 A2's) and `claude/eloquent-bohr-6ltnk7` (`f031eb2`, A2-C1's), both merged into the manager branch; `main` (`2d8dbe8`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`4c7a447`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
