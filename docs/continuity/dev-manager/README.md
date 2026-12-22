@@ -752,11 +752,11 @@ App Manager 15 read Dev Manager 8's report (`4c7a447`, which replaces `f298269`;
 |---|---|---|---|
 | 1 Home | (a), A2's own session, as A2-C1, before A2's pull request | **Applied as given (AV1);** A2-C1's prompt written | The brief, D8, owned paths, acceptance; `docs/ephemeral/2026-12-22-sv5-a2-c1-prompt.md` |
 | 2 Form | Approved with changes (AV3) | **Accepted.** The manager checked the form in memory at A2's code and added two details, both in the text kept out of the repository | That text, given beside the prompt |
-| 3 The third question | Answered by Nathan | **Accepted;** his words go into the register with the fix | The DM-109 page in Notion, until then |
-| 4 The public text | AV1's words, and no more, until the push (AV4) | **Accepted;** AV4's later corrections are listed on the same page | After the push |
+| 3 The third question, telling allauth | Answered by Nathan | **Accepted:** OD-92, recorded with the fix | The owner-direction register |
+| 4 The public text | AV1's words, and no more, until the push (AV4) | **Applied as given:** AV4's corrections made after the push of `8e4e8af` | SV1's record; the carried-items file; OD-92; A2-C1's section of the SV5 record |
 | New: the CI policy's stale row | Six database proof jobs (AV2) | **Applied as given** | The CI policy, the actions table |
 
-The relay message holds a part that Dev Manager 8 asked to keep out of this public repository until the fix is pushed. It is not quoted here; Nathan gives it to A2's session beside its prompt.
+The part that Dev Manager 8 asked to keep out of this public repository until the fix was pushed is in the SV5 record, "A2-C1", since `f031eb2`.
 
 ### DM-108 (App Manager 15, 22 December 2026)
 

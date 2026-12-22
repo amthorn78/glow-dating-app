@@ -156,11 +156,14 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
   - fixes: a password change or reset cancels a sign-in in progress (65.23.2); callers whose IPv4 addresses arrive in IPv6 form no longer share one rate limit, and a deeply nested JSON body no longer causes a server error (65.23.0);
   - new: three routes, and a second way to reauthenticate, by a mailed code, on unless a setting says otherwise (65.22.0). SV1's rule is the password alone (its brief's D3), so the upgrade sets `ACCOUNT_REAUTHENTICATION_METHODS` to it.
   - **So it is a reviewed change of its own,** with the identity suite and every release's notes read (SV1's D12), never a line in another session. Recommended before AC1, whose client is written against these routes; at the latest before any environment serves sign-in to a person. AC1's brief places it. The reset route's own `get` (SV5's D8) goes with it.
+  - **The key of an address's failed sign-ins stays Glow's** (SV5 A2-C1, `glow_identity/adapter.py`; DM-109's AV4): 65.23.2 still puts the host in it. If a later release changes the same code, that upgrade's review may drop Glow's method, but only if A2-C1's cases still pass without it.
 
 ## Carried to P11B (from SV4; with "Carried from B2's post-merge exact-head review")
 
 - **From B2's record:** the ledger key, `<event id>:<installation id>`, is the transport's idempotency key (D22), so a real provider would receive the installation identifier, which D19 and AM7 treat as a capability. Derive an opaque key, or bind the provider's idempotency to the ledger row;
 - **From B1's exact-head review:** **B1R-8:** every register costs the store's `put` before any check inside the locks (`glow_notifications/persistence.py`, `device()`), and after B1-C1 (DM-102) a refused, replayed or conflicting one discards the reference the store gave it at once, never one another holder holds, so only one whose commit outcome is unknown, or whose handle's re-read failed (DM-103), leaves a token and a pending row for B2's sweep, within its bound; rate limits on F12's routes go to P11B;
+
+- **For P11's sign-in item (DM-109's AV4):** a stranger who knows an address can block that member's sign-in with five wrong passwords every 300 seconds. That is allauth's design, before and after SV5 A2-C1, and a reset by mail clears it. The item decides whether that is enough. It also says what the platform's proxy does to `Host`.
 
 ## Carried to an EU launch (OD-55)
 

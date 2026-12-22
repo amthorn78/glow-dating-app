@@ -435,8 +435,8 @@ Iteration, not evidence (P06.DB's D4): a throwaway PostgreSQL from the pinned im
 
 ### Limits and deviations
 
-- **A finding outside the owned paths is not in this record.** While building the two-process case, the session found something about an earlier slice that it could not change within its owned paths and that has no fix here. On the rule the prompt set for the reset route, none of it is in a commit, a file or this record; it is in the session's final message, for the manager.
-- **The shared-limit case asks both processes under one host name,** as two processes of one service are asked.
+- **A finding outside the owned paths is not in this record.** While building the two-process case, the session found something about an earlier slice that it could not change within its owned paths and that has no fix here. On the rule the prompt set for the reset route, none of it is in a commit, a file or this record; it is in the session's final message, for the manager. *(Now in "A2-C1", below, with its fix; App Manager 15, the same day.)*
+- **The shared-limit case asks both processes under one host name,** as two processes of one service are asked. *(Overtaken the same day by A2-C1, below: each process is asked under its own port, and one under another allowed name.)*
 - **The journey ends at a match and has no worker;** the case plays the mailbox, the upload and the store's event, the worker's photo steps and the chart, and says so in its source and its result line.
 - **Readiness before the migrations** is shown by the job's own step (`composed-readiness --expect not_ready`), not by a case, since the suite runs on the migrated database.
 - **That the decoy database holds no relation after the suite** is counted by the job as the superuser; the suite cannot look into another database.
@@ -560,3 +560,16 @@ Each database job also ran the proof's 465 offline tests; every suite's scans we
 - **The limit of one network address,** 10 failures a minute, is allauth's and is not changed.
 - **"A2" above is left as it was,** two sentences of its "Limits and deviations" included, which this section overtakes: the finding with no fix, and the two processes asked under one host name.
 - **Not done:** a pull request, a review, and any change to the brief, the handoff or Notion.
+
+### Manager verification of A2-C1 (22 December 2026)
+
+App Manager 15 read the code commit's whole diff and this section, and checked the claims below itself.
+
+- **The branch:** two commits on `773dde9`, code `8e4e8af` and records `f031eb2`; the second changes this record only. Seven paths, all owned. No commit before `8e4e8af` names the defect. The trusted classifier prints `"full": true`.
+- **The run of record,** 51026586641, read from GitHub: event `push`, head `8e4e8af`, attempt 1, thirteen of thirteen jobs. From the jobs' logs: 910 API tests (2 skipped), 465 proof tests in each database job, 648 Stream proof tests; every verdict PASS, every scan clean; the gate's "Application checks passed".
+- **Run again on a clean export of `8e4e8af`:** the API's 910 tests, the proof's 465, the contracts' 55, `makemigrations --check`, Ruff and mypy in both packages: all pass.
+- **Three reversals of the manager's own choosing,** each caught: the key without lower case; the host's bare name kept in the key; the username chosen before the email.
+- **The lookup,** read again in the pinned source: `userkit.filter_users_by_email` looks a sign-in's member up by `email.lower()`, the key's own form.
+- **The session's correction of the second text is right:** allauth writes `10/60/ip`. The manager had written `10/60.0/ip` without printing that key (AM15-08).
+- **Not run again:** the database suites (CI's run is the evidence).
+- **The corrections DM-109's AV4 asked for after the push** are made with this verification: SV1's record, the carried allauth upgrade, P11's sign-in item, and OD-92.
