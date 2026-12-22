@@ -1,6 +1,6 @@
 # Glow Dating App — A-to-Z Implementation Plan
 
-**Document identity:** GAPP-PF01 · **Revision:** 1.21 · **Date:** 13 December 2026
+**Document identity:** GAPP-PF01 · **Revision:** 1.22 · **Date:** 22 December 2026
 **Purpose:** governing implementation sequence, acceptance criteria and continuity baseline for the application.
 **Current direction:** Nathan's standing directions, including which feature work is paused or resumed, are in the [owner-direction register](../continuity/owner-directions.md). Current status and routing are in the [current handoff](../continuity/current-handoff.md). This plan no longer restates status; it changes only when a rule does (DM-01 P3).
 **Execution model:** Nathan's manual relay. A Claude manager session prepares bounded briefs and prompts; Nathan starts each implementation or review session himself and relays its report. A Dev Manager session, which the manager creates and relays to, reviews consequential decisions (D10). App Planner 1 prepared the transition; it and App Builder 1 are historical roles. Use repository Markdown, code and Notion as primary context, without importing prompt libraries or automatic phase-approval machinery (D09).
@@ -112,7 +112,7 @@ The prior research sampled legacy SQL-parameter logging, development-secret/sess
 | API | Django supported LTS + DRF modular monolith | Reuse framework validation/auth ecosystem/migrations; build small domain modules and API policies |
 | Authentication | django-allauth headless with supported native token strategy | Configure verification/recovery/provider linking and revocation; do not create custom password or token cryptography |
 | Persistence | PostgreSQL application data behind repository/unit-of-work interfaces | Design SQL constraints and migration files early; connect and prove real behavior in P11 |
-| Jobs | Celery/Redis with transactional outbox and bounded retries | Reuse queue mechanics; build durable domain events, deduplication and dead-letter/reconciliation procedures |
+| Jobs | A transactional outbox in the app's own PostgreSQL, drained by one worker process with leases, bounded retries and dead letters; no broker (1.22) | Reuse PostgreSQL's row locks and advisory lock as the queue; build the worker's loop, durable domain events, deduplication and dead-letter/reconciliation procedures. A broker can be added behind the worker's registry if measured load needs one |
 | HDE | App-owned port and one HDE adapter | Build mapping, timeout/error handling and provenance; reuse engine intelligence and protected engine data |
 | Media | Cloudflare Images/private R2 as appropriate | Reuse upload/storage/delivery; build authorization, quarantine, moderation and lifecycle state |
 | Chat | Stream Chat, behind Glow's server only (OD-45, 24 October 2026); its cost stays Nathan's launch decision (A04) | Reuse Stream's server-side delivery and retained history. Glow's API serves history and new messages; the app holds no provider credential, SDK or connection. Build app-controlled mutual-match and block enforcement, and the required drift check of the provider's configuration (OD-45) |
@@ -727,3 +727,10 @@ Affected tasks: M07, SV4, P06.2-T, P07, P08, P09, P10 and P11; new items A01-R, 
 - §10: A07 records the app's launch answer, band ordering on the ten bands.
 
 **No phase's acceptance changes.** No D08 authority, source or contract, or HDE boundary changes; no HDE design is decided (OD-80). HDE's canon still places preference ranking in its sampler and ranker (HDE's PF01 and PF14 §0.3 and §11); with band-level ranking owned by the app, that wording is HDE's to route in its own process, which the app does not do. Affected tasks: SV3-P (new), AC3 and A07.
+
+1.22 — the worker without a broker, in the Dev Manager's words (DM-107, on SV5's brief; 22 December 2026).
+
+- §4: the Jobs row names the outbox in the app's own PostgreSQL and one worker process, in place of Celery and Redis. What the row asked for stays: a transactional outbox, bounded retries, deduplication and dead letters. The slices built them in PostgreSQL, so Celery would have added only a scheduler and a wake-up, and Redis a second service to run, secure and pay for.
+- P03's "Railway API/worker/Redis topology" stays as the record of what was prepared. No Redis is provisioned for the app.
+
+**No phase's acceptance changes.** The Dev Manager read this as a reversible architecture detail under §10, not a material change to the selected architecture, and told Nathan. No product scope, cost, D08 authority, source or contract, or HDE boundary changes. Affected tasks: SV5 and P11.

@@ -22,6 +22,11 @@ no credential, no SDK and no decoder; P11 builds the R2 adapter, the processor a
 - ``FixtureCheck`` approves nothing in the runtime: it is always ``undecided``. A test drives the
   check with its own adapter in its own setup.
 - ``NoHold`` answers "no hold".
+
+Each is a **sample adapter**: it is made in development and test only, as the process's own
+``GLOW_ENV`` says (``glow_domain.sample_environment``; the SV5 brief's D4). None is a default:
+``glow_profiles.media`` uses them only where a settings module names ``default_ports`` in
+``GLOW_PROFILES_MEDIA_PORTS``, and importing this module makes none.
 """
 
 from __future__ import annotations
@@ -36,6 +41,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from glow_domain import media as md
+from glow_domain.sample_environment import sample_environment
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PNG_END = b"\x00\x00\x00\x00IEND\xaeB`\x82"
@@ -87,6 +93,9 @@ class FixtureStorage:
     references: dict[str, str] = field(default_factory=dict)
     _issued: dict[UUID, md.StorageEvent] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def __post_init__(self) -> None:
+        sample_environment()
 
     # -- the port ---------------------------------------------------------------------------
 
@@ -161,6 +170,9 @@ class FixtureStorage:
 class FixtureProcessing:
     storage: FixtureStorage
 
+    def __post_init__(self) -> None:
+        sample_environment()
+
     def process(
         self,
         original_key: str,
@@ -188,33 +200,50 @@ class FixtureProcessing:
 
 
 class NoDetector:
+    def __init__(self) -> None:
+        sample_environment()
+
     def inspect(self, asset_id: UUID, key: str) -> md.Detection:
         return md.Detection("review", md.NO_DETECTOR)
 
 
 class FixtureCheck:
+    def __init__(self) -> None:
+        sample_environment()
+
     def decide(self, asset_id: UUID, variant_key: str | None) -> md.CheckDecision:
         # The runtime's check approves nothing (D10).
         return md.CheckDecision("undecided")
 
 
 class NoHold:
+    def __init__(self) -> None:
+        sample_environment()
+
     def held(self, asset_id: UUID) -> bool:
         return False
 
 
-_STORAGE = FixtureStorage()
+_storage: FixtureStorage | None = None
+_storage_lock = threading.Lock()
 
 
 def default_storage() -> FixtureStorage:
-    """This process's fixture store, which the default ports use."""
-    return _STORAGE
+    """This process's fixture store, which ``default_ports`` uses: made on first use, once."""
+    global _storage
+    with _storage_lock:
+        if _storage is None:
+            _storage = FixtureStorage()
+        return _storage
 
 
 def default_ports() -> md.MediaPorts:
+    """The sample ports over this process's store: the factory a settings module of development or
+    test names in ``GLOW_PROFILES_MEDIA_PORTS``."""
+    storage = default_storage()
     return md.MediaPorts(
-        storage=_STORAGE,
-        processing=FixtureProcessing(_STORAGE),
+        storage=storage,
+        processing=FixtureProcessing(storage),
         detection=NoDetector(),
         check=FixtureCheck(),
         hold=NoHold(),

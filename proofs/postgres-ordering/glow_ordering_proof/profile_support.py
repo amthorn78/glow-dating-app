@@ -10,7 +10,8 @@ mail's codes, and Django's test client. Then:
   photos' values: grant and delivery references, every object key (the originals' and, since
   correction C2, the variants'), the fixture store's upload credentials' tokens, and the start of
   each object's bytes, their first 24, as their hex and their ``repr``, which any whole print of
-  either contains (``add_bytes``; ``ObservedObjects``; ``ProfileContext.hold_media``; SV2-R's
+  either contains, and, where the bytes are printable ASCII (the fixture's synthetic variant),
+  their whole text (``add_bytes``; ``ObservedObjects``; ``ProfileContext.hold_media``; SV2-R's
   correction C1, the carried entry N-c). It holds them only to show that none is ever logged,
   printed or written; it never prints one.
 - ``ProfileContext``: the member routes, each served body checked against its DTO with the
@@ -865,7 +866,8 @@ class RecordingProcessing:
 def test_ports(
     *, check: Any = None, hold: Any = None, detection: Any = None, processing: Any = None
 ) -> Any:
-    """The runtime's fixture ports with the test's own adapters in their place."""
+    """The sample ports the suites' settings name (``GLOW_PROFILES_MEDIA_PORTS``; the SV5 brief's
+    D4), over this process's store, with the test's own adapters in their place."""
     from glow_domain import media as md
     from glow_profiles.media_fixtures import default_ports, default_storage
 

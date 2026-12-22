@@ -5,6 +5,9 @@ connection, reads no SMTP setting and names no provider, so nothing it is given 
 process. Glow's account adapter words every message (``glow_identity.messages``), in plain text
 only; the backend refuses a message with copies, alternatives or attachments. P11 and M07 choose
 the provider (OD-50).
+
+It is a sample adapter: it is made in development and test only, as the process's own ``GLOW_ENV``
+says (``glow_domain.sample_environment``; the SV5 brief's D4), whatever a settings module names.
 """
 
 from __future__ import annotations
@@ -15,6 +18,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from django.core.mail.backends.base import BaseEmailBackend
+
+from glow_domain.sample_environment import sample_environment
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,10 @@ class RefusedMessage(ValueError):
 
 
 class FixtureEmailBackend(BaseEmailBackend):  # type: ignore[misc]
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        sample_environment()
+        super().__init__(*args, **kwargs)
+
     def send_messages(self, email_messages: Sequence[Any]) -> int:
         recorded: list[RecordedMessage] = []
         for message in email_messages:

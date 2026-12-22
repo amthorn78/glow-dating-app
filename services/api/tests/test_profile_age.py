@@ -106,6 +106,7 @@ class AgeTransitionTests(unittest.TestCase):
             env={
                 "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
                 "LANG": "C.UTF-8",
+                "GLOW_ENV": "test",
                 "DJANGO_SETTINGS_MODULE": "tests.profiles_offline_settings",
             },
             capture_output=True,

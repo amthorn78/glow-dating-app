@@ -30,6 +30,8 @@ from enum import Enum
 from typing import Protocol
 from uuid import UUID
 
+from .sample_environment import sample_environment
+
 
 class VerificationState(Enum):
     UNVERIFIED = "unverified"
@@ -43,7 +45,8 @@ class VerificationMethod(Enum):
     STAFF_APPROVAL = "staff_approval"
 
 
-# Completion's requirement (D9): passed by the automated check, or approved by staff.
+# The states that would meet an identity-verification requirement: passed by the automated check,
+# or approved by staff. Completion asks for none today: SV2-R set the requirement aside (OD-68).
 SATISFIES_REQUIREMENT: frozenset[VerificationState] = frozenset(
     {VerificationState.VERIFIED, VerificationState.STAFF_APPROVED}
 )
@@ -107,7 +110,12 @@ class IdentityCheckPort(Protocol):
 
 class FixtureIdentityCheck:
     """The seam's only adapter in SV2: there is no provider, so it passes no one and never
-    writes ``verified`` (D18). A test may seed ``verified`` in its own setup instead."""
+    writes ``verified`` (D18). A test may seed ``verified`` in its own setup instead.
+
+    A sample adapter: it is made in development and test only (the SV5 brief's D4)."""
+
+    def __init__(self) -> None:
+        sample_environment()
 
     def request_check(self, account_id: UUID) -> CheckOutcome:
         return CheckOutcome("unavailable")

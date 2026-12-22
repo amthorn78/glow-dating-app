@@ -23,6 +23,7 @@ The app gets its own logical database on HDE's PostgreSQL service, in the same R
 2. **Its data kept apart from HDE's.**
    - The app never reads or writes HDE's tables. HDE data reaches the app only through HDE's supported interface (PF01 §5).
    - PostgreSQL does not allow queries across databases, which enforces this structurally.
+   - **The app's database names itself** (SV5; DM-107). P11 sets the database's comment to the app's identity for that environment when it creates the database. On every new connection, before any statement of its own, the server and the worker read that comment and close the connection unless it equals the configured identity. PostgreSQL lets every role connect to every database of a service unless that is revoked there, and revoking it on HDE's database is HDE's change (PF01 D08); so the roles alone do not stop a wrong name in the configuration. With this check, a connection to HDE's database, or to another environment's, is closed before anything else runs on it. `pg_dump` writes the comment only with `--create`, so the move-out and restore procedures set it again.
 3. **The service's capacity and operational limits verified before P11C:**
    - connection limits, with a pool budget for each service;
    - storage;

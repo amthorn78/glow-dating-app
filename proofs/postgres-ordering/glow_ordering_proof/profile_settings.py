@@ -5,8 +5,8 @@ the API's settings; it refuses to start when a forbidden connection name or any 
 present; it connects only to the disposable database the proof's own variables name, with every
 libpq option explicit and the password read from a passfile; every new connection must find its
 database's comment equal to the run's marker; and it installs the proof package, whose
-``dbshell`` refuses. The profile database is a third database in the same disposable
-PostgreSQL, with its own marker.
+``dbshell`` refuses. The profile database, ``glow_profile_proof``, is the only suite database in its
+own job's PostgreSQL (SV4 A0's split, D2), beside one decoy database carrying another marker.
 
 On top of SV1's fragment (``glow_identity.conf``) it installs ``glow_profiles`` and serves the
 profile URL configuration (``glow_ordering_proof.profile_urls``: SV1's identity routes, through
@@ -16,7 +16,15 @@ and each read from a file named by its variable (``identity_environment``; the j
 profile suite's own files). ``ATOMIC_REQUESTS`` is off: each SV2 operation is the whole of its
 transaction.
 
-Run with ``DJANGO_SETTINGS_MODULE=glow_ordering_proof.profile_settings`` in a clean process.
+**The media ports** (the SV5 brief's D4): these settings name the photos' ports, the sample ones in
+this process's memory (``GLOW_PROFILES_MEDIA_PORTS``); ``glow_profiles`` has no default to them.
+
+**The process's environment** (the SV5 brief's D4): SV1's fragment gives its fixture mail backend
+and its local-memory cache in development and test only, so these settings load only in a process
+whose own ``GLOW_ENV`` is one of the two; no setting stands in for it.
+
+Run with ``GLOW_ENV=test`` and
+``DJANGO_SETTINGS_MODULE=glow_ordering_proof.profile_settings`` in a clean process.
 """
 
 from __future__ import annotations
@@ -59,6 +67,8 @@ DATABASES = {"default": environment.django_database(_options)}
 # P06.DB's design: READ COMMITTED with row locks.
 DATABASES["default"]["OPTIONS"]["isolation_level"] = IsolationLevel.READ_COMMITTED  # type: ignore[index]
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# SV5's D4: the media ports, the in-memory samples, which nothing falls back to.
+GLOW_PROFILES_MEDIA_PORTS = "glow_profiles.media_fixtures.default_ports"
 # Every record goes to the root logger at DEBUG, where the suite's capture reads it (acceptance
 # check 12); no handler is configured here, so nothing is printed by it.
 LOGGING = {

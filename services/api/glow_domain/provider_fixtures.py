@@ -30,6 +30,7 @@ from .provider_contracts import (
     TimePrecision,
     evaluate_with_retry,
 )
+from .sample_environment import sample_environment
 from .trusted_eligibility import (
     EligibilityDecisionState,
     PairEvidenceVersion,
@@ -38,8 +39,11 @@ from .trusted_eligibility import (
 
 
 def require_fixture_environment(environment: str) -> None:
+    """The check of a sample that takes its environment as an argument, then the process's own
+    (``sample_environment``; the SV5 brief's D4): the argument alone never admits a sample."""
     if environment not in {"development", "test"}:
         raise ValueError("Fixture providers are restricted to development and test.")
+    sample_environment()
 
 
 @dataclass

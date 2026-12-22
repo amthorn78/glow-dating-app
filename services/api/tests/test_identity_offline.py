@@ -49,6 +49,7 @@ def under_identity_settings(code: str) -> subprocess.CompletedProcess[str]:
         env={
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "LANG": "C.UTF-8",
+            "GLOW_ENV": "test",
             "DJANGO_SETTINGS_MODULE": "tests.identity_offline_settings",
         },
         capture_output=True,

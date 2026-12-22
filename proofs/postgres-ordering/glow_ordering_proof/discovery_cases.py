@@ -1956,7 +1956,7 @@ def card_fields_area_and_photos(ctx: DiscoveryContext) -> str:
     ctx.profiles.data(ctx.profiles.command(candidate, "/api/v1/media", removal), "media", "removed")
     ctx.profiles.uploaded_photo(candidate)
     hold = RecordingHold({UUID(held)})
-    with mock.patch.object(media, "default_ports", lambda: test_ports(hold=hold)):
+    with mock.patch.object(media, "media_ports", lambda: test_ports(hold=hold)):
         page = ctx.page(viewer)
         expected = expected_refs(candidate.account_id)
     card = next(c for c in page["items"] if c["profile_id"] == ctx.profile_id(candidate))

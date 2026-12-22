@@ -36,24 +36,31 @@ first. Staff's restriction on a report is ``staff.restrict_media``. **D9:** ``ru
 approval ends with the recompute (``requirements_met`` when it meets the last requirement); the
 removal or restriction of the last approved photo, and the recheck's rejection of it, demote a
 ``visible`` profile (``requirement_removed``).
+
+**The ports** (the SV5 brief's D4) come from the factory a settings module names in
+``GLOW_PROFILES_MEDIA_PORTS`` (``media_ports``), or from a caller that passes its own. There is no
+default: with neither, each operation that needs a port refuses with ``provider_unavailable``
+(``no_media_ports``) before it reads or writes anything. The served runtime names none.
 Nothing here logs or returns an object key, an original's reference or photo bytes.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from django.conf import settings as django_settings
 from django.db.models import Max, Sum
+from django.utils.module_loading import import_string
 
 from glow_domain import media as md
 from glow_domain import profile_settings as ps
 from glow_domain.chat import TransactionProbe
 from glow_persistence.models import MediaAsset, MediaObject, MediaUploadGrant, StaffAudit
 from glow_profiles import contract, events, idempotency, recompute, settings_store
-from glow_profiles.media_fixtures import default_ports
 from glow_profiles.tx import (
     FORBIDDEN,
     NOT_FOUND,
@@ -72,6 +79,9 @@ from glow_profiles.tx import (
 )
 
 OPERATION = "media"
+# D4 (SV5): the dotted path to the factory of this process's ``MediaPorts``.
+MEDIA_PORTS_SETTING = "GLOW_PROFILES_MEDIA_PORTS"
+NO_MEDIA_PORTS = "no_media_ports"
 # Positions: a new photo goes after the last; reorder moves through temporary positions above
 # every real one (the data model: "a collision-safe temporary position strategy inside one UOW").
 POSITION_MAX = 29_999
@@ -91,8 +101,23 @@ EVENT_OF = {
 }
 
 
-def _ports(ports: md.MediaPorts | None) -> md.MediaPorts:
-    return ports if ports is not None else default_ports()
+def media_ports() -> md.MediaPorts | None:
+    """The ports the setting's factory returns, or ``None`` when no factory is named (D4). Read at
+    each operation, as ``glow_notifications.providers`` reads its two factories."""
+    path = getattr(django_settings, MEDIA_PORTS_SETTING, None)
+    if not isinstance(path, str) or not path:
+        return None
+    factory: Callable[[], md.MediaPorts | None] = import_string(path)
+    return factory()
+
+
+def _ports(ports: md.MediaPorts | None) -> md.MediaPorts | None:
+    return ports if ports is not None else media_ports()
+
+
+def _no_ports() -> Result:
+    """The answer of an operation that needs a port where none is named: nothing read or written."""
+    return Result("refused", PROVIDER_UNAVAILABLE, NO_MEDIA_PORTS)
 
 
 def _key(intent: dict[str, Any]) -> str:
@@ -223,6 +248,8 @@ def request_upload(
     ``MediaUploadGrant`` unchanged (DM-57 U3)."""
     digest = idempotency.digest(OPERATION, intent)
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
 
     def body(tx: Tx) -> Result:
         lock_account(tx, account_id)
@@ -410,6 +437,8 @@ def record_upload(raw: object, *, ports: md.MediaPorts | None = None) -> Result:
     duplicate or an out-of-order one, changes nothing, and its object is not adopted (deleting
     such an object is the adapter's, in P11)."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     event = adapters.storage.receive(raw)
     if not isinstance(event, md.UploadCompleted):
         return Result("refused", FORBIDDEN, "event_not_authenticated")
@@ -465,6 +494,8 @@ def acknowledge_deletion(raw: object, *, ports: md.MediaPorts | None = None) -> 
     already deleted the object, so its acknowledgment is never lost to a suspension or a
     deletion request."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     event = adapters.storage.receive(raw)
     if not isinstance(event, md.ObjectDeleted):
         return Result("refused", FORBIDDEN, "event_not_authenticated")
@@ -535,6 +566,8 @@ def review(
     moves to ``review_pending`` and is rejected (``system``) with ``no_variant``, so a file made
     to fail processing cannot skip the seam. An unavailable store changes nothing."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     found = _owner(asset_id)
     if found is None:
         return Result("refused", NOT_FOUND, "asset_missing")
@@ -616,6 +649,8 @@ def run_check(
     check's; a restriction, a missing variant and the hold port stop it as they stop the check's
     approval, and it ends with the same recompute."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     found = _owner(asset_id)
     if found is None:
         return Result("refused", NOT_FOUND, "asset_missing")
@@ -736,6 +771,8 @@ def recheck(
       last approved photo (``requirement_removed``);
     - **undecided:** nothing changes."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     found = _owner(asset_id)
     if found is None:
         return Result("refused", NOT_FOUND, "asset_missing")
@@ -804,6 +841,8 @@ def request_purge(
     so a photo removed before its owner is suspended or asks for deletion is still purged; the
     hold port is still asked before the store."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     found = _owner(asset_id)
     if found is None:
         return Result("refused", NOT_FOUND, "asset_missing")
@@ -842,6 +881,8 @@ def delivery_reference(asset_id: UUID, *, ports: md.MediaPorts | None = None) ->
     the hold port first; ``None`` for any other state, a restriction, a removal or a hold. Never
     the original's, never an object key, never a public address."""
     adapters = _ports(ports)
+    if adapters is None:
+        return _no_ports()
     found = _owner(asset_id)
     if found is None:
         return Result("refused", NOT_FOUND, "asset_missing")
