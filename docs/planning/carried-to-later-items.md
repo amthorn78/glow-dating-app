@@ -140,6 +140,14 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 - **[Taken by SV5 A1, `a376f06`]** **From SV1's C2 delta review** (DM-50; N-1, N-2; moved here from SV2, which did not change the file, by M09's R-16), if SV5 changes `proofs/postgres-ordering/glow_ordering_proof/identity_support.py`, otherwise the next change to it: reword `mail_forbidden_found`'s docstring to say that the check removes every code the run's cases issued, and add a test that pins the removal as exact, case-sensitive and of every occurrence. Until then, the SV1 record's reading of C2.5 (DM-50) governs the docstring's words.
 - **From B1's exact-head review:** **the seal test's reach:** `test_notifications_sealed_runtime.py` catches a `glow_notifications` module reached at import time at any depth, not a lazy import made at request time from outside `glow_api/*.py`.
 
+## Carried to SV5 A2 (from SV5 A1's exact-head review, 22 December 2026)
+
+- **R1, the reset route tells a stranger which addresses have an account** (the SV5 record, "Exact-head review of A1"; its home and form are DM-108's). Whatever its home, it is closed before any environment serves the identity routes.
+- **R2:** no mail backend or cache that is a sample, or one of Django's in-process ones (`locmem`, `dummy`, `console`, `filebased`), outside development and test, whoever names it.
+- **R3:** the table's test covers `glow_server`, and names what it cannot see: a method bound by assignment, and a subclass with a constructor of its own.
+- **R5:** a server with no media ports says so at its start, by a fixed line, since a discovery page only shows no photo.
+- **With the next change to each file:** R4, the two short margins in `identity_cases.py` (6 of 10 seconds, 175 of 180); R7's docstrings (`glow_ordering_proof/settings.py`'s "Run with", `test_sample_environment_offline.py`'s "inside its own `env -i`", `_Facts`' reason in `test_sample_adapters.py`, `proofs/stream-chat/checks/run_plan.py`'s usage).
+
 ## Carried to P11B (from SV4; with "Carried from B2's post-merge exact-head review")
 
 - **From B2's record:** the ledger key, `<event id>:<installation id>`, is the transport's idempotency key (D22), so a real provider would receive the installation identifier, which D19 and AM7 treat as a capability. Derive an opaque key, or bind the provider's idempotency to the ledger row;

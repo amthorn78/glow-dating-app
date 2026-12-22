@@ -123,7 +123,9 @@ chat, push, the token store and compatibility. None can run outside development 
   own `email_backend` and `caches` needs neither.
 
 A new sample calls the guard when it is made and joins the list in
-`tests/sample_adapters.py`; `tests/test_sample_adapters.py` fails until it does.
+`tests/sample_adapters.py`. `tests/test_sample_adapters.py` fails for a sample it recognises
+and does not find there; `CompletenessTests` says how it recognises one, and it reads the
+slices, `glow_domain` and `glow_persistence` only.
 
 ## Reproduce locally
 

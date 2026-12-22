@@ -201,3 +201,23 @@ App Manager 15 read the whole diff `a318633` to `a376f06` and this record, and c
 - **Not run again:** the database suites (CI's run is the evidence), the Stream proof's tests, and D8's reversals.
 - **For the review to weigh:** a password can be set up to 360 seconds after a reset is asked for, since a confirmed code starts allauth's 180 seconds again; and the completeness check's 12 further exceptions.
 - **`checks/fix_reversals.py`,** broken on `main` since P06.2 Stage B2, is carried ("Carried to the next change to the Stream proof's reversal script").
+
+### Exact-head review of A1 (22 December 2026)
+
+- **The review:** an independent session, from the review prompt's revision 1 at `046d43a`, of code head `a376f06`. Start gate and classification passed; the checkout left clean. **Verdict: approve with nits.** It found no way to make or use a guarded sample outside development and test, short of code that skips a constructor, and nothing that falls back to a sample.
+- **What it ran:** the API's 777 tests, the proof's 436 (and again without `GLOW_ENV`: 3 errors, each `SampleRefused`), both packages' lint and types; nine of the record's reversals; the identity suite on a throwaway PostgreSQL, 52 of 52, with D8's six reversals; its own probes. It read runs 50958242542 and 50960913814, twelve of twelve jobs each, and Codex's review of `046d43a`, with no findings.
+- **Its own list of samples** matched A1's: the same 25, and the same five helpers.
+
+| Finding | What | Disposition (App Manager 15) |
+|---|---|---|
+| **R1, should fix; on `main` before A1** | While a password reset is pending, `GET auth/password/reset` with a wrong code answers 500 for an address with no active account, every time, and 400 for a member's, then 409 after three. A stranger can so learn which addresses have an account | **Confirmed.** allauth 65.21.1 gives its check no code when the process has no user (`headless/account/views.py`, `get`), and `normalize_user_code(None)` raises. The manager reproduced the error offline. The same branch counts no attempt, so a fix must also bring the 409. `POST` is right: it passes an empty code, which never matches, and counts. Sign-up's verification always has a code, and changing the address during it is off, so neither has the fault. **To the Dev Manager, DM-108;** SV5 A2 proposed. The route is sealed, so no one can reach it |
+| **R2, nit; should fix in A2** | `settings()` guards its two defaults, not a sample or a Django in-process backend its caller names | **Accepted.** Carried to A2, with words proposed in DM-108. The limit above ("What the guard does not stop") is wider than it says: it holds for the mail backends too, and only when the caller gives both values |
+| **R3, nit** | The completeness check misses a method bound by assignment, a subclass through an aliased import with its own constructor, and a package outside its list, `glow_server` among them | **Recorded limit** (the reach of a static scan). Carried to A2, whose table test replaces the list; `services/api/README.md` corrected |
+| **R4, nit** | Two of D8's timed checks leave 4 and 5 seconds of real time; a stalled runner could fail them falsely, never pass them falsely | **Carried** to the next change to `identity_cases.py` |
+| **R5, nit** | A discovery page with no media port shows no photo and logs nothing | **Carried to A2:** the photos' state visible at the start |
+| **R6, nit** | `GLOW_IDENTITY_CHAT_PROVIDER` still says `fixture` | **Already A2's** (the brief's D3) |
+| **R7, nit (words)** | Imprecise sentences | **The Markdown's corrected** in `services/api/README.md` and the local-development guide. In this record: `checks/run_plan.py` has the name before its command, not inside an `env -i`; four of the five suites' settings refuse, the ordering suite's do not; ten, not all, of the twelve classes that are no stand-in are caught by a port's methods. **The docstrings** (`settings.py`'s "Run with", `test_sample_environment_offline.py`, `_Facts`' reason, `checks/run_plan.py`'s usage) are carried to the next change to each file |
+
+- **Its verdicts on the two facts to weigh:** neither the 360 seconds nor the suspended member's answer to the right password is a defect.
+- **One thing this record did not say:** the served runtime now imports one more module, `glow_domain.sample_environment`; its answers are `main`'s.
+- **No correction pass.** No finding is in a correction class for A1's own code. The code head stays `a376f06`.
