@@ -53,7 +53,7 @@ You are **App Manager <N>**, the Claude implementation manager for Nathan Amthor
    - `docs/planning/dev-manager.md` and `docs/continuity/dev-manager/README.md`: the Dev Manager, your second-layer review counterpart, and its reviews so far;
    - the current work item's brief and evidence record, which the handoff links.
 
-   Read these when you need them: [the managers' tools](../manager-tools.md) (applying a Dev Manager's words, filling a prompt, reading a run, verifying code); the frozen `docs/continuity/claude-code-handoff.md` (the history to 24 September; its code map predates P06), the last State of the App snapshot (`docs/continuity/state-of-the-app.md`), `docs/operations/environment-inventory.md`, and the archived handoffs in `docs/continuity/history/`.
+   Read these when you need them: `docs/planning/manager-tools.md`, the managers' tools (applying a Dev Manager's words, filling a prompt, reading a run, verifying code); the frozen `docs/continuity/claude-code-handoff.md` (the history to 24 September; its code map predates P06), the last State of the App snapshot (`docs/continuity/state-of-the-app.md`), `docs/operations/environment-inventory.md`, and the archived handoffs in `docs/continuity/history/`.
 
    Then read Notion, under the Glow Operations Hub, and reconcile the task state with it, as PF00's "Start here" requires:
    - [Implementation Control](https://app.notion.com/p/3e44590a05eb8118bf02f0dc0c3ea57c): the current status, and its operating procedure, a summary that links into the repository at a named commit (OD-53);
