@@ -1320,3 +1320,13 @@ App Manager 15, at the code head `e33a613` and the records head `5e31d22`:
 | F1, should fix, class (a) | A lasting internal database fault in a nested writer is answered as retryable | **Kept, as a stated limit** (DM-113, `6aeb968`). It asked to change what DM-112 settled, in a file B's exclusions bar. The contracts guide now says that `retryable` means a repeat is safe, not that it will work (AZ1); AC1's brief takes the question for every slice at once (AZ2) |
 | No test that a `RevocationError` ended by a final error stays final | Its probe and the manager's reading: the code answers it rightly | Carried to session C |
 | The three cases look for a waiting statement in the whole database server, and bound the time | They can fail under an unrelated wait or a very slow runner; none has | Carried to session C, which changes that suite. A failure of that kind is diagnosed, not re-run (OD-21) |
+
+## B's merge (23 December 2026)
+
+- **PR67** merged into `main` at `78c8f18` on 23 December 2026, 07:45:59 UTC, with the expected head `f0a876e` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `e33a613`.
+- **The gates, on `f0a876e`:** PR run 51274984011, first attempt, all thirteen jobs, with "Application checks passed"; the exact-head review of `c8f2346` and the delta review of `e33a613`, with F1 kept as a stated limit; DM-113's AZ1 to AZ4, applied as given; Codex's review, started by marking the draft ready, completed at 07:34:01 UTC with no findings, and both earlier threads resolved.
+- **`main`'s push run** 51279228880 on `78c8f18`: first attempt, all thirteen jobs passed; the gate printed "Application checks passed", and every suite's verdict is PASS.
+- **The branch cleanup** (run 51279228803) deleted exactly the three merged session branches: `claude/lucid-franklin-n8rzau` (`466c743`), `claude/eager-fermat-hp5ax8` (`5e31d22`) and `docs/sv5-b-c1-delta-review` (`18d0d83`).
+- **Pruned,** their links pinned at `78c8f18` or an earlier commit that holds them: B's prompt and its review prompt, B-C1's prompt and its delta review prompt, and the DM-112 and DM-113 consultations. DM-107's stays until SV5's last pull request.
+- **One binding ends with this merge:** nothing but the proof ran the notification sweep until B merged (DM-106, AS2). **What binds it now:** nothing schedules it before its four steps fail alone (DM-112; session C).
+- **Next:** session C, cut in two as DM-113 advises.
