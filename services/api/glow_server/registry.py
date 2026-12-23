@@ -21,7 +21,7 @@ CLAIMS: tuple[tuple[str, Event], ...] = (
     ("check", (PROFILE, profiles.MEDIA_IN_REVIEW)),
     ("purge", (PROFILE, profiles.MEDIA_REMOVAL_REQUESTED)),
     ("policy", (PROFILE, profiles.POLICY_PUBLISHED)),
-    ("chart_pending_c2", (PROFILE, profiles.BIRTH_INPUT_SUBMITTED)),
+    ("chart", (PROFILE, profiles.BIRTH_INPUT_SUBMITTED)),
     *(
         ("settle", (CHAT, kind))
         for kind in (

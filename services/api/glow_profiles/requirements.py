@@ -18,8 +18,8 @@ after the account row lock, which every writer of a requirement takes first:
   restriction is back in review, and one its owner removed is ``removal_pending``, so neither
   counts;
 - ``chart``: the current birth input revision and its mapping are both ``resolved``, and the
-  mapping points at that revision. SV2 has no HDE, so nothing resolves in the sealed runtime; a
-  test seeds both in its own setup.
+  mapping points at that revision. Only the worker's chart step writes both (``chart``; SV5 C2),
+  through a stand-in for development and test; the four slices' own suites seed them in their setup.
 
 **Identity verification is set aside** (SV2-R, R1; OD-68: "ID validation set aside for now but
 kept possible later"): ``missing`` no longer checks it, so the completion read never reports

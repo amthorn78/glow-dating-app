@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 36)
+        self.assertEqual(len(plan), 46)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -801,6 +801,19 @@ class CommandTests(ComposedCase):
             "lanes.the_registry_and_missing_adapters",
             "lanes.all_delivery_types_and_a_later_commit",
             "lanes.event_only_photo_steps_and_state_recovery",
+            # SV5 C2 (DM-114): one failed wake (R7), and the recheck a reorder put off (R6).
+            "lanes.a_failed_wake_leaves_the_later_ones_their_turn",
+            "lanes.a_reordered_photo_is_still_asked_about",
+            # SV5 C2 (D12): the chart step.
+            "chart.the_worker_resolves_and_the_profile_shows",
+            "chart.each_answer_and_the_sweep",
+            "chart.checked_again_under_the_locks",
+            # SV5 C2 (D14): the second journey, AC1's two commands and the concurrency run.
+            "journey.the_photo_check_turned_on",
+            "serve.one_origin_and_the_mailed_code",
+            "serve.each_refusal_is_one_fixed_code",
+            "storm.every_writer_at_once_and_no_deadlock",
+            "storm.one_lock_order_turned_round_is_found",
             "process.it_holds_only_the_names_it_needs",
             "process.a_locks_timeout_answers_before_the_watchdog",
             "cache.table_is_what_createcachetable_makes",
@@ -919,6 +932,38 @@ class ScanTests(ComposedCase):
                 status, _ = self.scan(log)
                 self.assertEqual(status, composed_scan.REFUSED)
                 self.assertFalse(self.results.exists())
+
+    def test_a_withheld_log_says_which_scan_and_where_in_fixed_words(self) -> None:
+        from glow_ordering_proof import composed_suite, profile_suite
+        from glow_ordering_proof.profile_support import KINDS
+
+        self.assertEqual(composed_scan.KINDS, tuple(KINDS.values()))
+        capture = mock.Mock(records=[], written=[])
+        self.assertEqual(
+            composed_scan.TEXTS,
+            (*profile_suite.output_texts(capture, "", ""), composed_suite.PROCESSES),
+        )
+        lines = self.CLEAN.splitlines(keepends=True)
+        where = f"{KINDS['decimal']} in the log records"
+        found = lines[2].replace("clean", "FOUND").replace("; 0 found", "; 1 found")
+        planted = "planted-value-of-a-member"
+        log = "".join(
+            (
+                *lines[:2],
+                found,
+                f"{composed_suite.VALUES_FOUND}: {where}\n",
+                f"{composed_suite.VALUES_FOUND}: {where} {planted}\n",
+                f"{composed_suite.VALUES_FOUND}: {planted}\n",
+            )
+        )
+        status, printed = self.scan(log)
+        self.assertEqual(status, composed_scan.REFUSED)
+        self.assertIn("  composed secret scan: clean\n", printed)
+        self.assertIn("  composed value scan: not clean\n", printed)
+        self.assertEqual(printed.count(f"  composed value scan: {where}\n"), 1)
+        self.assertNotIn(planted, printed)
+        self.assertIn("  composed value scan: 0 result lines, not one\n", self.scan(lines[1])[1])
+        self.assertNotIn("  composed", self.scan(self.CLEAN)[1])
 
     def test_a_missing_or_malformed_file_refuses_and_removes_the_results(self) -> None:
         for name in ("identity", "secrets/GLOW_JWT_SIGNING_KEY", "superuser-password"):

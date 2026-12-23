@@ -5,6 +5,10 @@ The composed suite's own job, "Database proof checks (composed)", runs it after 
 
     python -m glow_ordering_proof.composed_scan <directory> <log> <results JSON>
 
+and, on what the job's commands before the suite printed (SV5 C2), for the job's values alone::
+
+    python -m glow_ordering_proof.composed_scan --output <directory> <log>
+
 ``<directory>`` is the job's protected temporary directory. The check reads every value the job
 holds there, from every file the job writes and no other: the PostgreSQL superuser's password, the
 composed database's identity and the decoy database's (each whole, and its run's part alone),
@@ -13,9 +17,10 @@ and, from ``secrets/``, the server's three secret files as the loader reads them
 value in the suite's log and in its results JSON, and it reads the suite's own result line for each
 of its scans (its secrets and its member values), which must say clean with 0 found. It passes only
 when no value is found in either file and the suite reported both scans clean. On a refusal it
-removes the results JSON, so nothing is left to upload. It prints counts and file names only, never
-a value or a line of either file, and imports nothing outside the standard library and
-``identity_scan``.
+removes the results JSON, so nothing is left to upload. It prints counts, file names and, when a
+scan of the suite's was not clean, which one and the kind of value and the text it was found in, in
+this module's own fixed words (C2); never a value or a line of either file. It imports nothing
+outside the standard library and ``identity_scan``.
 """
 
 from __future__ import annotations
@@ -57,6 +62,23 @@ SUITE_RESULT_LINES = (
         ),
     ),
 )
+# Where the suite's value scan found something, in the suite's own fixed words: a kind of value and
+# the name of a text (``profile_support.KINDS``, ``profile_suite.output_texts``, which a test holds
+# equal to these). A line with anything else in it is not one of these and is never repeated.
+KINDS = (
+    "a date",
+    "a time",
+    "a decimal (a coordinate, an internal point or a distance)",
+    "a text value (own words, a place, a sensitive value, a photo's key or reference)",
+)
+TEXTS = (
+    "the log records",
+    "the process's writes",
+    "the response headers",
+    "the results JSON",
+    "the server processes' output",
+)
+WHERE = frozenset(f"{kind} in {text}" for kind in KINDS for text in TEXTS)
 PASSED = 0
 REFUSED = 3
 
@@ -69,6 +91,25 @@ def suite_reported_clean(log_text: str) -> bool:
         if len(own) != 1 or clean.fullmatch(own[0]) is None:
             return False
     return True
+
+
+def suite_findings(log_text: str) -> list[str]:
+    """Why the suite's own scans are not clean, for a log that is withheld: for each scan whether
+    its one result line is there and clean, and where the value scan found something. Each is
+    built from this module's own words, never from a line of the log."""
+    lines = log_text.splitlines()
+    said = []
+    for prefix, clean in SUITE_RESULT_LINES:
+        own = [line for line in lines if line.startswith((f"{prefix}clean (", f"{prefix}FOUND ("))]
+        if len(own) != 1:
+            result = f"{len(own)} result lines, not one"
+        elif clean.fullmatch(own[0]):
+            result = "clean"
+        else:
+            result = "not clean"
+        said.append(f"{prefix}{result}")
+    found = {line.removeprefix("composed value scan: FOUND: ") for line in lines}
+    return said + [f"composed value scan: {where}" for where in sorted(found & WHERE)]
 
 
 def job_values(directory: Path) -> list[str]:
@@ -97,6 +138,7 @@ class Scan:
     found_in_results: int
     results_present: bool
     suite_clean: bool
+    findings: tuple[str, ...] = ()
 
     def passed(self) -> bool:
         return self.found_in_log == 0 and self.found_in_results == 0 and self.suite_clean
@@ -117,10 +159,27 @@ def scan(directory: Path, log: Path, results: Path) -> Scan:
             raise ScanError("the suite's results JSON could not be read") from None
         found_results = found_in(values, results_text(raw))
     clean = suite_reported_clean(log_text)
-    return Scan(found_in(values, log_text), found_results, present, clean)
+    findings = () if clean else tuple(suite_findings(log_text))
+    return Scan(found_in(values, log_text), found_results, present, clean, findings)
+
+
+def scan_output(directory: Path, log: Path) -> int:
+    """The job's values in the output of a command that is not the suite. Counts only."""
+    try:
+        found = found_in(job_values(directory), log.read_text(encoding="utf-8", errors="replace"))
+    except ScanError as error:
+        print(f"the job's secret check could not run: {error}")
+        return REFUSED
+    except OSError:
+        print("the job's secret check could not run: the output could not be read")
+        return REFUSED
+    print(f"the job's secrets found in the commands' output: {found}")
+    return PASSED if found == 0 else REFUSED
 
 
 def main(argv: Sequence[str]) -> int:
+    if len(argv) == 3 and argv[0] == "--output":
+        return scan_output(Path(argv[1]), Path(argv[2]))
     if len(argv) != 3:
         print("usage: python -m glow_ordering_proof.composed_scan <directory> <log> <results>")
         return 2
@@ -138,6 +197,8 @@ def main(argv: Sequence[str]) -> int:
     else:
         print("the composed results JSON is absent: nothing to scan or upload")
     print(f"the suite's own scans (secrets, member values) reported clean: {outcome.suite_clean}")
+    for finding in outcome.findings:
+        print(f"  {finding}")
     if outcome.passed():
         return PASSED
     removed = withhold(results)

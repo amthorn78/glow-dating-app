@@ -594,14 +594,17 @@ class NoValueInLogsTests(unittest.TestCase):
 class WritesTests(unittest.TestCase):
     def test_no_sv2_code_writes_verified_or_a_resolved_mapping(self) -> None:
         # D18: SV2 builds the seam and no provider, so nothing writes ``verified``; D8: the chart
-        # mapping is resolved only by P05's worker, so nothing writes ``resolved``.
+        # mapping is resolved only by the worker's chart step (SV5 C2), so nothing but its module
+        # writes ``resolved``, and that module's writes are exactly these.
         written = set()
-        for tree in modules().values():
+        resolving: dict[str, set[str]] = {}
+        for name, tree in modules().items():
+            own: set[str] = set()
             for node in ast.walk(tree):
                 if isinstance(node, ast.Assign):
                     for target in node.targets:
                         if isinstance(target, ast.Attribute) and target.attr == "state":
-                            written.add(ast.unparse(node.value))
+                            own.add(ast.unparse(node.value))
                 if (
                     isinstance(node, ast.Call)
                     and isinstance(node.func, ast.Attribute)
@@ -610,14 +613,30 @@ class WritesTests(unittest.TestCase):
                 ):
                     for keyword in node.keywords:
                         if keyword.arg in {"state", "defaults"}:
-                            written.add(ast.unparse(keyword.value))
+                            own.add(ast.unparse(keyword.value))
                 if isinstance(node, ast.Attribute) and node.attr in {"VERIFIED", "RESOLVED"}:
-                    written.add(ast.unparse(node))
+                    own.add(ast.unparse(node))
+            if name == "chart.py":
+                resolving[name] = own
+            else:
+                written |= own
         # The check sees the states SV2 does write, so it is looking at the writes.
         self.assertTrue({"'pending'", "VerificationState.STAFF_APPROVED.value"} <= written)
         for value in written:
             with self.subTest(value=value):
                 self.assertNotRegex(value, r"(?i)\bverified\b|\bresolved\b")
+        self.assertEqual(
+            resolving,
+            {
+                "chart.py": {
+                    "'resolved'",
+                    "SETTLES[answer.state]",
+                    "pc.ChartResolutionState.RESOLVED",
+                }
+            },
+        )
+        for value in resolving["chart.py"]:
+            self.assertNotRegex(value, r"(?i)\bverified\b")
 
     def test_the_port_refuses_a_passed_check(self) -> None:
         seen = last_json(

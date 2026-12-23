@@ -697,6 +697,8 @@ PLAN = (
     "sv5c1.a_lapsed_lease_waits_as_a_recorded_retry_does",
     "sv5c1.the_fifth_lapsed_lease_ends_in_both_lanes",
     "sv5c1.the_wait_is_the_databases_whatever_the_processs_clock",
+    # SV5 C2 (DM-114, M2): a send's receipt names its own message, or the outcome is unknown.
+    "sv5c2.another_messages_receipt_is_an_unknown_outcome",
     "b2c1.the_kinds_setting_and_the_current_sessions_devices_only",
     "b2c1.a_registration_transferred_between_attempts_gets_no_push",
     "b2c1.an_inert_registration_current_again_stays_active",
@@ -765,7 +767,7 @@ PLAN = (
 
 class ChatPlanTests(unittest.TestCase):
     def test_the_case_count_is_pinned(self) -> None:
-        self.assertEqual(chat_cases.CASE_COUNT, 79)
+        self.assertEqual(chat_cases.CASE_COUNT, 80)
         self.assertEqual(len(chat_cases.CASES), chat_cases.CASE_COUNT)
         self.assertEqual(chat_cases.plan(), PLAN)
 

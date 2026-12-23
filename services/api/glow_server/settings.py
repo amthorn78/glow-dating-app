@@ -10,8 +10,9 @@ Development and test only.
 with the served runtime's telemetry middleware and logging (``glow_api.telemetry``).
 
 **It names no adapter itself.** The mail backend, the cache, the photo ports, the chat text reader
-and provider name, the token store, the push transport and the compatibility case all come from the
-loader's table (``adapters``). A feature that is off leaves its setting unset.
+and provider name, the token store, the push transport, the compatibility case and the chart
+resolver all come from the loader's table (``adapters``). A feature that is off leaves its setting
+unset.
 
 **The database** is the app's own (``database``): its target and its password come from the loader,
 and the password is in no setting. ``ATOMIC_REQUESTS`` is off: each operation of a slice is the
