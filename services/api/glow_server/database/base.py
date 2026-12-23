@@ -92,3 +92,4 @@ class DatabaseWrapper(postgresql.DatabaseWrapper):  # type: ignore[misc]
             # The one line a log keeps of it: a declared event, with no value.
             emit_event(Event.SERVER_ERROR, component="server", error_code="identity_mismatch")
             raise
+        connections.lock_if_worker(self)

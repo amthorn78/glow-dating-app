@@ -18,6 +18,7 @@ from django.db import DatabaseError, InterfaceError
 
 from glow_server import loader
 from glow_server.connections import WORKER, connecting_as
+from glow_server.identity import ForeignDatabase
 from glow_server.retention import RetentionReport, run_retention
 
 INCOMPLETE = "retention_incomplete"
@@ -35,10 +36,13 @@ class Command(BaseCommand):  # type: ignore[misc]
         try:
             with connecting_as(WORKER):
                 report: RetentionReport = run_retention()
+        except ForeignDatabase:
+            raise CommandError("identity_mismatch") from None
         except (DatabaseError, InterfaceError):
             # Its text can name the server and the role.
             raise CommandError(UNAVAILABLE) from None
         counts = ", ".join(f"{name} {value}" for name, value in asdict(report).items())
         self.stdout.write(f"retention sweeps: {counts}")
         if report.steps_unknown:
+            self.stderr.write("failed_step_count_unknown")
             raise CommandError(INCOMPLETE)

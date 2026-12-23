@@ -77,7 +77,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 71
+CASE_COUNT = 76
 
 
 def case(
@@ -1569,6 +1569,259 @@ def _discarded(references: Iterable[str | None]) -> bool:
 # with their own row younger than the bound, so that nothing else is due in the run they observe.
 
 
+@case("sv5c1.a_dropped_ledger_read_still_runs_discards", "D11", "DM-112")
+def ledger_drop(ctx: ChatContext) -> str:
+    """The command must fail, even though its fourth step gets a new connection and succeeds."""
+    from io import StringIO
+
+    from django.core.management import CommandError, call_command
+
+    from glow_ordering_proof.chat_support import connection_dropped_at
+
+    (reference,) = _retired_references(ctx, 1)
+    output = StringIO()
+    failed = False
+    with connection_dropped_at('FROM "glow_persistence_notificationledgerentry"') as dropped:
+        try:
+            call_command("notification_sweeps", stdout=output)
+        except CommandError as error:
+            failed = str(error) == "sweep_incomplete" and error.returncode != 0
+    expect(dropped == [1], "the ledger read lost its connection")
+    expect(failed and "steps_unknown 1" in output.getvalue(), "one failed step and command failure")
+    expect(_discarded([reference]), "the pending discard ran after the failed select")
+    return "a failed ledger read left the pending discards their turn"
+
+
+def _chat_event(submission: str) -> Any:
+    from glow_persistence.models import OutboxEvent
+
+    return OutboxEvent.objects.get(event_type="message_submitted", payload_ref=submission)
+
+
+@case("sv5c1.chat_wait_comes_from_each_head", "D13")
+def wait_from_head(ctx: ChatContext) -> str:
+    from datetime import timedelta
+
+    from glow_chat.delivery import OutboxDelivery
+    from glow_persistence.models import MessageSubmission, OutboxEvent
+    from glow_server.worker import chat_wait
+
+    one, _, match = _pair(ctx)
+    first = _chat_event(ctx.sent(one, match.id, deliver=False))
+    second = _chat_event(ctx.sent(one, match.id, deliver=False))
+    original = first.available_at
+    for count, seconds in enumerate((30, 60, 120, 240), 1):
+        provider().fail_next("send_message")
+        result = OutboxDelivery(provider()).deliver_ready(chat_wait)
+        expect(result is not None and result.outcome == "retry", "ordered retry")
+        first.refresh_from_db()
+        expect(
+            (first.available_at, first.attempts) == (original, count),
+            "time unchanged, counted once",
+        )
+        expect(chat_wait(count) == timedelta(seconds=seconds), "the full wait")
+        second.refresh_from_db()
+        expect(second.attempts == 0, "nothing overtook the first")
+        OutboxEvent.objects.filter(pk=first.id).update(
+            updated_at=_db_now() - timedelta(seconds=seconds - 8)
+        )
+        expect(OutboxDelivery(provider()).deliver_ready(chat_wait) is None, "restart keeps wait")
+        OutboxEvent.objects.filter(pk=first.id).update(
+            updated_at=_db_now() - timedelta(seconds=seconds)
+        )
+    for row in (first, second):
+        sent = OutboxDelivery(provider()).deliver_ready(chat_wait)
+        expect(
+            sent is not None and sent.event_id == row.id and sent.outcome == "delivered", "in order"
+        )
+        expect(MessageSubmission.objects.get(pk=row.payload_ref).state == "accepted", "accepted")
+    ctx.hold_provider_ids()
+    ctx.notify()
+    return "restart retained the remaining wait at 30, 60, 120 and 240 seconds"
+
+
+def _transaction_fault(deliver: Any, stage: str, *, twice: bool = False) -> Any:
+    """Fail a real statement inside the selected transaction. No simulated database error."""
+    from django.db import connection
+
+    drops = 0
+    locks = 0
+
+    def intercept(execute: Any, sql: str, params: Any, many: bool, context: Any) -> Any:
+        nonlocal drops, locks
+        if "glow_persistence_outboxevent" in sql and "FOR UPDATE" in sql:
+            locks += 1
+            if (
+                (stage == "lease" and locks == 1)
+                or (stage == "receipt" and locks == 2)
+                or (twice and drops == 1)
+            ):
+                drops += 1
+                return execute("SELECT 1/0", None, False, context)
+        # The plan runs after the lease write and before its commit.
+        if (
+            stage == "plan"
+            and drops == 0
+            and locks == 1
+            and sql.startswith("SELECT")
+            and ("glow_persistence_messagesubmission" in sql)
+        ):
+            drops += 1
+            return execute("SELECT 1/0", None, False, context)
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(intercept):
+        done = deliver.deliver_next()
+    expect(drops == (2 if twice else 1), f"{stage}: the statement failed inside the transaction")
+    return done
+
+
+@case("sv5c1.transaction_errors_end_in_both_lanes", "D13")
+def transaction_errors(ctx: ChatContext) -> str:
+    from glow_persistence.models import MessageSubmission
+
+    one, two, match = _pair(ctx)
+    _ready(ctx, two)
+    ctx.notify()
+    for chat in (True, False):
+        deliver = ctx.delivery if chat else notification_delivery()
+        for stage in ("lease", "plan", "receipt"):
+
+            def make(is_chat: bool = chat) -> Any:
+                submission = ctx.sent(one, match.id, deliver=not is_chat)
+                return (
+                    _chat_event(submission)
+                    if is_chat
+                    else _notification("notify_message", submission)
+                )
+
+            event = make()
+            original = event.available_at
+            _transaction_fault(deliver, stage, twice=True)
+            event.refresh_from_db()
+            if stage == "receipt":
+                expect(
+                    event.state == "leased" and event.attempts == 1, "only committed lease counted"
+                )
+                event.lease_expires_at = _db_now()
+                event.save(update_fields=["lease_expires_at"])
+            else:
+                expect(
+                    event.state == "pending" and event.attempts == 0,
+                    "both transactions rolled back",
+                )
+            expect(deliver.deliver_next().outcome == "delivered", "a later pass recovers")
+            if chat:
+                ctx.notify()
+            event = make()
+            original = event.available_at
+            for attempt in range(1, 6):
+                done = _transaction_fault(deliver, stage)
+                event.refresh_from_db()
+                expect(
+                    event.attempts == attempt and done is not None and done.attempts == attempt,
+                    f"{stage}: exactly one attempt",
+                )
+                if attempt < 5:
+                    expect(event.state == "pending" and done.outcome == "retry", f"{stage}: retry")
+                    if chat:
+                        expect(event.available_at == original, "the chat event kept its place")
+                    else:
+                        expect(event.available_at > _db_now(), "the notification moved back")
+                        _due_now(event.id)
+            expect(
+                event.state == "dead_letter" and event.lease_expires_at is None,
+                f"{stage}: fifth failure final",
+            )
+            if chat:
+                expect(
+                    MessageSubmission.objects.get(pk=event.payload_ref).state == "failed",
+                    "submission failed independently of the plan",
+                )
+            after = make()
+            done = deliver.deliver_next()
+            expect(done.event_id == after.id and done.outcome == "delivered", "the next delivered")
+            ctx.notify()
+    ctx.hold_provider_ids()
+    return "lease, plan and receipt rollbacks, recovery failure, five attempts and the next event"
+
+
+@case("sv5c1.a_failed_mark_cannot_keep_the_head", "D13")
+def mark_failure(ctx: ChatContext) -> str:
+    from django.db import connection
+    from glow_persistence.models import OutboxEvent
+
+    one, _, match = _pair(ctx)
+    event = _chat_event(ctx.sent(one, match.id, deliver=False))
+    OutboxEvent.objects.filter(pk=event.id).update(attempts=4)
+    refused = []
+
+    def fail_mark(execute: Any, sql: str, params: Any, many: bool, context: Any) -> Any:
+        if sql.startswith('UPDATE "glow_persistence_messagesubmission"'):
+            refused.append(1)
+            return execute("SELECT 1/0", None, False, context)
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(fail_mark):
+        _transaction_fault(ctx.delivery, "plan")
+    event.refresh_from_db()
+    expect(refused == [1] and event.state == "dead_letter", "failed mark, final letter")
+    return "a failing reconciliation statement rolls back to its own savepoint"
+
+
+@case("sv5c1.live_lapsed_and_superseded_leases", "D13")
+def lease_guards(ctx: ChatContext) -> str:
+    from unittest.mock import patch
+
+    from glow_notifications.delivery import DeliveryProbe  # type: ignore[import-not-found]
+    from glow_persistence.models import OutboxEvent
+
+    one, two, match = _pair(ctx)
+    _ready(ctx, two)
+    ctx.notify()
+    push = notification_delivery()
+    event = _notification("notify_message", ctx.sent(one, match.id))
+    with patch("glow_notifications.delivery.monotonic", side_effect=[0.0, 29.5]):
+        short = push.deliver_next()
+    expect(short.outcome == "retry" and not _pushes(event.id), "no time left to make the push")
+    _due_now(event.id)
+
+    def supersede() -> None:
+        expect(push.deliver_next() is None, "a live lease was left")
+        OutboxEvent.objects.filter(pk=event.id).update(lease_expires_at=_db_now())
+        taken = push.deliver_next()
+        expect(taken is not None and taken.outcome == "delivered", "an expired lease taken again")
+
+    stale = push.deliver_next(DeliveryProbe(after_lease=supersede))
+    event.refresh_from_db()
+    expect(
+        stale.outcome == "lost_lease" and event.attempts == 3 and event.state == "delivered",
+        "stale push receipt left the later one alone",
+    )
+    chat = _chat_event(ctx.sent(one, match.id, deliver=False))
+    original = provider().send_message
+
+    def lapse(*args: Any) -> Any:
+        expect(ctx.delivery.deliver_next() is None, "a live chat lease was left")
+        OutboxEvent.objects.filter(pk=chat.id).update(lease_expires_at=_db_now())
+        with patch.object(provider(), "send_message", original):
+            expect(
+                ctx.delivery.deliver_next().outcome == "delivered", "a lapsed chat lease retaken"
+            )
+        return original(*args)
+
+    with patch.object(provider(), "send_message", lapse):
+        stale = ctx.delivery.deliver_next()
+    chat.refresh_from_db()
+    expect(
+        stale.outcome == "lost_lease" and chat.attempts == 2 and chat.state == "delivered",
+        "stale chat receipt left the later one alone",
+    )
+    ctx.hold_provider_ids()
+    ctx.notify()
+    return "both stale receipts refused, both lapsed leases retaken and a short push skipped"
+
+
 @case("b2c1.the_kinds_setting_and_the_current_sessions_devices_only", "D22", "DM-105", "F2", "F4")
 def the_kinds_setting_and_current_sessions_only(ctx: ChatContext) -> str:
     """The deliverer reads the recipient's setting for the event's kind, and pushes only to a
@@ -2865,7 +3118,7 @@ def the_window_as_recorded(ctx: ChatContext) -> str:
     """D22's recorded limit: a block committed after the lease's check and before the call does
     not stop that push (the content says nothing of the other member); a later change that closes
     the window would fail this case."""
-    from glow_notifications.delivery import DeliveryProbe  # type: ignore[import-not-found]
+    from glow_notifications.delivery import DeliveryProbe
     from glow_persistence.models import Block
 
     from glow_ordering_proof.chat_support import Signal

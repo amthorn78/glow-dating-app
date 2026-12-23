@@ -181,12 +181,13 @@ class LoopbackServer:
 
 
 @contextmanager
-def holding(*locks: tuple[str, list[Any]]) -> Iterator[None]:
+def holding(*locks: tuple[str, list[Any]]) -> Iterator[int]:
     """Each statement run in one transaction of another connection, whose locks are held until the
     block ends. That connection has the worker's timeouts, so the server's own cannot end it."""
     from django.db import connection, transaction
     from glow_server.connections import WORKER, connecting_as
 
+    blocker: list[int] = []
     taken, release = threading.Event(), threading.Event()
     failed: list[str] = []
 
@@ -195,6 +196,7 @@ def holding(*locks: tuple[str, list[Any]]) -> Iterator[None]:
             with connecting_as(WORKER), transaction.atomic(), connection.cursor() as cursor:
                 for statement, parameters in locks:
                     cursor.execute(statement, parameters)
+                blocker.append(connection.connection.info.backend_pid)
                 taken.set()
                 release.wait(START_SECONDS)
         except Exception as exc:  # noqa: BLE001 - recorded by type only
@@ -204,7 +206,7 @@ def holding(*locks: tuple[str, list[Any]]) -> Iterator[None]:
     thread.start()
     try:
         expect(taken.wait(STOP_SECONDS), "the locks are held")
-        yield
+        yield blocker[0]
     finally:
         release.set()
         thread.join(timeout=STOP_SECONDS)
@@ -233,13 +235,21 @@ def configured(request_timeout_seconds: int) -> Iterator[None]:
 
 
 @contextmanager
-def logging_to_the_capture() -> Iterator[None]:
+def logging_to_the_capture(records: list[str]) -> Iterator[None]:
     """The server's settings point its log handlers at the process's stderr as it was when they
     were made. Within the block they write to ``sys.stderr`` as it is now, the suite's capture, so
     every line the server logs is scanned with everything else the process wrote."""
     import logging
     import sys
 
+    class RawEvent(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            # Scan the event before formatting, including fields the sink might drop.
+            records.append(repr((record.msg, record.args, getattr(record, "glow_event", None))))
+
+    raw = RawEvent()
+    events = logging.getLogger("glow.telemetry")
+    events.addHandler(raw)
     moved: list[tuple[logging.StreamHandler[Any], Any]] = []
     loggers = [logging.getLogger(), *map(logging.getLogger, list(logging.root.manager.loggerDict))]
     for logger in loggers:
@@ -251,6 +261,7 @@ def logging_to_the_capture() -> Iterator[None]:
     try:
         yield
     finally:
+        events.removeHandler(raw)
         for handler, stream in moved:
             if stream is not None:
                 handler.setStream(stream)

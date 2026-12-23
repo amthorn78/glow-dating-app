@@ -34,8 +34,8 @@ def _once(name: str, make: Any) -> Any:
 
 
 def chat_provider() -> Any:
-    """The chat provider: the history read's text reader now, and what session C's worker will
-    deliver to. Its ``name`` is the one the table gives the writers (``adapters``)."""
+    """The chat provider: the history read's text reader and the worker's delivery target.
+    Its ``name`` is the one the table gives the writers (``adapters``)."""
     from glow_domain.chat_provider_fixtures import FixtureChatProvider
 
     return _once("chat", lambda: FixtureChatProvider(sample_environment()))

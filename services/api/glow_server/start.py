@@ -35,6 +35,10 @@ def announce() -> tuple[str, ...]:
             return off
         declare_routes(ROUTE_NAMES)
         for feature in off:
-            emit_event(Event.FEATURE_OFF, component="server", feature=feature)
+            emit_event(
+                Event.FEATURE_OFF,
+                component="worker" if configuration.service_role == "worker" else "server",
+                feature=feature,
+            )
         _announced = True
     return off

@@ -20,12 +20,13 @@ leaving rows of at most 300 seconds). The cap of 1,000,000 is 5,000 such address
 rate together, each write counting the table first; one server process cannot take that load, and
 what it would cost is time, never a cleared count.
 
-**Two exceptions, stated** (DM-107, from the source of allauth 65.21.1 and Django 5.2.17). allauth
+**Three exceptions, stated** (DM-107, from the source of allauth 65.21.1 and Django 5.2.17). allauth
 takes a lock for each limit with ``cache.add``, which the table's primary key gives to one request;
 a request that cannot have it within a second is refused. So two requests at one limit's last slot
 do not both pass, except that: a lock row left by a process that stopped while holding it can be
 taken by two requests at once after its 10 seconds, so that limit can be passed by one; and Django
-swallows a database error while a count is written, so that attempt is not counted.
+swallows a database error while a count is written, so that attempt is not counted. A sweep
+can also remove an expired key between Django's read and update, losing that increment.
 
 **No transaction around a count.** The count is written on the request's own connection, so a
 rollback would undo it: ``ATOMIC_REQUESTS`` is off, and a test pins it.
@@ -33,8 +34,8 @@ rollback would undo it: ``ATOMIC_REQUESTS`` is off, and a test pins it.
 **Who may write the table.** Django stores each value as a Python pickle, so whoever can write this
 table can run code in the server. No role but the app's own may write it (the data model).
 
-Expired rows are removed only when Django reads one or the cap is passed; session B's sweep removes
-them on a schedule (the brief's D10).
+Django removes expired rows on a read or when the cap is passed. The worker also runs
+the retention sweep hourly (D10, D11).
 """
 
 from __future__ import annotations

@@ -8,6 +8,7 @@ from django.core.wsgi import get_wsgi_application
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "glow_server.settings")
 application = get_wsgi_application()
 
-from glow_server import start  # noqa: E402 - after Django is set up
+from glow_server import loader, start  # noqa: E402 - after Django is set up
 
+loader.require_role(loader.process_configuration().service_role, "api")
 start.announce()

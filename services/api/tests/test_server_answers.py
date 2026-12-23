@@ -145,6 +145,18 @@ class UncaughtTests(unittest.TestCase):
                     answer, [503, "provider_unavailable", True, self.KEYS, False, "no-store"]
                 )
 
+    def test_a_final_revocation_error_stays_final(self) -> None:
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        extra = ANSWERS.replace(
+            "ERRORS = {",
+            'ERRORS = {"final": (RevocationError("error:IntegrityError:UniqueViolation"), None),',
+        )
+        answers = last_json(under_server_settings(extra, good_environ(directory)))[0]
+        self.assertEqual(
+            answers["final"], [500, "provider_unavailable", False, self.KEYS, False, "no-store"]
+        )
+
     def test_a_sessions_and_a_password_changes_deadlock_are_retryable(self) -> None:
         # B-C1 (DM-112): a sign-out ends one session, a password's change or reset each session of
         # the account; both raise what chat's own sign-out answered.

@@ -148,7 +148,8 @@ class BackendSourceTests(unittest.TestCase):
     def test_the_identity_is_checked_straight_after_djangos_own_session_settings(self) -> None:
         lines = self.lines("init_connection_state")
         self.assertEqual(lines[0], "super().init_connection_state()")
-        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[2], "connections.lock_if_worker(self)")
         self.assertTrue(
             lines[1].startswith(
                 "try:\n    identity.verify(self, "

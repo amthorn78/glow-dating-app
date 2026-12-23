@@ -1,8 +1,8 @@
 """The sweeps (SV4 B2; its brief's D24 and D25, with DM-101's AM11; the fourth step and the
 connections as SV5 B has them, its brief's D9 and D10), one sealed entry point, ``run_sweeps``,
 which one management command runs (``notification_sweeps``). Sealed until integration: the served
-runtime installs no ``glow_notifications`` and so lists no command of it, and imports none of this;
-SV5's session C schedules it. It reaches the token store only through B1's factory hook
+runtime installs no ``glow_notifications`` and so lists no command of it, and imports none of this.
+The worker schedules the same steps. It reaches the token store only through B1's factory hook
 (``glow_notifications.providers``) and refuses without it (``provider_unavailable``). Each step is
 its own short transactions, bounded per run (``ROWS_PER_STEP``), in D24's order:
 
@@ -46,22 +46,22 @@ its own short transactions, bounded per run (``ROWS_PER_STEP``), in D24's order:
 **A usable connection** (D10; ``glow_server.connections``). Django replaces a dead connection only
 when a rollback on it fails, or at a request's start and end, and a sweep has no request. So each
 step, each row of the two steps that call the store, and what follows the store's answer start by
-asking the connection itself. If none can be had the run ends there: every row it did not reach is
-as it was.
+asking the connection itself. An unavailable step leaves the later steps their turn. An identity
+mismatch ends the run immediately.
 
 Nothing here logs or returns a token, a reference or an installation; the report holds counts only.
 """
 
 from __future__ import annotations
 
-import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 from uuid import UUID, uuid4
 
-from django.db import connection
+from django.db import DatabaseError, InterfaceError, connection
 from django.db.models.functions import Now
 from django.utils import timezone
 
@@ -76,9 +76,9 @@ from glow_persistence.models import (
     PendingTokenDiscard,
 )
 from glow_profiles.tx import Tx, clock, signal
+from glow_server import diagnostics as logger
 from glow_server.connections import usable_connection
-
-logger = logging.getLogger("glow_notifications.sweeps")
+from glow_server.identity import ForeignDatabase
 
 # The prompt's additions, provisional for SV5: at most this many rows per step per run; and a
 # pending discard is taken only once it is older than this, longer than any command's run (the
@@ -129,32 +129,39 @@ class SweepReport:
     discards_unknown: int = 0
     # Found, and not reached: no connection could be had. Each row is as it was.
     discards_unreached: int = 0
+    steps_unknown: int = 0
 
 
-def run_sweeps() -> SweepReport:
-    """D24's sweeps, in order, each bounded per run. Refuses before any statement without the token
-    store's factory (``provider_unavailable``), and inside a caller's transaction."""
+def run_sweeps(*, stopping: Callable[[], bool] | None = None) -> SweepReport:
+    """Run each bounded step independently. A failed step contributes no claimed removals."""
     tokens = providers.token_store()
     if tokens is None:
         raise ProviderUnavailable()
     if connection.in_atomic_block or not connection.get_autocommit():
         raise RuntimeError("transaction_open")
-    usable_connection()
-    marked, marking_failed = _expired_sessions()
-    usable_connection()
-    revoked, revoking_failed = _inert_registrations(tokens)
-    usable_connection()
-    removed = _retention()
-    usable_connection()
-    pending = _pending_discards(tokens)
-    return SweepReport(
-        sessions_marked=marked,
-        sessions_failed=marking_failed,
-        registrations_revoked=revoked,
-        registrations_failed=revoking_failed,
-        ledger_removed=removed,
-        **pending,
-    )
+    counts: dict[str, int] = {}
+    unknown = 0
+    for step in ("expiry", "devices", "ledger", "discard"):
+        if stopping is not None and stopping():
+            break
+        try:
+            usable_connection()
+            if step == "expiry":
+                counts["sessions_marked"], counts["sessions_failed"] = _expired_sessions()
+            elif step == "devices":
+                counts["registrations_revoked"], counts["registrations_failed"] = (
+                    _inert_registrations(tokens)
+                )
+            elif step == "ledger":
+                counts["ledger_removed"] = _retention()
+            else:
+                counts.update(_pending_discards(tokens))
+        except ForeignDatabase:
+            raise
+        except Exception:  # No exception detail, and no failure can starve the last step.
+            unknown += 1
+            logger.warning("step_failed", lane=step)
+    return SweepReport(**counts, steps_unknown=unknown)
 
 
 # -- 1. expired sessions ---------------------------------------------------------------------------
@@ -172,9 +179,8 @@ def _expired_sessions() -> tuple[int, int]:
     for session_id in found:
         try:
             expire_found(UUID(str(session_id)))
-        except RevocationError as error:
-            reason = str(error)
-            logger.warning("notification sweep: a session not marked: %s", reason)
+        except RevocationError:
+            logger.warning("session_failed", lane="expiry")
             failed += 1
             continue
         marked += 1
@@ -229,13 +235,13 @@ def _discard_retired(tokens: n.TokenStore, references: tuple[str, ...]) -> None:
         try:
             tokens.discard(n.TokenReference(value))
         except Exception:  # noqa: BLE001 - whatever the store raised; never the reference
-            logger.warning("notification sweep: a token discard failed; its row waits")
+            logger.warning("discard_failed", lane="devices")
             continue
         try:
             usable_connection()
             PendingTokenDiscard.objects.filter(token_secret_ref=value).delete()
-        except Exception:  # noqa: BLE001 - the row waits; a second discard changes nothing
-            logger.warning("notification sweep: a discarded token's row not removed; it waits")
+        except (DatabaseError, InterfaceError):
+            logger.warning("discard_unknown", lane="devices")
 
 
 def _inert_registrations(tokens: n.TokenStore) -> tuple[int, int]:
@@ -245,11 +251,11 @@ def _inert_registrations(tokens: n.TokenStore) -> tuple[int, int]:
     revoked = failed = 0
     for registration_id, account_id in found:
         usable_connection()
-        outcome, reason, retired = run_transaction(
+        outcome, _, retired = run_transaction(
             partial(_revoke_inert, registration_id=registration_id, account_id=account_id), None
         )
         if outcome != "ok" or retired is None:
-            logger.warning("notification sweep: a registration not revoked: %s", reason)
+            logger.warning("registration_failed", lane="devices")
             failed += 1
             continue
         _discard_retired(tokens, retired)
@@ -299,8 +305,8 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
     for index, (key, value) in enumerate(found):
         try:
             usable_connection()
-        except Exception:  # noqa: BLE001 - a result by type only; the database is out of reach
-            logger.warning("notification sweep: no connection; the other pending discards wait")
+        except (DatabaseError, InterfaceError):
+            logger.warning("unreached", lane="discard")
             counts["discards_unreached"] = len(found) - index
             break
         # First: the row's key changed and its time stamped, in one statement of its own, which
@@ -311,8 +317,8 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
             changed = PendingTokenDiscard.objects.filter(pk=key).update(
                 id=taken, updated_at=timezone.now()
             )
-        except Exception:  # noqa: BLE001 - a result by type only; never the reference
-            logger.warning("notification sweep: whether a pending discard was taken is not known")
+        except (DatabaseError, InterfaceError):
+            logger.warning("discard_unknown", lane="discard")
             counts["discards_unknown"] += 1
             continue
         if changed != 1:
@@ -324,8 +330,8 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
         # discarded.
         try:
             held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()
-        except Exception:  # noqa: BLE001 - a result by type only; never the reference
-            logger.warning("notification sweep: a pending discard waits: its holder not read")
+        except (DatabaseError, InterfaceError):
+            logger.warning("discard_waiting", lane="discard")
             counts["discards_waiting"] += 1
             continue
         # Last: the store, unless a registration holds the reference, which keeps its token.
@@ -335,7 +341,7 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
             try:
                 tokens.discard(n.TokenReference(str(value)))
             except Exception:  # noqa: BLE001 - whatever the store raised is a failed discard
-                logger.warning("notification sweep: a pending discard waits: its discard failed")
+                logger.warning("discard_failed", lane="discard")
                 counts["discards_waiting"] += 1
                 continue
             counts["discarded"] += 1
@@ -344,7 +350,7 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
         try:
             usable_connection()
             PendingTokenDiscard.objects.filter(pk=taken).delete()
-        except Exception:  # noqa: BLE001 - a result by type only; never the reference
-            logger.warning("notification sweep: whether a finished row was removed is not known")
+        except (DatabaseError, InterfaceError):
+            logger.warning("discard_unknown", lane="discard")
             counts["discards_unknown"] += 1
     return counts
