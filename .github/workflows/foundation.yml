@@ -127,29 +127,11 @@ jobs:
       # node before apt-get: they started it, and node can hold Playwright's own install lock, which
       # Playwright takes over 10 s after its holder is gone. The libraries the browser needs are on
       # the runner's image: a missing one fails the browser's start in the rendered checks.
-      # DEMONSTRATION ONLY (DM-115, BB3): this commit's first attempt is stopped on purpose. The next
-      # commit takes out the two demonstration steps and puts the first attempt's 10 minutes back.
-      - name: "Demonstration: make apt-get slow once its package lists are read, and hold it before dpkg"
-        run: |
-          sudo tee /etc/apt/demonstration-limit > /dev/null <<'CONF'
-          Acquire::http::Dl-Limit "1";
-          Acquire::https::Dl-Limit "1";
-          CONF
-          sudo tee /etc/apt/apt.conf.d/99demonstration > /dev/null <<'CONF'
-          APT::Update::Post-Invoke:: "cp /etc/apt/demonstration-limit /etc/apt/apt.conf.d/98demonstration";
-          DPkg::Pre-Install-Pkgs:: "sleep 3600";
-          CONF
-          apt-config dump | grep -E 'Post-Invoke|Pre-Install'
       - name: Install Chromium for rendered fixture checks
         id: chromium
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
-      - name: "Demonstration: show who holds the package lock now"
-        if: steps.chromium.outcome == 'failure'
-        run: |
-          ps -eo pid,ppid,user,comm,args --forest | grep -E 'playwright|apt-get|dpkg' | grep -v grep | cut -c1-160
-          sudo fuser -v /var/lib/dpkg/lock-frontend
       - name: Wait 60 s before the one retry of the Chromium install (DM-59 item 7)
         if: steps.chromium.outcome == 'failure'
         run: echo "::warning::the Chromium install failed on its first attempt; retrying once after 60 s" && sleep 60
