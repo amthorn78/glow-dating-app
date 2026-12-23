@@ -25,4 +25,6 @@ The full procedure is in `docs/planning/manager-workflow.md`.
 - never read, print or use those values;
 - run app commands only in a clean process environment.
 
+**In Nathan's Codex environment** (OD-43, OD-99; DM-114) a session may go on past those names only when its prompt says so. It reports the names it found, starts every command in an environment that begins empty and names each variable it passes, and repeats the names check inside it. A name still present there stops it. It opens no file and no process that holds the values.
+
 Create the API virtual environment with `python3.12`. Read the applicable nested `AGENTS.md` before touching a component. No external prompt library or Drive access is required. `amthorn78/glow-docs` is attached to every session (OD-74): HDE's canon under `docs/hde/pfcanon/` and the brand's design system under `docs/brand/`. It is read-only for app work: no app session writes there, reading it authorizes no call to HDE, and its prompt libraries and skills are not this application's workflow.

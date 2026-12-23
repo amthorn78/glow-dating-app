@@ -1626,24 +1626,24 @@ App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
 
 **How it ran.** Nathan ran it in Codex, as C1. Its shell held the three HDE names, so it stopped at its first check; it went on, by its own account, when Nathan pointed it to a helper that starts a cleared environment, and says that it read no value. It read both runs, thirteen of thirteen jobs each, ran the API's 982 tests and the proof's 475 with lint and types, and 34 reversals, each caught. No Docker, so no database case was run by it: CI's runs stand for those.
 
-**The manager checked each finding** (23 December 2026): R1, R3 and R4 were its own; R5, R7 and R8 shown again by a probe on a copy; the rest read in the source. **Its proposed dispositions go to the Dev Manager as DM-114,** and none is settled until it answers.
+**The manager checked each finding** (23 December 2026): R1, R3 and R4 were its own; R5, R7 and R8 shown again by a probe on a copy; the rest read in the source. **Dev Manager 9 settled the dispositions in DM-114** (`6d45cae`); the table has its answers.
 
-| Finding | What | The manager's check | Proposed |
+| Finding | What | The manager's check | Disposition |
 |---|---|---|---|
 | R1, blocking | A lapsed lease skips chat's wait | Confirmed: 150 seconds for five lost workers, not 450 | C1-C1 |
 | R2, should fix | Chat's wait begins on the application's clock and ends on the database's | Confirmed in the source (`auto_now`; `clock_timestamp()`) | C1-C1 |
 | R3, should fix | A wrong database inside the expiry step is a failed row | Confirmed, and wider than the manager said: if the next connection is right, the run goes on | C1-C1 |
 | R4, should fix | The stop signal can hang the worker | Confirmed; the review forced it at will | C1-C1 |
 | R5, should fix | After a lost connection the worker goes through the rest of an event's devices | Confirmed: three sends before the connection is asked | C1-C1 |
-| R6, should fix | Reordering photos keeps an unchecked one out of the recheck | Confirmed in the source: a reorder writes `updated_at` | C1-C1 |
-| R7, should fix | An exception inside a photo's wake holds that lane's later wakes | Confirmed: three passes, one photo asked, none settled. The state sweep still moves the photos | C2 |
-| R8, should fix | Django's own factory builds an HTTP application under the worker's role | Confirmed: 200 on `/health/live` | Stage 2 (the P11 plan), and words |
-| R9, should fix | The end after five attempts needs a second transaction that can be written | Confirmed in the source; the brief's sentence is too wide | Words in the brief |
-| R10, should fix | Two processes with samples of their own settle work against an empty store | Confirmed in the source; C1's prompt foresaw it for the tests | Words in the guides |
+| R6, should fix | Reordering photos keeps an unchecked one out of the recheck | Confirmed in the source: a reorder writes `updated_at` | C1-C1; C2 if the six pass 60 lines (BA4) |
+| R7, should fix | An exception inside a photo's wake holds that lane's later wakes | Confirmed: three passes, one photo asked, none settled. The state sweep still moves the photos | C2, binding (BA5) |
+| R8, should fix | Django's own factory builds an HTTP application under the worker's role | Confirmed: 200 on `/health/live` | The P11 plan, "SV5 C1 carryforward"; the guide's words with C1-C1 |
+| R9, should fix | The end after five attempts needs a second transaction that can be written | Confirmed in the source; the brief's sentence is too wide | Words: the brief (BA6), the guides with C1-C1; the P11 plan's reconciliation entry |
+| R10, should fix | Two processes with samples of their own settle work against an empty store | Confirmed in the source; C1's prompt foresaw it for the tests | Words in the guides, with C1-C1 |
 | R11 and the wording nits | One failure can be logged twice, or not at all | Read | The next change to each file |
 | Seven guards with no test, should fix; the eighth a nit | The review's focus 9 | The manager's own list | Tests in C1-C1 |
-| M1, older than C1 | A rolled-back review leaves a photo's variant that no row names | Confirmed; the P11 plan has it ("The ports' calls", item 4) | Stays there |
-| M2, older than C1 | A success with another message's reference leaves the message pending for good | Confirmed in the source; it had no home | C1-C1 if the count holds, otherwise C2 |
-| M3, older than C1 | A store that repeats a reference, with a failed handle write, loses another holder's token | Confirmed; the P11 plan has the rule ("SV5 B carryforward") | Stays there |
+| M1, older than C1 | A rolled-back review leaves a photo's variant that no row names | Confirmed; the P11 plan has it ("The ports' calls", item 4) | Stays there, with the review's form |
+| M2, older than C1 | A success with another message's reference leaves the message pending for good | Confirmed in the source; it had no home | C2 (BA7) |
+| M3, older than C1 | A store that repeats a reference, with a failed handle write, loses another holder's token | Confirmed; the P11 plan has the rule ("SV5 B carryforward") | Stays there; the real adapter's conformance tests prove it |
 
-**The correction's size:** a rough form of the first six is 55 non-test lines on a copy, 59 with M2, with every offline suite passing and no earlier test changed.
+**The correction's size:** a rough form of the first six is 55 non-test lines on a copy, with every offline suite passing and no earlier test changed; the Dev Manager's is 65, with the same results. **C1-C1** takes the six in 60 lines or fewer, or five of them; its prompt is `docs/ephemeral/2026-12-23-sv5-c1-c1-prompt.md`.

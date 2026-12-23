@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.10 · **Recorded:** 23 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM16-06 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM16-08 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -119,7 +119,7 @@ Each rule gives:
   ```bash
   python3 -I -c 'import json,re,sys; t=json.load(open(sys.argv[1]))["text"]; [print(o,"|",t[max(0,m.start()-80):m.end()+60].replace("\n"," ")) for o in sys.argv[2:] for m in re.finditer(re.escape(o),t)]' <saved fetch> 'AM15-14' 'OD-94' '<old commit>' '<old state>'
   ```
-- **Sources:** AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-17, AM13-24, AM14-05, AM15-01, AM15-10, AM15-19, AM16-02, AM16-04.
+- **Sources:** AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-17, AM13-24, AM14-05, AM15-01, AM15-10, AM15-19, AM16-02, AM16-04, AM16-07.
 - **Changed:** AM8-11 asked for the whole status section; AM8-22 for each bullet by name; AM9-07 for the lines after the operating procedure; AM10-08 for the Branches bullet in the same call; AM11-02 and AM11-08 for the whole bullet after an edit. 1.9 made the check two scripts: a search for old values, and a comparison with the present ones (DM-112: after PR66's merge the Main line named PR65's commit through four syncs). Reading the page for its lines by name was the check for ten more entries, and each sync still confirmed only what it had edited. 1.10 added the "Phase" and "Next items" bullets to the comparison (AM16-02): it checked only the bullets it named, and those two carry the item's state.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" (the whole status section; every whole bullet an edit touches, with its counts and status words).
 
@@ -338,7 +338,7 @@ Each rule gives:
 
 #### PF02-R39 — Wait for Codex before a review prompt and before a merge
 
-- **Rule (cited):** before an exact-head review prompt, or a correction prompt for code under review, wait for Codex's review on the code head and on the prompt's commit and handle each finding; tell Nathan to hold a review that a new finding may change. Merge only after Codex's summary shows its code review complete on the final head. The wait is for a prompt about code under review on a pull request. An implementation prompt given while no pull request is open waits for its start gate alone.
+- **Rule (cited):** before an exact-head review prompt, or a correction prompt for code under review, wait for Codex's review on the code head and on the prompt's commit and handle each finding; tell Nathan to hold a review that a new finding may change. Merge only after Codex's summary shows its code review complete on the final head. A refusal on Codex's usage limits blocks neither (OD-100): it is asked once for the final head, and the refusal is recorded with its commit and time. The wait is for a prompt about code under review on a pull request. An implementation prompt given while no pull request is open waits for its start gate alone.
 - **Check:** Codex's completed summary on each commit, read before the prompt or the merge.
 - **Sources:** AM2-06, AM7-13, AM13-23.
 - **Changed:** AM2-06 required both of Codex's reviews; its security reviews are no longer available (OD-41).
@@ -482,9 +482,9 @@ Each rule gives:
 
 #### PF02-R58 — Route every item a session addresses
 
-- **Rule:** The manager's verification lists every item a session's report addresses to the Dev Manager or to Nathan, and routes each in the same batch.
+- **Rule:** The manager's verification lists every item a session's report addresses to the Dev Manager or to Nathan, and routes each in the same batch. For a review's report the list is made from its headings, one line for each group of findings, its claims and words included.
 - **Check:** the verification's list, with each item's route.
-- **Sources:** AM8-18, AM15-22.
+- **Sources:** AM8-18, AM15-22, AM16-08.
 - **Home:** PF02.
 
 #### PF02-R59 — Check a decision message's facts against the cells
@@ -596,7 +596,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | A time written before the clock was read, or not captured | 7 | AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25 | R01 |
 | A supersession sweep that missed a home, a term or Notion | 21 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26, AM12-40, AM12-45, AM13-12, AM14-01, AM14-06, AM15-02 | R02 to R05 |
 | A Notion status left stale in a property, body or row the update did not touch | 9 | AM3-23, AM5-02, AM5-03, AM5-07, AM5-09, AM8-07, AM12-38, AM13-13, AM13-17 | R08 to R10 |
-| A Notion read-back that checked only the edited strings, leaving standing lines stale | 27 | AM3-09, AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-05, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-22, AM13-24, AM14-05, AM15-01, AM15-10, AM15-16, AM15-19, AM16-02, AM16-04 | R09, R11, R12 |
+| A Notion read-back that checked only the edited strings, leaving standing lines stale | 28 | AM3-09, AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-05, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-22, AM13-24, AM14-05, AM15-01, AM15-10, AM15-16, AM15-19, AM16-02, AM16-04, AM16-07 | R09, R11, R12 |
 | An edit that replaced a list or an opening but left the sentence after it | 4 | AM10-07, AM11-02, AM11-08, AM11-19 | R06, R11, R16 |
 | A later push that cancelled an earlier push's runs, a run of record among them | 8 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03, AM16-05 | R33, R35; R21 and R07 for the errors that forced a correcting push |
 | A session's or a source's claim repeated without checking | 12 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11 | R17, R28, R29, R53, R54 |
@@ -638,7 +638,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 - **Folded in after PR48's merge** (App Manager 12, 17 November 2026): AM12-10 into PF02-R42, which gains the addition its prevention sets and a check line covering it; AM12-11 into R01, a repeat of the rule as it stands; AM12-12 into section 7, an event with no standing rule; after PR49's merge, AM12-13 into section 7 too, and AM12-14 into R09, which gains the addition its prevention sets and a check line covering it; after PR50's merge, AM12-15 into R54, a repeat of the rule as it stands; after PR51's merge, AM12-16 into section 7; after DM-86, AM12-17 into R59, a repeat of the rule as it stands; after PR52's merge, AM12-18 into R50 and AM12-19 into R01, each a repeat of its rule as it stands; after PR53's merge, AM12-20 into R01, a repeat of the rule as it stands, and AM12-21 into R42, which gains the addition its prevention sets and a check line covering it. The Dev Manager reads them before the pull request that carries them merges.
 - **Folded in for revision 1.8** (App Manager 12, 19 November 2026, after M09): AM12-22 and AM12-24 into PF02-R14, which gains a sentence on earlier tests, the tests that pin them and the records that state a count (DM-93 section 3.1); AM12-23 and AM12-28 into R01 as repeats; AM12-25 into R17 as a repeat of its check; AM12-26 into R30, which gains a sentence on entries due at the next change to an owned file; AM12-27 into section 7; AM12-29 into R61, which gains a sentence on taking `main`'s merge commit before the receipt; AM12-30 into R04 as a repeat, and into R46, which gains a sentence on the handoff's summaries. R19 changes with Nathan's direction OD-75 (D-07). Each changed rule's check line covers its addition.
 - **Folded in for revision 1.9** (App Manager 15, 22 December 2026, on Nathan's direction, OD-95): the 67 entries AM12-31 to AM15-18, each named in the sources of the rule it broke, and AM12-44 in section 7. The rules that gain words say so above. R25 is rewritten, R11's check becomes a search for old values, R12's a comparison from the stamp's commit, R40 and R42 are brought up to DM-104 and OD-83, and R69 is new.
-- **Folded in for revision 1.10** (App Manager 16, 23 December 2026): AM16-01 into R38, a repeat (with PR67); AM16-02 into R11, whose comparison gains two bullets; AM16-03 into section 7; AM16-04 into R11, a repeat its new comparison covers; AM16-05 into R35, which gains a sentence; AM16-06 into R52, a repeat.
+- **Folded in for revision 1.10** (App Manager 16, 23 December 2026): AM16-01 into R38, a repeat (with PR67); AM16-02 into R11, whose comparison gains two bullets; AM16-03 into section 7; AM16-04 into R11, a repeat its new comparison covers; AM16-05 into R35, which gains a sentence; AM16-06 into R52, a repeat. The Dev Manager approved 1.10 to here at `6d37b76` (DM-114). Then AM16-07 into R11, a repeat; AM16-08 into R58, which gains a sentence; and OD-100 into R39.
 
 ## 9. Revision history
 
@@ -662,4 +662,4 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 
 1.9 — The entries AM12-31 to AM15-18 folded in, on Nathan's direction (OD-95), as section 8 lists. Two failures recur most: an earlier test, case or reader that a brief or prompt did not name, and a Notion sync that checked only what it had edited. R25 is now five steps, with a narrow allowance for an assertion the brief already settles; R11's check is now a search for old values. R69 is new: a lesson reaches its rule in the batch that logs it. R40 and R42 are brought up to DM-104 and OD-83 (App Manager 15, 22 and 23 December 2026). R11's second script, R12's comparison, R25's second bullet and R69's last sentence are in Dev Manager 8's words (DM-112).
 
-1.10 — AM16-02 folded into PF02-R11, whose comparison script now names the "Phase" and "Next items" bullets, AM16-03 placed in section 7, and AM16-04, a repeat, named in R11's sources; R35 gains the two runs of one push (AM16-05), and AM16-06 joins R52's sources (App Manager 16, 23 December 2026, after PR67's merge at `78c8f18`). For the Dev Manager's read before its pull request merges.
+1.10 — AM16-02 folded into PF02-R11, whose comparison script now names the "Phase" and "Next items" bullets, AM16-03 placed in section 7, and AM16-04, a repeat, named in R11's sources; R35 gains the two runs of one push (AM16-05), and AM16-06 joins R52's sources (App Manager 16, 23 December 2026, after PR67's merge at `78c8f18`). Approved at `6d37b76` (DM-114). After that read, for DM-115: AM16-07 in R11's sources, R58's sentence on a review's report (AM16-08), and R39's on Codex's usage limits (OD-100).

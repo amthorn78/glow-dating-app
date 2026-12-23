@@ -51,7 +51,7 @@ Under OD-52 the managers use scoped branches/PRs and check the exact candidate's
 - **The procedural substitutes in force:**
   - the Foundation gate on the exact head;
   - the exact-head review;
-  - waiting for Codex's review;
+  - waiting for Codex's review, but for a refusal on its usage limits (OD-100; manager workflow, step 7);
   - the pre-merge checklist in the PR description (manager workflow, step 7);
   - the Dev Manager's read of governing Markdown;
   - never force-pushing.
