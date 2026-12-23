@@ -1317,6 +1317,6 @@ App Manager 15, at the code head `e33a613` and the records head `5e31d22`:
 
 | Finding | What | Disposition (App Manager 15) |
 |---|---|---|
-| F1, should fix, class (a) | A lasting internal database fault in a nested writer is answered as retryable | **To the Dev Manager, DM-113,** since it asks to change what DM-112 settled, in a file B's exclusions bar. Proposed: kept, as a stated limit |
+| F1, should fix, class (a) | A lasting internal database fault in a nested writer is answered as retryable | **Kept, as a stated limit** (DM-113, `6aeb968`). It asked to change what DM-112 settled, in a file B's exclusions bar. The contracts guide now says that `retryable` means a repeat is safe, not that it will work (AZ1); AC1's brief takes the question for every slice at once (AZ2) |
 | No test that a `RevocationError` ended by a final error stays final | Its probe and the manager's reading: the code answers it rightly | Carried to session C |
 | The three cases look for a waiting statement in the whole database server, and bound the time | They can fail under an unrelated wait or a very slow runner; none has | Carried to session C, which changes that suite. A failure of that kind is diagnosed, not re-run (OD-21) |

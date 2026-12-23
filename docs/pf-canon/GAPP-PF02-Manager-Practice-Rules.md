@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.9 · **Recorded:** 22 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM15-24 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM16-01 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -330,7 +330,7 @@ Each rule gives:
 
 - **Rule:** Run the trusted classifier from the manager workflow's command, with full 40-character SHAs from `git rev-parse` (cited). Run it in a clone with full history: when `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` first, since a shallow history gives a wrong merge base.
 - **Check:** the command line and its output, after `git rev-parse --is-shallow-repository` printed `false`.
-- **Sources:** AM3-03, AM3-14, AM5-01, AM12-01, AM13-19.
+- **Sources:** AM3-03, AM3-14, AM5-01, AM12-01, AM13-19, AM16-01.
 - **Changed:** AM12-01 added the full history: the classifier in a shallow clone gave the merge base `04b89d3` for `947576d`.
 - **Home:** PF02, adding to the manager workflow, "Classification (trusted base policy)" (the full history).
 
@@ -611,7 +611,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | A question or choice put to Nathan that was not his, or not explained | 6 | AM4-01, AM4-02, AM5-23, AM7-12, AM9-10, AM11-18 | R19, R43, R45, R47 |
 | The handoff over its 5 KB limit | 3 | AM8-12, AM11-04, AM11-27 | R07 |
 | The classifier given a symbolic or short SHA | 4 | AM3-03, AM3-14, AM5-01, AM13-19 | R38 |
-| A logged prevention not run at its next use | 16 | AM8-13, AM8-22, AM10-17, AM10-18, AM11-03, AM11-07, AM11-27, AM11-29, AM12-43, AM12-47, AM13-02, AM13-10, AM13-20, AM14-05, AM15-10, AM15-14 | Each rule's check (section 2): R01, R07, R11, R25, R40, R68; R69 |
+| A logged prevention not run at its next use | 17 | AM8-13, AM8-22, AM10-17, AM10-18, AM11-03, AM11-07, AM11-27, AM11-29, AM12-43, AM12-47, AM13-02, AM13-10, AM13-20, AM14-05, AM15-10, AM15-14, AM16-01 | Each rule's check (section 2): R01, R07, R11, R25, R38, R40, R68; R69 |
 
 ## 7. Events with no standing rule
 
