@@ -318,3 +318,11 @@ From SV5 C1's exact-head review (its [report](evidence/2026-12-23-sv5-c1-review.
 
 - **Before stage 2: the worker's role and HTTP** (R8). With `GLOW_SERVICE_ROLE=worker`, Django's own application factory builds an HTTP application from the server's settings, which answers. The two entrypoints, the WSGI module and the worker's command each check the role; that factory does not. Stage 2's runtime refuses an HTTP application where it is built, not only at those four doors.
 - **Before a deployed worker runs with push off, and before push is first turned on** (DM-115). With push off, its events stay pending and none of the notification sweep's four steps runs, the expiry of sessions among them: an expired session is still refused, but it is not marked. When push is turned on, every waiting event is delivered, and the send's check has no age limit, so a member could be told of a match or a message that is months old. Before the first, settle whether expiry runs without push. Before the second, settle what happens to the events that waited.
+
+## SV5 C2 carryforward
+
+From SV5 C2 (its [record](evidence/2026-12-22-sv5-composed-server-worker.md), "C2" and "Manager verification of C2"). For the real chart adapter, with A01:
+
+- **What leaves, and when.** The chart step checks the account, the revision and the onboarding consent, then calls. A consent withdrawn between the check and the call stops the answer from being kept, not the question. Which birth data HDE may be sent, and how a member is named to it, are the integration's (OD-80): the port's input carries Glow's account identifier today.
+- **Its pace.** The sweep asks for at most five inputs a minute, chosen for a provider whose limits are not known. The wakes ask for up to five a pass, and one whose step raises is tried again at each pass. The adapter declares each of its failures (`ExpectedProviderFailure`), has a deadline of its own, and both numbers are set from A01's limits.
+- **`unavailable` is written by no code:** F03 lets only the member leave it, so an outage leaves the input `pending`.

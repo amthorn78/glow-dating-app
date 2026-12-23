@@ -2088,3 +2088,31 @@ Each database suite's verdict is PASS, and each database job ran the proof's 495
 - **The cause of the first run's failure is a finding by reproduction,** not read from that run, whose output is withheld and gone. The real server's own process, in the cases that start one, keeps its clocks: some tens of lines a run.
 - **Local PostgreSQL was 16, and CI's is 17.11;** the evidence is CI's.
 - **Not done here:** the upload's way in (AC2), any deployment, provider, HDE call or stored credential, and any change to Notion, the brief, the handoff or the carried-items file.
+
+### Manager verification of C2 (23 December 2026)
+
+App Manager 16, at the code head `220acca` and the records head `0268d27`:
+
+- **The branch:** six commits on the prompt's; the records head changes this record only. 41 paths, each an owned one. The trusted classifier: `"full": true`. The migrations, the contracts, the `Dockerfile`, the mobile app and every writer of the slices are unchanged. A search of the added lines for keys, tokens and connection strings found none.
+- **The run of record,** 51400696916, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 1002 API tests, 495 proof tests, every suite's verdict PASS (ordering 56, 108 and 66, identity 55, profile 77, discovery 70, chat 80, composed 46), rendered 104, Stream 648, "Application checks passed". The two concurrency lines are as the record gives them.
+- **The manager's own run** on a clean export: 1002 API tests, 495 proof tests, 55 contract tests, lint, format, types, and no migration to make.
+- **The whole workflow diff,** with the step's log: the retry's form is DM-115's (BB3); the four commands' output is scanned before any of it is shown; the runner prints nothing at all for the key's mask commands. The run that shows the retry, 51379612220 on `7de0131`, is as reported: the limit at 2 minutes, the leftover `apt-get` found and ended, the browser in 10 seconds, rendered 104 of 104.
+- **The code read whole:** the chart step, its stand-in, the worker, the send's receipt, the recheck's page, AC1's two commands, the scan, the concurrency run and its control, and each new case, against D12, D14 and DM-114's words.
+- **Twenty-two reversals of the manager's own,** offline, most in forms the session does not list. Twenty-one fail a test that names the behaviour. The other, the request's clock at a tenth of a millisecond, cannot print a held point either, so it is no gap.
+
+**The failed run, 51393746500** (OD-21). Its cause is a finding by reproduction, not read from that run. The manager agrees with it: nothing failed but a scan; the value scan looks for a held point to three decimals; and the request's log printed every decimal of its duration. **The other suites cannot meet it:** none of the four other settings modules has the request log, and the test client sends no `Date`. The real server's own processes keep their clocks, a few tens of lines a run, so a rare chance is left. Nothing was run again to pass.
+
+**One finding of the manager's, for the exact-head review to judge:**
+
+1. **A chart wake that always raises asks the provider again at every pass, with no wait.** The record says "about every second pass", and `configuration.md` gives 300 calls an hour as the most for a provider whose limits are not known. That holds for the sweep only. The wake's own page goes on behind the last failure and, with nothing behind, begins again at the first: so up to five such events are each tried at every pass, about once a second. By calling the lane: one event, 60 calls in 60 passes; five events, 300; twelve, 240. An outage the port declares is not one of these: its event is settled, and the sweep asks a minute later. What raises is an exception the adapter does not declare, or a defect. The stand-in has neither, so nothing meets it today. DM-114 wants a failed wake to stay `pending`; it does not say how often it is tried. The photos' steps have the same pace since C1. **Beside it:** chat's `error_code` reads an error the adapter does not name as an outage, and the chart step does not.
+
+**Where each item of the report goes** (PF02-R58):
+
+| Item | Home |
+|---|---|
+| The report's item for the manager | The Dev Manager, by Nathan's relay |
+| The window between the consent's check and the call; the call's missing deadline | The P11 plan, "SV5 C2 carryforward"; the carried-items file, "Carried to P11B" |
+| What AC1 must know of its two commands | The carried-items file, "Carried to AC1's brief" |
+| The CI policy's sentence on the signing key | Corrected with this batch, for the Dev Manager's governing read |
+| The carried entries taken and left | The carried-items file, each marked |
+| The failed run's cause; what the prompt decided | The exact-head review, then the pre-merge read |

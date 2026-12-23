@@ -274,3 +274,4 @@ The branch, the prompt's commit, the code and records heads; the environment che
 - **Revision 7** (23 December 2026): that order and that commit. PR68's merge followed, then C2's prompt.
 - **C1 merged** with PR68 at `9c96de1` (23 December 2026), with C1-C1, and its prompts are pruned.
 - **Revision 8** (23 December 2026): C2's owned paths completed. C2's prompt: `docs/ephemeral/2026-12-23-sv5-c2-prompt.md`.
+- **C2 built and verified** (23 December 2026): code `220acca`, run of record 51400696916 (thirteen jobs; chat 80, composed 46), records `0268d27`; all four parts, and no deadlock found. One earlier run failed, by its own change (the record, "C2"). The manager's verification has one finding for the review; [the record](../testing/evidence/2026-12-22-sv5-composed-server-worker.md), "Manager verification of C2". Next: C2's exact-head review (`docs/ephemeral/2026-12-23-sv5-c2-review-prompt.md`).
