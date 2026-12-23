@@ -1613,7 +1613,7 @@ App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
 **Three findings of the manager's own, for the exact-head review to judge:**
 
 1. **A lapsed lease skips chat's wait.** `OutboxDelivery._ready` applies the wait to a `pending` event only. An event left `leased` by a worker that died or lost its connection in mid-call, with the recording lost too, is taken again when the lease ends: 30 seconds after each of its first four attempts, where a recorded retry waits 30, 60, 120 and 240. Five such losses in a row end a message in about 2.5 minutes, not 7.5. D13 works the wait out "from the first event's own row", and C1's acceptance check says that an outage shorter than 7 minutes loses no message. No case covers it.
-2. **A foreign database inside the expiry step is counted as rows that failed.** `expire_found` turns every error into a `RevocationError`, so the step counts each session and goes on; the run ends only at the next step's connection. Shown by calling the step: three sessions, three failures, no error. The prompt says that it is no row's failure.
+2. **A foreign database inside the expiry step is counted as rows that failed.** `expire_found` turns every error into a `RevocationError`, so the step counts each session and goes on; the run ends only at the next step's connection. Shown by calling the step: three sessions, three failures, no error. The prompt says that it is no row's failure. **Corrected by the review (R3; AM16-06):** the run ends there only if the wrong database is still the one that answers; if not, it goes on.
 3. **The stop signal can hang the worker, rarely.** The handler calls `Event.set()` in the main thread, which can be inside `Event.wait()` holding the same lock. With a signal from another process, 2 of 300 test processes hung at a pause of 10 microseconds and none of 300 at the worker's one second. An idle worker holds no lease, so it would lose nothing, but it would not stop until it is killed.
 
 **Twelve reversals of the manager's own,** in forms the session does not list. None is caught offline. Read against the database cases, four would be: an unlocked session kept open, chat's longest wait cut to 120 seconds, and the role's check left out of the command and of WSGI. For eight the manager finds no test or case: a busy lock as an ordinary exception; the thread's ownership not put back; a photo step's foreign database passed over; a push transaction's foreign database as an outcome; the retention command's foreign database unnamed; a failed retention step unsaid; the fifth lapsed lease's bound left out; and the registry's empty selection made to select all, which no caller reaches today.
@@ -1623,3 +1623,27 @@ App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
 ### Exact-head review of C1 (23 December 2026)
 
 **Changes requested.** The [full independent review and threat model](2026-12-23-sv5-c1-review.md) covers code head `134aadc6aa567e03d08c7ee8e2a669312c711d0f` under revision 2 of the review prompt at `5c42aa664055d354b0cffe7c324b030dca731759`. The report preserves the original private handoff. Nathan subsequently authorized publication in full, including the findings on `main`.
+
+**How it ran.** Nathan ran it in Codex, as C1. Its shell held the three HDE names, so it stopped at its first check; it went on, by its own account, when Nathan pointed it to a helper that starts a cleared environment, and says that it read no value. It read both runs, thirteen of thirteen jobs each, ran the API's 982 tests and the proof's 475 with lint and types, and 34 reversals, each caught. No Docker, so no database case was run by it: CI's runs stand for those.
+
+**The manager checked each finding** (23 December 2026): R1, R3 and R4 were its own; R5, R7 and R8 shown again by a probe on a copy; the rest read in the source. **Its proposed dispositions go to the Dev Manager as DM-114,** and none is settled until it answers.
+
+| Finding | What | The manager's check | Proposed |
+|---|---|---|---|
+| R1, blocking | A lapsed lease skips chat's wait | Confirmed: 150 seconds for five lost workers, not 450 | C1-C1 |
+| R2, should fix | Chat's wait begins on the application's clock and ends on the database's | Confirmed in the source (`auto_now`; `clock_timestamp()`) | C1-C1 |
+| R3, should fix | A wrong database inside the expiry step is a failed row | Confirmed, and wider than the manager said: if the next connection is right, the run goes on | C1-C1 |
+| R4, should fix | The stop signal can hang the worker | Confirmed; the review forced it at will | C1-C1 |
+| R5, should fix | After a lost connection the worker goes through the rest of an event's devices | Confirmed: three sends before the connection is asked | C1-C1 |
+| R6, should fix | Reordering photos keeps an unchecked one out of the recheck | Confirmed in the source: a reorder writes `updated_at` | C1-C1 |
+| R7, should fix | An exception inside a photo's wake holds that lane's later wakes | Confirmed: three passes, one photo asked, none settled. The state sweep still moves the photos | C2 |
+| R8, should fix | Django's own factory builds an HTTP application under the worker's role | Confirmed: 200 on `/health/live` | Stage 2 (the P11 plan), and words |
+| R9, should fix | The end after five attempts needs a second transaction that can be written | Confirmed in the source; the brief's sentence is too wide | Words in the brief |
+| R10, should fix | Two processes with samples of their own settle work against an empty store | Confirmed in the source; C1's prompt foresaw it for the tests | Words in the guides |
+| R11 and the wording nits | One failure can be logged twice, or not at all | Read | The next change to each file |
+| Seven guards with no test, should fix; the eighth a nit | The review's focus 9 | The manager's own list | Tests in C1-C1 |
+| M1, older than C1 | A rolled-back review leaves a photo's variant that no row names | Confirmed; the P11 plan has it ("The ports' calls", item 4) | Stays there |
+| M2, older than C1 | A success with another message's reference leaves the message pending for good | Confirmed in the source; it had no home | C1-C1 if the count holds, otherwise C2 |
+| M3, older than C1 | A store that repeats a reference, with a failed handle write, loses another holder's token | Confirmed; the P11 plan has the rule ("SV5 B carryforward") | Stays there |
+
+**The correction's size:** a rough form of the first six is 55 non-test lines on a copy, 59 with M2, with every offline suite passing and no earlier test changed.
