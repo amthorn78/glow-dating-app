@@ -120,18 +120,54 @@ jobs:
       # minutes: in recent runs the steps before the install took up to 2.2 minutes, a passing
       # install up to 9 (a failed one about 10) and the rendered checks up to 5.3, so 2.2 + 10 + 1
       # + 6 + 5.3 is 24.5. The retry has no continue-on-error, so a second failure fails the job.
+      # DM-115 (BB3): the retry installs the browser alone, without --with-deps, so it needs neither
+      # the package mirror nor the package lock. A time limit stops the first attempt's shell only:
+      # its npx and node processes and the apt-get they started run on, and that apt-get holds the
+      # lock, so the same command could never pass after one. The retry ends them first, npx and
+      # node before apt-get: they started it, and node can hold Playwright's own install lock, which
+      # Playwright takes over 10 s after its holder is gone. The libraries the browser needs are on
+      # the runner's image: a missing one fails the browser's start in the rendered checks.
+      # DEMONSTRATION ONLY (DM-115, BB3): this commit's first attempt is stopped on purpose. The next
+      # commit takes out the two demonstration steps and puts the first attempt's 10 minutes back.
+      - name: "Demonstration: make apt-get slow once its package lists are read, and hold it before dpkg"
+        run: |
+          sudo tee /etc/apt/demonstration-limit > /dev/null <<'CONF'
+          Acquire::http::Dl-Limit "1";
+          Acquire::https::Dl-Limit "1";
+          CONF
+          sudo tee /etc/apt/apt.conf.d/99demonstration > /dev/null <<'CONF'
+          APT::Update::Post-Invoke:: "cp /etc/apt/demonstration-limit /etc/apt/apt.conf.d/98demonstration";
+          DPkg::Pre-Install-Pkgs:: "sleep 3600";
+          CONF
+          apt-config dump | grep -E 'Post-Invoke|Pre-Install'
       - name: Install Chromium for rendered fixture checks
         id: chromium
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 2
         run: npx playwright install --with-deps chromium
+      - name: "Demonstration: show who holds the package lock now"
+        if: steps.chromium.outcome == 'failure'
+        run: |
+          ps -eo pid,ppid,user,comm,args --forest | grep -E 'playwright|apt-get|dpkg' | grep -v grep | cut -c1-160
+          sudo fuser -v /var/lib/dpkg/lock-frontend
       - name: Wait 60 s before the one retry of the Chromium install (DM-59 item 7)
         if: steps.chromium.outcome == 'failure'
         run: echo "::warning::the Chromium install failed on its first attempt; retrying once after 60 s" && sleep 60
       - name: Retry the Chromium install once (DM-59 item 7)
         if: steps.chromium.outcome == 'failure'
         timeout-minutes: 6
-        run: npx playwright install --with-deps chromium
+        run: |
+          left() { pgrep -l -f 'playwright install' || true; pgrep -l -x 'apt-get|dpkg' || true; }
+          echo "left by the first attempt:"; left
+          pkill -KILL -f 'playwright install' || true
+          # A plain signal first: during a download apt-get ends at once, and dpkg can finish a package.
+          sudo pkill -TERM -x apt-get || true
+          for _ in $(seq 30); do test -n "$(left)" || break; sleep 1; done
+          sudo pkill -KILL -x 'apt-get|dpkg' || true
+          sleep 1
+          echo "left now:"; left
+          test -z "$(left)"
+          npx playwright install chromium
       - name: Render and exercise account onboarding
         run: npm run test:rendered
       - name: Save empty-form layout evidence
