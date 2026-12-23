@@ -178,8 +178,9 @@ def send_error(outcome: str, reason: str) -> tuple[str, bool]:
     the locks) and ``accountsession_missing`` (the session's lock finding no row) are found before
     any cause is checked and stay ``unauthenticated``, as SV1's door answers; the same key with
     another intent is ``idempotency_conflict``; everything else about the match (not theirs,
-    missing, its channel not usable) is the generic unavailable object; a deadlock or a database
-    error is ``state_conflict``, as ``chat_projections.error_for`` maps them."""
+    missing, its channel unusable) is the generic unavailable object. A timeout or a lost connection
+    is retryable ``provider_unavailable``. A deadlock or other database error is ``state_conflict``,
+    retryable for the deadlock alone, as ``chat_projections.error_for`` maps them."""
     if outcome in ("deadlock", "error"):
         return projections.error_for(outcome, reason)
     if reason in STOPPED_REASONS or reason == chat.STALE_CONTACT_VERSION:

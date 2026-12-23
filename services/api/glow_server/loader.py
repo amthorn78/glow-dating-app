@@ -7,7 +7,7 @@ refuses every name below. In order:
 
 1. **The environment.** ``staging`` and ``production`` are refused with
    ``runtime_activation_unavailable`` before anything else is read: stage 2 opens them.
-2. **Names refused by presence**, before any value is read: a connection URL, a libpq name, every
+2. **Names refused by presence**, before its value is read: a connection URL, a libpq name, every
    inherited name and every secret slot set as a variable (``forbidden_configuration``).
 3. **The server's own names** (``SERVER_NAMES``), which live here and not in the served runtime's
    list, so that runtime still refuses each of them: the database's host, port, name, user and
@@ -16,7 +16,7 @@ refuses every name below. In order:
    ``postgresql`` in development and test and every ``GLOW_`` name it does not know.
 4. **The profile** (``validate_profile``): hosts, origins, bounds and each feature's switch and
    adapter, with its fixed, value-free errors.
-5. **The role.** ``worker`` is read and refused as unimplemented until session C builds it.
+5. **The role.** The process entrypoint requires its own role before any file is opened.
 6. **The adapters**, from the one table (``adapters.select``).
 7. **The secrets**, each read once from its file (``secret_files``), last: no file is opened for a
    configuration that is refused anyway.
@@ -76,7 +76,9 @@ IDENTITY = re.compile(r"glow-app:[a-z0-9][a-z0-9._:-]{15,119}")
 ACTIVATION_UNAVAILABLE = "runtime_activation_unavailable"
 ENVIRONMENT_REQUIRED = "environment_required"
 ENVIRONMENT_UNSUPPORTED = "environment_unsupported"
-WORKER_UNIMPLEMENTED = "worker_unimplemented"
+API_ROLE_REQUIRED = "api_role_required"
+WORKER_ROLE_REQUIRED = "worker_role_required"
+CHAT_PROVIDER_MISMATCH = "chat_provider_mismatch"
 PERSISTENCE_REQUIRED = "persistence_required"
 DATABASE_SETTING_REQUIRED = "database_setting_required"
 DATABASE_HOST_NOT_LOCAL = "database_host_not_local"
@@ -88,7 +90,9 @@ CODES: tuple[str, ...] = (
     ACTIVATION_UNAVAILABLE,
     ENVIRONMENT_REQUIRED,
     ENVIRONMENT_UNSUPPORTED,
-    WORKER_UNIMPLEMENTED,
+    API_ROLE_REQUIRED,
+    WORKER_ROLE_REQUIRED,
+    CHAT_PROVIDER_MISMATCH,
     PERSISTENCE_REQUIRED,
     DATABASE_SETTING_REQUIRED,
     DATABASE_HOST_NOT_LOCAL,
@@ -134,6 +138,7 @@ class ServerConfiguration:
     """What the loader admitted. Its ``repr`` shows the environment and no other value."""
 
     environment: str
+    service_role: str = field(repr=False)
     allowed_hosts: tuple[str, ...] = field(repr=False)
     timeout_seconds: int = field(repr=False)
     database: DatabaseTarget = field(repr=False)
@@ -164,8 +169,17 @@ def _database(environ: Mapping[str, str]) -> DatabaseTarget:
     )
 
 
+def require_role(actual: str, required: str) -> None:
+    if actual != required:
+        code = API_ROLE_REQUIRED if required == "api" else WORKER_ROLE_REQUIRED
+        raise ServerRefused(code, (SERVICE_ROLE,))
+
+
 def load(
-    environ: Mapping[str, str], source: secret_files.SecretSource | None = None
+    environ: Mapping[str, str],
+    source: secret_files.SecretSource | None = None,
+    *,
+    required_role: str | None = None,
 ) -> ServerConfiguration:
     """The configuration the server may start with, or ``ServerRefused``.
 
@@ -201,16 +215,19 @@ def load(
     profile = validation.profile
     if profile is None or profile.environment not in ADMITTED_ENVIRONMENTS:
         raise ServerRefused(ACTIVATION_UNAVAILABLE, (ENVIRONMENT,))
-    # 5. The worker's role is session C's.
-    if profile.service_role != "api":
-        raise ServerRefused(WORKER_UNIMPLEMENTED, (SERVICE_ROLE,))
+    # 5. Shared settings can describe either process. Each entrypoint admits only its own.
+    if required_role is not None:
+        require_role(profile.service_role, required_role)
     # 6. Every adapter, from the one table.
+    failure: ServerRefused | None = None
     try:
         selection = adapters.select(
             profile.environment, {feature.name: feature.adapter for feature in profile.features}
         )
     except adapters.AdapterRefused as refused:
-        raise ServerRefused(refused.code, (refused.name,)) from None
+        failure = ServerRefused(refused.code, (refused.name,))
+    if failure is not None:
+        raise failure
     # 7. The secrets, last, each read once.
     opened: secret_files.FileSecrets | None = None
     try:
@@ -219,12 +236,17 @@ def load(
             source = opened
         secrets = secret_files.read(source)
     except secret_files.SecretRefused as refused:
-        raise ServerRefused(refused.code, (refused.name,)) from None
+        failure = ServerRefused(refused.code, (refused.name,))
     finally:
         if opened is not None:
             opened.close()
+    # A filesystem error may contain a path. Leave the handler before raising so that
+    # even the hidden exception context cannot retain the original error.
+    if failure is not None:
+        raise failure
     return ServerConfiguration(
         environment=profile.environment,
+        service_role=profile.service_role,
         allowed_hosts=profile.allowed_hosts,
         timeout_seconds=profile.timeout_seconds,
         database=database,

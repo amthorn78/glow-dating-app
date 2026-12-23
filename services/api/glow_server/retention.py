@@ -1,9 +1,9 @@
 """The retention sweeps: four tables that would otherwise only grow (the SV5 brief's D10; DM-107's
 AT8b). ``run_retention`` runs each once; one management command runs it (``retention_sweeps``), and
-session C's worker will.
+the worker runs it on a schedule.
 
 Each step is one statement and one transaction of its own, on a connection asked for first, and
-removes at most ``ROWS_PER_STEP`` rows, the oldest first:
+removes at most ``ROWS_PER_STEP`` primary rows plus their ledger rows, the oldest first:
 
 1. **Request keys** (``IdempotencyRecord``) past ``expires_at``. An expired key is already treated
    as a new one, and removed, when it is used again (``glow_profiles.idempotency.decide``). Nothing
@@ -38,7 +38,6 @@ holds counts only, and nothing here logs or returns a key, a session or an ident
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -47,9 +46,8 @@ from typing import Any
 from django.db import DatabaseError, InterfaceError, connection
 from django.utils import timezone
 
+from glow_server import diagnostics
 from glow_server.connections import TRANSACTION_OPEN, usable_connection
-
-logger = logging.getLogger("glow_server.retention")
 
 ROWS_PER_STEP = 500
 # Provisional: A05 owns retention. The notification ledger's own is the same 30 days.
@@ -202,18 +200,23 @@ STEPS: tuple[Callable[[], dict[str, int]], ...] = (
 )
 
 
-def run_retention() -> RetentionReport:
+def run_retention(*, stopping: Callable[[], bool] | None = None) -> RetentionReport:
     """Every step, in order, each on a usable connection. One that fails is counted and the others
     still run. Refused inside a caller's transaction (``transaction_open``)."""
     if connection.in_atomic_block or not connection.get_autocommit():
         raise RuntimeError(TRANSACTION_OPEN)
     counts: dict[str, int] = {}
     unknown = 0
-    for step in STEPS:
+    names = ("keys", "sessions", "cache", "events", "registry")
+    for name, step in zip(names, STEPS, strict=True):
+        if stopping is not None and stopping():
+            break
         try:
             usable_connection()
             counts.update(step())
         except (DatabaseError, InterfaceError):
-            logger.warning("retention sweep: a step failed; what it removed is not known")
+            diagnostics.warning("step_failed", lane=name)
             unknown += 1
+    if counts.get("events_unlisted"):
+        diagnostics.warning("unlisted", lane="registry")
     return RetentionReport(**counts, steps_unknown=unknown)

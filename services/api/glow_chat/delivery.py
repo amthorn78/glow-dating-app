@@ -45,9 +45,10 @@ model, "Chat contact and the outbox").
 account lock (``event.available_at``); it is sent rounded up to the next whole second,
 strictly (DM-15 5.2), and stored exact.
 
-Stage A runs this in-process under the disposable-database proof, against the fixture
-provider; there is no deployed worker before P11 (DM-13 item 9), and one deliverer at a
-time is assumed.
+The worker calls ``deliver_ready`` for each head with its durable retry delay. The proof's
+manual drains still retry immediately. A transaction failure is recorded after rollback.
+A mark that itself fails is rolled back to its savepoint and reported as ``mark_failed``.
+SV5 enforces one worker per database. No deployment before P11.
 """
 
 from __future__ import annotations
@@ -55,6 +56,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from time import monotonic
 from typing import Any, Literal
 from uuid import UUID
 
@@ -81,6 +83,9 @@ from glow_persistence.models import (
     MessageSubmission,
     OutboxEvent,
 )
+from glow_server import diagnostics
+from glow_server.connections import CALL_SECONDS, usable_connection
+from glow_server.identity import ForeignDatabase
 
 MAX_ATTEMPTS = 5
 LEASE = timedelta(seconds=30)
@@ -423,40 +428,138 @@ class OutboxDelivery:
         head = self._due_ids(1)
         return self._deliver(head[0]) if head else None
 
-    def _deliver(self, event_id: UUID) -> Delivery | None:
-        """Lease one event by its key, call the provider once, record the receipt. None
-        when the event is not due, already settled, or held by a live lease."""
-        with transaction.atomic():
-            event = OutboxEvent.objects.select_for_update().filter(pk=event_id).first()
-            if event is None or event.state not in ("pending", "leased"):
-                return None
-            now = _clock()
-            if event.available_at > now:
-                return None
-            if event.state == "leased" and event.lease_expires_at > now:
-                return None  # held by a live lease: nothing overtakes it
-            event.state = "leased"
-            event.lease_expires_at = now + self.lease
-            event.attempts += 1
-            event.version += 1
-            event.save(
-                update_fields=["state", "lease_expires_at", "attempts", "version", "updated_at"]
-            )
-            attempts = event.attempts
-            plan = self._plan(event)
-            if plan.call is None:
-                return self._settle(event, plan, None, plan.code, now, provider_called=False)
+    def deliver_ready(self, wait: Callable[[int], timedelta]) -> Delivery | None:
+        """Worker only. Re-read the head for each attempt, including inside a busy pass."""
+        head = self._due_ids(1)
+        return self._deliver(head[0], wait=wait) if head else None
+
+    def _ready(self, event: Any, now: datetime, wait: Callable[[int], timedelta] | None) -> bool:
+        if event is None or event.state not in ("pending", "leased") or event.available_at > now:
+            return False
+        if event.state == "leased":
+            due = event.lease_expires_at
+            if wait is not None and event.attempts < self.max_attempts:
+                # A lost attempt waits as a recorded retry does, from its own start (DM-114).
+                due = max(due, due - self.lease + wait(event.attempts))
+            return bool(due <= now)
+        if wait is not None and event.attempts and now < event.updated_at + wait(event.attempts):
+            return False
+        return True
+
+    def _deliver(
+        self, event_id: UUID, *, wait: Callable[[int], timedelta] | None = None
+    ) -> Delivery | None:
+        """The lease includes the plan. Keep the provider call outside both transactions."""
+        if connection.in_atomic_block or not connection.get_autocommit():
+            raise RuntimeError("transaction_open")
+        try:
+            with transaction.atomic():
+                event = OutboxEvent.objects.select_for_update().filter(pk=event_id).first()
+                started = monotonic()
+                now = _clock()
+                if not self._ready(event, now, wait):
+                    return None
+                if event.attempts >= self.max_attempts:
+                    return self._failed(event, now, called=False)
+                event.state = "leased"
+                event.lease_expires_at = now + self.lease
+                event.attempts += 1
+                event.version += 1
+                event.save(
+                    update_fields=["state", "lease_expires_at", "attempts", "version", "updated_at"]
+                )
+                attempts = event.attempts
+                plan = self._plan(event)
+                if plan.call is None:
+                    return self._settle(event, plan, None, plan.code, now, provider_called=False)
+        except ForeignDatabase:
+            raise
+        except Exception:
+            return self._recover(event_id, wait, None, False)
         receipt: ProviderReceipt | None = None
         code: str | None = None
+        called = monotonic() + CALL_SECONDS < started + self.lease.total_seconds()
+        if called:
+            try:
+                receipt = plan.call()
+            except Exception as error:
+                code = error_code(error)
+        else:
+            diagnostics.warning("lease_short", lane="chat")
+            code = PROVIDER_UNAVAILABLE
         try:
-            receipt = plan.call()
-        except Exception as error:  # noqa: BLE001 - kept only as its Glow code
-            code = error_code(error)
-        with transaction.atomic():
-            event = OutboxEvent.objects.select_for_update().get(pk=event.id)
-            if event.state != "leased" or event.attempts != attempts:
-                return Delivery(event.id, event.event_type, "lost_lease", attempts, code, True)
-            return self._settle(event, plan, receipt, code, _clock(), provider_called=True)
+            usable_connection()
+            with transaction.atomic():
+                event = OutboxEvent.objects.select_for_update().get(pk=event_id)
+                if event.state != "leased" or event.attempts != attempts:
+                    return Delivery(
+                        event.id, event.event_type, "lost_lease", attempts, code, called
+                    )
+                return self._settle(event, plan, receipt, code, _clock(), provider_called=called)
+        except ForeignDatabase:
+            raise
+        except Exception:
+            return self._recover(event_id, wait, attempts, called)
+
+    def _recover(
+        self,
+        event_id: UUID,
+        wait: Callable[[int], timedelta] | None,
+        attempts: int | None,
+        called: bool,
+    ) -> Delivery | None:
+        """Re-lock after rollback. A committed lease owns its count, even on receipt failure."""
+        diagnostics.warning("lease_failed" if attempts is None else "receipt_failed", lane="chat")
+        try:
+            usable_connection()
+            with transaction.atomic():
+                event = OutboxEvent.objects.select_for_update().get(pk=event_id)
+                now = _clock()
+                if attempts is None:
+                    if not self._ready(event, now, wait):
+                        return None
+                    if event.attempts < self.max_attempts:
+                        event.attempts += 1
+                        event.save(update_fields=["attempts"])
+                elif event.state != "leased" or event.attempts != attempts:
+                    return Delivery(event.id, event.event_type, "lost_lease", attempts)
+                return self._failed(event, now, called=called)
+        except ForeignDatabase:
+            raise
+        except Exception:
+            diagnostics.warning("record_failed", lane="chat")
+            return None
+
+    def _failed(self, event: Any, now: datetime, *, called: bool) -> Delivery:
+        """A plan-independent reconciliation mark. Savepoint failure leaves the letter final."""
+
+        def mark(code: str | None) -> None:
+            kind = event.event_type
+            if kind == events.IDENTITY_CREATED:
+                _mark_identity(event.payload_ref, code)
+            elif kind == events.MATCH_ACTIVATED:
+                _mark_binding(event.payload_ref, code, fail_pending=True)
+            elif kind == events.MESSAGE_SUBMITTED:
+                MessageSubmission.objects.filter(pk=event.payload_ref, state="pending").update(
+                    state="failed"
+                )
+            elif kind == events.CONTACT_REVOKED:
+                binding = ChatBinding.objects.filter(match_id=event.aggregate_id).first()
+                if binding is not None:
+                    _mark_binding(binding.id, code, fail_pending=False)
+            elif kind in (events.ACCESS_REVOKED, events.SESSION_EPOCH_BUMPED):
+                identity = self._identity(event.aggregate_id)
+                if identity is not None:
+                    _mark_identity(identity.id, code)
+
+        return self._settle(
+            event,
+            _Plan(None, _nothing, mark),
+            None,
+            PROVIDER_UNAVAILABLE,
+            now,
+            provider_called=called,
+        )
 
     def _settle(
         self,
@@ -486,15 +589,21 @@ class OutboxDelivery:
                 event.id, event.event_type, outcome, event.attempts, None, provider_called, already
             )
         if code in RETRYABLE and event.attempts < self.max_attempts:
-            # Back to the head of the queue: available_at is unchanged.
-            event.state = "pending"
-            event.lease_expires_at = None
-            event.version += 1
-            event.save(update_fields=["state", "lease_expires_at", "version", "updated_at"])
+            # Back to the head of the queue: available_at is unchanged. The wait starts on the
+            # database's clock, which ends it; ``save`` would write the process's.
+            OutboxEvent.objects.filter(pk=event.id).update(
+                state="pending", lease_expires_at=None, version=event.version + 1, updated_at=now
+            )
             return Delivery(
                 event.id, event.event_type, "retry", event.attempts, code, provider_called
             )
-        plan.on_dead_letter(code)
+        try:
+            with transaction.atomic():
+                plan.on_dead_letter(code)
+        except ForeignDatabase:
+            raise
+        except Exception:
+            diagnostics.warning("mark_failed", lane="chat")
         event.state = "dead_letter"
         event.lease_expires_at = None
         event.version += 1

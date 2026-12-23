@@ -148,7 +148,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         if report.server.get("superuser") != "false":
             print("refusing: the composed suite connects as a non-superuser role")
             return 1
-        with logging_to_the_capture():
+        with logging_to_the_capture(capture.records):
             server = LoopbackServer().start()
             identity = HttpContext(ledger, port=server.port)
             ctx = composed_cases.ComposedContext(

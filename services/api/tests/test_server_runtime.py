@@ -351,7 +351,7 @@ class ProcessTests(RuntimeCase):
                 "database_identity_malformed",
                 ["GLOW_DATABASE_IDENTITY"],
             ),
-            ({"GLOW_SERVICE_ROLE": "worker"}, "worker_unimplemented", ["GLOW_SERVICE_ROLE"]),
+            ({"GLOW_SERVICE_ROLE": "worker"}, "api_role_required", ["GLOW_SERVICE_ROLE"]),
             ({"GLOW_FEATURE_MAIL": "false"}, "mail_required", ["GLOW_FEATURE_MAIL"]),
             ({"GLOW_SECRETS_DIR": None}, "secrets_dir_required", ["GLOW_SECRETS_DIR"]),
             ({"PORT": MARKER}, "port_invalid", ["PORT"]),

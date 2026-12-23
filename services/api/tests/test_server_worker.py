@@ -1,0 +1,691 @@
+"""SV5 C1's closed dispatch, retry vocabulary, startup and interruption boundaries."""
+
+from __future__ import annotations
+
+import ast
+import signal
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+
+from glow_api.telemetry import Event, metric_labels
+from glow_server import loader
+from tests.server_support import (
+    OFFLINE_SETTINGS,
+    SecretsDirectory,
+    good_environ,
+    process_environ,
+    under_server_settings,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def syntax(module: str) -> ast.Module:
+    return ast.parse((ROOT / module).read_text(encoding="utf-8"))
+
+
+def event_names(modules: list[str]) -> list[str]:
+    return sorted(
+        {
+            node.attr
+            for name in modules
+            for node in ast.walk(syntax(name))
+            if isinstance(node, ast.Attribute)
+            and ast.unparse(node.value) == "events"
+            and node.attr.isupper()
+            and node.attr != "CHAT_SCHEMA_VERSION"
+        }
+    )
+
+
+class WorkerTests(unittest.TestCase):
+    def under(self, program: str) -> None:
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        result = under_server_settings(program, good_environ(directory))
+        # The subprocess never returns private rows, exception arguments or environment values.
+        self.assertEqual(result.returncode, 0)
+
+    def test_owners_equal_writers_once(self) -> None:
+        profiles = [str(p.relative_to(ROOT)) for p in (ROOT / "glow_profiles").glob("*.py")]
+        self.under(f"""
+from glow_server.registry import CLAIMS,OWNERS,register
+from glow_profiles import events as p
+from glow_chat import events as c
+from glow_domain import notifications as n
+chat = {{getattr(c,attr) for attr in {event_names(["glow_chat/contact.py"])!r}}}
+profiles = {{getattr(p,attr) for attr in {event_names(profiles)!r}}}
+assert profiles == set(p.ALL)
+declared = {{s for name,s in vars(c).items() if name.isupper() and isinstance(s,str)}}
+assert chat == declared - {{c.CHAT_SCHEMA_VERSION}}
+written = {{(c.CHAT_SCHEMA_VERSION,s) for s in chat}} | {{(p.SCHEMA_VERSION,s) for s in profiles}}
+written |= {{(n.NOTIFICATIONS_SCHEMA_VERSION,s) for s in (n.NOTIFY_MATCH,n.NOTIFY_MESSAGE)}}
+assert set(OWNERS) == written and len(CLAIMS)==len(OWNERS)==38
+assert sum(v=="settle" for v in OWNERS.values())==23
+try:
+    register([*CLAIMS,("other",CLAIMS[0][1])])
+except ValueError:
+    pass
+else:
+    raise AssertionError("two owners")
+""")
+
+    def test_trigger_writers_and_recipients(self) -> None:
+        for module, trigger, target, aggregate in (
+            ("glow_discovery/interactions.py", "NOTIFY_MATCH", "target_id", "activated.match_id"),
+            (
+                "glow_chat/delivery.py",
+                "NOTIFY_MESSAGE",
+                "pair[1] if row.actor_id == pair[0] else pair[0]",
+                "row.id",
+            ),
+        ):
+            writes = [
+                node
+                for node in ast.walk(syntax(module))
+                if isinstance(node, ast.Call)
+                and ast.unparse(node.func) == "OutboxEvent.objects.create"
+            ]
+            self.assertEqual(len(writes), 1)
+            fields = {k.arg: ast.unparse(k.value) for k in writes[0].keywords}
+            self.assertEqual(fields["event_type"], "notifications." + trigger)
+            self.assertEqual(fields["schema_version"], "notifications.NOTIFICATIONS_SCHEMA_VERSION")
+            self.assertEqual(fields["payload_ref"], target)
+            self.assertEqual(fields["aggregate_id"], aggregate)
+            self.assertEqual(fields["state"], "'pending'")
+
+    def test_account_locks_follow_the_pairs_lower_id_first(self) -> None:
+        tree = syntax("glow_notifications/delivery.py")
+        body = ast.unparse(
+            next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_check")
+        )
+        self.assertIn(
+            "account_low_id, account_high_id FROM glow_persistence_match", ast.unparse(tree)
+        )
+        self.assertIn("low_id, high_id = (UUID(str(pair[0])), UUID(str(pair[1])))", body)
+        self.assertIn(
+            "_one(tx, ACCOUNT_SHARED, [account_id]) for account_id in (low_id, high_id)", body
+        )
+
+    def test_wait_and_warning_vocabulary(self) -> None:
+        for seconds in (30, 60, 120, 240):
+            labels = metric_labels(Event.WORKER_RETRY, lane="chat", delay_ms=seconds * 1000)
+            self.assertNotIn("delay_ms", labels)
+        for change in (
+            dict(delay_ms=240001),
+            dict(lane="other"),
+            dict(error_code="unknown"),
+            dict(identifier="other"),
+        ):
+            with self.assertRaises(ValueError):
+                metric_labels(Event.WORKER_WARNING, **change)
+
+    def test_foreign_database_ends_the_sweep_even_inside_a_row(self) -> None:
+        self.under("""
+from unittest import mock
+from django.core.management import CommandError,call_command
+from glow_notifications import sweeps
+from glow_server.identity import ForeignDatabase
+from types import SimpleNamespace
+
+def rows():
+    return [(None,None)]
+query=mock.MagicMock()
+query.order_by.return_value.values_list.return_value=rows()
+with (mock.patch.object(sweeps,"connection",SimpleNamespace(in_atomic_block=False,
+                                                         get_autocommit=lambda:True)),
+      mock.patch.object(
+          sweeps.PendingTokenDiscard.objects,"filter",return_value=query),
+      mock.patch.object(sweeps,"_expired_sessions",return_value=(0,0)),
+      mock.patch.object(sweeps,"_inert_registrations",return_value=(0,0)),
+      mock.patch.object(sweeps,"_retention",return_value=0),
+      mock.patch.object(sweeps.providers,"token_store",return_value=object()),
+      mock.patch.object(sweeps,"usable_connection",side_effect=[None]*4+[ForeignDatabase()])):
+    try:
+        call_command("notification_sweeps")
+    except CommandError as error:
+        assert str(error)=="identity_mismatch" and error.returncode!=0
+    else:
+        raise AssertionError("accepted foreign database")
+""")
+
+    def test_run_stops_in_a_thread_and_a_lane_failure_leaves_others_their_turn(self) -> None:
+        self.under("""
+import threading
+from unittest.mock import patch
+from glow_server import connections,worker
+stop=threading.Event()
+pauses=[]
+def pause(seconds):
+    pauses.append(seconds)
+    stop.set()
+loop=worker.Worker(stop,pause)
+ran=[]
+def broken():
+    ran.append("first")
+    raise ValueError()
+def next_lane():
+    ran.append("second")
+    return False
+with (patch.object(connections,"confirm_worker"),
+      patch.object(connections,"usable_connection"),
+      patch.object(loop,"_no_effect",broken),
+      patch.object(loop,"_unknown",next_lane),
+      patch.object(loop,"_retain",return_value=False)):
+    thread=threading.Thread(target=loop.run,daemon=True)
+    thread.start()
+    thread.join(timeout=5)
+assert not thread.is_alive() and pauses==[1] and ran==["first","second"]
+""")
+
+    def test_missing_secret_has_no_exception_context(self) -> None:
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        directory.remove("GLOW_DJANGO_SECRET_KEY")
+        with self.assertRaises(loader.ServerRefused) as caught:
+            loader.load(good_environ(directory))
+        self.assertIsNone(caught.exception.__context__)
+
+    def test_only_new_connections_try_the_lock(self) -> None:
+        from unittest.mock import MagicMock, patch
+
+        from glow_server import connections
+
+        wrapped = MagicMock()
+        with patch.object(connections._thread, "exclusive", True, create=True):
+            connections.lock_if_worker(wrapped)
+        cursor = wrapped.cursor.return_value.__enter__.return_value
+        cursor.execute.assert_called_once_with(
+            "SELECT pg_catalog.pg_try_advisory_lock(%s, %s)", connections.WORKER_LOCK
+        )
+        confirm = next(
+            node
+            for node in syntax("glow_server/connections.py").body
+            if isinstance(node, ast.FunctionDef) and node.name == "confirm_worker"
+        )
+        self.assertIn("pg_catalog.pg_locks", ast.unparse(confirm))
+        self.assertNotIn("advisory_lock(", ast.unparse(confirm))
+        self.assertNotIn("lock_if_worker(", ast.unparse(confirm))
+
+    def test_entrypoints_require_their_own_role(self) -> None:
+        from glow_server import runtime, worker_runtime
+
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        for build, wrong, code in (
+            (runtime.runtime_command, "worker", "api_role_required"),
+            (worker_runtime.worker_command, "api", "worker_role_required"),
+        ):
+            with self.subTest(code=code):
+                with self.assertRaises(loader.ServerRefused) as caught:
+                    build(good_environ(directory, GLOW_SERVICE_ROLE=wrong))
+                self.assertEqual(caught.exception.code, code)
+
+    def test_worker_refuses_a_mismatched_provider(self) -> None:
+        self.under("""
+import threading
+from unittest.mock import patch
+from django.conf import settings
+from glow_server import worker,loader
+with patch.object(settings, "GLOW_IDENTITY_CHAT_PROVIDER", "wrong"):
+    try:
+        worker.Worker(threading.Event())
+    except loader.ServerRefused as refused:
+        assert refused.code=="chat_provider_mismatch"
+    else:
+        raise AssertionError("inconsistent table")
+""")
+
+    # -- SV5 C1-C1 (DM-114): the exact-head review's R3 to R5, and the guards its focus 9 names ----
+
+    def test_a_wrong_database_at_one_session_ends_the_run(self) -> None:
+        # R3: three expired sessions. The first meets an ordinary database error, which is its own
+        # failure; the second the wrong database, though the next connection is right again; the
+        # third is never tried. Every step between the sweep and the transaction is the real one.
+        self.under("""
+import io
+from contextlib import redirect_stdout
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from django.core.management import CommandError,call_command
+from django.db import OperationalError
+from glow_chat import contact
+from glow_identity import revocation
+from glow_notifications import sweeps
+from glow_server import connections,loader,worker
+from glow_server.identity import ForeignDatabase
+
+begun=[]
+def atomic():
+    begun.append(1)
+    raise {1:OperationalError(),2:ForeignDatabase()}.get(len(begun),AssertionError("went on"))
+free=SimpleNamespace(in_atomic_block=False,get_autocommit=lambda:True)
+rows=mock.MagicMock()
+rows.order_by.return_value.values_list.return_value=[uuid4() for _ in range(3)]
+later=mock.Mock(return_value=(0,0))
+def wakes(loop,lane):
+    loop.stop.set()  # a run that goes on ends here
+    return False
+with (mock.patch.object(sweeps.AccountSession.objects,"filter",return_value=rows),
+      mock.patch.object(contact,"transaction",SimpleNamespace(atomic=atomic)),
+      mock.patch.object(revocation,"connection",free),
+      mock.patch.object(sweeps,"connection",free),
+      mock.patch.object(sweeps,"usable_connection"),
+      mock.patch.object(sweeps,"_inert_registrations",later),
+      mock.patch.object(sweeps,"_retention",later),
+      mock.patch.object(sweeps,"_pending_discards",later),
+      mock.patch.object(connections,"confirm_worker"),
+      mock.patch.object(connections,"usable_connection"),
+      mock.patch.object(worker.OutboxDelivery,"deliver_ready",return_value=None),
+      mock.patch.object(worker.NotificationDelivery,"deliver_next",return_value=None),
+      mock.patch.object(worker.Worker,"_wakes",wakes)):
+    try:
+        worker.Worker(worker.StopFlag()).run()
+    except ForeignDatabase:
+        assert len(begun)==2 and not later.called
+    else:
+        raise AssertionError("the worker went on")
+    begun.clear()
+    try:
+        call_command("notification_sweeps",stdout=io.StringIO())
+    except CommandError as error:
+        assert str(error)=="identity_mismatch" and error.returncode!=0
+        assert len(begun)==2 and not later.called
+    else:
+        raise AssertionError("the sweeps' command went on")
+    begun.clear()
+    said=io.StringIO()
+    try:
+        with redirect_stdout(said),mock.patch.object(loader,"require_role"):
+            call_command("run_worker")
+    except SystemExit as ended:
+        assert ended.code==78 and '"identity_mismatch"' in said.getvalue()
+        assert len(begun)==2 and not later.called
+    else:
+        raise AssertionError("the worker's command went on")
+""")
+
+    def test_an_idle_worker_stops_wherever_the_signal_lands(self) -> None:
+        # R4: the real command in a process of its own, idle, and real signals: from outside; at
+        # each line of the pause; and at each line of the handler's own ``set``, as a second
+        # signal can come. A lock that either takes is held at one of those, and the process hangs.
+        directory = SecretsDirectory()
+        self.addCleanup(directory.close)
+        for where in ("outside", "pause", "handler"):
+            with self.subTest(where=where):
+                process = subprocess.Popen(
+                    [sys.executable, "-c", IDLE_WORKER, where],
+                    cwd=ROOT,
+                    env={
+                        **process_environ(good_environ(directory, GLOW_SERVICE_ROLE="worker")),
+                        "DJANGO_SETTINGS_MODULE": OFFLINE_SETTINGS,
+                    },
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+                try:
+                    assert process.stdout is not None
+                    self.assertEqual(process.stdout.readline(), "idle\n")
+                    began = time.monotonic()
+                    if where == "outside":
+                        process.send_signal(signal.SIGTERM)
+                    try:
+                        status = process.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        self.fail("the worker hung on its stop signal")
+                    self.assertEqual(status, 0)
+                    self.assertLess(time.monotonic() - began, 5)
+                    self.assertEqual(process.stdout.readline() != "0\n", where != "outside")
+                finally:
+                    process.kill()
+                    process.wait()
+                    process.stdout.close()
+
+    def test_no_push_follows_a_lost_connection_or_a_spent_margin(self) -> None:
+        # R5: the connection is asked before each push, and before the time left is checked.
+        self.under("""
+from unittest import mock
+from uuid import uuid4
+from django.db import OperationalError
+from glow_notifications import delivery as d
+from glow_server.connections import WorkerBusy
+from glow_server.identity import ForeignDatabase
+
+def attempt(asked,clock=lambda:0.0):
+    transport=mock.Mock()
+    transport.send.return_value="accepted"
+    pushes=tuple(d._Push(uuid4(),uuid4(),"device") for _ in range(3))
+    lease=d._Lease(uuid4(),"notify_match",1,kind="match",pushes=pushes,deadline=30.0)
+    seen=[]
+    def receipt(tx,lease,recorded,failed):
+        seen.append((recorded==[p.ledger_id for p in pushes][:len(recorded)],len(recorded),failed))
+        return "done"
+    with (mock.patch.object(d.providers,"push_transport",return_value=transport),
+          mock.patch.object(d.providers,"token_store"),
+          mock.patch.object(d,"usable_connection",side_effect=asked),
+          mock.patch.object(d,"monotonic",clock),
+          mock.patch.object(d,"run_transaction",lambda body,probe:("ok","",body(None))),
+          mock.patch.object(d.NotificationDelivery,"_receipt",staticmethod(receipt))):
+        try:
+            d.NotificationDelivery()._call_and_receipt(lease,None)
+        except (WorkerBusy,ForeignDatabase) as ended:
+            return type(ended).__name__,transport.send.call_count,seen
+    return "receipt",transport.send.call_count,seen
+
+# Another worker has the lock, or the database is another: the pass ends after the first push.
+assert attempt([None,WorkerBusy(),None,None])==("WorkerBusy",1,[])
+assert attempt([None,ForeignDatabase(),None,None])==("ForeignDatabase",1,[])
+# No connection at one device: no call for it. A reconnect that succeeds goes on with the rest.
+assert attempt([None,OperationalError(),None,None])==("receipt",2,[(False,2,1)])
+assert attempt([None,OperationalError(),OperationalError(),None])==("receipt",1,[(True,1,2)])
+# The second answer comes at 29.5 of the lease's 30 seconds: no push after it.
+now=[0.0]
+def slow():
+    answers.append(1)
+    if len(answers)==2:
+        now[0]=29.5
+answers=[]
+assert attempt(slow,lambda:now[0])==("receipt",1,[(True,1,2)])
+""")
+
+    def test_no_discard_follows_a_lost_connection(self) -> None:
+        # R5: a sign-out's three retired references. The store fails the first, and the connection
+        # is asked before the next.
+        self.under("""
+from unittest import mock
+from django.db import OperationalError
+from glow_notifications import sweeps
+from glow_server.connections import WorkerBusy
+from glow_server.identity import ForeignDatabase
+
+def attempt(asked,answers):
+    store=mock.Mock()
+    store.discard.side_effect=answers
+    with (mock.patch.object(sweeps,"usable_connection",side_effect=asked),
+          mock.patch.object(sweeps.PendingTokenDiscard.objects,"filter") as rows):
+        try:
+            sweeps._discard_retired(store,("a","b","c"))
+            ended=""
+        except (WorkerBusy,ForeignDatabase) as error:
+            ended=type(error).__name__
+    called=[call.args[0].value for call in store.discard.call_args_list]
+    return ended,called,[call.kwargs["token_secret_ref"] for call in rows.call_args_list]
+
+assert attempt([None,WorkerBusy()],[RuntimeError()])==("WorkerBusy",["a"],[])
+assert attempt([None,ForeignDatabase()],[RuntimeError()])==("ForeignDatabase",["a"],[])
+# No connection for the second: its token waits in its row, and the third has its turn.
+assert attempt([None,OperationalError(),None,None],[RuntimeError(),None])==("",["a","c"],["c"])
+""")
+
+    def test_a_busy_lock_inside_a_slices_transaction_ends_the_pass(self) -> None:
+        # Focus 9: Django reopens a connection inside a slice's own transaction helper, and
+        # another worker has the lock. No helper turns that into a row's outcome.
+        self.under("""
+from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from django.db import transaction
+from glow_chat import contact,delivery as chat
+from glow_notifications import delivery as push
+from glow_profiles import tx
+from glow_server import connections,worker
+
+contended=mock.MagicMock()
+contended.cursor.return_value.__enter__.return_value.fetchone.return_value=(False,)
+begun=[]
+@contextmanager
+def atomic(**_):
+    begun.append(1)
+    connections.lock_if_worker(contended)  # what the backend runs on each new connection
+    yield
+free=SimpleNamespace(in_atomic_block=False,get_autocommit=lambda:True)
+stop=worker.StopFlag()
+pauses=[]
+def pause(seconds):
+    pauses.append(seconds)
+    stop.set()
+later=mock.Mock(return_value=False)
+for lane in ("chat","push"):
+    stop.asked=False
+    begun.clear()
+    pauses.clear()
+    loop=worker.Worker(stop,pause)
+    sends=mock.Mock()
+    loop.chat.provider=loop.push._transport=sends
+    with (mock.patch.object(transaction,"atomic",atomic),
+          mock.patch.object(chat,"connection",free),
+          mock.patch.object(push,"caller_transaction_open",return_value=False),
+          mock.patch.object(chat.OutboxDelivery,"_due_ids",
+                            return_value=[uuid4()] if lane=="chat" else []),
+          mock.patch.object(push.NotificationDelivery,"_due_ids",return_value=[uuid4()]),
+          mock.patch.object(chat,"usable_connection"),
+          mock.patch.object(push,"usable_connection"),
+          mock.patch.object(connections,"confirm_worker"),
+          mock.patch.object(connections,"usable_connection"),
+          mock.patch.object(worker,"diagnostics") as said,
+          mock.patch.object(loop,"_sweep",later),
+          mock.patch.object(loop,"_wakes",later),
+          mock.patch.object(loop,"_photos",later)):
+        loop.run()
+    assert begun==[1] and pauses==[1],lane
+    assert not (sends.mock_calls or later.called or said.mock_calls),lane
+# The two helpers the other lanes' steps and the sweep's expiry run in.
+with (mock.patch.object(transaction,"atomic",atomic),
+      mock.patch.object(tx,"caller_transaction_open",return_value=False),
+      mock.patch.object(connections._thread,"exclusive",True,create=True)):
+    for run in (lambda:tx.run(None),lambda:contact.OrmContactPersistence._run(None,None,None)):
+        try:
+            run()
+        except connections.WorkerBusy:
+            pass
+        else:
+            raise AssertionError("a busy lock became a result")
+""")
+
+    def test_the_threads_ownership_is_put_back_after_the_loop(self) -> None:
+        # Focus 9: C2's loop shares its process with a server. A thread the loop has left, however
+        # it ended, opens a connection as any other: it neither takes the lock nor meets it.
+        self.under("""
+from unittest import mock
+from glow_server import connections,worker
+from glow_server.identity import ForeignDatabase
+
+stop=worker.StopFlag()
+def takes_the_lock():
+    opened=mock.MagicMock()
+    connections.lock_if_worker(opened)
+    return opened.cursor.called
+def last_pass():
+    assert takes_the_lock()
+    stop.set()
+    return False
+def wrong_database():
+    assert takes_the_lock()
+    raise ForeignDatabase()
+for one_pass,ended in ((last_pass,False),(wrong_database,True)):
+    stop.asked=False
+    loop=worker.Worker(stop)
+    assert not takes_the_lock()
+    with mock.patch.object(loop,"pass_once",one_pass):
+        try:
+            loop.run()
+        except ForeignDatabase:
+            assert ended
+        else:
+            assert not ended
+    assert not takes_the_lock()
+""")
+
+    def test_a_photo_step_that_answers_foreign_database_ends_the_run(self) -> None:
+        # Focus 9: SV2's transactions answer an error by its type's name, this one among them.
+        self.under("""
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from glow_profiles import tx
+from glow_server import connections,worker
+from glow_server.identity import ForeignDatabase
+
+def step(asset):
+    with (mock.patch.object(tx,"caller_transaction_open",return_value=False),
+          mock.patch.object(tx.transaction,"atomic",side_effect=ForeignDatabase())):
+        return tx.run(None)
+step=mock.Mock(side_effect=step)
+loop=worker.Worker(worker.StopFlag())
+def go_on(*_):
+    loop.stop.set()
+    return False
+later=mock.Mock(side_effect=go_on)
+wakes=[SimpleNamespace(id=uuid4(),aggregate_id=uuid4()) for _ in range(2)]
+with (mock.patch.dict(worker.PHOTO_STEPS,{"review":step}),
+      mock.patch.object(connections,"confirm_worker"),
+      mock.patch.object(connections,"usable_connection"),
+      mock.patch.object(loop.chat,"deliver_ready",return_value=None),
+      mock.patch.object(loop.push,"deliver_next",return_value=None),
+      mock.patch.object(loop,"_sweep",return_value=False),
+      mock.patch.object(loop,"_pending",return_value=wakes) as pending,
+      mock.patch.object(loop,"_settle") as settle,
+      mock.patch.object(loop,"_photos",later),
+      mock.patch.object(loop,"_no_effect",later),
+      mock.patch.object(loop,"_retain",later)):
+    try:
+        loop.run()
+    except ForeignDatabase:
+        pass
+    else:
+        raise AssertionError("the run went on")
+assert step.call_count==1 and pending.mock_calls==[mock.call("review")]
+assert not settle.called and not later.called
+""")
+
+    def test_a_foreign_database_in_a_pushs_transaction_is_raised(self) -> None:
+        # Focus 9: at its begin, in its body and at its end, and never an outcome.
+        self.under("""
+from contextlib import contextmanager
+from unittest import mock
+from django.db import OperationalError
+from glow_notifications import delivery
+from glow_server.identity import ForeignDatabase
+
+def attempt(where,error):
+    @contextmanager
+    def atomic(durable):
+        if where=="begin":
+            raise error
+        yield
+        if where=="end":
+            raise error
+    def body(tx):
+        if where=="body":
+            raise error
+        return "value"
+    connection=mock.MagicMock()
+    connection.cursor.return_value.fetchone.return_value=(1,None)
+    with (mock.patch.object(delivery,"caller_transaction_open",return_value=False),
+          mock.patch.object(delivery.transaction,"atomic",atomic),
+          mock.patch.object(delivery,"connection",connection)):
+        return delivery.run_transaction(body,None)
+assert attempt("nowhere",None)==("ok","","value")
+for where in ("begin","body","end"):
+    assert attempt(where,OperationalError())==("error","OperationalError",None)
+    try:
+        attempt(where,ForeignDatabase())
+    except ForeignDatabase:
+        pass
+    else:
+        raise AssertionError(where)
+""")
+
+    def test_the_retention_command_names_a_foreign_database(self) -> None:
+        # Focus 9: by its own code, apart from an outage's, and with a status other than 0.
+        self.under("""
+import io
+from unittest import mock
+from django.core.management import CommandError,call_command
+from django.db import OperationalError
+from glow_server.identity import ForeignDatabase
+from glow_server.management.commands import retention_sweeps
+
+for error,code in ((ForeignDatabase(),"identity_mismatch"),
+                   (OperationalError(),"database_unavailable")):
+    said=io.StringIO()
+    with mock.patch.object(retention_sweeps,"run_retention",side_effect=error):
+        try:
+            call_command("retention_sweeps",stdout=said)
+        except CommandError as refused:
+            assert str(refused)==code and refused.returncode!=0 and not said.getvalue()
+        else:
+            raise AssertionError(code)
+""")
+
+    def test_a_failed_retention_step_is_said_and_the_later_ones_run(self) -> None:
+        # Focus 9: the worker drops the report, so the warning is all that tells of the failure.
+        self.under("""
+from types import SimpleNamespace
+from unittest import mock
+from django.db import OperationalError
+from glow_server import retention,worker
+
+names=("keys","sessions","cache","events","registry")
+for failing in range(5):
+    ran=[]
+    def step(index):
+        def run():
+            ran.append(index)
+            if index==failing:
+                raise OperationalError()
+            return {}
+        return run
+    free=SimpleNamespace(in_atomic_block=False,get_autocommit=lambda:True)
+    with (mock.patch.object(retention,"STEPS",tuple(step(i) for i in range(5))),
+          mock.patch.object(retention,"connection",free),
+          mock.patch.object(retention,"usable_connection"),
+          mock.patch.object(retention.diagnostics,"warning") as said):
+        assert worker.Worker(worker.StopFlag())._retain() is False
+    assert ran==[0,1,2,3,4]
+    assert said.mock_calls==[mock.call("step_failed",lane=names[failing])]
+""")
+
+
+# The real command, its loop's passes empty and its connection never opened. The stop comes from
+# ``outside``, or from the process itself: at each line the ``pause`` runs, or at each line of the
+# flag's ``set`` while the ``handler`` runs it. It prints how many signals it sent itself.
+IDLE_WORKER = """
+import os,signal,sys
+from unittest import mock
+import django
+django.setup()
+from django.core.management import call_command
+from glow_server import worker
+
+where=sys.argv[1]
+sent=set()
+def at_each_line(frame,event,_):
+    if event=="line" and frame.f_lineno not in sent:
+        sent.add(frame.f_lineno)
+        os.kill(os.getpid(),signal.SIGTERM)
+    return at_each_line
+def calls(frame,event,_):
+    name=frame.f_code.co_name
+    if where=="handler":
+        return at_each_line if name=="set" else None
+    paused=frame.f_back is not None and frame.f_back.f_code is worker.Worker.run.__code__
+    return at_each_line if paused and name not in ("idle","is_set","__exit__") else None
+def idle(self):
+    print("idle",flush=True)
+    if where!="outside":
+        sys.settrace(calls)
+    if where=="handler":
+        signal.getsignal(signal.SIGTERM)(signal.SIGTERM,None)
+    return False
+with mock.patch.object(worker.Worker,"pass_once",idle):
+    call_command("run_worker")
+sys.settrace(None)
+print(len(sent),flush=True)
+"""

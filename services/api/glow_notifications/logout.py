@@ -57,7 +57,7 @@ class Account:
 @dataclass(frozen=True)
 class Row:
     """A registration's row as locked. The reference is held only to move it to a pending
-    discard; it is never logged or returned."""
+    discard. Only its caller inside the package receives it, for disposal after commit."""
 
     id: UUID
     account_id: UUID

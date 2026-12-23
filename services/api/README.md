@@ -162,8 +162,14 @@ A2 added to two of `glow_api`'s modules: one refused slot and the refusals' labe
   sweep, and each step after a provider call, begins with.
 - **Its sweeps** (SV5 B): `retention_sweeps` removes expired request keys, sessions and cache
   rows and settled events (`glow_server.retention`), and `notification_sweeps` runs
-  `glow_notifications`'. Nothing but the proof runs either until session C's worker does. The
+  the notification steps. The worker schedules their functions on its own connection. The
   configuration guide says what each removes and what is never removed.
+- **Its outbox worker** runs as `GLOW_SERVICE_ROLE=worker python -m glow_server.worker_runtime`
+  in the [clean server environment](../../docs/operations/local-development.md#run-the-outbox-worker-locally).
+  The server defaults to `api`. Each process requires its own role. The worker uses the same
+  adapter table and a fresh advisory lock per connection. There is no broker. See the
+  [schedule](../../docs/operations/configuration.md#the-composed-worker). The composed proof
+  runs `Worker(stop, pause).run()` in process when access to shared samples is needed.
 - **Its limits are shared** through Django's database cache, in one table
   (`glow_server` migration 0001).
 - **Its lock** is `requirements-server.lock`: the runtime lock's packages with allauth

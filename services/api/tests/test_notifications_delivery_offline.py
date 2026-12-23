@@ -527,6 +527,7 @@ class LogoutAndSweepTests(unittest.TestCase):
                 "discards_waiting",
                 "discards_unknown",
                 "discards_unreached",
+                "steps_unknown",
             ],
         )
 
@@ -534,15 +535,14 @@ class LogoutAndSweepTests(unittest.TestCase):
         # The SV5 brief's D10: before each of the four steps; before each row of the two steps that
         # call the store; and between the store's answer and the row's delete, in both.
         tree = parsed(SWEEPS)
-        run = [name for _, name in calls(top(tree, "run_sweeps"))]
-        for step in (
-            "_expired_sessions",
-            "_inert_registrations",
-            "_retention",
-            "_pending_discards",
-        ):
-            with self.subTest(step=step):
-                self.assertEqual(run[run.index(step) - 1], "usable_connection")
+        (loop,) = [n for n in ast.walk(top(tree, "run_sweeps")) if isinstance(n, ast.For)]
+        (guard,) = [n for n in loop.body if isinstance(n, ast.Try)]
+        self.assertEqual(ast.unparse(guard.body[0]), "usable_connection()")
+        self.assertIsInstance(guard.body[1], ast.If)
+        self.assertEqual(
+            [name for _, name in calls(guard.body[1]) if name.startswith("_")],
+            ["_expired_sessions", "_inert_registrations", "_retention", "_pending_discards"],
+        )
         inert = top(tree, "_inert_registrations")
         (rows,) = [node for node in ast.walk(inert) if isinstance(node, ast.For)]
         self.assertEqual(ast.unparse(rows.body[0]), "usable_connection()")
@@ -584,6 +584,8 @@ class LogoutAndSweepTests(unittest.TestCase):
             code_of(top(tree, "_inert_registrations")),
         )
         self.assertTrue(constants(tree)["INERT"].endswith("ORDER BY r.id LIMIT %s"))
+        (loop,) = [n for n in ast.walk(top(tree, "run_sweeps")) if isinstance(n, ast.For)]
+        self.assertEqual(ast.literal_eval(loop.iter), ("expiry", "devices", "ledger", "discard"))
         order = calls(top(tree, "run_sweeps"))
         steps = [
             first(order, name)

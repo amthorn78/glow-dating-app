@@ -191,12 +191,12 @@ class ProfileTests(TestCase):
                 valid,
             )
 
-    def test_worker_definition_requires_broker_and_remains_inactive(self):
+    def test_worker_definition_allows_either_broker_choice_and_remains_inactive(self):
         target = TargetIdentity(
             TARGET.project_id, TARGET.environment_id, TARGET.service_id, "worker", "staging"
         )
         result = self.future({"GLOW_SERVICE_ROLE": "worker"}, frozenset({target}))
-        self.assertIn("worker_broker_required", {i.code for i in result.errors})
+        self.assertTrue(result.is_valid)
         result = self.future(
             {"GLOW_SERVICE_ROLE": "worker", "GLOW_BROKER_ADAPTER": "redis"},
             frozenset({target}),

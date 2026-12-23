@@ -771,10 +771,12 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 29)
+        self.assertEqual(len(plan), 36)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
-        self.assertEqual(covered, {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8"})
+        self.assertEqual(
+            covered, {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8", "D11", "D12", "D13"}
+        )
         for case_id in (
             "routes.every_route_of_the_slices_answers",
             "database.identity_on_every_new_connection",
@@ -792,6 +794,13 @@ class CommandTests(ComposedCase):
             "timeouts.a_transaction_left_idle_answers_the_same",
             "retention.expired_rows_go_500_a_run_and_live_ones_stay",
             "retention.settled_events_go_and_history_reads_the_same",
+            "worker.renewal_checks_identity_then_locks_once",
+            "worker.a_lost_connection_during_a_call",
+            "worker.wrong_starts",
+            "worker.process_stop_kill_and_takeover",
+            "lanes.the_registry_and_missing_adapters",
+            "lanes.all_delivery_types_and_a_later_commit",
+            "lanes.event_only_photo_steps_and_state_recovery",
             "process.it_holds_only_the_names_it_needs",
             "process.a_locks_timeout_answers_before_the_watchdog",
             "cache.table_is_what_createcachetable_makes",

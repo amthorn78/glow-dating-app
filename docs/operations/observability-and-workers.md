@@ -1,11 +1,43 @@
-# Structured telemetry and bounded worker preparation
+# Structured telemetry and the outbox worker
 
-P03 preparation adds `glow_api.telemetry` and `glow_domain.worker_execution`.
-There is no configured telemetry vendor, exported metric endpoint, live worker,
-Celery broker, persisted queue or application database. The served routes remain
-development fixtures. Liveness remains 200 and readiness remains 503 with the
-existing response bodies. Neither telemetry nor worker simulations prove service
-capacity, durable delivery or production readiness.
+SV5 C1 runs a single development or test worker on the composed PostgreSQL database.
+The served fixture runtime keeps its three routes, with readiness 503. No worker is
+deployed. There is no broker, telemetry vendor or exported metric endpoint.
+
+## Reading a worker run
+
+The [worker configuration](configuration.md#the-composed-worker) lists startup codes,
+lanes and provisional bounds. An idle pass emits nothing. A disabled feature emits
+`feature_off` at startup. A `worker_retry` names the lane, attempt and delay.
+`worker_warning` carries a fixed lane and code. No row identifier, token, reference,
+provider response or message belongs in a log or metric label.
+
+| Warning | Interpretation |
+|---|---|
+| `lease_failed`, `receipt_failed` | A delivery transaction failed. Recovery locks the event again and counts the attempt once. |
+| `record_failed` | Recovery also failed. No additional attempt was recorded. A committed lease can still be present. One that repeats for the same event has no end of its own: the five attempts end only an event whose failures can be recorded. It holds its lane, in chat every conversation. An operator finds the fault, such as a lock held on the row, and ends it. |
+| `lease_short`, `lost_lease` | Too little time for another call, or a newer attempt owns the receipt. |
+| `dead_letter`, `mark_failed` | The event ended, or its separate reconciliation mark failed. Inspect the durable event even if the row has no mark. |
+| `provider_missing`, `unknown_type`, `unlisted` | Check the feature configuration or schema and owner table. Unknown pending events remain pending. Retention preserves unlisted events. |
+| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. |
+| `session_failed`, `registration_failed`, `discard_failed`, `discard_unknown`, `discard_waiting`, `unreached` | Session or registration cleanup failed, or the sweep could not confirm a discard. Check the next scheduled pass. |
+
+Read the outbox state and attempt count through authorized database tooling. A dead
+letter can follow an accepted call whose receipt was lost. Compare the corresponding
+identity, binding, submission or per-device ledger before reconciliation. Do not replay
+by editing a row. P11 owns repair. The separate mark uses a savepoint so that a failed
+mark statement need not roll back the dead letter. A loss of the whole transaction
+still leaves the prior durable state. `steps_unknown` counts failed sweep steps. Their
+printed zeros mean unknown, as indicated by the step warning and the command failure.
+
+The worker reads chat's retry deadline from the head's own row each time: from `updated_at`, in the
+database's clock, after a recorded failure, and from the lost attempt's start after a lapsed lease,
+with the same waits and never less than the lease. After the fifth attempt a lapsed lease ends the
+event at once.
+One failing chat event delays all chat. Push retries move `available_at` and let later
+events proceed. The sample transport is synchronous. P11B must enforce a hard deadline
+before any live push and bound token-store calls. A hung store can hold the loop and
+delay graceful shutdown. P03's in-memory retry helper remains independent.
 
 ## Safe logging and correlation
 
@@ -56,7 +88,8 @@ an arbitrary `message`, `payload`, `request` or exception field.
 | `request_failed` | Count of uncaught middleware failures with the fixed `unexpected_failure` code |
 | `configuration_rejected` | Count with fixed rejection outcome and configuration code |
 | `worker_attempt` | Count and attempt number |
-| `worker_retry` | Count and bounded backoff delay; declared provider failure code |
+| `worker_retry` | Count and bounded backoff delay, lane or declared failure code |
+| `worker_warning` | Lane and fixed failure code |
 | `worker_completed` | Count and elapsed milliseconds; terminal outcome, attempts and failure code |
 | `framework_diagnostic`, `server_error` | Count/severity of framework or WSGI failures without the raw diagnostic |
 
@@ -66,8 +99,8 @@ validated event/component/route/method/status/outcome/error dimensions and remov
 correlation IDs, durations, delays and attempt counts. No account, work,
 idempotency, chart, request or provider object ID is a metric label. Counts and
 duration aggregation can later consume these events; no remote collector or
-alerting installation is claimed. Request/worker durations are clipped to
-300,000 ms and delays to 30,000 ms for bounded telemetry, not service objectives.
+alerting installation is claimed. Telemetry validates durations up to
+300,000 ms and delays up to 240,000 ms. These are field limits.
 
 Provider failure codes reuse the P02 `FailureCode` enum. Only `timeout` and
 `outage` are retryable. `unsupported`, `malformed_output`, `identity_mismatch`,
@@ -79,7 +112,7 @@ an expected outage or successful fixture result. A separate sanitized error
 workflow may be added later; do not enable automatic traceback/local-variable
 capture as a debugging shortcut.
 
-## Worker execution contract
+## P03 in-memory execution contract
 
 Call `execute_with_retry(operation, idempotency_key=..., budget=...)` with an
 explicit `RetryBudget`. Monotonic time, sleep, cancellation and observation are

@@ -103,7 +103,7 @@ No current template contains a deployment credential or real application target.
 | Names | Purpose and type | Required modes / default | Scope | Owner | Secret | Activation dependency |
 |---|---|---|---|---|---|---|
 | `GLOW_ENV` | Exact environment enum | All; no default | Process/profile | App Builder 1 | No | S/P runtime always unavailable in P03 |
-| `GLOW_SERVICE_ROLE` | `api` or `worker` | Default API; worker only offline | Service/profile | App Builder 1 | No | Real worker, broker and P11 durability |
+| `GLOW_SERVICE_ROLE` | `api` or `worker` | Default API, composed worker in development and test | Service/profile | App Builder 1 | No | P11 deployment and durable provider integration |
 | `GLOW_DEBUG` | Exact `true`/`false`; true rejected | Default false | Service/profile | App Builder 1 | No | No debug activation path |
 | `GLOW_SECURE_TRANSPORT` | Exact boolean | Future true required; D/T false | Profile | App Builder 1 | No | Future transport/proxy verification |
 | `GLOW_ALLOWED_HOSTS` | Comma-separated exact host allowlist | D/T loopback default; S/P required | Service/environment | App Builder 1 | No | Future verified domain/network; does not change bind address |
@@ -112,7 +112,7 @@ No current template contains a deployment credential or real application target.
 | `GLOW_RETRY_ATTEMPTS` | Integer 1–3 total attempts | Default 3 | Profile | App Builder 1 | No | Provider/idempotency contract before runtime wiring |
 | `GLOW_RETRY_BUDGET_SECONDS` | Integer 1–120; at least timeout × attempts | Default 45 | Profile | App Builder 1 | No | Worker deadline/backoff and provider evidence |
 | `GLOW_PERSISTENCE_ADAPTER` | `disabled` or planned `postgresql` | D/T disabled; S/P postgresql | Profile | App Builder 1 | No | P11; no connection variable allowed now |
-| `GLOW_BROKER_ADAPTER` | `disabled` or planned `redis` | D/T disabled; future worker requires redis | Profile | App Builder 1 | No | Isolated app broker and durable outbox; no shared Redis |
+| `GLOW_BROKER_ADAPTER` | `disabled` or planned `redis` | Disabled in development and test, optional later | Profile | App Builder 1 | No | PostgreSQL outbox, any later broker must be isolated |
 | `GLOW_RAILWAY_PROJECT_ID`, `GLOW_RAILWAY_ENVIRONMENT_ID`, `GLOW_RAILWAY_SERVICE_ID` | Exact canonical UUID identity | S/P required; forbidden D/T runtime | Service/environment/profile | App Builder 1 | No | Actual app provisioning and verified ownership manifest |
 | `PORT` | Integer 1024–65535, entrypoint validated | Fixture entrypoint default 8000 | Process | App Builder 1 | No | Loopback-only serving; no public route |
 | `DJANGO_SETTINGS_MODULE` | Exact supported settings module | Entry points choose `glow_api.settings` | Process | App Builder 1 | No | Alternate settings refused by deployment entrypoint |
@@ -196,8 +196,8 @@ D7, decides all of this.
 
 **The names it reads.** The profile's own names above (`GLOW_ENV`, the feature and
 adapter names, `GLOW_ALLOWED_HOSTS`, the timeouts), `GLOW_PERSISTENCE_ADAPTER`
-(which must be `postgresql`), `GLOW_SERVICE_ROLE` (`api`; `worker` is read and
-refused as unimplemented until SV5's session C), and six names of its own, which
+(which must be `postgresql`), `GLOW_SERVICE_ROLE` (`api` by default or
+`worker` for the outbox process), and six names of its own, which
 live in `glow_server` and in no list the served runtime reads, so that runtime
 refuses each (`unknown_glow_variable`):
 
@@ -274,8 +274,9 @@ name them (`glow_server.connections`):
 
 **How long a connection lives.** `CONN_MAX_AGE` is 0 and `CONN_HEALTH_CHECKS` is on for the
 server: one connection for each request. The worker's set names no age, since a worker has no request at
-whose end Django would close it (under the composed server's own settings a command keeps theirs); before each pass, and after each provider call, it asks the
-connection itself and replaces one that does not answer (`usable_connection`). A connection whose
+whose end Django would close it (under the composed server's own settings a command keeps theirs); before each pass, before each push and each discard of a
+retired token, and after each provider call, it asks the connection itself and replaces one that
+does not answer (`usable_connection`). A connection whose
 set-up fails is closed, in any thread, and the first error is the one raised.
 
 **Every refusal is one fixed code** that may name a variable or a slot, and never
@@ -285,7 +286,7 @@ holds a value or a path. The entrypoint prints one line,
 `environment_required`, `environment_unsupported`, `persistence_required`,
 `database_setting_required`, `database_host_not_local`, `database_port_invalid`,
 `database_identifier_invalid`, `database_identity_malformed`,
-`worker_unimplemented`, `secrets_dir_required`, `secrets_dir_invalid`,
+`api_role_required`, `worker_role_required`, `chat_provider_mismatch`, `secrets_dir_required`, `secrets_dir_invalid`,
 `secret_missing`, `secret_not_private`, `secret_empty`, `secret_malformed`,
 `mail_required`, `sample_adapter_refused`, `adapter_unimplemented`,
 `feature_unknown` and `loader_required`; the entrypoint's: `arguments_unsupported`,
@@ -352,7 +353,9 @@ server: no role but the app's own may write it.
 **One process, one thread.** The entrypoint starts Gunicorn with one `sync` worker
 and one thread, since the samples keep their state in one process's memory; the
 request timeout is `GLOW_PROVIDER_TIMEOUT_SECONDS` (10 seconds unless set). The
-worker is never recycled by a request count.
+worker is never recycled by a request count. A request that exceeds Gunicorn's watchdog
+can still kill this process. Its replacement loses the in-memory samples. Run the journey
+with the server and worker loop in one process and start fresh after such a loss.
 
 **Answers and the log.** Every answer Django gives is JSON: an address no slice serves, a
 request Django refuses itself (a wrong host, a body over 16,384 bytes, a malformed
@@ -369,16 +372,90 @@ reachable, is the app's own and has every migration applied, and otherwise 503
 with no detail. Each log line is one declared event; a request is named by the URL
 that matched it, from a closed set, so no path parameter is logged.
 
-**The sweeps** (SV5 B; D9 and D10). Two management commands, each one run, for which SV5's session C
-builds the schedule; until then nothing but the proof runs them. Each exists only under settings
-that install its app, connects as the worker does, and prints counts only. A database error ends
-one with a fixed code (`database_unavailable`).
+### The composed worker
+
+Use `GLOW_SERVICE_ROLE=worker` and `python -m glow_server.worker_runtime` in development or
+test. This validates the configuration, fixes the settings and runs the `run_worker`
+management command. The command also compares the adapter's name with
+`GLOW_IDENTITY_CHAT_PROVIDER`. The chat table entry supplies both the provider factory and the
+name. A wrong startup exits 78. No broker is required. The optional future Redis profile retains its own secret slot.
+
+**Four doors check the role:** the two entrypoints (`glow_server.runtime` requires `api`,
+`glow_server.worker_runtime` requires `worker`), the WSGI module (`glow_server.wsgi`, `api`) and
+the worker's command (`run_worker`, `worker`). Django's own application factory
+(`django.core.wsgi.get_wsgi_application`) is not one: called directly, it builds an HTTP
+application under the worker's role too. Start the server and the worker only by their entrypoints.
+
+Each new worker connection verifies the database and immediately tries a session advisory
+lock. A contender closes its connection and waits one second. Each pass checks ownership
+in `pg_locks` without acquiring again. The lock has the lifetime of that connection, including
+when a provider call is in flight. A new worker then respects the live event lease. A stale
+receipt cannot overwrite a later attempt. A worker that lost its connection learns of it before
+its next push or its next discard of a retired token, and makes neither if another worker has the
+lock. A photo's step makes its calls inside its own transaction, so it finishes them first.
+
+SIGTERM finishes the step in hand; an idle worker stops within about a second. Another SIGTERM
+after the loop has ended, while the process is on its way out, ends it by that signal and not with
+status 0; its work is done by then. A kill can
+leave a lease. In chat the event then waits as after a recorded failure, 30, 60, 120 or 240
+seconds counted from the lost attempt's start, and never less than the lease. After the fifth
+attempt it ends when the lease does.
+
+All limits are provisional. The scheduler is in `glow_server/worker.py`.
+
+| Work | Limit | Reason |
+|---|---|---|
+| Idle or busy elsewhere | Wait 1 second | Bound idle polling while keeping chat latency low |
+| Chat and push including logout | 10 events per lane per pass | Give each lane a turn during bursts |
+| Each photo wake-up lane including policy | 5 events per pass | Limit synchronous sample work |
+| Events with no effect | 100 per pass | Amortize a single conditional update |
+| Each photo state | 5 IDs every 60 seconds, at least 60 seconds old | Give new events time to run and bound repeated calls on unchanged state |
+| Notification sweep | Every 60 seconds, 500 candidates per step | Catch expired sessions and retry disposal without an unbounded scan of rows to change |
+| Retention | Every 3,600 seconds, 500 primary rows per removal plus dependent ledger rows | Reclaim space away from the fast poll |
+| Delivery lease | 30 seconds, reserve 1 second before each synchronous sample call | Leave time to obtain a receipt and skip a push with too little time left |
+| Delivery retry | 5 attempts with 30, 60, 120 and 240 second waits; chat's are the same after a lapsed lease | Span 450 seconds before exhausting a transient failure |
+
+**An event ends after five attempts only when its end can be recorded.** One whose own transaction
+fails is counted in a second one. If that fails too, nothing is counted, the lane waits, and
+the log says `record_failed` at each pass. The lane goes on when the fault ends. A fault that stays
+on one event has no end of its own and holds its lane, in chat every conversation: an operator
+ends it.
+
+**The samples' promises hold for one process, from its start to its end.** The token store holds
+each token until its discard, and the push transport sends no push twice, only in that process's
+memory. Another process, or the same one started again, has empty samples: it can settle
+durable work against them, acknowledge the discard of a token it never had, and accept a push a
+second time. Give a worker that runs by itself a fresh database
+([local development](local-development.md)).
+
+Scheduled steps are due on first use and measured from completion. A publication of the
+photo check toggle can wake a recheck page immediately, including recent approvals.
+The worker pages independently by photo ID through quarantine, unrestricted review,
+removal awaiting purge and, while checking is on, approvals made while it was off.
+Only purge accepts inactive owners. A hold, undecided check or unavailable store leaves
+the photo eligible for a later pass. Missing ports leave the event pending. Other policy
+publications need no recheck.
+
+**How long an unchecked photo stays shown** once the photo check is switched on: the recheck asks
+about five photos a minute, so the last of N is first asked about after about 60 × (N/5 − 1)
+seconds, 199 minutes for 1,000. There is no end while the check answers undecided or a hold
+stands. A reorder starts a photo's 60 seconds again, so repeated reorders can keep it out of the
+periodic pages for as long as they go on (SV5 C2 corrects that).
+
+The owner table in `glow_server/registry.py` reserves `birth_input_submitted` for C2. A disabled feature is announced once and its lane stays off.
+
+**One-shot sweeps.** The command wrappers open and close connections. The worker calls
+the steps directly to keep its lock. Failure of one step leaves the others their turn.
+An unavailable database can end a pass. A foreign identity ends the run immediately
+with `identity_mismatch`. A one-shot command reports `database_unavailable` when it
+cannot establish a connection and exits unsuccessfully on incomplete work.
 
 - **`python -m django notification_sweeps`:** the expired sessions, the inert registrations, the
   notification ledger's retention and the pending token discards
-  ([data model](../architecture/data-model.md)).
+  ([data model](../architecture/data-model.md)). A failed step increments `steps_unknown`
+  and the command ends with `sweep_incomplete`.
 - **`python -m django retention_sweeps`:** four tables that would otherwise only grow, at most 500
-  rows of each per run, the oldest first, each in a transaction of its own. A row another
+  primary rows of each plus their ledger rows per run, the oldest first, each in a transaction of its own. A row another
   transaction holds is left for the next run. It refuses unless the loader ran
   (`loader_required`), and ends with `retention_incomplete`, its counts printed, if a step failed.
 

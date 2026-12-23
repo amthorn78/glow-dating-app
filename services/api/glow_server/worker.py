@@ -1,0 +1,267 @@
+"""One foreground consumer of the composed server's outbox (SV5 D11-D13)."""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections.abc import Callable
+from datetime import timedelta
+from functools import partial
+from typing import Any
+from uuid import UUID
+
+from django.conf import settings
+from django.db import DatabaseError, InterfaceError
+from django.db.models import F
+from django.db.models.functions import Now
+from django.utils import timezone
+from django.utils.module_loading import import_string
+
+from glow_chat.delivery import OutboxDelivery
+from glow_domain import profile_settings as ps
+from glow_notifications.delivery import NotificationDelivery
+from glow_notifications.sweeps import run_sweeps
+from glow_persistence.models import OutboxEvent, SettingVersion
+from glow_profiles import media, settings_store
+from glow_server import connections, diagnostics, loader, registry
+from glow_server.identity import ForeignDatabase
+from glow_server.retention import run_retention
+
+# Provisional. Bound chat latency when idle, and leave room for the other lanes when busy.
+# Cheap, one-statement settlement can empty a larger page. Costlier photo calls
+# get a smaller budget per step. Give an event a minute to run before state recovery.
+SETTLEMENTS = 100
+PHOTO_EVENTS = 5
+PHOTO_PAGE = 5
+PHOTO_AGE = timedelta(minutes=1)
+PHOTO_SECONDS = 60
+PHOTO_STEPS: dict[str, Callable[[UUID], Any]] = {
+    "review": media.review,
+    "check": media.run_check,
+    "purge": media.request_purge,
+    "recheck": media.recheck,
+}
+IDLE_SECONDS = 1
+DELIVERIES = 10
+# Expiry and discard catch-up within a minute. Storage reclamation can wait an hour.
+SWEEP_SECONDS = 60
+RETENTION_SECONDS = 3600
+
+
+def chat_wait(attempts: int) -> timedelta:
+    """Four waits span 450 seconds. A restart reads the same deadline from the row."""
+    return timedelta(seconds=30 * 2 ** min(3, max(0, attempts - 1)))
+
+
+class StopFlag:
+    """A stop a signal's handler can ask for: nothing here takes a lock (DM-114)."""
+
+    asked = False
+
+    def set(self) -> None:
+        self.asked = True
+
+    def is_set(self) -> bool:
+        return self.asked
+
+    def wait(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+
+type Stop = threading.Event | StopFlag
+
+
+class Worker:
+    """One instance per loop. Construct on its thread. The proof shares the server's samples."""
+
+    def __init__(self, stop: Stop, pause: Callable[[float], object] | None = None):
+        self.stop = stop
+        self.pause = pause or stop.wait
+        self.due: dict[str, float] = {}
+        self.chat: OutboxDelivery | None = None
+        self.push: NotificationDelivery | None = None
+        on = loader.process_configuration().adapters.on
+        self.media = "media" in on
+        self.unknown = False
+        self.recheck_due = False
+        self.after: dict[str, UUID | None] = {}
+        if "chat" in on:
+            provider = import_string(settings.GLOW_CHAT_TEXT_READER)()
+            if provider.name != settings.GLOW_IDENTITY_CHAT_PROVIDER:
+                raise loader.ServerRefused(loader.CHAT_PROVIDER_MISMATCH)
+            self.chat = OutboxDelivery(provider)
+        if "push" in on:
+            self.push = NotificationDelivery()
+
+    def run(self) -> None:
+        with connections.single_worker():
+            while not self.stop.is_set():
+                try:
+                    active = self.pass_once()
+                except connections.WorkerBusy:
+                    active = False
+                except (DatabaseError, InterfaceError):
+                    diagnostics.warning("database_unavailable", lane="worker")
+                    active = False
+                if not active and not self.stop.is_set():
+                    self.pause(IDLE_SECONDS)
+
+    def _lane(self, name: str, work: Callable[[], bool], period: int = 0) -> bool:
+        if self.stop.is_set() or (period and time.monotonic() < self.due.get(name, 0)):
+            return False
+        connections.usable_connection()
+        try:
+            return work()
+        except ForeignDatabase:
+            raise
+        except Exception:
+            diagnostics.warning("lane_failed", lane=name)
+            # A statement failure belongs to this lane. Failure to reconnect ends the pass.
+            connections.usable_connection()
+            return False
+        finally:
+            if period:
+                self.due[name] = time.monotonic() + period
+
+    def _deliver(self, lane: str, take: Callable[[], Any]) -> bool:
+        for _ in range(DELIVERIES):
+            if self.stop.is_set():
+                return False
+            result = take()
+            if result is None:
+                return False
+            if result.outcome in ("error", "lost_lease"):
+                diagnostics.warning(
+                    "record_failed" if result.outcome == "error" else "lost_lease", lane=lane
+                )
+                return False
+            if result.outcome == "dead_letter":
+                diagnostics.warning("dead_letter", lane=lane)
+            if result.outcome == "retry":
+                diagnostics.retry(lane, result.attempts, chat_wait(result.attempts))
+                if lane == "chat":
+                    return False
+        return True
+
+    def _pending(self, lane: str) -> Any:
+        return OutboxEvent.objects.filter(
+            registry.selected(lane), state="pending", available_at__lte=Now()
+        ).order_by("available_at", "sequence")
+
+    @staticmethod
+    def _settle(ids: list[UUID]) -> None:
+        if ids:
+            OutboxEvent.objects.filter(pk__in=ids, state="pending").update(
+                state="delivered", delivered_at=Now(), updated_at=Now(), version=F("version") + 1
+            )
+
+    def _no_effect(self) -> bool:
+        ids = list(self._pending("settle").values_list("id", flat=True)[:SETTLEMENTS])
+        self._settle(ids)
+        return len(ids) == SETTLEMENTS
+
+    def _unknown(self) -> bool:
+        unknown = (
+            OutboxEvent.objects.filter(state__in=("pending", "leased"))
+            .exclude(registry.selected())
+            .exists()
+        )
+        if unknown and not self.unknown:
+            diagnostics.warning("unknown_type", lane="registry")
+        self.unknown = unknown
+        return False
+
+    def _photo(self, lane: str, asset: UUID) -> bool:
+        connections.usable_connection()
+        result = PHOTO_STEPS[lane](asset)
+        if result.reason == media.NO_MEDIA_PORTS:
+            diagnostics.warning("provider_missing", lane=lane)
+            return False
+        if result.reason == "ForeignDatabase":
+            raise ForeignDatabase()
+        if result.outcome == "error":
+            diagnostics.warning("step_failed", lane=lane)
+        return True
+
+    def _wakes(self, lane: str) -> bool:
+        pending = self._pending(lane)
+        if lane == "policy" and (not self.media or media.media_ports() is None):
+            # Publications unrelated to photos need no adapter. A toggle waits for its own.
+            other = SettingVersion.objects.exclude(name=ps.PHOTO_CHECK).values("id")
+            pending = pending.filter(payload_ref__in=other)
+        events = list(pending[:PHOTO_EVENTS])
+        for event in events:
+            if self.stop.is_set():
+                return False
+            if lane == "policy":
+                name = SettingVersion.objects.values_list("name", flat=True).get(
+                    pk=event.payload_ref
+                )
+                if name == ps.PHOTO_CHECK:
+                    self.recheck_due = True
+            elif not self._photo(lane, event.aggregate_id):
+                return False
+            connections.usable_connection()
+            self._settle([event.id])
+        return len(events) == PHOTO_EVENTS
+
+    def _photos(self, lane: str) -> bool:
+        after = self.after.get(lane)
+        cutoff = timezone.now() - PHOTO_AGE
+        if lane == "recheck":
+            if not settings_store.read_unlocked(ps.PHOTO_CHECK).content["enabled"]:
+                self.recheck_due = False
+                return False
+            # A publication wakes a page now, including recent approvals. The periodic
+            # sweep catches the rest, including an interrupted wake or undecided check.
+            ids = media.awaiting_recheck(
+                after=after, before=None if self.recheck_due else cutoff, limit=PHOTO_PAGE
+            )
+            self.recheck_due = False
+        else:
+            ids = media.awaiting_step(lane, after=after, before=cutoff, limit=PHOTO_PAGE)
+        for key in ids:
+            if self.stop.is_set():
+                return False
+            asset = UUID(key)
+            self.after[lane] = asset
+            if not self._photo(lane, asset):
+                return False
+        if len(ids) < PHOTO_PAGE:
+            self.after[lane] = None
+        return False
+
+    def _sweep(self) -> bool:
+        run_sweeps(stopping=self.stop.is_set)
+        return False
+
+    def _retain(self) -> bool:
+        run_retention(stopping=self.stop.is_set)
+        return False
+
+    def pass_once(self) -> bool:
+        """Try each lane, without short circuiting. Repeat immediately for a full page."""
+        connections.confirm_worker()
+        active = False
+        if self.chat is not None:
+            take_chat = self.chat.deliver_ready
+            active |= self._lane(
+                "chat", lambda: self._deliver("chat", lambda: take_chat(chat_wait))
+            )
+        if self.push is not None:
+            take_push = self.push.deliver_next
+            active |= self._lane("push", lambda: self._deliver("push", take_push))
+            self._lane("discard", self._sweep, SWEEP_SECONDS)
+        if self.media:
+            for lane in ("review", "check", "purge"):
+                active |= self._lane(lane, partial(self._wakes, lane))
+        active |= self._lane("policy", partial(self._wakes, "policy"))
+        if self.media:
+            if self.recheck_due:
+                self.due.pop("recheck", None)
+            for lane in PHOTO_STEPS:
+                self._lane(lane, partial(self._photos, lane), PHOTO_SECONDS)
+        active |= self._lane("settle", self._no_effect)
+        self._lane("registry", self._unknown)
+        self._lane("retention", self._retain, RETENTION_SECONDS)
+        return active
