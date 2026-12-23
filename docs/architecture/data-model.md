@@ -409,14 +409,19 @@ writer whose events concern the same provider object locks a common account row.
 failed event that may be retried returns to the head with its `available_at` unchanged,
 so nothing overtakes it, and is repeated with the same committed identifiers, so the
 provider never gets a second user, channel, message or member. After five attempts, or
-on a final code, the event is dead-lettered. Every provider error is kept only as a Glow
+on a final code, the event is dead-lettered, when that can be recorded. Every provider error is kept only as a Glow
 code (`provider_unavailable`, `provider_rejected`, `channel_unavailable`,
 `member_unavailable`); no provider text is stored, logged or shown. A message
 authorized before a revocation committed is delivered into the channel's history first
 and the members are removed after it: it stays `accepted` in Glow's record, no member
 can read the channel, and nothing re-sends it. SV5 takes an advisory lock for the worker session immediately after
-identity verification and checks it on each pass. Chat waits from the row's last change.
-An event transaction that fails is counted in a fresh transaction. A failed receipt
+identity verification and checks it on each pass. After a recorded failure the worker's chat lane
+waits from the row's last change, written from the database's clock. After a lapsed lease it waits
+the same time from the lost attempt's start (`lease_expires_at` less the lease's length), and never
+less than the lease; `available_at` does not move. After the fifth attempt a lapsed lease ends the
+event. An event transaction that fails is counted in a fresh transaction. When that fails too
+(`record_failed`), nothing is counted: if it repeats for one event, the event has no end of its own,
+and an operator ends it. A failed receipt
 keeps its committed attempt. A failed reconciliation mark can roll back to a savepoint
 without losing the dead letter. P11 owns deployment.
 

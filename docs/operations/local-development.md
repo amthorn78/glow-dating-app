@@ -107,8 +107,11 @@ described above. From `services/api`, use the same clean environment command, om
 
 Keep the sample feature switches and the run's private directory. Use no inherited provider
 variables, connection URL or broker. The command takes no arguments and has no HTTP port.
-A second process waits for ownership. Send SIGTERM to finish the current step and stop.
-A standalone process has its own sample store and provider memory. Use the composed proof
+A second process waits for ownership. Send SIGTERM to finish the current step and stop; an idle
+worker stops within about a second.
+A standalone process has its own sample store and provider memory. **Give it a fresh database:**
+over one that a server or an earlier worker has used, it settles their work against its own empty
+samples. Use the composed proof
 for checks that depend on the server's samples. The server and worker in separate processes
 cannot share those samples. See the [limits and schedule](configuration.md#the-composed-worker).
 

@@ -15,7 +15,7 @@ provider response or message belongs in a log or metric label.
 | Warning | Interpretation |
 |---|---|
 | `lease_failed`, `receipt_failed` | A delivery transaction failed. Recovery locks the event again and counts the attempt once. |
-| `record_failed` | Recovery also failed. No additional attempt was recorded. A committed lease can still be present. |
+| `record_failed` | Recovery also failed. No additional attempt was recorded. A committed lease can still be present. One that repeats for the same event has no end of its own: the five attempts end only an event whose failures can be recorded. It holds its lane, in chat every conversation. An operator finds the fault, such as a lock held on the row, and ends it. |
 | `lease_short`, `lost_lease` | Too little time for another call, or a newer attempt owns the receipt. |
 | `dead_letter`, `mark_failed` | The event ended, or its separate reconciliation mark failed. Inspect the durable event even if the row has no mark. |
 | `provider_missing`, `unknown_type`, `unlisted` | Check the feature configuration or schema and owner table. Unknown pending events remain pending. Retention preserves unlisted events. |
@@ -30,7 +30,10 @@ mark statement need not roll back the dead letter. A loss of the whole transacti
 still leaves the prior durable state. `steps_unknown` counts failed sweep steps. Their
 printed zeros mean unknown, as indicated by the step warning and the command failure.
 
-The worker reads chat's retry deadline from `updated_at` and attempts on each new head.
+The worker reads chat's retry deadline from the head's own row each time: from `updated_at`, in the
+database's clock, after a recorded failure, and from the lost attempt's start after a lapsed lease,
+with the same waits and never less than the lease. After the fifth attempt a lapsed lease ends the
+event at once.
 One failing chat event delays all chat. Push retries move `available_at` and let later
 events proceed. The sample transport is synchronous. P11B must enforce a hard deadline
 before any live push and bound token-store calls. A hung store can hold the loop and

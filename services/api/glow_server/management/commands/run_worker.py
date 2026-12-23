@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import signal
-import threading
 from typing import Any
 
 from django.core.management.base import BaseCommand
@@ -16,7 +15,7 @@ class Command(BaseCommand):  # type: ignore[misc]
     requires_system_checks: list[str] = []
 
     def handle(self, *args: Any, **options: Any) -> None:
-        stop = threading.Event()
+        stop = worker.StopFlag()
         old = signal.signal(signal.SIGTERM, lambda *_: stop.set())
         try:
             loader.require_role(loader.process_configuration().service_role, "worker")

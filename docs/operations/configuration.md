@@ -274,8 +274,9 @@ name them (`glow_server.connections`):
 
 **How long a connection lives.** `CONN_MAX_AGE` is 0 and `CONN_HEALTH_CHECKS` is on for the
 server: one connection for each request. The worker's set names no age, since a worker has no request at
-whose end Django would close it (under the composed server's own settings a command keeps theirs); before each pass, and after each provider call, it asks the
-connection itself and replaces one that does not answer (`usable_connection`). A connection whose
+whose end Django would close it (under the composed server's own settings a command keeps theirs); before each pass, before each push and each discard of a
+retired token, and after each provider call, it asks the connection itself and replaces one that
+does not answer (`usable_connection`). A connection whose
 set-up fails is closed, in any thread, and the first error is the one raised.
 
 **Every refusal is one fixed code** that may name a variable or a slot, and never
@@ -375,17 +376,28 @@ that matched it, from a closed set, so no path parameter is logged.
 
 Use `GLOW_SERVICE_ROLE=worker` and `python -m glow_server.worker_runtime` in development or
 test. This validates the configuration, fixes the settings and runs the `run_worker`
-management command. The server and WSGI require `api`. The worker command also checks its role
-and compares the adapter's name with `GLOW_IDENTITY_CHAT_PROVIDER`. The chat table entry
-supplies both the provider factory and the name. A wrong startup exits 78. No broker is
-required. The optional future Redis profile retains its own secret slot.
+management command. The command also compares the adapter's name with
+`GLOW_IDENTITY_CHAT_PROVIDER`. The chat table entry supplies both the provider factory and the
+name. A wrong startup exits 78. No broker is required. The optional future Redis profile retains its own secret slot.
+
+**Four doors check the role:** the two entrypoints (`glow_server.runtime` requires `api`,
+`glow_server.worker_runtime` requires `worker`), the WSGI module (`glow_server.wsgi`, `api`) and
+the worker's command (`run_worker`, `worker`). Django's own application factory
+(`django.core.wsgi.get_wsgi_application`) is not one: called directly, it builds an HTTP
+application under the worker's role too. Start the server and the worker only by their entrypoints.
 
 Each new worker connection verifies the database and immediately tries a session advisory
 lock. A contender closes its connection and waits one second. Each pass checks ownership
 in `pg_locks` without acquiring again. The lock has the lifetime of that connection, including
 when a provider call is in flight. A new worker then respects the live event lease. A stale
-receipt cannot overwrite a later attempt. SIGTERM finishes the step in hand. A kill can
-leave a lease for its remaining lifetime.
+receipt cannot overwrite a later attempt. A worker that lost its connection learns of it before
+its next push or its next discard of a retired token, and makes neither if another worker has the
+lock. A photo's step makes its calls inside its own transaction, so it finishes them first.
+
+SIGTERM finishes the step in hand; an idle worker stops within about a second. A kill can
+leave a lease. In chat the event then waits as after a recorded failure, 30, 60, 120 or 240
+seconds counted from the lost attempt's start, and never less than the lease. After the fifth
+attempt it ends when the lease does.
 
 All limits are provisional. The scheduler is in `glow_server/worker.py`.
 
@@ -399,7 +411,20 @@ All limits are provisional. The scheduler is in `glow_server/worker.py`.
 | Notification sweep | Every 60 seconds, 500 candidates per step | Catch expired sessions and retry disposal without an unbounded scan of rows to change |
 | Retention | Every 3,600 seconds, 500 primary rows per removal plus dependent ledger rows | Reclaim space away from the fast poll |
 | Delivery lease | 30 seconds, reserve 1 second before each synchronous sample call | Leave time to obtain a receipt and skip a push with too little time left |
-| Delivery retry | 5 attempts with 30, 60, 120 and 240 second waits | Span 450 seconds before exhausting a transient failure |
+| Delivery retry | 5 attempts with 30, 60, 120 and 240 second waits; chat's are the same after a lapsed lease | Span 450 seconds before exhausting a transient failure |
+
+**An event ends after five attempts only when its end can be recorded.** One whose own transaction
+fails is counted in a second one. If that fails too, nothing is counted, the lane waits, and
+the log says `record_failed` at each pass. The lane goes on when the fault ends. A fault that stays
+on one event has no end of its own and holds its lane, in chat every conversation: an operator
+ends it.
+
+**The samples' promises hold for one process, from its start to its end.** The token store holds
+each token until its discard, and the push transport sends no push twice, only in that process's
+memory. Another process, or the same one started again, has empty samples: it can settle
+durable work against them, acknowledge the discard of a token it never had, and accept a push a
+second time. Give a worker that runs by itself a fresh database
+([local development](local-development.md)).
 
 Scheduled steps are due on first use and measured from completion. A publication of the
 photo check toggle can wake a recheck page immediately, including recent approvals.
@@ -407,8 +432,15 @@ The worker pages independently by photo ID through quarantine, unrestricted revi
 removal awaiting purge and, while checking is on, approvals made while it was off.
 Only purge accepts inactive owners. A hold, undecided check or unavailable store leaves
 the photo eligible for a later pass. Missing ports leave the event pending. Other policy
-publications need no recheck. The owner table in `glow_server/registry.py` reserves
-`birth_input_submitted` for C2. A disabled feature is announced once and its lane stays off.
+publications need no recheck.
+
+**How long an unchecked photo stays shown** once the photo check is switched on: the recheck asks
+about five photos a minute, so the last of N is first asked about after about 60 × (N/5 − 1)
+seconds, 199 minutes for 1,000. There is no end while the check answers undecided or a hold
+stands. A reorder starts a photo's 60 seconds again, so repeated reorders can keep it out of the
+periodic pages for as long as they go on (SV5 C2 corrects that).
+
+The owner table in `glow_server/registry.py` reserves `birth_input_submitted` for C2. A disabled feature is announced once and its lane stays off.
 
 **One-shot sweeps.** The command wrappers open and close connections. The worker calls
 the steps directly to keep its lock. Failure of one step leaves the others their turn.
