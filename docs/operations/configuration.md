@@ -190,7 +190,7 @@ entrypoint and image do not change: the image still copies `glow_api` and `glow_
 `requirements.lock` and starts `glow_api.runtime`. The composed server starts only
 through its own loader (`glow_server.loader`), in **development and test only**:
 `staging` and `production` are refused (`runtime_activation_unavailable`) before
-anything else is read. Its entrypoint is `python -m glow_server.runtime`, on
+the loader reads anything else. Its entrypoint is `python -m glow_server.runtime`, on
 loopback only. The [SV5 brief](../planning/sv5-composed-server-worker.md), D2 to
 D7, decides all of this.
 
@@ -273,8 +273,8 @@ name them (`glow_server.connections`):
 - **`migrate`** is the server's own command under these settings: Django's, with no timeout.
 
 **How long a connection lives.** `CONN_MAX_AGE` is 0 and `CONN_HEALTH_CHECKS` is on for the
-server: one connection for each request. The worker's has no age, since a worker has no request at
-whose end Django would close it; before each pass, and after each provider call, it asks the
+server: one connection for each request. The worker's set names no age, since a worker has no request at
+whose end Django would close it (under the composed server's own settings a command keeps theirs); before each pass, and after each provider call, it asks the
 connection itself and replaces one that does not answer (`usable_connection`). A connection whose
 set-up fails is closed, in any thread, and the first error is the one raised.
 

@@ -1127,20 +1127,33 @@ App Manager 15, at the code head `c8f2346` and the records head `466c743`:
 - **Codex** on `4e1f518`: completed, no findings.
 - **The manager** checked R1, R2, R3, R4 and N2 in the source, and N2 by calling both functions at `c8f2346`: for the same `OperationalError`, chat answers `provider_unavailable`, retryable, and SV2's and SV3's commands that nest a chat writer answer `state_conflict`, final. The review carried N2 as a nit. It is against D10 ("one answer on every Glow route") and B's acceptance check, and it tells a member that a like, a block, an unmatch or a pause was refused for good when nothing was stored. So the manager puts it in class (a).
 
-The dispositions are the manager's proposals until the Dev Manager answers DM-112.
+Dev Manager 8 settled the dispositions in DM-112 (`9735082`), and its answer is in the table.
 
-| Finding | What | Proposed disposition |
+| Finding | What | Disposition (App Manager 15, by DM-112) |
 |---|---|---|
-| R1, should fix, class (c) | The guides promise a safe repeat on every route; allauth's routes have no key | Corrected in words, in B-C1 and by the manager (DM-112, item 2) |
-| N2, nit in the review; class (a) by the manager | A nested chat writer's timeout is answered 409, final | Corrected by B-C1 (DM-112, item 1) |
-| R2, should fix, latent | An error in one step of the notification sweep ends the run | Corrected by B-C1 (DM-112, item 3) |
-| R6, small | The connection helper's guard misses autocommit turned off | Corrected by B-C1. The plain form, `get_autocommit()`, opens a connection first and fails 13 tests; the manager's trial found another |
-| R7 | One mutation that nothing catches; three only the database does | The exact counts, and two offline pins, by B-C1 |
-| N4 | Sentences that are not true | The docstrings in files B-C1 opens; the guides' and the record's by the manager; the rest carried to session C |
+| R1, should fix, class (c) | The guides promise a safe repeat on every route; allauth's routes have no key | **Words only,** the Dev Manager's (AY2, AY3a): a sign-out is repeated until it succeeds, and a refresh once. In `answers.py` by B-C1, in the guides with its integration |
+| N2, nit in the review; class (a) by the manager | A nested chat writer's timeout is answered 409, final | **B-C1,** and a deadlock with it, there and in the server's handler: 409 or 500, final, today. A connection lost in a nested writer already answers 503 |
+| R2, should fix, latent | An error in one step of the notification sweep ends the run | **Session C,** as a binding requirement (D11, C's acceptance check). Nothing schedules the sweep before its four steps fail alone |
+| R6, small | The connection helper's guard misses autocommit turned off | **B-C1.** The plain form, `get_autocommit()`, opens a connection first and fails 13 tests; the manager's trial found another |
+| R7 | One mutation that nothing catches; three only the database does | **B-C1:** the exact count in one chat case, and two offline pins |
+| N4 | Sentences that are not true | **B-C1** for the files it changes; the guides' and this record's by the manager (below); `retention.py`'s, `glow_chat/contract.py`'s and `cache.py`'s to session C |
 | R3 | Sign-in answers 401 when its last step times out | Carried to AC1's brief, with allauth's upgrade. The guide says it |
-| R4 | A discovery card can lose a photo whose read timed out, and each read can wait | Carried to the next change to `glow_discovery/pages.py`; the guide says it |
+| R4 | A discovery card can lose a photo whose read timed out, and each read can wait | Carried to the next change to `glow_discovery/pages.py`, **at the latest before stage 2:** one held account with three photos waits 12 seconds against a request timeout of 10 (the P11 plan) |
 | R5 | The events' retention reads the whole table; near 20 million kept messages it would stop | Carried to the P11 plan, with an index |
-| N1 | Three rules for "retryable" | Kept: a retry is right or harmless in each. A deadlock at the handler is retryable, as in chat |
-| N3 | Two counts of the first two steps say more than they know | B-C1, with R2, if it fits; otherwise session C |
+| N1 | Three rules for "retryable" | Kept, but for the deadlock (B-C1) |
+| N3 | Two counts of the first two steps say more than they know | **B-C1,** as words: B's acceptance check is that no count claims what the sweep does not know |
 | N5 to N11 | A foreign database met inside a sweep; `migrate`'s checks; `PYTHONPATH`; the keepalive's 10 seconds; a store that hangs; a sign-in's slot; what the commands print | N5, N9 and N11 to session C; N8 to the P11 plan; N6, N7 and N10 recorded as limits |
-| The ten older points | On `main`; the review reads none as exploitable | 1 to 3 to AC1's brief; 4 with R1's words; 5 is R4; 6 is N2; 7 is N1; 8 is N3; 9 is a stated limit of the store's port; 10 to P08 and P11 |
+| The ten older points | On `main`; the review reads none as exploitable | Listed below, each with its home |
+
+**The ten older points,** with their files at `c8f2346`:
+1. A sign-up is not one transaction (`glow_identity/adapter.py:65-74`; its docstring says so): a failure after `save_user` leaves an account with no address row. To AC1's brief.
+2. A sign-in's last step answers any error as 401 (`adapter.py:98-109`; R3). To AC1's brief.
+3. allauth 65.21.1 spends a verification code before its database work (`email_verification_by_code.py`, `finish`), so a failed attempt uses it up. To AC1's brief.
+4. Django turns a failed write of an existing session row into `UpdateError` (`contrib/sessions/backends/db.py:134-137`), so a sign-out and a refresh answer 500 there. In R1's words.
+5. R4. 6. N2. 7. N1. 8. N3.
+9. Custody rests on the token store's port: a store that returned a reference twice would lose it (`glow_domain/notifications.py:279-283`). To the P11 plan, for the real store.
+10. Deleting an account's or a session's row through the ORM would remove its registrations by cascade and drop a reference whose token the store still holds (`glow_persistence/models.py:1033`, `1035`; no code deletes either today): to P08. And the notification sweep removes a dead letter's ledger rows after 30 days while the dead letter stays (`glow_notifications/sweeps.py:260-271`): to the P11 plan.
+
+**What was searched before a finding was carried** (PF02-R18): root `AGENTS.md` and this item's brief, D9 to D11, "Exclusions" and the acceptance checks, for each finding's subject and its answer. Three contradict the item's own text and are not carried as nits: N2 and the deadlock (D10), N3 (B's acceptance check). R3 and R4 touch D10's sentence, which now says what holds for each (AY1a, AY2a). No other rule or claim was found against R5, N1 or N5 to N11.
+
+**N4: what this record's section B says and is not so.** "Below that, the request itself would end before that wait" is false at request timeouts of 4 to 7 seconds, where the lock's timeout ends it first. A sign-in whose last step times out does store one thing, `last_login`. `connect_timeout` is for each address, so 20 seconds in all with `localhost`. "A test holds it", of `migrate`'s set, is a search of the source for two spellings.
