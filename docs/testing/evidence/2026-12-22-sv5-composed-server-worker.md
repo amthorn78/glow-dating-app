@@ -1119,3 +1119,28 @@ App Manager 15, at the code head `c8f2346` and the records head `466c743`:
 - **Fifteen reversals of the manager's own,** each caught by the API's offline tests: a held reference not honoured; a failed read that goes on to the store; a failed discard whose row is deleted; the first step's row count not judged; the helper used inside a transaction; the thread's set not put back, and its connection left open; `migrate` on the worker's set; the retention command on the server's; `dead_letter` removed; `message_submitted` listed; any `InternalError` retryable; a foreign database retryable; one more name passed on; a failing close not suppressed.
 - **For the review:** the slices take **every** `InternalError` as a timeout, by its type's name, while the server's handler takes one only with SQLSTATE 25P03. The two rules differ.
 - **For the Dev Manager's pre-merge read:** that difference; sign-in's 401 when the account's row is locked; the `UserSession` rows no sweep removes; and D24's new words, which the manager applied to the SV4 brief as the session gave them.
+
+### Exact-head review of B (23 December 2026)
+
+- **The review:** an independent session, from the review prompt's revision 1 at `4e1f518`, of code head `c8f2346`. Environment check, start gate and classification passed; the checkout left clean. **Verdict: changes requested, narrowly.** No blocking finding, and none on custody, retention or a secret. It could not make the reference leave its row or a kept event go.
+- **What it ran:** the API's 961 tests and the proof's 475, both packages' lint and types; the chat suite, 71 of 71, and the composed suite, 26 of 26, on a throwaway PostgreSQL; 35 offline reversals and eight on the database; 19 probes of its own, seven of them through the routes. It read runs 51175783977 and 51179971365, thirteen of thirteen jobs each. A usage limit stopped four of its five sub-reviewers mid-work; it resumed each, and names what stayed narrower: four database probes on the connections, some identity routes, and the model's five-actor run.
+- **Codex** on `4e1f518`: completed, no findings.
+- **The manager** checked R1, R2, R3, R4 and N2 in the source, and N2 by calling both functions at `c8f2346`: for the same `OperationalError`, chat answers `provider_unavailable`, retryable, and SV2's and SV3's commands that nest a chat writer answer `state_conflict`, final. The review carried N2 as a nit. It is against D10 ("one answer on every Glow route") and B's acceptance check, and it tells a member that a like, a block, an unmatch or a pause was refused for good when nothing was stored. So the manager puts it in class (a).
+
+The dispositions are the manager's proposals until the Dev Manager answers DM-112.
+
+| Finding | What | Proposed disposition |
+|---|---|---|
+| R1, should fix, class (c) | The guides promise a safe repeat on every route; allauth's routes have no key | Corrected in words, in B-C1 and by the manager (DM-112, item 2) |
+| N2, nit in the review; class (a) by the manager | A nested chat writer's timeout is answered 409, final | Corrected by B-C1 (DM-112, item 1) |
+| R2, should fix, latent | An error in one step of the notification sweep ends the run | Corrected by B-C1 (DM-112, item 3) |
+| R6, small | The connection helper's guard misses autocommit turned off | Corrected by B-C1. The plain form, `get_autocommit()`, opens a connection first and fails 13 tests; the manager's trial found another |
+| R7 | One mutation that nothing catches; three only the database does | The exact counts, and two offline pins, by B-C1 |
+| N4 | Sentences that are not true | The docstrings in files B-C1 opens; the guides' and the record's by the manager; the rest carried to session C |
+| R3 | Sign-in answers 401 when its last step times out | Carried to AC1's brief, with allauth's upgrade. The guide says it |
+| R4 | A discovery card can lose a photo whose read timed out, and each read can wait | Carried to the next change to `glow_discovery/pages.py`; the guide says it |
+| R5 | The events' retention reads the whole table; near 20 million kept messages it would stop | Carried to the P11 plan, with an index |
+| N1 | Three rules for "retryable" | Kept: a retry is right or harmless in each. A deadlock at the handler is retryable, as in chat |
+| N3 | Two counts of the first two steps say more than they know | B-C1, with R2, if it fits; otherwise session C |
+| N5 to N11 | A foreign database met inside a sweep; `migrate`'s checks; `PYTHONPATH`; the keepalive's 10 seconds; a store that hangs; a sign-in's slot; what the commands print | N5, N9 and N11 to session C; N8 to the P11 plan; N6, N7 and N10 recorded as limits |
+| The ten older points | On `main`; the review reads none as exploitable | 1 to 3 to AC1's brief; 4 with R1's words; 5 is R4; 6 is N2; 7 is N1; 8 is N3; 9 is a stated limit of the store's port; 10 to P08 and P11 |
