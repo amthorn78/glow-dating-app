@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (23 December 2026; SV5 C1-C1's delta review with Nathan)
+# Current handoff — App Manager 16 (23 December 2026; DM-115, SV5 C1's pre-merge read, with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,18 +13,18 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 (no HDE design decision), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.22): stage 1: SV5, SV2-L, SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV4, SV2-R.
-- **Owner directions:** OD-01 to OD-100. **Review log:** DM-01 to DM-114. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-100. **Review log:** DM-01 to DM-115. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (23 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Nathan, then C1-C1's delta review session | Its report (`docs/ephemeral/2026-12-23-sv5-c1-c1-delta-review-prompt.md`), given 23 December | Ask Nathan; the review pushes nothing |
+| App Manager 16 | Nathan, then Dev Manager 9 | DM-115's report (`docs/ephemeral/2026-12-23-dm-115-sv5-c1-pre-merge-read.md`), given 23 December | Look at `claude/dev-manager`; ask Nathan |
 
 ## Next actions
 
-1. **SV5:** [its brief](../planning/sv5-composed-server-worker.md), revision 6. A1, A2 and B are merged (B's receipt is in the SV5 record). Session C is cut in two, as DM-113 advised. **C1, the worker,** is built, verified and integrated (code `134aadc`), and reviewed: changes requested, one finding blocking (the SV5 record, "Exact-head review of C1"). **C1-C1,** its correction (DM-114), is built and verified: R1 to R5, code `10457d0`, 57 lines. R6 went to C2 (BA4). **Its delta review** is with Nathan. **With its report:** the dispositions; the pre-merge read, DM-115 ("Deferred conditions" lists what is new, the workflow's Chromium retry among it, with what C1's prompt marks "(this prompt)"); one ask to Codex on the final head, whose refusal on limits does not block (OD-100); that head's own run, whole; the merge. **Then C2, before AC1:** the chart step, the journey with the worker alone, AC1's two commands and the concurrency run, with R6, R7 and M2 from C1's review. **Binding:** nothing schedules the notification sweep before its four steps fail alone (DM-112); no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
-2. **Manager records:** PF02 is at revision 1.10, approved in DM-114; three lines since then wait for DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
+1. **SV5:** [its brief](../planning/sv5-composed-server-worker.md), revision 6. A1, A2 and B are merged (B's receipt is in the SV5 record). Session C is cut in two, as DM-113 advised. **C1, the worker,** is built, verified and integrated (code `134aadc`), and reviewed: changes requested, one finding blocking (the SV5 record, "Exact-head review of C1"). **C1-C1,** its correction (DM-114), is built and verified: R1 to R5, code `10457d0`, 57 lines. R6 went to C2 (BA4). **Its delta review** approves, with four nits (the record). **DM-115,** the pre-merge read, is with Dev Manager 9; it also places the repair of the workflow's Chromium retry. **With its report:** its words by script; PR68's run on the final head; one ask to Codex there (OD-100); the checklist; the merge, the receipt, the pruning. **Then C2, before AC1:** the chart step, the journey with the worker alone, AC1's two commands and the concurrency run, with R6, R7 and M2 from C1's review. **Binding:** nothing schedules the notification sweep before its four steps fail alone (DM-112); no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+2. **Manager records:** PF02 is at revision 1.10, approved in DM-114; its lines since then wait for DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 

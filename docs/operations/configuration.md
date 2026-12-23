@@ -394,7 +394,9 @@ receipt cannot overwrite a later attempt. A worker that lost its connection lear
 its next push or its next discard of a retired token, and makes neither if another worker has the
 lock. A photo's step makes its calls inside its own transaction, so it finishes them first.
 
-SIGTERM finishes the step in hand; an idle worker stops within about a second. A kill can
+SIGTERM finishes the step in hand; an idle worker stops within about a second. Another SIGTERM
+after the loop has ended, while the process is on its way out, ends it by that signal and not with
+status 0; its work is done by then. A kill can
 leave a lease. In chat the event then waits as after a recorded failure, 30, 60, 120 or 240
 seconds counted from the lost attempt's start, and never less than the lease. After the fifth
 attempt it ends when the lease does.
