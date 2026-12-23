@@ -1199,7 +1199,9 @@ def _only_the_nested_writer_waits(
     from django.db import connection
 
     replies: list[Reply] = []
-    waiting: set[bool] = set()
+    # The statements that waited, by backend and start, and whether each was the expected one.
+    waiting: dict[tuple[int, Any], bool] = {}
+    seen: set[tuple[int, Any]] = set()
     longest = 0.0
     before = _pair_state()
     with holding(held) as blocker:
@@ -1210,20 +1212,30 @@ def _only_the_nested_writer_waits(
             while thread.is_alive():
                 # The statement is compared in the database: its text can hold a member's value.
                 cursor.execute(
-                    "SELECT query LIKE %s, extract(epoch FROM clock_timestamp() - query_start)"
+                    "SELECT pid, query_start, query LIKE %s,"
+                    " extract(epoch FROM clock_timestamp() - query_start)"
                     " FROM pg_catalog.pg_stat_activity"
                     " WHERE datname=current_database() AND %s=ANY(pg_blocking_pids(pid))",
                     [waits, blocker],
                 )
-                for its_own, seconds in cursor.fetchall():
-                    waiting.add(bool(its_own))
+                rows = {(row[0], row[1]): row[2:] for row in cursor.fetchall()}
+                # PostgreSQL reads a backend's statement before it asks what blocks it, so one that
+                # begins to wait in between is given with the statement before it. A wait for the
+                # holder lasts the lock's timeout, so it is counted when two polls running see it.
+                for key in rows.keys() & seen:
+                    its_own, seconds = rows[key]
+                    waiting[key] = bool(its_own)
                     longest = max(longest, float(seconds))
+                seen = set(rows)
                 time.sleep(0.01)
         thread.join(timeout=30)
         waited = time.monotonic() - began
     expect(len(replies) == 1, f"{what}: answered")
     _unavailable(replies[0], what)
-    expect(waiting == {True}, f"{what}: the nested writer's statement is the only one that waited")
+    expect(
+        list(waiting.values()) == [True],
+        f"{what}: the nested writer's statement is the only one that waited",
+    )
     # From below by this process's clock, and from above by the database's own, which a slow runner
     # does not move: the wait ended at the lock's 1.2 s, well before the request's 3.
     expect(waited > 1.1, f"{what}: after the lock's timeout ({waited:.2f} s)")

@@ -287,6 +287,30 @@ def configured(request_timeout_seconds: int) -> Iterator[None]:
 
 
 @contextmanager
+def clocks_no_held_value_can_equal() -> Iterator[None]:
+    """What this process's clocks print into the texts the suite scans, made unable to equal a held
+    value, as ``profile_suite.duration`` makes the results JSON's (DM-64 T4). The scan's own rules
+    stay as they are, and every occurrence still counts.
+
+    A request's ``duration_ms`` was printed with every decimal, so 40.735 ms was the held latitude
+    to three decimals: here the event's clock ticks in whole milliseconds, and the number's
+    decimals are zeros or nines. An answer's ``Date`` was the second it was sent, which can be a
+    held birth time: here it is the start of its hour. The server started as a process of its own
+    keeps its clocks."""
+    from unittest import mock
+    from wsgiref import handlers
+
+    from glow_api import telemetry
+
+    ticking, dated = telemetry.monotonic, handlers.format_date_time
+    with (
+        mock.patch.object(telemetry, "monotonic", lambda: round(ticking() * 1000) / 1000),
+        mock.patch.object(handlers, "format_date_time", lambda at: dated(at - at % 3600)),
+    ):
+        yield
+
+
+@contextmanager
 def logging_to_the_capture(records: list[str]) -> Iterator[None]:
     """The server's settings point its log handlers at the process's stderr as it was when they
     were made. Within the block they write to ``sys.stderr`` as it is now, the suite's capture, so

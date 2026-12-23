@@ -2106,9 +2106,10 @@ jobs:
           # line of the signing key) may be in the suite's output or in its results JSON, and the
           # suite's own scans of every secret and member value it handled must report clean. Only
           # then is the output shown and the JSON uploaded (the next steps read this step's `scan`
-          # output); otherwise the log shows counts only, never a line of the suite's output, and
-          # the check removes the JSON. The server's own log lines, one declared event each, are
-          # scanned with the rest and counted, not shown.
+          # output); otherwise the log shows counts and, in the check's own fixed words, which scan
+          # was not clean and why, never a line of the suite's output, and the check removes the
+          # JSON. The server's own log lines, one declared event each, are scanned with the rest
+          # and counted, not shown.
           env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
             python -m glow_ordering_proof.composed_scan "$DIR" "$DIR/composed.log" .work/composed-results.json
           scan=$?

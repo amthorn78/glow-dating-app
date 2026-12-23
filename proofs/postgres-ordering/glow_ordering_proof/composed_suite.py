@@ -44,6 +44,8 @@ SCAN_CLEAN = "composed secret scan: clean"
 SCAN_FOUND = "composed secret scan: FOUND"
 VALUES_CLEAN = "composed value scan: clean"
 VALUES_FOUND = "composed value scan: FOUND"
+# The text the value scan reads here beside ``output_texts``'s, by name, for its messages.
+PROCESSES = "the server processes' output"
 NOT_READY = "not_ready"
 READY = "ready"
 
@@ -108,6 +110,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
     from glow_ordering_proof.composed_support import (
         HttpContext,
         LoopbackServer,
+        clocks_no_held_value_can_equal,
         logging_to_the_capture,
     )
     from glow_ordering_proof.discovery_support import DiscoveryContext
@@ -155,7 +158,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         if report.server.get("superuser") != "false":
             print("refusing: the composed suite connects as a non-superuser role")
             return 1
-        with logging_to_the_capture(capture.records):
+        with clocks_no_held_value_can_equal(), logging_to_the_capture(capture.records):
             server = LoopbackServer().start()
             identity = HttpContext(ledger, port=server.port)
             ctx = composed_cases.ComposedContext(
@@ -228,6 +231,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         flush=True,
     )
     texts = output_texts(capture, headers, scanned)
+    texts[PROCESSES] = processes
     for where in values.where(texts, headers="the response headers") if report.values_found else []:
         # The kind of value and the text it was found in, never the value.
         print(f"{VALUES_FOUND}: {where}", flush=True)

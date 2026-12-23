@@ -9,6 +9,7 @@ the concurrency run's parts, and the job's scan of what its first commands print
 - **The journey** calls no step, no deliverer and no sweep, and seeds nothing.
 - **The run** has an operation for each of its kinds, and its planted control changes one lock
   order in the proof and puts it back.
+- **The suite's clocks** print nothing that can equal a value it holds.
 """
 
 from __future__ import annotations
@@ -23,7 +24,8 @@ import sys
 import tempfile
 import threading
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import AbstractContextManager, nullcontext, redirect_stderr, redirect_stdout
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -345,6 +347,56 @@ assert seen==[high,low]
             secrets.environ(),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class ClockTests(unittest.TestCase):
+    """What the suite's own clocks print is no held value, by the prints and not by the scan."""
+
+    # The two points and the two birth times the composed suite holds.
+    HELD = ("40.735425", "-73.807730", "04:13:27", "05:06:07")
+
+    def setUp(self) -> None:
+        from glow_ordering_proof.profile_support import ValueLedger
+
+        self.values = ValueLedger()
+        for value in self.HELD:
+            self.values.add(value)
+
+    def test_no_requests_duration_can_equal_a_held_coordinate(self) -> None:
+        from glow_api import telemetry
+
+        # As the middleware computes it, for requests of 40.7354 ms and 73.8077 ms.
+        def printed(clocks: AbstractContextManager[None], milliseconds: float, start: float) -> str:
+            now = [start]
+            with mock.patch.object(telemetry, "monotonic", lambda: now[0]):
+                with clocks:
+                    started = telemetry.monotonic()
+                    now[0] += milliseconds / 1000
+                    return repr({"duration_ms": (telemetry.monotonic() - started) * 1000})
+
+        for milliseconds in (40.7354, 73.8077):
+            self.assertEqual(self.values.found_in(printed(nullcontext(), milliseconds, 0.0)), 1)
+            for start in range(0, 100_000, 997):
+                clocks = composed_support.clocks_no_held_value_can_equal()
+                text = printed(clocks, milliseconds, start * 1.000123)
+                self.assertEqual(self.values.found_in(text), 0)
+
+    def test_no_answers_date_can_equal_a_held_birth_time(self) -> None:
+        from wsgiref import handlers
+
+        for hour, minute, second in ((4, 13, 27), (5, 6, 7)):
+            at = datetime(2026, 12, 23, hour, minute, second, tzinfo=UTC).timestamp()
+            held = "Date: " + handlers.format_date_time(at)
+            self.assertEqual(self.values.found_in("", headers=held), 1)
+            with composed_support.clocks_no_held_value_can_equal():
+                printed = "Date: " + handlers.format_date_time(at)
+            self.assertEqual(printed, f"Date: Wed, 23 Dec 2026 {hour:02d}:00:00 GMT")
+            self.assertEqual(self.values.found_in("", headers=printed), 0)
+
+    def test_the_suite_runs_every_case_under_them(self) -> None:
+        text = (PROOF_ROOT / "glow_ordering_proof" / "composed_suite.py").read_text("utf-8")
+        block = "with clocks_no_held_value_can_equal(), logging_to_the_capture(capture.records):"
+        self.assertLess(text.index(block), text.index("LoopbackServer().start()"))
 
 
 class PreparedOutputTests(unittest.TestCase):

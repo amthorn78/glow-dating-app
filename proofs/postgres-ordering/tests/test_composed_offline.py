@@ -933,6 +933,38 @@ class ScanTests(ComposedCase):
                 self.assertEqual(status, composed_scan.REFUSED)
                 self.assertFalse(self.results.exists())
 
+    def test_a_withheld_log_says_which_scan_and_where_in_fixed_words(self) -> None:
+        from glow_ordering_proof import composed_suite, profile_suite
+        from glow_ordering_proof.profile_support import KINDS
+
+        self.assertEqual(composed_scan.KINDS, tuple(KINDS.values()))
+        capture = mock.Mock(records=[], written=[])
+        self.assertEqual(
+            composed_scan.TEXTS,
+            (*profile_suite.output_texts(capture, "", ""), composed_suite.PROCESSES),
+        )
+        lines = self.CLEAN.splitlines(keepends=True)
+        where = f"{KINDS['decimal']} in the log records"
+        found = lines[2].replace("clean", "FOUND").replace("; 0 found", "; 1 found")
+        planted = "planted-value-of-a-member"
+        log = "".join(
+            (
+                *lines[:2],
+                found,
+                f"{composed_suite.VALUES_FOUND}: {where}\n",
+                f"{composed_suite.VALUES_FOUND}: {where} {planted}\n",
+                f"{composed_suite.VALUES_FOUND}: {planted}\n",
+            )
+        )
+        status, printed = self.scan(log)
+        self.assertEqual(status, composed_scan.REFUSED)
+        self.assertIn("  composed secret scan: clean\n", printed)
+        self.assertIn("  composed value scan: not clean\n", printed)
+        self.assertEqual(printed.count(f"  composed value scan: {where}\n"), 1)
+        self.assertNotIn(planted, printed)
+        self.assertIn("  composed value scan: 0 result lines, not one\n", self.scan(lines[1])[1])
+        self.assertNotIn("  composed", self.scan(self.CLEAN)[1])
+
     def test_a_missing_or_malformed_file_refuses_and_removes_the_results(self) -> None:
         for name in ("identity", "secrets/GLOW_JWT_SIGNING_KEY", "superuser-password"):
             with self.subTest(missing=name):
