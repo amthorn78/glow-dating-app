@@ -1599,3 +1599,23 @@ API tests and 55 contract tests. The hosted logs show Python 3.12.14, Node
 
 The code push stood alone until this run completed. No rerun, dispatch, PR, review,
 comment, merge or Notion change. The follow-up commit adds this C1 section only.
+
+### Manager verification of C1 (23 December 2026)
+
+App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
+
+- **The branch:** the prompt's commit is the code head's parent, and the records head changes this record only. 50 paths, each an owned one. The trusted classifier: `"full": true`. The locks, the workflow, the `Dockerfile`, the migrations, `glow_domain`, `glow_identity`, `glow_discovery`, the contracts and the mobile app are unchanged.
+- **The run of record,** 51298853051, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 982 API tests, 475 proof tests, every suite's verdict PASS (ordering 56, 108 and 66, identity 55, profile 77, discovery 70, chat 76, composed 36), "Application checks passed".
+- **The manager's own run** on a clean export: 982 API tests, 475 proof tests, 55 contract tests, lint, format, types, and no migration to make.
+- **The code read whole:** `worker.py`, `registry.py`, `worker_runtime.py`, `run_worker.py`, `diagnostics.py`, both deliverers' changes, the sweeps, the retention, the connections, the loader and the photo reads, against D11 to D13; and the twelve new cases.
+- **A departure from the prompt.** Its section 1 says to stop when `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` is present. The session found the three names in its outer shell, went on in a cleared environment, and says that it read and passed on no value. It also ran Python 3.12.15, with no Node, npm or Docker. The manager cannot see that shell. The evidence does not rest on it: GitHub's run and the manager's own both pass. A search of every added line and both commit messages for connection strings, keys and tokens found none.
+
+**Three findings of the manager's own, for the exact-head review to judge:**
+
+1. **A lapsed lease skips chat's wait.** `OutboxDelivery._ready` applies the wait to a `pending` event only. An event left `leased` by a worker that died or lost its connection in mid-call, with the recording lost too, is taken again when the lease ends: 30 seconds after each of its first four attempts, where a recorded retry waits 30, 60, 120 and 240. Five such losses in a row end a message in about 2.5 minutes, not 7.5. D13 works the wait out "from the first event's own row", and C1's acceptance check says that an outage shorter than 7 minutes loses no message. No case covers it.
+2. **A foreign database inside the expiry step is counted as rows that failed.** `expire_found` turns every error into a `RevocationError`, so the step counts each session and goes on; the run ends only at the next step's connection. Shown by calling the step: three sessions, three failures, no error. The prompt says that it is no row's failure.
+3. **The stop signal can hang the worker, rarely.** The handler calls `Event.set()` in the main thread, which can be inside `Event.wait()` holding the same lock. With a signal from another process, 2 of 300 test processes hung at a pause of 10 microseconds and none of 300 at the worker's one second. An idle worker holds no lease, so it would lose nothing, but it would not stop until it is killed.
+
+**Twelve reversals of the manager's own,** in forms the session does not list. None is caught offline. Read against the database cases, four would be: an unlocked session kept open, chat's longest wait cut to 120 seconds, and the role's check left out of the command and of WSGI. For eight the manager finds no test or case: a busy lock as an ordinary exception; the thread's ownership not put back; a photo step's foreign database passed over; a push transaction's foreign database as an outcome; the retention command's foreign database unnamed; a failed retention step unsaid; the fifth lapsed lease's bound left out; and the registry's empty selection made to select all, which no caller reaches today.
+
+**Also for the review:** the recheck takes five photos a minute after its first page, so with the photo check switched on many approved photos stay shown unchecked for a while; and a stop is asked for between the sweep's steps, not between a step's 500 rows.
