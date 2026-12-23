@@ -1,21 +1,21 @@
 # SV5 C1 exact-head review prompt — the worker, with a written threat model
 
 - **Owner:** App Manager 16. Nathan starts this session manually, in the `Glow App - No Stream` environment (OD-36), and relays its report.
-- **Revision 1, 23 December 2026.**
+- **Revision 2, 23 December 2026.** Revision 1 (`ae2c932`) was never given. Revision 2 says that Codex has not read this head, where C1's session ran, and that its final message was not relayed.
 - **Durable brief:** [SV5 — the composed server and the worker](../planning/sv5-composed-server-worker.md), revision 4: D11, D12 but for the chart step, D13, C1's owned paths and acceptance check, "Review plan".
 - **Where the result goes:** the report Nathan relays. The manager records it in the SV5 record, "Exact-head review of C1", with a disposition for each finding, and in the brief's "Sessions".
 - **Model and reasoning setting** (OD-10, OD-30, OD-33, OD-34, OD-42, OD-90). The reading is the recommendation; it gates nothing, and Nathan picks.
-  - **TypeSafe v9: Fable 5.2 at max.** Effort score 3.97 (confidence 0.98); level probabilities low 0.00, medium 0.00, high 0.00, extra high 0.03, max 0.97. Ultracode off, P(on) 0.01. Model probabilities Fable 5.2 0.99, Opus 5.6 0.01, Sonnet 5.6 0.00, Haiku 5.5 0.00 (confidence 0.99). Forty cells, computed from the three answers: Fable 5.2 at low 0.000, Fable 5.2 at medium 0.000, Fable 5.2 at high 0.000, Fable 5.2 at extra high 0.029, Fable 5.2 at max 0.951, Fable 5.2 at low with ultracode 0.000, Fable 5.2 at medium with ultracode 0.000, Fable 5.2 at high with ultracode 0.000, Fable 5.2 at extra high with ultracode 0.000, Fable 5.2 at max with ultracode 0.010, Opus 5.6 at low 0.000, Opus 5.6 at medium 0.000, Opus 5.6 at high 0.000, Opus 5.6 at extra high 0.000, Opus 5.6 at max 0.010, Opus 5.6 at low with ultracode 0.000, Opus 5.6 at medium with ultracode 0.000, Opus 5.6 at high with ultracode 0.000, Opus 5.6 at extra high with ultracode 0.000, Opus 5.6 at max with ultracode 0.000, Sonnet 5.6 at low 0.000, Sonnet 5.6 at medium 0.000, Sonnet 5.6 at high 0.000, Sonnet 5.6 at extra high 0.000, Sonnet 5.6 at max 0.000, Sonnet 5.6 at low with ultracode 0.000, Sonnet 5.6 at medium with ultracode 0.000, Sonnet 5.6 at high with ultracode 0.000, Sonnet 5.6 at extra high with ultracode 0.000, Sonnet 5.6 at max with ultracode 0.000, Haiku 5.5 at low 0.000, Haiku 5.5 at medium 0.000, Haiku 5.5 at high 0.000, Haiku 5.5 at extra high 0.000, Haiku 5.5 at max 0.000, Haiku 5.5 at low with ultracode 0.000, Haiku 5.5 at medium with ultracode 0.000, Haiku 5.5 at high with ultracode 0.000, Haiku 5.5 at extra high with ultracode 0.000, Haiku 5.5 at max with ultracode 0.000. Sent 2026-12-23T09:56:02Z. Nathan picks the cell.
+  - **TypeSafe v9: Fable 5.2 at max.** Effort score 3.97 (confidence 0.98); level probabilities low 0.00, medium 0.00, high 0.00, extra high 0.03, max 0.97. Ultracode off, P(on) 0.01. Model probabilities Fable 5.2 0.99, Opus 5.6 0.01, Sonnet 5.6 0.00, Haiku 5.5 0.00 (confidence 0.99). Forty cells, computed from the three answers: Fable 5.2 at low 0.000, Fable 5.2 at medium 0.000, Fable 5.2 at high 0.000, Fable 5.2 at extra high 0.029, Fable 5.2 at max 0.951, Fable 5.2 at low with ultracode 0.000, Fable 5.2 at medium with ultracode 0.000, Fable 5.2 at high with ultracode 0.000, Fable 5.2 at extra high with ultracode 0.000, Fable 5.2 at max with ultracode 0.010, Opus 5.6 at low 0.000, Opus 5.6 at medium 0.000, Opus 5.6 at high 0.000, Opus 5.6 at extra high 0.000, Opus 5.6 at max 0.010, Opus 5.6 at low with ultracode 0.000, Opus 5.6 at medium with ultracode 0.000, Opus 5.6 at high with ultracode 0.000, Opus 5.6 at extra high with ultracode 0.000, Opus 5.6 at max with ultracode 0.000, Sonnet 5.6 at low 0.000, Sonnet 5.6 at medium 0.000, Sonnet 5.6 at high 0.000, Sonnet 5.6 at extra high 0.000, Sonnet 5.6 at max 0.000, Sonnet 5.6 at low with ultracode 0.000, Sonnet 5.6 at medium with ultracode 0.000, Sonnet 5.6 at high with ultracode 0.000, Sonnet 5.6 at extra high with ultracode 0.000, Sonnet 5.6 at max with ultracode 0.000, Haiku 5.5 at low 0.000, Haiku 5.5 at medium 0.000, Haiku 5.5 at high 0.000, Haiku 5.5 at extra high 0.000, Haiku 5.5 at max 0.000, Haiku 5.5 at low with ultracode 0.000, Haiku 5.5 at medium with ultracode 0.000, Haiku 5.5 at high with ultracode 0.000, Haiku 5.5 at extra high with ultracode 0.000, Haiku 5.5 at max with ultracode 0.000. Sent 2026-12-23T10:01:53Z. Nathan picks the cell.
 - **The Dev Manager's read:** none before it runs: the review authorizes no credential use and no live provider action. The Dev Manager's pre-merge read follows this review (D-07).
-- **Environment** (OD-36): `Glow App - No Stream`. No Stream variable is needed, and none may be present. `amthorn78/glow-docs` is attached, read only (OD-74); this review needs nothing from it.
-- **It runs alone** (OD-29), after the pull request's run and Codex's review of the commit that holds this prompt.
+- **Environment** (OD-36): `Glow App - No Stream`; or Nathan's Codex environment (OD-43, OD-99), once `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY` are taken out of it. No Stream variable is needed, and none may be present. `amthorn78/glow-docs` is attached, read only (OD-74); this review needs nothing from it.
+- **It runs alone** (OD-29), after the pull request's run. Codex refused to review `ae2c932` at 09:58 UTC on 23 December: the account's usage limit for code reviews. So this review runs without that reading (the manager workflow, step 7). Codex still has to complete on the final head before the merge.
 - **Deletion condition:** prune after C1's pull request merges and its merge receipt is recorded.
 
 **Manager:** before giving this prompt to Nathan, replace every `<PROMPT_SHA>` with the full SHA of the manager-branch commit that holds this revision, by script.
 
 ---
 
-You are the **exact-head review of SV5 C1,** for the Glow dating app, repository `amthorn78/glow-dating-app` (public for now; OD-51): a code and security review of one exact head, with a written threat model. Nathan Amthor, its owner, started you manually. This prompt is revision 1, from commit `<PROMPT_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
+You are the **exact-head review of SV5 C1,** for the Glow dating app, repository `amthorn78/glow-dating-app` (public for now; OD-51): a code and security review of one exact head, with a written threat model. Nathan Amthor, its owner, started you manually. This prompt is revision 2, from commit `<PROMPT_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
 
 **What it is.** SV5 made one server of the app's slices (`services/api/glow_server/`) and made its background clean-up safe. C1 adds the worker: one process with one loop over the outbox in PostgreSQL and no broker.
 - **D11:** one worker at a time, by an advisory lock each new connection takes; lanes that each fail alone; the notification sweep's four steps, which now fail alone too, and the retention sweeps, on a schedule; a clean stop; the worker's own log events.
@@ -24,7 +24,7 @@ You are the **exact-head review of SV5 C1,** for the Glow dating app, repository
 
 It starts in development and test only, on sample adapters. The served runtime (`glow_api`) and the container image stay sealed. There is no deployment, live provider, HDE call or stored credential.
 
-**What came before.** Dev Manager 8 approved the design (DM-107, DM-112, DM-113; the reports are in `docs/continuity/dev-manager/reviews/`). C1's prompt, `docs/ephemeral/2026-12-23-sv5-c1-worker-prompt.md`, adds decisions of the manager's own, each marked "(this prompt)": judge those as you judge the code. The manager verified the code head and merged it into its branch. The run of record is 51298853051 (thirteen jobs).
+**What came before.** Dev Manager 8 approved the design (DM-107, DM-112, DM-113; the reports are in `docs/continuity/dev-manager/reviews/`). C1's prompt, `docs/ephemeral/2026-12-23-sv5-c1-worker-prompt.md`, adds decisions of the manager's own, each marked "(this prompt)": judge those as you judge the code. The manager verified the code head and merged it into its branch. The run of record is 51298853051 (thirteen jobs). **Yours is the first independent reading of this code:** Codex's automatic review did not run, because of a usage limit.
 
 **The code head under review is `134aadc6aa567e03d08c7ee8e2a669312c711d0f`.** You work at `<PROMPT_SHA>`, whose non-Markdown paths are identical to it (the start gate checks this).
 
@@ -61,7 +61,9 @@ It starts in development and test only, on sample adapters. The served runtime (
 
 **The eight guards with no test:** a busy lock as an ordinary exception; the thread's ownership not put back; a photo step's foreign database passed over; a push transaction's foreign database as an outcome; the retention command's foreign database unnamed; a failed retention step unsaid; the fifth lapsed lease's bound left out; the registry's empty selection made to select all.
 
-**One departure to know.** C1's session found `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY` in its outer shell and went on in a cleared environment, where its prompt told it to stop. It says that it read and passed on no value. Check that nothing in the change, the record or the run's logs looks like one, and never print it if something does.
+**Two things to know about C1's session.**
+- It ran in Codex, and found `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY` in its outer shell. It went on in a cleared environment, where its prompt told it to stop. It says that it read and passed on no value. Check that nothing in the change, the record or the run's logs looks like one, and never print it if something does.
+- Its final message was not relayed, so any defect it saw outside its own paths is not known. Look for one where C1's code meets `main`'s.
 
 **Re-run, at least,** in a scratch copy of the code head, each package in a virtual environment installed from its own lock with `pip install --require-hashes`, under `env -i`:
 - **The API:** `GLOW_ENV=test python manage.py check`, `python manage.py test tests` (982 tests, 2 skipped where there is no Git history), `python manage.py makemigrations --check --dry-run`, `ruff check .`, `ruff format --check .` and `mypy`.
@@ -80,7 +82,7 @@ A missing test is a correction only when its behaviour is at a security boundary
 
 **How you work:**
 - Nathan started you and will relay your report to the manager, App Manager 16. You are neither the manager nor an implementer.
-- You may use any tools, subagents, scheduled wake-ups or other capabilities the review needs, including Claude Code's code-review and security-review capabilities. If a usage limit stops a sub-reviewer, say which focus item it left narrower.
+- You may use any tools, subagents, scheduled wake-ups or other capabilities the review needs, including your own tool's code-review and security-review capabilities. If a usage limit stops a sub-reviewer, say which focus item it left narrower.
 - **Change nothing** in the repository, on GitHub or in Notion: no commits, pushes, comments, thread resolutions, re-runs or workflow dispatches. Read GitHub with the GitHub tools where your session has them, otherwise with `gh api` REST `GET` calls, and say which you used.
 - **Scratch work goes in a copy outside the checkout.** Confirm afterwards that `git status` is clean.
 - **Network:** PyPI, for hash-locked installs; Docker Hub, or `mirror.gcr.io` for the same digest, only for the PostgreSQL image the workflow pins (`postgres@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f`); GitHub, read only. Name a page you cannot reach as unread.
@@ -130,7 +132,7 @@ Expected: `"full": true`. Anything else: stop and report.
 - the SV5 record's section "C1", to its end;
 - every module in your scope, whole.
 
-**The runs,** read from GitHub: 51298853051 (C1's code), and the pull request's run on `<PROMPT_SHA>` (event `pull_request`): every job's conclusion, and the gate's line. Then the open pull request from `claude/practical-maxwell-nw906f`: any thread, and Codex's review of `<PROMPT_SHA>`.
+**The runs,** read from GitHub: 51298853051 (C1's code), and the pull request's run on `<PROMPT_SHA>` (event `pull_request`): every job's conclusion, and the gate's line. Then the open pull request from `claude/practical-maxwell-nw906f`: any thread or comment.
 
 ## 3. Report
 
@@ -141,5 +143,5 @@ Your final message is the report Nathan relays:
 - the threat model;
 - the focus, item by item, with your verdict;
 - the checks, reversals, probes and local runs, each with its exact result;
-- the runs and Codex's reviews as you read them, and which GitHub route you used;
+- the runs and the pull request as you read them, and which GitHub route you used;
 - what you did not read or run, or read more narrowly than asked, and why.
