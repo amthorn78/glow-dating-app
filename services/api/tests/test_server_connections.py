@@ -103,10 +103,14 @@ class RuleTests(unittest.TestCase):
 
 
 class Wrapper:
-    """A stand-in for Django's wrapper: what the module asks of it, in order."""
+    """A stand-in for Django's wrapper: what the module asks of it, in order.
+
+    ``autocommit`` is kept as Django keeps it: off until a first connection is made, on when one is,
+    and left as it was when one is closed. ``get_autocommit`` makes a connection first."""
 
     def __init__(self, *, usable: bool = True, connected: bool = True, reach: bool = True) -> None:
         self.connection: object | None = object() if connected else None
+        self.autocommit = connected
         self.in_atomic_block = False
         self.errors_occurred = False
         self.usable = usable
@@ -127,6 +131,11 @@ class Wrapper:
             if not self.reach:
                 raise OperationalError("synthetic: no server")
             self.connection = object()
+            self.autocommit = True
+
+    def get_autocommit(self) -> bool:
+        self.ensure_connection()
+        return self.autocommit
 
 
 class ConnectionCase(unittest.TestCase):
@@ -171,6 +180,54 @@ class UsableTests(ConnectionCase):
         with self.assertRaisesRegex(RuntimeError, "^transaction_open$"):
             connections.usable_connection()
         self.assertEqual(wrapper.asked, [])
+
+
+class GuardTests(ConnectionCase):
+    """B-C1 (the review's R6): both helpers refuse where autocommit is off, as in a transaction,
+    and only while a connection is open: with none, the wrapper's word means nothing."""
+
+    def connect_as_worker(self) -> None:
+        with connections.connecting_as(connections.WORKER):
+            pass
+
+    def test_with_no_connection_yet_neither_refuses_nor_makes_one_to_ask(self) -> None:
+        wrapper = self.given(connected=False)
+        self.assertFalse(wrapper.autocommit)
+        self.connect_as_worker()
+        self.assertEqual(wrapper.asked, ["close", "close"])
+        connections.usable_connection()
+        self.assertEqual(wrapper.asked, ["close", "close", "ensure"])
+
+    def test_open_with_autocommit_neither_refuses(self) -> None:
+        wrapper = self.given()
+        connections.usable_connection()
+        self.connect_as_worker()
+        self.assertEqual(wrapper.asked, ["is_usable", "ensure", "close", "close"])
+
+    def test_open_without_autocommit_both_refuse_and_touch_nothing(self) -> None:
+        wrapper = self.given()
+        wrapper.autocommit = False
+        held = wrapper.connection
+        for helper in (connections.usable_connection, self.connect_as_worker):
+            with self.subTest(helper=helper.__name__):
+                with self.assertRaisesRegex(RuntimeError, "^transaction_open$"):
+                    helper()
+                self.assertEqual(wrapper.asked, [])
+                self.assertIs(wrapper.connection, held)
+                self.assertEqual(connections.current(10), connections.server(10))
+
+    def test_closed_after_it_was_turned_off_neither_refuses(self) -> None:
+        for helper, asked in (
+            (connections.usable_connection, ["close", "ensure"]),
+            (self.connect_as_worker, ["close", "close", "close"]),
+        ):
+            with self.subTest(helper=helper.__name__):
+                wrapper = self.given()
+                wrapper.autocommit = False
+                wrapper.close()
+                self.assertFalse(wrapper.autocommit)
+                helper()
+                self.assertEqual(wrapper.asked, asked)
 
 
 class ChosenSetTests(ConnectionCase):

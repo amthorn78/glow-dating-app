@@ -3124,10 +3124,10 @@ def a_save_before_the_sweeps_key_change(ctx: ChatContext) -> str:
     expect(waited is not None, "the sweep's first step waited on the save's delete")
     expect(worker.error is None and sweep.error is None, "neither raised")
     expect(worker.result.outcome == "applied", f"the save applied ({worker.result.outcome})")
-    report = sweep.result
+    counts = _the_pending_counts(sweep.result)
     expect(
-        report.discards_gone >= 1 and report.discarded == 0,
-        "the sweep's first step changed no row; it discarded nothing",
+        counts == (0, 1, 0, 0, 0, 0, 0),
+        f"the sweep's first step changed no row, and it did nothing more {counts}",
     )
     expect(
         _reference_of(member, installation) == issued[0] and _token_of(issued[0]) is not None,

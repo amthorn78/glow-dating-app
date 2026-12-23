@@ -39,6 +39,51 @@ SWEEPS = PACKAGE / "sweeps.py"
 RECIPIENTS = PACKAGE / "recipients.py"
 PERSISTENCE = PACKAGE / "persistence.py"
 
+# The fourth step itself (B-C1; the review's R7), run over stand-ins for the two tables and the
+# store. Two rows: what is written down is each thing the step does, in order.
+PENDING = """
+import json
+from types import SimpleNamespace
+from unittest import mock
+from glow_notifications import sweeps
+
+def run(*, changed, holds):
+    did = []
+    class Pending:
+        def filter(self, **where):
+            return self if "updated_at__lte" in where else One(where["pk"])
+        def order_by(self, *names):
+            return self
+        def values_list(self, *names):
+            return [("first", "reference-1"), ("second", "reference-2")]
+    class One:
+        def __init__(self, key):
+            self.key = key
+        def update(self, *, id, updated_at):
+            did.append(["change", self.key])
+            taken[id] = self.key
+            return changed[self.key]
+        def delete(self):
+            did.append(["delete", taken[self.key]])
+    class Registrations:
+        def filter(self, *, token_secret_ref):
+            did.append(["read", token_secret_ref])
+            return SimpleNamespace(exists=lambda: token_secret_ref in holds)
+    taken = {}
+    store = SimpleNamespace(discard=lambda given: did.append(["discard", given.value]))
+    with mock.patch.multiple(
+        sweeps, usable_connection=mock.DEFAULT,
+        PendingTokenDiscard=SimpleNamespace(objects=Pending()),
+        DeviceRegistration=SimpleNamespace(objects=Registrations())):
+        counts = sweeps._pending_discards(store)
+    return [did, {name: count for name, count in counts.items() if count}]
+
+print(json.dumps({
+    "held": run(changed={"first": 1, "second": 1}, holds=("reference-1",)),
+    "gone": run(changed={"first": 0, "second": 1}, holds=()),
+}))
+"""
+
 
 def parsed(path: Path) -> ast.Module:
     return ast.parse(path.read_text(encoding="utf-8"))
@@ -424,6 +469,40 @@ class LogoutAndSweepTests(unittest.TestCase):
                 "PendingTokenDiscard.objects.filter(pk=taken).delete()": [unknown],
             },
         )
+
+    def test_a_held_reference_is_never_handed_to_the_store(self) -> None:
+        # B-C1 (R7): a registration holds the first row's reference, so its row goes and its token
+        # stays; the second's is discarded.
+        did, counts = last_json(under_discovery_settings(PENDING))["held"]
+        self.assertEqual(
+            did,
+            [
+                ["change", "first"],
+                ["read", "reference-1"],
+                ["delete", "first"],
+                ["change", "second"],
+                ["read", "reference-2"],
+                ["discard", "reference-2"],
+                ["delete", "second"],
+            ],
+        )
+        self.assertEqual(counts, {"discards_taken": 2, "discards_held": 1, "discarded": 1})
+
+    def test_a_key_change_that_changed_no_row_goes_to_the_next(self) -> None:
+        # B-C1 (R7): a save consumed the first row, or another discard took it; nothing of it is
+        # read, discarded or deleted after that, and it is counted as gone alone.
+        did, counts = last_json(under_discovery_settings(PENDING))["gone"]
+        self.assertEqual(
+            did,
+            [
+                ["change", "first"],
+                ["change", "second"],
+                ["read", "reference-2"],
+                ["discard", "reference-2"],
+                ["delete", "second"],
+            ],
+        )
+        self.assertEqual(counts, {"discards_taken": 1, "discards_gone": 1, "discarded": 1})
 
     def test_the_reports_counts_are_what_the_sweep_can_know(self) -> None:
         seen = last_json(

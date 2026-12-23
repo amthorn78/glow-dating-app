@@ -1,4 +1,4 @@
-"""The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B, its D10).
+"""The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -11,7 +11,9 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
   on its own database and on another, a sign-in limit spent on one process and found spent on
   another, a clean stop, the names it holds, and a lock's timeout answered before its watchdog.
 - **The timeouts and the retention** (SV5 B): locks really held against a route of each slice, and
-  the rows each sweep removes and keeps, with chat's history read before and after.
+  the rows each sweep removes and keeps, with chat's history read before and after. Since B-C1
+  (DM-112), a lock that only a chat writer nested in a slice's transaction waits for, one case for
+  each place that judges such a writer's result.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -60,7 +62,7 @@ from glow_ordering_proof.profile_support import ProfileContext
 LOGIN = "/_allauth/app/v1/auth/login"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 26
+CASE_COUNT = 29
 
 
 @dataclass
@@ -861,6 +863,154 @@ def locked_routes(ctx: ComposedContext) -> str:
         f"{len(requests)} requests, one or more of each slice, each 503 retryable after"
         f" {min(waits):.1f} to {max(waits):.1f} s of a 3 s request, nothing stored, and then done"
     )
+
+
+def _pair_state() -> tuple[Any, ...]:
+    """Everything an unmatch, a pause or a like that makes a match could store."""
+    from glow_persistence.models import (
+        AppAccount,
+        ChatBinding,
+        ChatIdentity,
+        DirectionalInteraction,
+        IdempotencyRecord,
+        Match,
+        OutboxEvent,
+        Profile,
+        RecommendationBatch,
+    )
+
+    versioned = (AppAccount, DirectionalInteraction, Match, Profile, RecommendationBatch)
+    return (
+        *(sorted(model.objects.values_list("id", "state", "version")) for model in versioned),
+        *(model.objects.count() for model in (ChatBinding, ChatIdentity)),
+        *(model.objects.count() for model in (IdempotencyRecord, OutboxEvent)),
+    )
+
+
+def _only_the_nested_writer_waits(
+    held: tuple[str, list[Any]], waits: str, request: Callable[[], Reply], what: str
+) -> str:
+    """B-C1 (DM-112): ``request`` made while ``held`` is held on another connection. The one
+    statement that waits is ``waits``, which the nested chat writer alone sends, so the slice's own
+    transaction is past its own locks. The answer comes after the lock's timeout, 503 retryable,
+    with nothing stored; the same request then succeeds; and sent once more it is a replay, which
+    stores nothing."""
+    import time
+
+    from django.db import connection
+
+    replies: list[Reply] = []
+    waiting: list[bool] = []
+    before = _pair_state()
+    with holding(held):
+        began = time.monotonic()
+        thread = threading.Thread(target=lambda: replies.append(request()), name="composed-nested")
+        thread.start()
+        with connection.cursor() as cursor:
+            while thread.is_alive() and not waiting:
+                # The statement is compared in the database: its text can hold a member's value.
+                cursor.execute(
+                    "SELECT query LIKE %s FROM pg_catalog.pg_stat_activity"
+                    " WHERE cardinality(pg_blocking_pids(pid)) > 0",
+                    [waits],
+                )
+                waiting = [bool(row[0]) for row in cursor.fetchall()]
+                time.sleep(0.01)
+        thread.join(timeout=30)
+        waited = time.monotonic() - began
+    expect(len(replies) == 1, f"{what}: answered")
+    _unavailable(replies[0], what)
+    expect(waiting == [True], f"{what}: the nested writer's statement is the one that waited")
+    expect(1.1 < waited < 3, f"{what}: after the lock's timeout ({waited:.2f} s)")
+    expect(_pair_state() == before, f"{what}: nothing is stored")
+    expect(request().status == 200, f"{what}: the same request then succeeds")
+    after = _pair_state()
+    expect(after[-2] == before[-2] + 1, f"{what}: with one record of its key")
+    expect(request().status == 200 and _pair_state() == after, f"{what}: once")
+    return (
+        f"503 retryable after {waited:.1f} s of a 3 s request, nothing stored, and then done once"
+    )
+
+
+@case("timeouts.a_match_held_against_an_unmatch_answers_retryable", "D10")
+def nested_unmatch(ctx: ComposedContext) -> str:
+    """The place that judges an unmatch, a block or an unblock (``interactions._checked``). The
+    command itself locks both accounts and reads the match with no lock; only ``glow_chat``'s
+    ``unmatch`` locks the match's row."""
+    from glow_persistence.models import Match
+
+    from glow_ordering_proof import interaction_cases
+
+    _clear_limits()
+    first, second = _pair(ctx)
+    match = interaction_cases._matched(ctx.discovery, first, second)
+    body = {"operation": "unmatch", "meta": ctx.profiles.meta(1), "match_id": str(match.id)}
+    with configured(3):
+        done = _only_the_nested_writer_waits(
+            ("SELECT id FROM glow_persistence_match WHERE id = %s FOR UPDATE", [match.id]),
+            'SELECT %"glow_persistence_match"% FOR UPDATE',
+            lambda: ctx.profiles.command(first, interaction_cases.UNMATCH, body),
+            "an unmatch",
+        )
+    row = Match.objects.get(pk=match.id)
+    expect((row.state, row.version) == ("unmatched", 2), "the match ended, by one change")
+    return done
+
+
+@case("timeouts.a_profile_held_against_a_pause_answers_retryable", "D10")
+def nested_pause(ctx: ComposedContext) -> str:
+    """The place that judges a consent, a pause or a resume (``operations._chat_checked``). The
+    command itself locks the account's row and the profile's ``FOR UPDATE``, so a lock on that row
+    would stop the command, not the writer. The table is held instead, in the mode that lets rows be
+    locked and none be written: only ``glow_chat``'s ``pause_profile`` writes the profile."""
+    from glow_persistence.models import Profile
+
+    from glow_ordering_proof.profile_support import PROFILE, VISIBILITY
+
+    _clear_limits()
+    member = _to_visible(ctx, ["-"])
+    version = ctx.profiles.get(member, PROFILE, "own_profile")["version"]
+    body = {"operation": "visibility", "meta": ctx.profiles.meta(version), "action": "pause"}
+    with configured(3):
+        done = _only_the_nested_writer_waits(
+            ("LOCK TABLE glow_persistence_profile IN SHARE MODE", []),
+            'UPDATE "glow_persistence_profile" SET %',
+            lambda: ctx.profiles.command(member, VISIBILITY, body),
+            "a pause",
+        )
+    row = Profile.objects.get(account_id=member.account_id)
+    expect((row.state, row.version) == ("paused", version + 1), "paused, by one change")
+    return done
+
+
+@case("timeouts.the_matches_held_against_a_like_that_matches_answers_retryable", "D10")
+def nested_match(ctx: ComposedContext) -> str:
+    """The place that judges the match a like makes (``interactions.interact``). There is no match's
+    row to hold yet, so the table is held, in the mode that lets it be read and not written: the
+    like has written its own row and used its page by then, and only ``glow_chat``'s
+    ``activate_reciprocal`` writes a match."""
+    from glow_persistence.models import OutboxEvent
+
+    from glow_ordering_proof import interaction_cases
+
+    _clear_limits()
+    first, second = _pair(ctx)
+    interaction_cases._act(ctx.discovery, second, first, "like")
+    body = interaction_cases._intent(
+        ctx.discovery, first, second, "like", ctx.discovery.page(first)
+    )
+    with configured(3):
+        done = _only_the_nested_writer_waits(
+            ("LOCK TABLE glow_persistence_match IN SHARE MODE", []),
+            'INSERT INTO "glow_persistence_match" %',
+            lambda: ctx.profiles.command(first, interaction_cases.INTERACTION, body),
+            "a like that matches",
+        )
+    match = interaction_cases._match_of(first, second)
+    expect(match is not None and match.state == "active", "the match is made")
+    told = OutboxEvent.objects.filter(aggregate_id=match.id).values_list("event_type", flat=True)
+    expect(sorted(told) == ["match_activated", "notify_match"], "each of its events written once")
+    return done
 
 
 @case("timeouts.a_read_before_a_slice_answers_the_same", "D10", "AT8")

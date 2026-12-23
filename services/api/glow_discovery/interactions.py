@@ -87,6 +87,7 @@ from glow_discovery import contract, pages, policy, predicates
 from glow_discovery.eligibility import OrmPairActionTransaction, parameters
 from glow_domain import notifications
 from glow_domain.chat import ContactResult, TransactionProbe
+from glow_domain.chat_projections import DATABASE_UNAVAILABLE
 from glow_domain.identity import AccountId
 from glow_domain.trusted_eligibility import EligibilityDecisionState, TrustedEligibilityService
 from glow_persistence.models import (
@@ -103,6 +104,7 @@ from glow_profiles import idempotency, settings_store
 from glow_profiles.tx import (
     FORBIDDEN,
     NOT_FOUND,
+    PROVIDER_UNAVAILABLE,
     STALE_VERSION,
     STATE_CONFLICT,
     Refused,
@@ -131,12 +133,17 @@ def chat() -> OrmContactPersistence:
 
 def _checked(result: ContactResult) -> ContactResult:
     """A nested ``glow_chat`` writer's result other than ``applied`` or ``no_change`` is a refusal
-    of the whole transaction (as SV2's operations treat them)."""
+    of the whole transaction; a timeout, a lost connection or a deadlock is a retryable one (as
+    SV2's operations treat them; DM-112)."""
     if result.outcome in ("applied", "no_change"):
         return result
     if result.outcome == "refused":
         code = NOT_FOUND if result.reason.endswith("_missing") else STATE_CONFLICT
         raise Refused(code, f"chat:{result.reason}")
+    if result.outcome == "deadlock" or (
+        result.outcome == "error" and result.reason in DATABASE_UNAVAILABLE
+    ):
+        raise Refused(PROVIDER_UNAVAILABLE, f"chat_{result.outcome}:{result.reason}")
     raise Refused(STATE_CONFLICT, f"chat_{result.outcome}:{result.reason}")
 
 
@@ -383,6 +390,9 @@ def interact(
             # D10 (a): the match, under the locks already held, after the recheck above.
             activated = chat().activate_reciprocal(account_id, target_id)
             if activated.outcome != "applied":
+                if activated.outcome != "refused":
+                    # Raises for all but ``no_change``, which makes no match either.
+                    _checked(activated)
                 raise Refused(STATE_CONFLICT, f"chat:{activated.reason}")
             tx.events.extend(activated.events)
             # SV4 B2 (D21; DM-101's AM8): the match's notification event, in the transaction that

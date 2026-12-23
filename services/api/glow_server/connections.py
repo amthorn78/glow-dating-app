@@ -16,7 +16,7 @@ under the worker's (``glow_ordering_proof.chat_settings``).
   request: a request that waits several times can still reach the watchdog.
 - **Both stay above the longest wait a reviewed case relies on,** 3 seconds: the ordering suite's
   send, which waits on a lock until its session has expired. The server's do so at its default, 10
-  seconds (4, 6 and 8), and from 8 up; below that, the request itself would end first.
+  seconds (4, 6 and 8), and from 8 up; below that, the lock's timeout ends such a wait first.
 - **Neither applies to the migration command** (``MIGRATION``), whose statements may rightly wait
   and run for longer. This package's own ``migrate`` command asks for that set, and nothing else
   does.
@@ -128,13 +128,20 @@ def current(request_timeout_seconds: int) -> ConnectionSet:
     return server(request_timeout_seconds) if asked is None else asked
 
 
+def _transaction_open(connection: Any) -> bool:
+    """In a transaction, or on an open connection whose autocommit is off. Read from the wrapper,
+    since ``get_autocommit()`` would open a connection to answer."""
+    manual = connection.connection is not None and not connection.autocommit
+    return bool(connection.in_atomic_block or manual)
+
+
 @contextmanager
 def connecting_as(asked: ConnectionSet) -> Iterator[None]:
     """Within the block, this thread's connections take ``asked``. The thread's open connection is
     closed on the way in and on the way out, so none keeps another set's timeouts."""
     from django.db import connection
 
-    if connection.in_atomic_block:
+    if _transaction_open(connection):
         raise RuntimeError(TRANSACTION_OPEN)
     before: ConnectionSet | None = getattr(_thread, "asked", None)
     connection.close()
@@ -150,11 +157,11 @@ def usable_connection() -> None:
     """Leave this thread with a connection that works, or raise the database's error.
 
     One that does not answer is closed and a new one is made, with everything a new connection
-    gets (the identity check among them). Refused inside a transaction (``transaction_open``): a new
-    connection there would lose what the transaction did."""
+    gets (the identity check among them). Refused inside a transaction, or where autocommit is off
+    (``transaction_open``): a new connection there could lose what was done."""
     from django.db import connection
 
-    if connection.in_atomic_block:
+    if _transaction_open(connection):
         raise RuntimeError(TRANSACTION_OPEN)
     if connection.connection is not None and not connection.is_usable():
         connection.close()

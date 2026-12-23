@@ -932,7 +932,14 @@ class LogCaptureTests(unittest.TestCase):
                 self.assertEqual(len(node.args), 2)
                 self.assertIn(
                     ast.unparse(node.args[0]),
-                    ("FORBIDDEN", "NOT_FOUND", "STALE_VERSION", "STATE_CONFLICT", "code"),
+                    (
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "PROVIDER_UNAVAILABLE",
+                        "STALE_VERSION",
+                        "STATE_CONFLICT",
+                        "code",
+                    ),
                 )
                 reason = node.args[1]
                 if isinstance(reason, ast.Constant):

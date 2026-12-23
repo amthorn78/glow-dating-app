@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 26)
+        self.assertEqual(len(plan), 29)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(covered, {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8"})
@@ -784,6 +784,10 @@ class CommandTests(ComposedCase):
             "timeouts.the_servers_follow_its_request_timeout",
             "timeouts.the_migration_command_has_none",
             "timeouts.a_lock_held_against_each_slice_answers_retryable",
+            # SV5 B-C1 (DM-112): a lock only a nested chat writer waits for, one for each place.
+            "timeouts.a_match_held_against_an_unmatch_answers_retryable",
+            "timeouts.a_profile_held_against_a_pause_answers_retryable",
+            "timeouts.the_matches_held_against_a_like_that_matches_answers_retryable",
             "timeouts.a_read_before_a_slice_answers_the_same",
             "timeouts.a_transaction_left_idle_answers_the_same",
             "retention.expired_rows_go_500_a_run_and_live_ones_stay",

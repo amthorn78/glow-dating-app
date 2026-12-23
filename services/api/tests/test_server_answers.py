@@ -1,5 +1,5 @@
 """SV5 B (its brief's D10): one answer to a member when a timeout or a lost connection ends a
-request, with no database.
+request, with no database; and, since B-C1 (DM-112), when a deadlock does.
 
 A slice's own transaction answers its own (``test_chat_reads``, ``test_chat_routes_offline``,
 ``test_notifications_routes_offline`` and, below, F12's mapping). Here: the same error where nothing
@@ -76,7 +76,34 @@ routes = [("GET", "/api/v1/profile"), ("POST", "/api/v1/discovery/page"),
 with mock.patch.object(JWTTokenAuthentication, "authenticate",
                        side_effect=OperationalError(SENTINEL)):
     door = {route: seen(client.generic(method, route)) for method, route in routes}
-print(json.dumps([found, door]))
+
+# SV1's own two steps, each run whole over stand-ins for its reads, with chat's sign-out ended by a
+# deadlock: the error they raise is theirs, not one written here.
+from types import SimpleNamespace
+from uuid import uuid4
+from glow_domain.chat import ContactResult
+from glow_identity import revocation
+
+chat = mock.Mock()
+chat.sign_out.return_value = ContactResult("deadlock", "DeadlockDetected")
+
+def ends(request, name):
+    if name == "session":
+        revocation.sign_out_current_session(
+            SimpleNamespace(session=SimpleNamespace(session_key="synthetic")))
+    else:
+        revocation.sign_out_account(SimpleNamespace(pk=1))
+
+class steps(module):
+    urlpatterns = [path("test/ends/<str:name>", ends, name="test_ends")]
+
+with (override_settings(ROOT_URLCONF=steps),
+      mock.patch.multiple(revocation, contact=lambda: chat, UserSession=mock.DEFAULT,
+                          require_no_transaction=mock.DEFAULT, AccountSession=mock.DEFAULT,
+                          _account_of=lambda user_id: uuid4()) as made):
+    made["AccountSession"].objects.filter.return_value.values_list.return_value = [uuid4()]
+    ended = {name: seen(client.get(f"/test/ends/{name}")) for name in ("session", "password")}
+print(json.dumps([found, door, ended, chat.sign_out.call_count]))
 """
 
 
@@ -87,13 +114,17 @@ class UncaughtTests(unittest.TestCase):
         "an idle transaction ended",
         "a sign-out that timed out",
         "a sign-out whose connection was lost",
+        # B-C1 (DM-112): a repeat completes it, as SV1 has it, so it is not final.
+        "a sign-out that deadlocked",
     )
     KEYS = ["code", "contract_version", "request_id", "retryable"]
 
     def setUp(self) -> None:
         directory = SecretsDirectory()
         self.addCleanup(directory.close)
-        self.found, self.door = last_json(under_server_settings(ANSWERS, good_environ(directory)))
+        self.found, self.door, self.ended, self.sign_outs = last_json(
+            under_server_settings(ANSWERS, good_environ(directory))
+        )
 
     def test_a_timeout_or_a_lost_connection_is_retryable_and_nothing_else_is(self) -> None:
         self.assertEqual(len(self.found), 13)
@@ -110,6 +141,17 @@ class UncaughtTests(unittest.TestCase):
         self.assertEqual(len(self.door), 6)
         for route, answer in self.door.items():
             with self.subTest(route=route):
+                self.assertEqual(
+                    answer, [503, "provider_unavailable", True, self.KEYS, False, "no-store"]
+                )
+
+    def test_a_sessions_and_a_password_changes_deadlock_are_retryable(self) -> None:
+        # B-C1 (DM-112): a sign-out ends one session, a password's change or reset each session of
+        # the account; both raise what chat's own sign-out answered.
+        self.assertEqual(self.sign_outs, 2)
+        self.assertEqual(sorted(self.ended), ["password", "session"])
+        for step, answer in self.ended.items():
+            with self.subTest(step=step):
                 self.assertEqual(
                     answer, [503, "provider_unavailable", True, self.KEYS, False, "no-store"]
                 )
