@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.9 · **Recorded:** 22 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM15-23 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM15-24 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -167,7 +167,7 @@ Each rule gives:
 
 - **Rule:** When disposing of a Dev Manager report, read its approval text as well as its conditions, and carry into the brief every setting, rule or requirement either names; one not carried goes back to the Dev Manager in the disposition and, as an item accepted with changes, to Nathan with the Dev Manager's own text. Before accepting a session's reading of a Dev Manager's words, read every place the brief and the code use the term at issue, and put the counter-reading beside it.
 - **Check:** the disposition lists each named setting or requirement with where it is carried.
-- **Sources:** AM10-06, AM10-14, AM12-25.
+- **Sources:** AM10-06, AM10-14, AM12-25, AM15-24.
 - **Home:** PF02, adding to the Dev Manager charter, "The relay", step 4.
 
 #### PF02-R18 — A disposition and its governing text agree, part by part
@@ -601,7 +601,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | A later push that cancelled an earlier push's runs, a run of record among them | 7 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03 | R33, R35; R21 and R07 for the errors that forced a correcting push |
 | A session's or a source's claim repeated without checking | 12 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11 | R17, R28, R29, R53, R54 |
 | A count or figure not derived from its source | 14 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21 | R51 to R53 |
-| A summary that said more than, or other than, its source | 12 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22 | R13, R46, R51, R52 |
+| A summary that said more than, or other than, its source | 13 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24 | R13, R46, R51, R52 |
 | Something named in a brief, prompt or proposal without reading the code | 14 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20 | R14, R15, R23 to R25, R57 |
 | An earlier test, case, reader or list that a brief or prompt did not name | 14 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17 | R14, R23, R25 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |

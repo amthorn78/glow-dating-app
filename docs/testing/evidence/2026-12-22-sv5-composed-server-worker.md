@@ -1304,81 +1304,19 @@ App Manager 15, at the code head `e33a613` and the records head `5e31d22`:
 - **Codex** on `27e9b91`, before this correction: two findings, both P2, a nested writer's timeout and the guard's autocommit. Both are B-C1's points 1 and 3.
 - **With the integration,** the manager applied AY2 and AY3a as given (DM-112): the contracts guide, `configuration.md` and "Carried to AC1's brief".
 
-## Delta review of B-C1
+### Delta review of B-C1 (23 December 2026)
 
-**23 December 2026 · App Manager 15 · Changes requested**
+- **The review:** an independent session, from the delta review prompt's revision 1 at `e036672`, of code head `e33a613`. **[Its report, whole](https://github.com/amthorn78/glow-dating-app/blob/18d0d838a76adf88afa56719df6728dda27226bd/docs/testing/evidence/2026-12-22-sv5-composed-server-worker.md#delta-review-of-b-c1)**, is a commit of its own, `18d0d83`, merged here and replaced by this summary. Its heading names App Manager 15; the review is the session's, not the manager's. **Verdict: changes requested,** on one should-fix finding, F1. No blocking finding.
+- **What it ran:** the API's 971 tests and the proof's 475, lint, format, types; eight reversals, each caught; probes of all seven commands' repeats, of the handler and of the guard's states. It read runs 51261388130 and 51263844041, thirteen of thirteen jobs each, and Codex's review of `e036672`, with no findings.
+- **What it did not run:** the composed suite, a real deadlock or a lost commit, since it had no Docker. CI's two runs passed the composed suite, 29 of 29.
+- **Where it ran** departs from the prompt in three ways. Its environment held the names `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY`. It stopped, as the prompt says, and by its report Nathan told it to go on; its commands ran under `env -i` with a closed list of names. It used Python 3.12.15, not 3.12.14. And it pushed its report on a branch, where the prompt asked for no push. None changes what it found.
+- **The manager checked F1** at `e33a613`, with the pinned driver's own error classes and the slices' own `run` over a stand-in connection. **Its facts are right:** the driver raises data corruption (`XX001`) and the idle timeout (`25P03`) as the same `InternalError`, and a nested writer's result carries the type's name alone, so both answer 503, retryable. **Three things beside it:**
+  - the same fault in the same command's own statement answers 503, retryable, too (`glow_profiles/tx.py`, `run`), and has since before SV5;
+  - other lasting faults, such as a full disk (`53100`), are `OperationalError`, so they are retryable on every route, the server's handler included;
+  - Dev Manager 8 kept the rule, `InternalError` by its name, in DM-112, section 5. The review's prompt did not say so (AM15-24).
 
-Correct the nested chat writer's classification of permanent database errors before merging PR #67. One finding requires a correction under class (a), application behavior. The hosted checks passed at both reviewed commits. [PR #67](https://github.com/amthorn78/glow-dating-app/pull/67)
-
-### Scope and start gate
-
-| Item | Verified value |
-| --- | --- |
-| Review prompt | Revision 1 at `e036672ad7936bbd2a1c919091cbde633d1a21a5`, still the head of `claude/practical-maxwell-nw906f` |
-| Correction | `e33a6135932875bd2ecbf8681c5a9081a4af0365`, compared with `27e9b91f90ec409983dc87697d56c2586747cb45` |
-| Trusted base | `3904697def7937a8338f935416c9af0b37d99361`, the sole merge base and remote `main` |
-| Start gate | Passed in a detached scratch clone. The prompt commit matches the correction on all non-Markdown paths, and the correction starts from the previously reviewed code. The live evidence record had no B-C1 delta review entry. |
-| Scope classification | The classifier extracted from the trusted base returned `full: true` for the complete PR. The correction spans 15 paths and 55 non-test changed lines, within the 60-line delta-review limit. |
-
-The first session stopped because the host environment contained `DATABASE_URL`, `HD_API_KEY`, and `GEO_API_KEY`. Nathan authorized proceeding. The review commands ran under `env -i` with an explicit allowlist, outside the tracked checkout. The child processes received no inherited database or provider variables. The API and proof used separate virtual environments installed from their hash-locked dependencies under Python 3.12.15. [Review prompt](https://github.com/amthorn78/glow-dating-app/blob/e036672ad7936bbd2a1c919091cbde633d1a21a5/docs/ephemeral/2026-12-23-sv5-b-c1-delta-review-prompt.md)
-
-### Finding requiring correction
-
-**F1 · Should fix · Class (a), application behavior.** The nested chat writer reduces an exception to its Django class name after handling deadlocks and integrity errors. PostgreSQL's idle-in-transaction timeout (`25P03`) and data corruption (`XX001`) both become `ContactResult("error", "InternalError")`. B-C1's two result handlers then classify both as a retryable 503, including through the like-to-match path. Before B-C1, a result of this class took the final conflict branch. The composed server's top-level handler already distinguishes the two faults when it receives the original SQLSTATE. A permanent data-corruption fault needs operator action, and a repeat of the command gives the member no way to resolve it. [Nested result conversion](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/services/api/glow_chat/contact.py#L154-L166) · [Profile handler](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/services/api/glow_profiles/operations.py#L108-L121) · [Discovery handler](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/services/api/glow_discovery/interactions.py#L134-L147) · [Top-level handler](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/services/api/glow_server/answers.py#L102-L122) · [PostgreSQL error codes](https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/utils/errcodes.txt)
-
-A synthetic fault-injection probe passed both SQLSTATEs through the real writer's exception conversion and each nested result handler. Both became retryable there. The same probe confirmed that the original exceptions were distinguished by the top-level handler. Preserve a bounded distinction for transient and final faults through the nested result and cover both branches in the regression tests. The result origin is outside B-C1's current owned paths, so App Manager 15 should route the correction through the Dev Manager. [SV5 owned paths](https://github.com/amthorn78/glow-dating-app/blob/e036672ad7936bbd2a1c919091cbde633d1a21a5/docs/planning/sv5-composed-server-worker.md#L198)
-
-### Review by focus area
-
-| Focus | Result and evidence |
-| --- | --- |
-| 1. Nested writer responses | **Changes requested for F1.** Genuine transient failures abort the outer transaction before a row, event or request key can commit. A failed reciprocal like rolls back the already-written interaction and page consumption. The staff restriction call shares the same mapping and inherits F1. |
-| 2. Same-key repeat | **Pass.** Eight probes covered consent acceptance and withdrawal, pause, resume, unmatch, block, unblock, and the like that makes a match. With a committed receipt, each took the replay branch before entering the writer or storing a new key. A lost commit response was checked by tracing the transaction and receipt together. The replay bound depends on the retained receipt and current authorization. |
-| 3. Revocation handler | **Pass for the changed deadlock branch.** Both revocation paths produced a retryable 503 on a deadlock. The existing offline suite lacks a direct final-`RevocationError` assertion. A targeted probe returned nonretryable for `error:IntegrityError:UniqueViolation`. The missing assertion can be carried. |
-| 4. Connection guard | **Pass for current callers.** The installed Django wrapper matched five tested connection and autocommit states. The guard refuses a live manual or atomic transaction before closing or probing a connection. Current callers exit their transactions before leaving `connecting_as`. |
-| 5. Database proof | **Pass with a verification limit.** The unmatch's row lock and the pause and like table locks target the nested writer. Table `SHARE` allows the pause's earlier `SELECT FOR UPDATE` to acquire its table lock and blocks its later `UPDATE`. The proof evaluates the SQL match in PostgreSQL and reads back booleans. The cluster-wide waiter poll and wall-clock cap can fail under unrelated waits or scheduler delay. Stand-in probes confirmed both failure modes. Both hosted composed suites passed all 29 cases. |
-| 6. Assertions and contract wording | **Pass with F1's retry classification carried into the contract correction.** The two sweep assertions detected a held reference passed to the store and a failed claim advanced to later steps. The chat suite's count assertion was tightened. The allauth guidance covers retrying sign-out with a current access token and retrying refresh once. |
-
-[Profile and discovery transaction runner](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/services/api/glow_profiles/tx.py#L126-L162) · [Receipt retention and replay](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/services/api/glow_profiles/idempotency.py#L56-L92) · [Composed lock cases](https://github.com/amthorn78/glow-dating-app/blob/e33a6135932875bd2ecbf8681c5a9081a4af0365/proofs/postgres-ordering/glow_ordering_proof/composed_cases.py#L891-L1013) · [PostgreSQL lock modes](https://github.com/postgres/postgres/blob/REL_17_STABLE/doc/src/sgml/mvcc.sgml) · [App-facing retry rules](https://github.com/amthorn78/glow-dating-app/blob/e036672ad7936bbd2a1c919091cbde633d1a21a5/docs/architecture/production-contracts.md#L28-L36)
-
-### Threat model and regression evidence
-
-- **Interrupted writes and lost responses.** The outer transaction rolls back a failed nested write. A successful commit records the mutation and its replay receipt together, preventing the same retained receipt from applying the mutation again. Offline replay probes and the three hosted lock cases exercise these paths.
-- **Incomplete session revocation.** A transient deadlock can interrupt a sign-out or password change. The retryable response lets the caller finish the two-layer operation. The deadlock tests exercise both revocation entry points, and the final-error probe checks the boundary with a permanent failure.
-- **Connection replacement during a transaction.** Closing a connection can discard uncommitted work. Both helpers check Django's wrapper state before acting. Removing the manual-transaction guard caused both helpers' protection assertions to fail.
-- **Notification token custody.** The sweep leaves a registered reference with its holder and stops processing a row whose claim changed nothing. The two offline sweep pins failed when those behaviors were removed.
-
-### Verification
-
-| Check | Observed result |
-| --- | --- |
-| API Django tests | 971 run, all passed |
-| API system check and migration drift | Zero issues. No changes detected. |
-| API Ruff and mypy | Lint passed, 239 files already formatted, no mypy issues in 143 source files |
-| Ordering proof offline tests | 475 run, all passed |
-| Ordering proof Ruff and mypy | Lint passed, 86 files already formatted, no mypy issues in 86 source files |
-| Code-head Foundation run | 13 of 13 jobs passed. Gate reported `full: true`. Composed PostgreSQL suite passed 29 of 29 cases. |
-| PR-head Foundation run | 13 of 13 jobs passed. Gate reported `full: true`. Composed PostgreSQL suite passed 29 of 29 cases. |
-
-GitHub evidence was read through the GitHub connector, including the jobs, Foundation gate logs, composed job logs, and PR discussion. Codex's receipt at `e036672ad7` reported no major issues. The exact-head delta review above records the independent F1 finding. [Code-head run](https://github.com/amthorn78/glow-dating-app/actions/runs/51261388130) · [PR-head run](https://github.com/amthorn78/glow-dating-app/actions/runs/51263844041) · [Codex receipt](https://github.com/amthorn78/glow-dating-app/pull/67#issuecomment-7982122984)
-
-| Reversal in a scratch copy | Observed result |
-| --- | --- |
-| Remove the profile nested writer's `OperationalError` handling | One assertion failed |
-| Remove discovery's nested deadlock handling | Two assertions failed |
-| Skip the like's nested result check | One assertion failed |
-| Remove the uncaught revocation deadlock branch | Three assertions failed |
-| Remove the live manual-transaction guard | Two assertions failed |
-| Replace the guard's passive read with `get_autocommit()` | Fifteen assertions failed |
-| Allow a held discard reference through to the store | The custody pin failed, and the structural test errored |
-| Continue processing a row after its claim changed nothing | The gone-row pin failed |
-
-Docker and a local PostgreSQL executable were unavailable. The hosted runs supply the live PostgreSQL evidence. A real nested-writer deadlock and a fault injected at commit acknowledgement remain unverified by local execution. The source read focused on changed behavior, called code, and relevant assertions and claims. The tracked checkout was clean after review.
-
-### Local environment launcher
-
-`.work/glow-app-no-stream.env.sh` recreates the fixture process environment. It explicitly sets four variables for the child process. They are `HOME`, a local toolchain `PATH`, `LANG=C.UTF-8`, and `GLOW_ENV=test`. A test injected dummy values for database, provider, PostgreSQL and unrelated variables and confirmed the child inherited none of them. Argument quoting and exit-status forwarding also passed. The launcher is a local artifact under the repository's ignored `.work/` directory.
-
-```bash
-./.work/glow-app-no-stream.env.sh /bin/bash --noprofile --norc
-```
+| Finding | What | Disposition (App Manager 15) |
+|---|---|---|
+| F1, should fix, class (a) | A lasting internal database fault in a nested writer is answered as retryable | **To the Dev Manager, DM-113,** since it asks to change what DM-112 settled, in a file B's exclusions bar. Proposed: kept, as a stated limit |
+| No test that a `RevocationError` ended by a final error stays final | Its probe and the manager's reading: the code answers it rightly | Carried to session C |
+| The three cases look for a waiting statement in the whole database server, and bound the time | They can fail under an unrelated wait or a very slow runner; none has | Carried to session C, which changes that suite. A failure of that kind is diagnosed, not re-run (OD-21) |
