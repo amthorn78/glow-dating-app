@@ -2120,3 +2120,30 @@ App Manager 16, at the code head `220acca` and the records head `0268d27`:
 ### Exact-head review of C2 (23 December 2026)
 
 **Changes requested.** The [full independent review and threat model](2026-12-23-sv5-c2-review.md) covers code head `220acca0895a38c335c1db3f670a8e899ec0ee80` under revision 1 of the review prompt at `a0ec4d4c770cb70bd85cb08d6653db8e1f76dce8`. The report preserves the original private handoff. Nathan subsequently authorized publication in full, including the findings on `main`.
+
+**How it ran.** Nathan ran it in Codex. Its shell held the three HDE names and no other refused name; it went on under BA8's terms, in a cleared environment, and says that it used no value. It ran the API's 1002 tests, the proof's 495 and the contracts' 55 with lint and types, 19 reversals, each caught, and the chat and composed suites on a throwaway PostgreSQL 17.11 of its own: chat 80 of 80; composed 45 of 46, where the deadlock run fell short of its least numbers (R1). CI's runs stay the evidence.
+
+**The manager checked each finding** (23 December 2026). **Dev Manager 9 settles the dispositions in DM-116** ([asked](../../ephemeral/2026-12-23-dm-116-sv5-c2-review.md)); the last column is the manager's proposal until then.
+
+| Finding | What | The manager's check | Proposed |
+|---|---|---|---|
+| C1, should fix | Four control characters are text to the wire and blank to the chart port, so a birth input whose place is only those is never asked about | Confirmed over every code point: U+001C to U+001F, and no other | C2-C1: refused at the door |
+| C2, should fix | A chart wake that always raises is tried at every pass | The manager's own finding, and Codex's | C2-C1 |
+| C3, should fix | While newer wakes keep failing, the older ones behind the place are not tried again | Confirmed: with one new failure a pass for 60 passes, the oldest settled at pass 62 | C2-C1, by the same change |
+| C4, should fix | A directory of the served page changed between the check and the read leads out of it | Confirmed on a copy; a standing link is refused | A stated limit |
+| C5, should fix | `composed-code` ends with a traceback on an address that is not ASCII | Confirmed; Codex's too. No address is printed | C2-C1 |
+| C6, should fix | The journey counts pushes by phone, not distinct accepted ones | Read | C2-C1, the case |
+| C7, should fix | The deadlock run's watch on statements starts after the worker's connection, so it sees none of the worker's own. PostgreSQL's own count of deadlocks covers them | Read | C2-C1, the run |
+| C8, should fix | No test or case answers for the right member and another revision | Confirmed: with that check taken out, the chart step's eight offline tests pass | C2-C1, a case |
+| C9, should fix | The scans do not hold the account's identifier, or a discarded answer's values | Read | C2-C1, the suite |
+| C10, should fix | The workflow's retry ends processes by name, not by descent | Read; the run that shows it ended only what the first attempt left | A stated limit |
+| C11, should fix | A warning of a failed wake cannot say that nothing was committed | Read | C2-C1, words |
+| C12, should fix | The nested-writer cases no longer bound the whole answer's time | Read; the carried entry asked for a bound a slow runner does not move | Words |
+| R1, outside the classes | The deadlock run can fall short on a slow machine | Read; on GitHub it passed three times of three | C2-C1, the run |
+| B1, on `main` | A step's transaction that lost its session answers `error`: its event is settled on a new connection, and the pass goes on | Read | C2-C1, for a step's own lost session |
+| B2, on `main` | The job's scan accepts a suite that held and read nothing, and a missing results file | Confirmed with two made-up lines. The suite itself fails when it read no log record | C2-C1, the scan |
+| B3, B4 and the nits | Words of the guides, the READMEs, the docstrings and this record | Read | C2-C1; the CI policy's with this batch; this record's below |
+
+**Words of this record that the review corrects.** Section "C2" says that an event whose step always raises is tried "about every second pass": with five or fewer it is every pass. It says "No assertion beyond the prompt's list changed": the nested-writer cases' upper bound, a carried entry, now bounds the statement's wait and not the answer's. "No statement ended by the database" leaves out the worker's own connection (C7). And the deadlock run's 21 kinds are a part of the writers: among those left out are consent, the adult check, a pass and an undo, the read cursor, a suspension and a deletion, a policy's publication and an expiry.
+
+**The manager's own trial** of the four application fixes, on a copy: 47 non-test lines; every offline suite passes but for two tests of the worker, whose stand-ins know only the old page. No database case was run.

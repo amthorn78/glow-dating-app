@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.10 · **Recorded:** 23 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM16-11 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM16-12 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -434,7 +434,7 @@ Each rule gives:
 
 - **Rule (cited):** *every*, *no* or *never* only after tracing each path; a source's qualifiers in its own words; every count in a message to Nathan checked against its source; what clears a stuck state named. PF02 adds: "no record names this", or "new", is said only after a search of the repository for the thing itself.
 - **Check:** as the checklist states.
-- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03.
+- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03, AM16-12.
 - **Home:** the manager workflow, "Claims: a checklist" (DM-01 P8); PF02 for the search before "no record".
 
 #### PF02-R52 — Trace a state's end, cite only lines read, and keep a bound's hedge
@@ -601,7 +601,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | A later push that cancelled an earlier push's runs, a run of record among them | 8 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03, AM16-05 | R33, R35; R21 and R07 for the errors that forced a correcting push |
 | A session's or a source's claim repeated without checking | 12 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11 | R17, R28, R29, R53, R54 |
 | A count or figure not derived from its source | 15 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11 | R51 to R53 |
-| A summary that said more than, or other than, its source | 13 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24 | R13, R46, R51, R52 |
+| A summary that said more than, or other than, its source | 14 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12 | R13, R46, R51, R52 |
 | Something named in a brief, prompt or proposal without reading the code | 14 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20 | R14, R15, R23 to R25, R57 |
 | An earlier test, case, reader or list that a brief or prompt did not name | 14 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17 | R14, R23, R25 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |
@@ -639,7 +639,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 - **Folded in after PR48's merge** (App Manager 12, 17 November 2026): AM12-10 into PF02-R42, which gains the addition its prevention sets and a check line covering it; AM12-11 into R01, a repeat of the rule as it stands; AM12-12 into section 7, an event with no standing rule; after PR49's merge, AM12-13 into section 7 too, and AM12-14 into R09, which gains the addition its prevention sets and a check line covering it; after PR50's merge, AM12-15 into R54, a repeat of the rule as it stands; after PR51's merge, AM12-16 into section 7; after DM-86, AM12-17 into R59, a repeat of the rule as it stands; after PR52's merge, AM12-18 into R50 and AM12-19 into R01, each a repeat of its rule as it stands; after PR53's merge, AM12-20 into R01, a repeat of the rule as it stands, and AM12-21 into R42, which gains the addition its prevention sets and a check line covering it. The Dev Manager reads them before the pull request that carries them merges.
 - **Folded in for revision 1.8** (App Manager 12, 19 November 2026, after M09): AM12-22 and AM12-24 into PF02-R14, which gains a sentence on earlier tests, the tests that pin them and the records that state a count (DM-93 section 3.1); AM12-23 and AM12-28 into R01 as repeats; AM12-25 into R17 as a repeat of its check; AM12-26 into R30, which gains a sentence on entries due at the next change to an owned file; AM12-27 into section 7; AM12-29 into R61, which gains a sentence on taking `main`'s merge commit before the receipt; AM12-30 into R04 as a repeat, and into R46, which gains a sentence on the handoff's summaries. R19 changes with Nathan's direction OD-75 (D-07). Each changed rule's check line covers its addition.
 - **Folded in for revision 1.9** (App Manager 15, 22 December 2026, on Nathan's direction, OD-95): the 67 entries AM12-31 to AM15-18, each named in the sources of the rule it broke, and AM12-44 in section 7. The rules that gain words say so above. R25 is rewritten, R11's check becomes a search for old values, R12's a comparison from the stamp's commit, R40 and R42 are brought up to DM-104 and OD-83, and R69 is new.
-- **Folded in for revision 1.10** (App Manager 16, 23 December 2026): AM16-01 into R38, a repeat (with PR67); AM16-02 into R11, whose comparison gains two bullets; AM16-03 into section 7; AM16-04 into R11, a repeat its new comparison covers; AM16-05 into R35, which gains a sentence; AM16-06 into R52, a repeat. The Dev Manager approved 1.10 to here at `6d37b76` (DM-114). Then AM16-07 into R11, a repeat; AM16-08 into R58, which gains a sentence; OD-100 into R39; AM16-09 into section 7, a repeat of AM12-27; and AM16-10 into R58, a repeat. The Dev Manager approved 1.10 to here at `75f19f7` (DM-115). After that read, for the next: AM16-11 into R53, a repeat.
+- **Folded in for revision 1.10** (App Manager 16, 23 December 2026): AM16-01 into R38, a repeat (with PR67); AM16-02 into R11, whose comparison gains two bullets; AM16-03 into section 7; AM16-04 into R11, a repeat its new comparison covers; AM16-05 into R35, which gains a sentence; AM16-06 into R52, a repeat. The Dev Manager approved 1.10 to here at `6d37b76` (DM-114). Then AM16-07 into R11, a repeat; AM16-08 into R58, which gains a sentence; OD-100 into R39; AM16-09 into section 7, a repeat of AM12-27; and AM16-10 into R58, a repeat. The Dev Manager approved 1.10 to here at `75f19f7` (DM-115). After that read, for the next: AM16-11 into R53 and AM16-12 into R51, both repeats.
 
 ## 9. Revision history
 
