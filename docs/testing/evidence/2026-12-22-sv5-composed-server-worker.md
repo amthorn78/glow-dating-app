@@ -869,3 +869,454 @@ App Manager 15 read the code commit's whole diff and this section, and checked t
 | N5, older | `SIGTTIN` adds a worker, from a process that may signal the server; `NOTIFY_SOCKET` receives a "ready" message | A recorded limit |
 
 **The entrypoint's `dict(os.environ)`** gives the child process no more than it would inherit, in the review's reading; Gunicorn copies its environment itself. DM-111 has both entrypoints pass on only the names a process needs: the composed server's in session B, the served runtime's with MN-3.
+
+## A2's merge (22 December 2026)
+
+- **PR66** merged into `main` at `3904697` on 22 December 2026, 19:53:58 UTC, with the expected head `c8d8e8e` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `a9e2595`.
+- **The gates, on `c8d8e8e`:** PR run 51152376760, all thirteen jobs, with "Application checks passed"; the exact-head review of `8e4e8af` and the delta review of `a9e2595`; DM-111's AX1 to AX3, applied as given; Codex's review, started by marking the draft ready, completed with no findings, and both earlier threads resolved.
+- **`main`'s push run** 51154619695 on `3904697`: all thirteen jobs passed, the gate printed "Application checks passed", and the identity and composed suites' verdicts are PASS. SV5 B's prompt was given after it.
+- **The branch cleanup** (run 51154619738) deleted exactly the four merged session branches: `claude/sleepy-dijkstra-7lzb67` (`af50c41`), `claude/eloquent-bohr-6ltnk7` (`f031eb2`), `claude/magical-hawking-77tgda` (`060c2df`) and `claude/cool-pasteur-jp7lfc` (`c053390`).
+- **Pruned,** their links pinned at `3904697`: the prompts of A2, A2-C1, A2-C2 and A2-C3, the two review prompts, and the DM-109, DM-110 and DM-111 consultations. DM-107's stays until SV5's last pull request.
+- **The reset route's binding ends with this merge** (DM-108's AU5a). What binds the identity routes now is allauth's upgrade, before any environment serves sign-in to a person (AU5b; "Carried to AC1's brief").
+- **Corrections to "A2" above** (the exact-head review's ER-15): "53 routes" is 53 patterns over 52 addresses; only `Secrets` refuses to be pickled, not every configuration object; and with the identity not checked, the review saw 3 cases fail, where A2's record says 8 case lines.
+- **Next:** SV5 B, the safe sweeps.
+
+## B
+
+- **Session:** SV5 B's implementation session, started by Nathan from [B's prompt](https://github.com/amthorn78/glow-dating-app/blob/24b54e5865252b3200fb837bbb81454514762474/docs/ephemeral/2026-12-22-sv5-b-safe-sweeps-prompt.md), revision 1, at **`24b54e5865252b3200fb837bbb81454514762474`** of the manager branch `claude/practical-maxwell-nw906f`. The brief is at revision 3.
+- **Branch:** `claude/lucid-franklin-n8rzau`, which the push filter's `claude/**` covers.
+- **Code head:** `c8f23467164d7c147590d69a5f404701d3778cc3`. **Records head:** the commit that adds this section, pushed after the code head's run had finished.
+- **What B built:** D9 and D10 whole: the notification sweep that keeps every reference in a row, the connections' timeouts, keepalives and lifetime, the one answer to a timeout, and the retention sweeps, with the two carried halves of the entrypoint (its environment, and ER-9).
+- **What B did not touch:** the `Dockerfile`, any lock, the workflow, the served runtime, its three routes and its image's contents but `glow_domain/chat_projections.py`, a contract's schema, a migration, a writer of SV2's or SV3's, a deliverer, the mobile app, a provider, HDE or a stored credential. Nothing schedules a sweep, and nothing but the proof runs one.
+
+### One question to Nathan, and his answer
+
+The prompt's stop rule covers an earlier assertion that would change in a way its table does not name. Two cases of the chat suite met it, found by the first whole run of that suite: `notifications.a_failed_handle_write_discards_at_once` and `notifications.an_unknown_outcome_leaves_the_handle`. Each makes the database raise `OperationalError` in an F12 registration and asserted the old answer, 409 `state_conflict`, not retryable. D10 asks for 503 `provider_unavailable`, retryable, for that error on every Glow route, so both could not hold. The session stopped there and asked. **Nathan's answer, the same day:** update the two answers. Only the asserted answer and the sentences that describe it changed; every custody assertion of both cases stays.
+
+### The environment check and the start gate
+
+- **Names only.** None of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` is set, and no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name. Present, by name only (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`. No value of them was read, printed or passed to a repository command; every repository command ran under `env -i` with only its own variables.
+- **Toolchain:** Python 3.12.14, Node 24.19.0, npm 11.9.0, Docker 29.10.1.
+- **The start gate** passed whole: a full clone (`git fetch --unshallow`), `HEAD` at the prompt's commit, that commit on the live manager branch, PR66's merge under it, main's code, no owned path or brief changed there since, and no "B" in this record.
+- **Baselines at the prompt's commit:** the chat suite 65 of 65, identity 55, profile 77, discovery 70 and composed 16, on a throwaway database.
+
+### What was built, by item
+
+1. **The connections** (`glow_server/connections.py`, `database/base.py`, `management/commands/migrate.py`, `settings.py`).
+   - The two sets live in `connections.py`, which imports no driver. The backend adds a set to the driver's own parameters straight after `require_auth`: the three timeouts in `options`, `keepalives` (idle 10 s, then every 5 s, given up after 3) and `tcp_user_timeout`, equal to the statement's timeout.
+   - **Which set a connection takes is its thread's:** the server's, unless the thread is inside `connecting_as`. A process that says nothing has timeouts, never none. Session C's worker thread can so have the worker's in the process whose other thread serves.
+   - **`migrate`** under the server's settings is a command of `glow_server`'s own, Django's with `connecting_as(MIGRATION)` around it. No other module asks for that set, and a test holds it.
+   - **The lifetime:** `CONN_MAX_AGE` 0 and `CONN_HEALTH_CHECKS` on for the server (a reviewed case, `database.identity_on_every_new_connection`, relies on one connection a request); none and on for the worker.
+   - **`usable_connection`** asks `is_usable()`, closes a connection that does not answer and makes another. It refuses inside a transaction.
+   - **A failed set-up** (N1, N2): `connect` takes the driver's connection off the wrapper, closes it inside `contextlib.suppress(Exception)` and raises the first exception again.
+2. **The notification sweep** (`glow_notifications/sweeps.py`, its command). Below.
+3. **The answers** (`chat_projections.error_for`, `glow_notifications/contract.py`, `glow_server/answers.py`, `glow_profiles/views.py`). Below.
+4. **The retention sweeps** (`glow_server/retention.py`, the command `retention_sweeps`). Below.
+5. **The entrypoint** (`glow_server/runtime.py`). It passes on `PASSED_ON`, the names the loader reads and the eight a process needs, each read by its own name, with the settings module fixed. The three refusals that need no secret come before `loader.load`.
+6. **The guides:** `configuration.md`, `data-model.md`, `production-contracts.md` and the two READMEs.
+
+### The timeouts: the rule, and the longest wait found
+
+**The rule for the server:** two, three and four fifths of the request timeout, for a lock, a statement and an idle transaction, and never more than the worker's.
+
+| | Lock | Statement | Idle transaction |
+|---|---|---|---|
+| Server at 1 s | 0.4 s | 0.6 s | 0.8 s |
+| Server at 10 s, the default | 4 s | 6 s | 8 s |
+| Server at 30 s | 5 s | 15 s | 24 s |
+| Worker (provisional) | 5 s | 15 s | 30 s |
+| `migrate` | none | none | none |
+
+**The longest wait a reviewed case relies on is 3.0 seconds.** Every suite was run at the prompt's commit with PostgreSQL logging each statement over 20 ms. In the ordering suite, the send that waits on the account's row until its session has expired (`cases.py`, `ttl_seconds=3.0`) waited 2.99 s, three times. In the chat, identity, profile and discovery suites no statement took longer than 0.11 s. So the worker's 5 seconds and the server's 4 at its default are above it, and the server's are from a request timeout of 8 seconds up; below that, the request itself would end before that wait. A first rule, a quarter, a half and three quarters, was changed for this: it gave 2.5 seconds at the default.
+
+PostgreSQL looks for a deadlock after 1 second, so from a request timeout of 3 seconds up a deadlock is still found, and answered, as one.
+
+### The sweep's steps, and where the reference is after each failure
+
+| Step | If it fails | Where the reference is | Counted |
+|---|---|---|---|
+| A usable connection, before each row | The run ends there | In every row not reached, as it was | `discards_unreached` |
+| 1. The key changed and `updated_at` stamped, in one autocommitted statement | It did not take effect, or it did and the answer was lost | In its row, under the old key or the new | `discards_unknown` |
+| … it changed no row | Not a failure: a save consumed the row, or another discard took it | On the registration that saved it, or discarded | `discards_gone` |
+| 2. The registrations read | The next row | In its row, under the new key, behind the others | `discards_waiting` |
+| 3. The store's discard | The next row | The same | `discards_waiting` |
+| 4. The row deleted, on a connection asked for after the store's answer | The next row | Discarded, or held by its registration; its row may be there still, and a later run finishes it | `discards_unknown`, beside `discarded` or `discards_held` |
+| The process ends anywhere between them | A run after the bound goes on | In its row, under the new key | |
+
+- `_again`, `_after_failed_delete`, `_duplicate`, the counts `rewritten`, `lost`, `discards_failed` and `discards_left`, and the custody exception are gone, the exception from five of its six homes (`sweeps.py`, `persistence.py`, `models.py`, `data-model.md`, `production-contracts.md`). The sixth, D24 in the SV4 brief, is the manager's; its words are in the session's final message.
+- **A connection is asked for** at the run's start and before each of its four steps, before each row of the two steps that call the store, and between the store's answer and the row's delete in both. The inert step has its own loop for that last place, `_discard_retired`, because `persistence.discard_after_commit`, which it used, is outside B's paths but for its custody paragraph.
+
+### The one answer to a timeout
+
+- **PostgreSQL's idle-in-transaction timeout reaches Django as `InternalError`** (SQLSTATE 25P03), not as the `OperationalError` or `InterfaceError` D10 names. This was found with the driver itself, before the mapping was written. So the slices' mapping takes the three types by name (`DATABASE_UNAVAILABLE`), and the server's handler takes an `InternalError` only with that SQLSTATE. Without it, one of the three timeouts would have shown a member a final refusal for a message that was never stored.
+- **Where nothing of a slice catches it,** Django calls the server's handler for an uncaught error, which now answers 503, retryable. So does SV1's `RevocationError` for a step that ended in a timeout (a sign-out, a password change), whose repeat completes it.
+- **One route does not give this answer: sign-in.** With the account's row locked, a right password gets allauth's 401 with no token, after the lock's timeout, and nothing is stored. SV1's adapter fails closed there on purpose, and it is outside B's paths. The contracts guide says so. An open question for the manager.
+- **A photo port nobody configured** is not retryable now, as chat's and F12's missing adapters are.
+
+### The retention sweeps: what each removes, and what is never removed
+
+One statement for each table, a transaction of its own, at most 500 rows a run, the oldest first; a row another transaction holds is skipped, never waited for.
+
+| Table | Removed | What else refers to a row |
+|---|---|---|
+| `glow_persistence_idempotencyrecord` | Past `expires_at` | Nothing. `decide` already treats an expired key as new, and removes it |
+| `django_session` | Past `expire_date` | allauth's `UserSession` by its key, with no foreign key; allauth removes that row when it next lists the user's sessions |
+| `glow_server_cache` | Past `expires` | Nothing |
+| `glow_persistence_outboxevent`, with `glow_persistence_notificationledgerentry` | `delivered` 30 days ago, of a listed type | The ledger's foreign key, the only one to any of the four; its rows go in the same statement |
+
+- **Never removed:** `message_submitted`, since chat's history, list, unread count and read cursor are read from it; any event not `delivered`, `dead_letter` above all, which reconciliation reads; and a type the sweep's list does not name.
+- **The closed list.** The 38 types are written out by schema, 37 in `REMOVED` and one in `KEPT`, and not taken from the slices' own names, so a new type is not removed on the day it is added. A type in neither is **kept**, and counted (`events_unlisted`), because keeping a row too long can be put right and removing one that something reads cannot. A test fails until the new type is put in one of the two.
+- **A run that stops half way** leaves the steps it finished whole and the others as they were.
+- **One exception, stated:** Django writes a cache key in two statements, so a count begun at the moment its key's expired row is removed is not kept, and that attempt is not counted. Django's own removal of an expired row does the same. It is not forced by a case.
+- **The rows are chosen in a `WITH` query,** after a first form used a sub-query: PostgreSQL may run a sub-query with `LIMIT` and `SKIP LOCKED` more than once in some plans, and would then pass the bound.
+
+### The sweep, and each earlier test changed
+
+Searched before any change: the old steps' names, statements, counts and sentences, the answers' values, `connect`, `OPTIONS` and `dict(os.environ)`, in the API's tests, the proof, the workflow and the guides. The workflow names none of them. Every assertion of an earlier test stays unless it is listed here.
+
+| Test | What changed, and why |
+|---|---|
+| API `test_notifications_delivery_offline.py` | `test_the_pending_discards_three_steps` and `test_a_failed_deletes_rewrite_reads_only_the_references_duplicate` are replaced by five tests of D9's steps, its order, its failures, its counts and the places a connection is asked for. `test_every_step_is_bounded…` holds as it was |
+| API `test_chat_reads.py`, `test_chat_routes_offline.py` | `OperationalError` answers `provider_unavailable`, retryable; the other two types are added, and what stays `state_conflict` |
+| API `test_sample_adapters.py` | `no_media_ports` is not retryable |
+| API `test_server_identity.py` | The two source pins the prompt names |
+| API `test_server_settings.py` | The lifetime; the one alias and the names' comparison (ER-16); no `X_FRAME_OPTIONS` (ER-11) |
+| API `test_server_runtime.py` | The order's one line; new tests of the names passed on and the refusals before the secrets |
+| Proof `test_chat_offline.py` | The plan: 71 cases, five renamed for D9, six new; the settings' connections; the observed store's new hook |
+| Proof `test_composed_offline.py`, `composed_harness.py` | The plan: 26 cases and "D10"; the harness also records the `options` the driver was given |
+| Proof `chat_cases.py`, the prompt's eight | Rewritten for D9, each failure or race still shown. `sweeps.a_handle_removed_before_its_save…` now holds the sweep inside the store's call while the save is refused, which shows the first step commits on its own. `sweeps.stop_at_their_bound` gains 500 refused discards ahead of one more |
+| **Proof `chat_cases.py`, two the prompt does not name** | The two answers above, on Nathan's word |
+| Proof `chat_support.py` | `pending_discard_delete_fails` gives way to `key_change_fails` and `key_change_answer_lost`; a real drop is added |
+
+### The carried entries
+
+- **Taken:** the entrypoint's environment (DM-111); ER-9's other half; N1 and N2; the `BaseException` half of N4, shown with `KeyboardInterrupt`; ER-11, by removing the setting, since every answer of the server is JSON and the middleware would add a header to nothing that can be framed; ER-16's two points in `test_server_settings.py`; A2R-13, `chat_projections.py`'s line 17; `ChatIdentity`'s docstring; ER-15's sentences in `runtime.py`, `answers.py`, `database/__init__.py` and `glow_notifications/contract.py`.
+- **ER-14, only where B's cases touch it:** the served process's own names are now read. The rest is left.
+- **Left, their files not changed:** ER-15's in `loader.py`, `views.py`, `reset.py`, `glow_chat/views.py`, `glow_discovery/conf.py` and `policy.py`, and `glow_notifications/conf.py`, `providers.py` and `delivery.py`; ER-10, ER-13; the rest of ER-16; N4's two in `glow_identity/adapter.py`.
+
+### The database cases
+
+**The chat suite,** now wholly under the worker's connection settings (71 cases). A drop is PostgreSQL ending the connection's backend (`pg_terminate_backend`), with Django told nothing:
+- dropped before the read of the registrations; during a store call that fails; during one that succeeds; at the row's delete; before a run; and three times among inert registrations. Each time the reference is in a row or discarded, the rows behind it are still taken, and a later run finishes it;
+- a run that stops, as a process does, before the read and inside the store's call;
+- the first step's two failures, simulated: its answer lost after the commit, and an error before it;
+- the worker's three timeouts, each waited out: a half-open connection's lock ended the sweep's wait after 5 s, the server ended that connection after 30 s, and a statement ended after 15 s.
+
+**The composed suite** (26 cases): the server's timeouts at 1, 10 and 30 s and `migrate` with none, waiting out a lock; a lock really held against a sign-out, a like, a profile's field, a message, a history read, a device's registration and a notification settings read, each 503 retryable, nothing stored, and then done; the sessions' table locked against the read before any slice, on five routes, and the addresses' table against a sign-in; a send left idle; a set-up that fails in another thread; the retention sweeps, with history the same through the routes; and, with the real server, the names its processes hold, and a 1-second request timeout with a lock held for longer, answered in time with the process not killed.
+
+### The reversals
+
+Each in a copy outside the checkout, thrown away afterwards, so the working tree never held one. "Offline" is the API's or the proof's own tests; a case is named where the database showed it.
+
+| Taken out | What failed |
+|---|---|
+| D9: step 1 without its own commit | Offline 1; `sweeps.a_handle_removed…`: "the register ended while the sweep was held" |
+| The key not changed | Offline 2; `sweeps.a_handle_removed…`: "the save refused (applied: )", a token discarded while a registration holds it; two more cases |
+| `updated_at` not stamped | Offline 2; `sweeps.stop_at_their_bound`: "the next took the one behind them (500, 0, 0, 0, 500, 0, 0)"; one more |
+| Chosen by `created_at` | Offline 1; both `b2c1.a_key_change…` cases |
+| The row deleted before the store's answer | Offline 1; `sv5b.…a_store_call_that_fails` and `sv5b.a_run_that_stops…`: "the token held, by a row"; one more |
+| No connection asked for: at the run's start | Offline 1; `sv5b.…before_a_run…`: `OperationalError` |
+| … before each pending row | Offline 2; `sv5b.…a_store_call_that_fails`: "the store was called for each" |
+| … after the store's answer | Offline 1; `sv5b.…after_the_stores_answer`: the row left, counted unknown |
+| … before each inert registration, and after its answer | Offline 1 each; `sv5b.…among_the_registrations`, each |
+| … before the ledger's step | Offline 1; the same case: `OperationalError` |
+| … before the registrations' step, and before the discards' | Offline 1 each. No case can drop a connection there, since no provider is called before them |
+| Django's own check in the helper's place | Offline 4 |
+| The server's set left out | Offline 3; `timeouts.the_servers…`; `process.a_locks_timeout…`: the process killed, "found 500 None" |
+| The server's above its request timeout | Offline 5; the same two cases |
+| The worker's set left out of the chat settings; of the two commands | Offline 1 and `sv5b.the_workers…` ("['0', '0', '0']"); offline 1 |
+| One that reaches the migration command | Offline 2; `timeouts.the_migration_command_has_none`: `OperationalError` |
+| The keepalives left out | Offline 2; `timeouts.the_servers…` |
+| A timeout final in chat; in F12 | Offline 2, and offline 1; `timeouts.a_lock_held…`: "found 409 state_conflict, retryable False", at the message and at the registration |
+| Final outside a transaction; final for a sign-out | Offline 2, and offline 1; `timeouts.a_read_before…` and `timeouts.a_lock_held…`: "found 500 provider_unavailable, retryable False" |
+| Final for the idle timeout | Offline 2; `timeouts.a_transaction_left_idle…` |
+| A missing photo port retryable | Offline 1 |
+| `message_submitted` removed; dead letters removed; a type the code does not know removed | `retention.settled_events…`, each at its count (515, 502 and 512 of 510); offline 1 for the first two |
+| A new type in no list | Offline 1 |
+| The bound left out | Offline 2; both `retention.*` cases |
+| A held row waited for | Offline 1; `retention.expired_rows…` |
+| `connect`: Django's own close back | Offline 2; `database.a_set_up_that_fails…`: "the driver's connection is closed" |
+| … a failing close not suppressed; only an `Exception` caught | Offline 2 each |
+| `dict(os.environ)` back | Offline 1; `process.it_holds_only…` |
+| The loader before the three refusals | Offline 1 |
+
+The first run of the first reversal passed offline: the test looked for a transaction block and not for autocommit turned off. It was tightened, and the reversal run again.
+
+### The checks
+
+In clean environments, at the code head:
+
+| Check | Result |
+|---|---|
+| The trusted classifier from `main` (`3904697`), extracted outside the checkout, `python3 -I … --base 3904697… --head c8f2346… --merge-base` | `"full": true` |
+| `git diff --name-only 24b54e5… c8f2346…` | 39 paths, each an owned one |
+| API: `manage.py check`; `makemigrations --check --dry-run` | no issues; No changes detected |
+| API: `manage.py test tests` | 961 tests, OK (918 before) |
+| API: `ruff check .`, `ruff format --check .`, `mypy` | passed |
+| Contracts' Python tests | 55 tests, OK |
+| Proof: offline tests | 475 tests, OK (470 before) |
+| Proof: `ruff check .`, `ruff format --check .`, `mypy` | passed |
+
+### Local database runs
+
+Iteration, not evidence (P06.DB's D4): throwaway PostgreSQL containers from the pinned image digest, on loopback ports 5433 to 5441, with generated passwords, identities, markers and keys in files only the session's user could read, in its scratch directory, outside the repository. Migrations reached them only through the proof's own commands. All are removed, with their files. At the code head's tree: the chat suite 71 of 71 and the composed suite 26 of 26, whole. All six suites were also run whole at the prompt's commit, for the baseline and for the longest wait.
+
+### The run of record
+
+[Foundation run 51175783977](https://github.com/amthorn78/glow-dating-app/actions/runs/51175783977), started by the push of the code head `c8f23467164d7c147590d69a5f404701d3778cc3` to the session branch on 22 December 2026 at 21:34 UTC, finished at 21:42 UTC: **success**. It was the only run on that head, and nothing was pushed while it ran. It was not re-run.
+
+| Job | Result | Duration | What it showed |
+|---|---|---|---|
+| Change scope | success | 6 s | full scope |
+| API checks | success | 145 s | `manage.py test tests`: 961 tests, OK (2 skipped, as before in CI's shallow clone) |
+| Mobile checks | success | 476 s | |
+| API mobile smoke | success | 69 s | |
+| API artifact checks | success | 20 s | the image built from the unchanged `Dockerfile` and lock |
+| Stream proof checks | success | 70 s | |
+| Database proof checks (ordering) | success | 460 s | reference 56 of 56, adapter 108 of 108, read 66 of 66, unchanged; verdict PASS |
+| Database proof checks (identity) | success | 134 s | 55 of 55, unchanged; phase 51 s |
+| Database proof checks (profile) | success | 168 s | 77 of 77, unchanged; phase 86 s |
+| Database proof checks (discovery) | success | 244 s | 70 of 70, unchanged; phase 166 s |
+| **Database proof checks (chat)** | success | 392 s | **71 of 71** (65 before); phase 293 s |
+| **Database proof checks (composed)** | success | 135 s | **26 of 26** (16 before); phase 44 s |
+| Foundation gate | success | 3 s | "Application checks passed" |
+
+- **Every job fits its `timeout-minutes`:** the two that grew took 392 and 135 seconds of 30 minutes.
+- **The scans.** Chat: 2,959 secrets and 2,461 member values held, 0 found. Composed: 190 secrets and 96 member values held, 0 found, the server processes' output read with the rest. Row locks (D14): PASS in all six suites.
+- **The composed job:** the decoy database holds 0 relations after the suite, and a second run on the used database was refused, exit status 1.
+
+### What the review must know
+
+- **`glow_notifications` now imports `glow_server.connections`:** the sweep and its command use the one helper the brief asks for. The module imports nothing but Django, so the chat suite runs it with no loader, and the served runtime reaches neither. No earlier import rule forbids it.
+- **The thread's set is thread-local.** C's worker says `connecting_as(WORKER)` around its loop, or C gives its process the worker's set through the loader's role; the settings name the server's lifetime today, which matters only to code that ends requests.
+- **C's advisory lock** goes with a connection that `usable_connection` replaces (the brief's D11). The helper says nothing of having replaced one.
+- **`persistence.discard_after_commit`** still deletes its row on whatever connection it has after the store's answer: a register, a rotation, a revoke and the deliverer's `logout` use it. A drop there leaves the row for the sweep. C calls the helper for every consumer, so the deliverer's is C's.
+- **An error outside a row still ends the notification sweep's run,** as before: a step's own select that fails raises. The rows not reached are as they were. C's lanes fail alone (D11).
+- **The connection attempt has its own bound,** `connect_timeout`, 10 seconds and not B's: with a request timeout of 10 seconds or less, a database that does not answer at all can still reach the watchdog.
+
+### Limits and deviations
+
+- **`InternalError`** is answered as a timeout, one type more than D10's words name (above).
+- **The timeouts bound one wait or one statement, not a request.** A request that waits several times can still reach the watchdog. No case makes one.
+- **A network that goes silent is not made here,** since both ends are one machine. The keepalives and `tcp_user_timeout` are shown given to the driver, not cutting a dead link. The half-open connection is shown from the server's side.
+- **The two failures of step 1 are simulated,** as B2-C1's were: a real drop cannot be placed between a commit and its answer.
+- **`identity.verify` closes the connection itself, through Django,** before `connect` does. If that close failed too, its error would hide `ForeignDatabase`. psycopg's close does not fail that way, and the module is outside B's paths.
+- **Two docstrings of `persistence.py` beside its custody paragraph** (`_held_since` and `_consume_handle`) had one sentence each corrected, since they described the sweep's old steps. No code there changed.
+- **Sentences left stale outside B's paths:** `glow_server/cache.py` ("Two exceptions", and "session B's sweep removes them on a schedule"), `glow_chat/contract.py` (`send_error`: a database error is `state_conflict`), and D24 of the SV4 brief.
+- **`UserSession` rows** of sessions that expired stay until allauth next lists that user's sessions. No sweep removes them; P08 sets their retention.
+- **The outbox's retention reads the table without an index for it,** and `message_submitted` rows stay for good, so its cost grows with them. An index is a migration, which B does not make.
+- **Not done:** the schedule, the worker, and anything of session C's.
+
+### Manager verification of B (22 December 2026)
+
+App Manager 15, at the code head `c8f2346` and the records head `466c743`:
+
+- **The branch:** the prompt's commit is the code head's parent, and the records head changes this record only. 39 paths, each an owned one. The trusted classifier: `"full": true`. The API's, the server's and the proof's locks, the workflow, the `Dockerfile` and the migrations are unchanged.
+- **The run of record,** 51175783977, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 961 API tests, 475 proof tests, every suite's verdict PASS, D14's row locks PASS in all six, every scan clean, "Application checks passed".
+- **The manager's own run** on a clean export: 961 API tests, 475 proof tests, lint, format, types, and no migration to make.
+- **The code read whole:** `connections.py`, `retention.py`, `sweeps.py`'s fourth step, `answers.py`, `runtime.py`, `database/base.py`, the three commands and the slices' answers, against D9 and D10.
+- **The two cases outside the prompt's table:** their diff changes the asserted answer and the sentences that say it, and no custody assertion.
+- **Fifteen reversals of the manager's own,** each caught by the API's offline tests: a held reference not honoured; a failed read that goes on to the store; a failed discard whose row is deleted; the first step's row count not judged; the helper used inside a transaction; the thread's set not put back, and its connection left open; `migrate` on the worker's set; the retention command on the server's; `dead_letter` removed; `message_submitted` listed; any `InternalError` retryable; a foreign database retryable; one more name passed on; a failing close not suppressed.
+- **For the review:** the slices take **every** `InternalError` as a timeout, by its type's name, while the server's handler takes one only with SQLSTATE 25P03. The two rules differ.
+- **For the Dev Manager's pre-merge read:** that difference; sign-in's 401 when the account's row is locked; the `UserSession` rows no sweep removes; and D24's new words, which the manager applied to the SV4 brief as the session gave them.
+
+### Exact-head review of B (23 December 2026)
+
+- **The review:** an independent session, from the review prompt's revision 1 at `4e1f518`, of code head `c8f2346`. Environment check, start gate and classification passed; the checkout left clean. **Verdict: changes requested, narrowly.** No blocking finding, and none on custody, retention or a secret. It could not make the reference leave its row or a kept event go.
+- **What it ran:** the API's 961 tests and the proof's 475, both packages' lint and types; the chat suite, 71 of 71, and the composed suite, 26 of 26, on a throwaway PostgreSQL; 35 offline reversals and eight on the database; 19 probes of its own, seven of them through the routes. It read runs 51175783977 and 51179971365, thirteen of thirteen jobs each. A usage limit stopped four of its five sub-reviewers mid-work; it resumed each, and names what stayed narrower: four database probes on the connections, some identity routes, and the model's five-actor run.
+- **Codex** on `4e1f518`: completed, no findings.
+- **The manager** checked R1, R2, R3, R4 and N2 in the source, and N2 by calling both functions at `c8f2346`: for the same `OperationalError`, chat answers `provider_unavailable`, retryable, and SV2's and SV3's commands that nest a chat writer answer `state_conflict`, final. The review carried N2 as a nit. It is against D10 ("one answer on every Glow route") and B's acceptance check, and it tells a member that a like, a block, an unmatch or a pause was refused for good when nothing was stored. So the manager puts it in class (a).
+
+Dev Manager 8 settled the dispositions in DM-112 (`9735082`), and its answer is in the table.
+
+| Finding | What | Disposition (App Manager 15, by DM-112) |
+|---|---|---|
+| R1, should fix, class (c) | The guides promise a safe repeat on every route; allauth's routes have no key | **Words only,** the Dev Manager's (AY2, AY3a): a sign-out is repeated until it succeeds, and a refresh once. In `answers.py` by B-C1, in the guides with its integration |
+| N2, nit in the review; class (a) by the manager | A nested chat writer's timeout is answered 409, final | **B-C1,** and a deadlock with it, there and in the server's handler: 409 or 500, final, today. A connection lost in a nested writer already answers 503 |
+| R2, should fix, latent | An error in one step of the notification sweep ends the run | **Session C,** as a binding requirement (D11, C's acceptance check). Nothing schedules the sweep before its four steps fail alone |
+| R6, small | The connection helper's guard misses autocommit turned off | **B-C1.** The plain form, `get_autocommit()`, opens a connection first and fails 13 tests; the manager's trial found another |
+| R7 | One mutation that nothing catches; three only the database does | **B-C1:** the exact count in one chat case, and two offline pins |
+| N4 | Sentences that are not true | **B-C1** for the files it changes; the guides' and this record's by the manager (below); `retention.py`'s, `glow_chat/contract.py`'s and `cache.py`'s to session C |
+| R3 | Sign-in answers 401 when its last step times out | Carried to AC1's brief, with allauth's upgrade. The guide says it |
+| R4 | A discovery card can lose a photo whose read timed out, and each read can wait | Carried to the next change to `glow_discovery/pages.py`, **at the latest before stage 2:** one held account with three photos waits 12 seconds against a request timeout of 10 (the P11 plan) |
+| R5 | The events' retention reads the whole table; near 20 million kept messages it would stop | Carried to the P11 plan, with an index |
+| N1 | Three rules for "retryable" | Kept, but for the deadlock (B-C1) |
+| N3 | Two counts of the first two steps say more than they know | **B-C1,** as words: B's acceptance check is that no count claims what the sweep does not know |
+| N5 to N11 | A foreign database met inside a sweep; `migrate`'s checks; `PYTHONPATH`; the keepalive's 10 seconds; a store that hangs; a sign-in's slot; what the commands print | N5, N9 and N11 to session C; N8 to the P11 plan; N6, N7 and N10 recorded as limits |
+| The ten older points | On `main`; the review reads none as exploitable | Listed below, each with its home |
+
+**The ten older points,** with their files at `c8f2346`:
+1. A sign-up is not one transaction (`glow_identity/adapter.py:65-74`; its docstring says so): a failure after `save_user` leaves an account with no address row. To AC1's brief.
+2. A sign-in's last step answers any error as 401 (`adapter.py:98-109`; R3). To AC1's brief.
+3. allauth 65.21.1 spends a verification code before its database work (`email_verification_by_code.py`, `finish`), so a failed attempt uses it up. To AC1's brief.
+4. Django turns a failed write of an existing session row into `UpdateError` (`contrib/sessions/backends/db.py:134-137`), so a sign-out and a refresh answer 500 there. In R1's words.
+5. R4. 6. N2. 7. N1. 8. N3.
+9. Custody rests on the token store's port: a store that returned a reference twice would lose it (`glow_domain/notifications.py:279-283`). To the P11 plan, for the real store.
+10. Deleting an account's or a session's row through the ORM would remove its registrations by cascade and drop a reference whose token the store still holds (`glow_persistence/models.py:1033`, `1035`; no code deletes either today): to P08. And the notification sweep removes a dead letter's ledger rows after 30 days while the dead letter stays (`glow_notifications/sweeps.py:260-271`): to the P11 plan.
+
+**What was searched before a finding was carried** (PF02-R18): root `AGENTS.md` and this item's brief, D9 to D11, "Exclusions" and the acceptance checks, for each finding's subject and its answer. Three contradict the item's own text and are not carried as nits: N2 and the deadlock (D10), N3 (B's acceptance check). R3 and R4 touch D10's sentence, which now says what holds for each (AY1a, AY2a). No other rule or claim was found against R5, N1 or N5 to N11.
+
+**N4: what this record's section B says and is not so.** "Below that, the request itself would end before that wait" is false at request timeouts of 4 to 7 seconds, where the lock's timeout ends it first. A sign-in whose last step times out does store one thing, `last_login`. `connect_timeout` is for each address, so 20 seconds in all with `localhost`. "A test holds it", of `migrate`'s set, is a search of the source for two spellings.
+
+## B-C1
+
+- **Session:** SV5 B-C1's implementation session, started by Nathan from [B-C1's prompt](https://github.com/amthorn78/glow-dating-app/blob/27e9b91f90ec409983dc87697d56c2586747cb45/docs/ephemeral/2026-12-23-sv5-b-c1-prompt.md), revision 1, at **`27e9b91f90ec409983dc87697d56c2586747cb45`** of the manager branch `claude/practical-maxwell-nw906f`. The specification is DM-112's report, sections 3 and 6.
+- **Branch:** `claude/eager-fermat-hp5ax8`, which the push filter's `claude/**` covers.
+- **Code head:** `e33a6135932875bd2ecbf8681c5a9081a4af0365`, one commit. **Records head:** the commit that adds this section, pushed after the code head's run had finished.
+- **What B-C1 did not touch:** how any writer locks or writes, `glow_chat/contact.py`, the sweep's steps, a guide, a lock, the workflow, a migration, a contract, the mobile app, a provider, HDE or a stored credential.
+
+### The stop, and Nathan's answer
+
+**The prompt's pause case could not fail without the correction.** Point 7 (and DM-112, section 6) holds "the profile's row, against a pause", as something only the nested writer waits for. But the command itself, `set_visibility`, takes that row `FOR UPDATE` (`_profile`) before it calls `glow_chat`'s `pause_profile`. Every row lock conflicts with `FOR UPDATE`, so the outer transaction is the one that waits.
+
+Shown on PostgreSQL, on the code as it was, in a copy outside the checkout and before any change to the repository. The waiting statement was read from `pg_stat_activity`:
+
+| Held on another connection | The statement that waits | The answer on the code as it was |
+|---|---|---|
+| The profile's row, `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE` or `FOR KEY SHARE`, against a pause | The command's own `SELECT … FOR UPDATE` | 503, retryable, each time: the case would pass without the correction |
+| `LOCK TABLE glow_persistence_profile IN SHARE MODE`, against a pause | The nested writer's `UPDATE` of the profile | 409 `state_conflict`, not retryable |
+| The match's row, `FOR UPDATE`, against an unmatch | The nested writer's `SELECT … FOR UPDATE` | 409, not retryable |
+| `LOCK TABLE glow_persistence_match IN SHARE MODE`, against a like that makes a match | The nested writer's `INSERT` | 409, not retryable |
+
+The prompt's stop rule covers another form, and a case that cannot be made to fail, so the session stopped and asked. **Nathan's answer, the same day:** hold the profile table in SHARE mode, the form the prompt already gives the like. The command, the place and the assertions are the prompt's. The other two cases are as the prompt has them.
+
+### The environment check and the start gate
+
+- **Names only.** None of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` is set, and no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name. Present, by name only (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`. No value of them was read or printed, or passed to a repository command; every repository command ran under `env -i` with only its own variables.
+- **Toolchain:** Python 3.12.14, Node 24.19.0, npm 11.9.0, Docker 29.10.1.
+- **The start gate** passed whole: a full clone (`git fetch --unshallow`), `HEAD` at the prompt's commit, that commit on the live manager branch, B's reviewed code under it, no owned path or brief changed there since, and no "B-C1" in this record.
+
+### What changed, by the prompt's points
+
+1. **The three places.** In `_chat_checked` (`glow_profiles/operations.py`) and `_checked` (`glow_discovery/interactions.py`), a `deadlock`, or an `error` whose reason is in `DATABASE_UNAVAILABLE`, raises `Refused(PROVIDER_UNAVAILABLE, "chat_<outcome>:<reason>")`, which both slices' views already answer as 503, retryable. The like's check in `interact` keeps `state_conflict` for a refusal and hands any other result to `_checked`; `no_change`, which `_checked` lets through, is still refused there, so nothing but `applied` makes a match. Why: nothing was stored, a repeat would work, and the member was told the opposite.
+2. **The handler.** `database_unavailable` (`glow_server/answers.py`) also takes a `RevocationError` whose outcome is `deadlock`: SV1's own rule is that a repeat completes the step.
+3. **The guard.** `connecting_as` and `usable_connection` (`glow_server/connections.py`) share `_transaction_open`: inside a transaction, or `connection.connection is not None and not connection.autocommit`.
+4. **Words,** all of point 4, with nothing left out: `answers.py`'s docstring and `database_unavailable`'s; `SweepReport`'s counts and "A row that fails waits its turn again" in `sweeps.py`; and in `connections.py`, the sentence on request timeouts below 8 seconds, and what `usable_connection` refuses. The first of those two now says that the lock's timeout ends such a wait first, which holds from 1 second to 7, not only from 4.
+5. **Offline tests.** `test_nested_writers_offline.py` (new, three tests): the two functions called, and the like's own body run, with ten results each: applied, no change, a refusal, a missing row, a deadlock, each of the three names, an integrity error and another error. `test_server_connections.py`: the guard's four states, for both helpers. `test_server_answers.py`: a session's and a password change's deadlock, raised by SV1's own two functions. `test_notifications_delivery_offline.py`: R7's two pins, which run the step itself over stand-ins and compare all it does, in order.
+6. **The chat suite's exact count.** `sweeps.a_save_before_the_sweeps_key_change_wins` compares the whole tuple of pending counts, `(0, 1, 0, 0, 0, 0, 0)`.
+7. **Three database cases** in the composed suite. Below.
+8. **The pinned counts:** 26 becomes 29 in `composed_cases.py`, `test_composed_offline.py` and the proof's README.
+
+**The count: 55 non-test lines,** added and removed, of the 60 allowed, by `git diff --numstat 27e9b91… e33a613…` over the five files: `interactions.py` 12, `sweeps.py` 5, `operations.py` 9, `answers.py` 12, `connections.py` 17.
+
+### The three cases: what each holds, and why only the nested writer waits for it
+
+| Case | Held | Why the command gets past it | What the nested writer sends |
+|---|---|---|---|
+| `timeouts.a_match_held_against_an_unmatch_answers_retryable` | The match's row, `FOR UPDATE` | It locks both accounts and reads the match with no lock | `unmatch` locks that row `FOR UPDATE` |
+| `timeouts.a_profile_held_against_a_pause_answers_retryable` | The profile table, SHARE | SHARE lets rows be locked (`SELECT … FOR UPDATE`) and none be written, and the command writes no profile itself | `pause_profile` updates the profile |
+| `timeouts.the_matches_held_against_a_like_that_matches_answers_retryable` | The match table, SHARE | It reads matches and writes none. It has written its own row and used its page by then | `activate_reciprocal` inserts the match |
+
+- **Each case checks which statement waits,** in `pg_stat_activity`, and that it is the only one. So a case fails if the command itself ever comes to wait for what is held.
+- **Then:** 503 `provider_unavailable`, retryable, after the lock's timeout (1.2 seconds, at a request timeout of 3); every account, like, match, profile and page with its state and version, and the number of bindings, identities, request keys and events, as before; the same command under the same key succeeds, with one key stored; and sent a third time it is a replay that stores nothing.
+- **A lock is held; no connection is dropped.**
+
+### Each earlier test changed
+
+The prompt's eight, and no other. A trial of points 1 to 4 in a copy failed exactly these among the API's 961 tests, and none of the proof's 475.
+
+| Test | What changed |
+|---|---|
+| `test_server_connections.py`, the five the prompt names | Their stand-in gained `autocommit`, kept as Django keeps it, and `get_autocommit`. No assertion changed |
+| `test_server_answers.py`, `test_a_timeout_or_a_lost_connection_is_retryable_and_nothing_else_is` | "a sign-out that deadlocked" is among the retryable ones |
+| `test_interactions_offline.py`, `test_every_refusal_reason_in_the_commands_is_a_code` | `PROVIDER_UNAVAILABLE` is one more allowed code |
+| `test_profile_recompute.py`, `test_only_the_recompute_writes_a_profiles_state` | Two line numbers: 927 to 934, and 947 to 954 |
+
+Beside them, point 6's case and point 8's counts. **No earlier assertion outside the prompt's table changed.**
+
+### The reversals
+
+Each in a copy of its own outside the checkout.
+
+| Taken out | What failed |
+|---|---|
+| `_chat_checked`: the timeout; the deadlock | Offline 1 each, `test_both_functions_answer_each_kind_of_result`, at `_chat_checked` |
+| `_checked`: the timeout; the deadlock | Offline 2 each: the same test, at `_checked`, and the like's |
+| The like's check: the timeout; the deadlock | Offline 1 each, `test_the_like_makes_a_match_only_when_applied_and_answers_each_other_kind` |
+| The like hands nothing to `_checked` | Offline 1, the same test; and the like's database case alone: "found 409 state_conflict, retryable False" |
+| The like takes `no_change` as a match | Offline 1, the same test |
+| The handler's condition | Offline 2: SV1's two deadlocks and "a sign-out that deadlocked", each 500, not retryable |
+| The guard | Offline 1, `test_open_without_autocommit_both_refuse_and_touch_nothing`, at both helpers |
+| The guard written with `get_autocommit()` | Offline 13, all in `test_server_connections.py`: it makes a connection before anything else (`['ensure', 'close', 'close']`) |
+| The guard written as `not connection.autocommit` alone | Offline 5, among them the guard's first state and its fourth |
+| A held reference handed to the store | Offline 2: "discard reference-1" where the row alone goes |
+| The step's `continue` | Offline 1: the row is read, discarded and deleted; and point 6's case on the database: `(1, 1, 1, 0, 0, 0, 0)` |
+| **The three cases on the code as it was** (`27e9b91`) | All three: "an unmatch", "a pause" and "a like that matches", each "503 provider_unavailable, retryable (found 409 state_conflict, retryable False)" |
+
+### The checks
+
+In clean environments, on the code head's tree:
+
+| Check | Result |
+|---|---|
+| The trusted classifier from `main` (`3904697`), extracted outside the checkout, `python3 -I … --base 3904697… --head e33a613… --merge-base` | `"full": true` |
+| `git diff --name-only 27e9b91… e33a613…` | 15 paths, each an owned one |
+| API: `manage.py check`; `makemigrations --check --dry-run` | no issues; No changes detected |
+| API: `manage.py test`, every module of `tests`, in three parts side by side | 971 tests, OK (961 before) |
+| API: `ruff check .`, `ruff format --check .`, `mypy` | passed; 239 files; no issues in 143 source files |
+| Contracts' Python tests | 55 tests, OK |
+| Proof: offline tests | 475 tests, OK, as before |
+| Proof: `ruff check .`, `ruff format --check .`, `mypy` | passed; 86 files; no issues in 86 source files |
+
+**Local database runs** (iteration, not evidence; P06.DB's D4): throwaway PostgreSQL containers from the pinned image digest, on loopback ports 5441 to 5445, with generated passwords, identities, markers and keys in files only the session's user could read, in its scratch directory. Migrations reached them only through the proof's own commands. The composed suite 29 of 29 and the chat suite 71 of 71, whole, both scans clean. A small runner outside the repository narrowed a suite to the named cases for the trial and the reversals. All containers and their files are removed.
+
+### The run of record
+
+[Foundation run 51261388130](https://github.com/amthorn78/glow-dating-app/actions/runs/51261388130), started by the push of the code head `e33a6135932875bd2ecbf8681c5a9081a4af0365` on 23 December 2026 at 06:00 UTC, finished at 06:07 UTC: **success**, thirteen of thirteen jobs, attempt 1. It is the only run on that head; nothing was pushed while it ran, and it was not re-run.
+
+| Job | Duration | What it showed |
+|---|---|---|
+| Change scope | 5 s | full scope |
+| API checks | 149 s | 971 tests, OK (2 skipped, as before in CI's shallow clone); contracts 55 |
+| Mobile checks | 430 s | |
+| API mobile smoke | 97 s | |
+| API artifact checks | 24 s | |
+| Stream proof checks | 73 s | 648 tests, OK |
+| Database proof checks (ordering) | 407 s | reference 56 of 56, adapter 108 of 108, read 66 of 66; PASS |
+| Database proof checks (identity) | 164 s | 55 of 55; phase 66 s |
+| Database proof checks (profile) | 159 s | 77 of 77; phase 83 s |
+| Database proof checks (discovery) | 282 s | 70 of 70; phase 195 s |
+| Database proof checks (chat) | 360 s | 71 of 71, point 6's case with its exact count; phase 261 s |
+| **Database proof checks (composed)** | 154 s | **29 of 29** (26 before), the three new cases each 503 after 1.2 s; phase 56 s |
+| Foundation gate | 2 s | "Application checks passed" |
+
+Each database job also ran the proof's 475 offline tests. Every suite's scans were clean, and D14's row locks passed in all six.
+
+### Limits and deviations
+
+- **The pause case holds the table, not the row,** on Nathan's word (above). DM-112's section 6 has the same words as the prompt.
+- **A deadlock is shown offline only.** No case makes a real one inside a nested writer. The offline tests give each place the result `glow_chat`'s `_run` returns for one.
+- **One place, one command.** Each case drives one of its place's commands. A consent, a resume, a block and an unblock go through the same two functions and have no case of their own.
+- **Every `InternalError` in a nested writer is answered as a timeout,** by its type's name, as the slices' own rule has it (`DATABASE_UNAVAILABLE`; DM-112 kept it).
+- **`answers.py` says that a repeat on allauth's routes may not complete.** What the app does then is the contracts guide's, which the manager changes when it integrates this.
+
+### Manager verification of B-C1 (23 December 2026)
+
+App Manager 15, at the code head `e33a613` and the records head `5e31d22`:
+
+- **The branch:** the prompt's commit is the code head's parent, and the records head changes this record only. 15 paths, each an owned one. The trusted classifier: `"full": true`. No lock, workflow, `Dockerfile`, migration or contract changed.
+- **The count,** by `git diff --numstat`: 55 non-test lines in five files, of 60. So a delta review reads it (DM-112).
+- **The run of record,** 51261388130, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 971 API tests, 475 proof tests, every suite's verdict PASS, D14's row locks PASS in all six, every scan clean, "Application checks passed".
+- **The manager's own run** on a clean export: 971 API tests, 475 proof tests, lint, format, types, and no migration to make.
+- **The diff read whole** against DM-112's section 6: the three places, the handler, the guard and the words are its form.
+- **The pause case's other hold:** `set_visibility` locks the profile's row `FOR UPDATE` before the nested writer (`operations.py`, `_profile`), so the row could not serve; the table in SHARE mode stops the writer's `UPDATE` alone. The case still holds "something that only the nested writer waits for", which is DM-112's own condition. It is listed for the pre-merge read.
+- **Ten reversals of the manager's own.** Nine are caught by the API's offline tests: every error retryable, in each of the two functions; a refusal retryable; the like's refusal through `_checked`; a timeout that makes the match; every `RevocationError` retryable; the guard without the transaction; the guard left out of `connecting_as`; a gone row still deleted. **One is not:** a sign-out that ended in a final database error (`error:IntegrityError…`), answered as retryable, fails no test. The code answers it rightly. The gap is B's, and is put to the delta review.
+- **Codex** on `27e9b91`, before this correction: two findings, both P2, a nested writer's timeout and the guard's autocommit. Both are B-C1's points 1 and 3.
+- **With the integration,** the manager applied AY2 and AY3a as given (DM-112): the contracts guide, `configuration.md` and "Carried to AC1's brief".
+
+### Delta review of B-C1 (23 December 2026)
+
+- **The review:** an independent session, from the delta review prompt's revision 1 at `e036672`, of code head `e33a613`. **[Its report, whole](https://github.com/amthorn78/glow-dating-app/blob/18d0d838a76adf88afa56719df6728dda27226bd/docs/testing/evidence/2026-12-22-sv5-composed-server-worker.md#delta-review-of-b-c1)**, is a commit of its own, `18d0d83`, merged here and replaced by this summary. Its heading names App Manager 15; the review is the session's, not the manager's. **Verdict: changes requested,** on one should-fix finding, F1. No blocking finding.
+- **What it ran:** the API's 971 tests and the proof's 475, lint, format, types; eight reversals, each caught; probes of all seven commands' repeats, of the handler and of the guard's states. It read runs 51261388130 and 51263844041, thirteen of thirteen jobs each, and Codex's review of `e036672`, with no findings.
+- **What it did not run:** the composed suite, a real deadlock or a lost commit, since it had no Docker. CI's two runs passed the composed suite, 29 of 29.
+- **Where it ran** departs from the prompt in three ways. Its environment held the names `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY`. It stopped, as the prompt says, and by its report Nathan told it to go on; its commands ran under `env -i` with a closed list of names. It used Python 3.12.15, not 3.12.14. And it pushed its report on a branch, where the prompt asked for no push. None changes what it found.
+- **The manager checked F1** at `e33a613`, with the pinned driver's own error classes and the slices' own `run` over a stand-in connection. **Its facts are right:** the driver raises data corruption (`XX001`) and the idle timeout (`25P03`) as the same `InternalError`, and a nested writer's result carries the type's name alone, so both answer 503, retryable. **Three things beside it:**
+  - the same fault in the same command's own statement answers 503, retryable, too (`glow_profiles/tx.py`, `run`), and has since before SV5;
+  - other lasting faults, such as a full disk (`53100`), are `OperationalError`, so they are retryable on every route, the server's handler included;
+  - Dev Manager 8 kept the rule, `InternalError` by its name, in DM-112, section 5. The review's prompt did not say so (AM15-24).
+
+| Finding | What | Disposition (App Manager 15) |
+|---|---|---|
+| F1, should fix, class (a) | A lasting internal database fault in a nested writer is answered as retryable | **Kept, as a stated limit** (DM-113, `6aeb968`). It asked to change what DM-112 settled, in a file B's exclusions bar. The contracts guide now says that `retryable` means a repeat is safe, not that it will work (AZ1); AC1's brief takes the question for every slice at once (AZ2) |
+| No test that a `RevocationError` ended by a final error stays final | Its probe and the manager's reading: the code answers it rightly | Carried to session C |
+| The three cases look for a waiting statement in the whole database server, and bound the time | They can fail under an unrelated wait or a very slow runner; none has | Carried to session C, which changes that suite. A failure of that kind is diagnosed, not re-run (OD-21) |

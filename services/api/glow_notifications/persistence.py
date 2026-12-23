@@ -47,21 +47,21 @@ it. It carries P06.DB's protocol (its brief, D5), as ``glow_chat``'s adapter doe
   reference the command retires (a rotation's old one, a revocation's, a transfer's) moves from the
   registration's row to a pending discard in the command's own transaction; after the commit the
   store discards it and its pending row is removed, and a failed discard leaves the row waiting for
-  the sweep (``hold_for_discard`` and ``discard_after_commit``, which SV4 B2's ``logout`` and its
-  sweep of inert registrations share). **The sweep** (SV4 B2, ``glow_notifications.sweeps``; D24
-  with AO1) takes a pending discard only once it is older than its bound, in three steps: it
-  deletes the row by its key in its own committed transaction, which takes no account, session or
-  registration lock, and stops if that delete removed no row; it reads the registrations, taking
-  no lock, and stops, discarding nothing, if one holds the reference; then it calls the store, and
-  if the discard fails it writes the row again under a new key, so no command still holding the
-  old key can save that reference. It rests on one rule: every transaction that writes a non-null
-  ``token_secret_ref`` (here ``_register``'s two writes, after ``_consume_handle``) deletes that
-  reference's pending discard by its key, or refuses. So every reference the store holds has a
-  registration or a pending discard, except after a process stop, or a failed write and a failed
-  discard, between the ``put`` and the handle, and except after a process stop between the sweep's
-  delete and the store's answer, or a failed read or discard and a failed rewrite (the sweep
-  answers a failed read of the registrations as a failed discard). A reference is held
-  only by an active registration's row, a pending discard's row and (SV4 B2) the push request
+  the sweep (``hold_for_discard`` and ``discard_after_commit``, which SV4 B2's ``logout`` shares;
+  its sweep of inert registrations does the same, and asks for a usable connection between the
+  store's answer and the row's removal). **The sweep** (SV4 B2, ``glow_notifications.sweeps``, as
+  SV5 B has it; the SV5 brief's D9) takes a pending discard only once its ``updated_at`` is older
+  than its bound, oldest first. In one committed statement, which takes no account, session or
+  registration lock, it changes the row's key and stamps its ``updated_at``, and goes on to the
+  next row if that changed none; it reads the registrations, taking no lock, and if one holds the
+  reference it deletes the row and discards nothing; otherwise it calls the store, and then
+  deletes the row. A failure at any step leaves the row for a later run. It rests on one rule:
+  every transaction that writes a non-null ``token_secret_ref`` (here ``_register``'s two writes,
+  after ``_consume_handle``) deletes that reference's pending discard by the key its own command
+  wrote, or refuses, so once the sweep has changed the key no command can save that reference. So
+  every reference the store holds has a registration or a pending discard, except after a process
+  stop, or a failed write and a failed discard, between the ``put`` and the handle. A reference is
+  held only by an active registration's row, a pending discard's row and (SV4 B2) the push request
   handed to the transport; no read, log line, answer, exception or receipt holds a token or a
   reference.
 - **The bound** (D25): an account holds at most ``MAX_ACTIVE_REGISTRATIONS`` active
@@ -472,9 +472,9 @@ class OrmNotificationPersistence:
         removed by its key and the reference is the store's refusal. A save must delete the
         reference's one pending discard (``_consume_handle``), so no holder can appear after this
         read. Raises if the read fails: the command then discards nothing and leaves the row for
-        SV4 B2's sweep, which deletes it first and then, if a registration holds the reference,
-        stops and discards nothing, so the holder keeps its token and its later retire succeeds
-        (D24; DM-103's AO1)."""
+        SV4 B2's sweep, which, if a registration holds the reference, deletes the row and
+        discards nothing, so the holder keeps its token and its later retire succeeds (DM-103's
+        AO1; the SV5 brief's D9)."""
         if DeviceRegistration.objects.filter(token_secret_ref=reference.value).exists():
             PendingTokenDiscard.objects.filter(pk=handle).delete()
             return True
@@ -484,8 +484,8 @@ class OrmNotificationPersistence:
     def _consume_handle(handle: UUID | None, fresh: n.TokenReference) -> None:
         """Inside the transaction that saves the new reference, under the command's locks, after
         the registrations': its handle's row deleted, and a refusal unless exactly that one row
-        was (B1-C1; DM-102's AN1), so a save and SV4 B2's sweep, which removes a pending discard
-        before it calls the store (D24), cannot both win."""
+        was (B1-C1; DM-102's AN1), so a save and SV4 B2's sweep, which changes a pending
+        discard's key before it calls the store (the SV5 brief's D9), cannot both win."""
         deleted, _ = PendingTokenDiscard.objects.filter(
             pk=handle, token_secret_ref=fresh.value
         ).delete()

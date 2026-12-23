@@ -50,8 +50,8 @@ inventory review and the complete candidate checks.
 **The composed server is not in the image** (SV5 A2). `services/api/glow_server/` and
 its lock, `requirements-server.lock`, are not copied, installed or started by this build:
 the `Dockerfile`, `.dockerignore`, `requirements.lock` and the entrypoint are unchanged
-(`services/api/tests/test_server_sealed_runtime.py` holds each by digest), and
-`glow_api.runtime` refuses the composed server's settings module and every name it reads.
+(`services/api/tests/test_server_sealed_runtime.py` holds the first three by digest), and
+`glow_api.runtime` refuses the composed server's settings module and every name only it reads.
 The composed server runs in development and test only, from its own entrypoint; nothing
 deploys it. A later item decides what is served.
 

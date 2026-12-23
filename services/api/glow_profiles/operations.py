@@ -38,6 +38,7 @@ from glow_chat.contact import OrmContactPersistence
 from glow_domain import profile_fields as pf
 from glow_domain import profile_settings as ps
 from glow_domain.chat import ONBOARDING_CONSENT_PURPOSE, ContactResult, TransactionProbe
+from glow_domain.chat_projections import DATABASE_UNAVAILABLE
 from glow_domain.identity import (
     AccountId,
     AdultOutcome,
@@ -74,6 +75,7 @@ from glow_profiles.tx import (
     FORBIDDEN,
     INVALID_REQUEST,
     NOT_FOUND,
+    PROVIDER_UNAVAILABLE,
     STALE_VERSION,
     STATE_CONFLICT,
     Refused,
@@ -105,12 +107,17 @@ def chat() -> OrmContactPersistence:
 
 def _chat_checked(result: ContactResult) -> ContactResult:
     """D6, D9: a nested writer's result other than ``applied`` or ``no_change`` is a refusal of
-    the whole transaction."""
+    the whole transaction; a timeout, a lost connection or a deadlock is a retryable one, as in
+    the slice's own statements (DM-112)."""
     if result.outcome in ("applied", "no_change"):
         return result
     if result.outcome == "refused":
         code = NOT_FOUND if result.reason.endswith("_missing") else STATE_CONFLICT
         raise Refused(code, f"chat:{result.reason}")
+    if result.outcome == "deadlock" or (
+        result.outcome == "error" and result.reason in DATABASE_UNAVAILABLE
+    ):
+        raise Refused(PROVIDER_UNAVAILABLE, f"chat_{result.outcome}:{result.reason}")
     raise Refused(STATE_CONFLICT, f"chat_{result.outcome}:{result.reason}")
 
 

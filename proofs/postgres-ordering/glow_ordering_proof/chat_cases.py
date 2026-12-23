@@ -21,7 +21,9 @@ cases (``triggers.*``, ``deliverer.*``, ``logout.*``, ``sweeps.*``, ``d26.*``, `
 sweeps, D26's sameness, G-04's read and the ledger; its brief's D21 to D27 and D29, with the items
 carried to B2) run just before B1's, so that B1's last case queries the rows for every token after
 the deliverer and the sweeps have run; none publishes a cause hidden. SV4 B2-C1's cases (``b2c1.*``:
-B2's post-merge review's F1 to F4 and the inert re-judgement; DM-105) run just before B2's.
+B2's post-merge review's F1 to F4 and the inert re-judgement; DM-105) run just before B2's, and
+between the two SV5 B's (``sv5b.*``: the sweeps under a connection really dropped, a run that stops
+and the worker's timeouts; the SV5 brief's D9 and D10).
 
 Rows written only in setup (a seeded population and its matches, an active block beside an active
 match, a withdrawn consent with a visible profile, an ``incomplete`` profile) are test data, named
@@ -52,6 +54,7 @@ from glow_ordering_proof.chat_support import (
     ChatContext,
     Hold,
     commit_answer_lost,
+    drop_connection,
     handle_write_fails,
     lock_statements,
     notification_delivery,
@@ -74,7 +77,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 65
+CASE_COUNT = 71
 
 
 def case(
@@ -1742,79 +1745,373 @@ def _retired_reference(ctx: ChatContext) -> tuple[str, Any]:
 
 
 def _the_pending_counts(report: Any) -> tuple[int, ...]:
-    """The pending discards' counts: failed, taken, held, rewritten, left, discarded, lost."""
+    """The pending discards' counts: taken, gone, held, discarded, waiting, unknown, unreached."""
     return (
-        report.discards_failed,
         report.discards_taken,
+        report.discards_gone,
         report.discards_held,
-        report.rewritten,
-        report.discards_left,
         report.discarded,
-        report.lost,
+        report.discards_waiting,
+        report.discards_unknown,
+        report.discards_unreached,
     )
 
 
-@case("b2c1.a_delete_whose_commit_answer_was_lost_writes_the_row_again", "D24", "AQ8", "F1")
-def a_delete_whose_commit_answer_was_lost(ctx: ChatContext) -> str:
-    """The sweep's delete of a pending discard commits, and its answer is lost (simulated:
-    ``commit_answer_lost``, the run arranged so that the delete's commit is its first): the row is
-    gone though the delete failed, so the sweep discards nothing on it; no registration holds the
-    reference, so it writes the row again under a new key, and the token is still held by a row.
-    The next run discards it and removes the row. (B2's post-merge review, F1; DM-105's AQ8 (i).)"""
+def _pending_row(reference: str) -> Any:
+    """The reference's pending discard, which must exist: the reference is in a row."""
     from glow_persistence.models import PendingTokenDiscard
 
-    reference, key = _retired_reference(ctx)
-    with commit_answer_lost() as lost:
-        report = run_sweeps()
-    expect(lost == [1], "a commit's answer lost (simulated)")
-    expect(
-        (report.sessions_failed, report.registrations_failed) == (0, 0)
-        and _the_pending_counts(report) == (1, 0, 0, 1, 0, 0, 0),
-        f"the delete's answer lost: written again, nothing discarded {_the_pending_counts(report)}",
-    )
-    again = PendingTokenDiscard.objects.values_list("pk", flat=True).get(token_secret_ref=reference)
-    expect(str(again) != str(key), "under a new key")
-    expect(_token_of(reference) is not None, "the token still held, by the new row")
+    row = PendingTokenDiscard.objects.filter(token_secret_ref=reference).first()
+    expect(row is not None and _token_of(reference) is not None, "the token held, by a row")
+    return row
+
+
+def _finished_by_the_next_run(reference: str, what: str) -> None:
+    """A run before the bound leaves the row the sweep stamped; one after it (test data) discards
+    the token and removes the row."""
+    row = _pending_row(reference)
+    expect(_the_pending_counts(run_sweeps()) == (0,) * 7, f"{what}: not taken before the bound")
+    expect(_pending_row(reference).pk == row.pk, f"{what}: its row as it was")
     _aged(reference)
     later = run_sweeps()
     expect(
-        (later.discards_taken, later.discarded) == (1, 1),
-        f"the next run discarded it ({later.discarded})",
+        _the_pending_counts(later) == (1, 0, 0, 1, 0, 0, 0),
+        f"{what}: the next run finished it {_the_pending_counts(later)}",
     )
-    expect(_discarded([reference]), "the token discarded, no pending row")
-    return "a delete whose answer was lost: the row written again; the next run discarded it"
+    expect(_discarded([reference]), f"{what}: the token discarded, no pending row")
 
 
-@case("b2c1.a_delete_that_failed_before_its_commit_leaves_its_row", "D24", "AQ8", "F1")
-def a_delete_that_failed_before_its_commit(ctx: ChatContext) -> str:
-    """The sweep's delete of a pending discard fails before its commit (simulated:
-    ``pending_discard_delete_fails``), so the row stays; the sweep discards nothing on it, and its
-    rewrite is refused as the reference's duplicate (PostgreSQL's unique violation), which is read
-    as the row still there: left under its old key, nothing counted lost. The next run discards it.
-    (B2's post-merge review, F1; DM-105's AQ8 (ii).)"""
-    from glow_persistence.models import PendingTokenDiscard
-
-    from glow_ordering_proof.chat_support import pending_discard_delete_fails
+@case("b2c1.a_key_change_whose_answer_was_lost_keeps_the_row", "D9", "AQ8", "F1")
+def a_key_change_whose_answer_was_lost(ctx: ChatContext) -> str:
+    """The sweep's first step commits, and its answer is lost (simulated:
+    ``key_change_answer_lost``): the sweep cannot know whether the key changed, so it counts the row
+    unknown and discards nothing. The reference is in its one row throughout, under the new key, and
+    a later run discards it. (B2's post-merge review, F1; DM-105's AQ8 (i); the SV5 brief's D9.)"""
+    from glow_ordering_proof.chat_support import key_change_answer_lost
 
     reference, key = _retired_reference(ctx)
-    with pending_discard_delete_fails() as refused:
+    with key_change_answer_lost() as lost:
         report = run_sweeps()
-    expect(refused == [1], "the sweep's delete failed (simulated)")
+    expect(lost == [1], "the first step's answer lost (simulated)")
     expect(
         (report.sessions_failed, report.registrations_failed) == (0, 0)
-        and _the_pending_counts(report) == (1, 0, 0, 0, 1, 0, 0),
-        f"the rewrite refused as a duplicate: left, nothing lost {_the_pending_counts(report)}",
+        and _the_pending_counts(report) == (0, 0, 0, 0, 0, 1, 0),
+        f"counted unknown, and nothing else claimed {_the_pending_counts(report)}",
     )
-    still = PendingTokenDiscard.objects.values_list("pk", flat=True).get(token_secret_ref=reference)
-    expect(str(still) == str(key), "the row left under its old key")
-    expect(_token_of(reference) is not None, "the token still held, by that row")
+    expect(str(_pending_row(reference).pk) != str(key), "the row is under its new key")
+    _finished_by_the_next_run(reference, "the answer lost")
+    return "the first step's answer lost: counted unknown, the row kept; the next run discarded it"
+
+
+@case("b2c1.a_key_change_that_failed_leaves_its_row", "D9", "AQ8", "F1")
+def a_key_change_that_failed(ctx: ChatContext) -> str:
+    """The sweep's first step fails before it takes effect (simulated: ``key_change_fails``): the
+    row stays under its old key with its old time, nothing is discarded, and the next run takes it.
+    (B2's post-merge review, F1; DM-105's AQ8 (ii); the SV5 brief's D9.)"""
+    from glow_ordering_proof.chat_support import key_change_fails
+
+    reference, key = _retired_reference(ctx)
+    before = _pending_row(reference).updated_at
+    with key_change_fails() as refused:
+        report = run_sweeps()
+    expect(refused == [1], "the sweep's first step failed (simulated)")
+    expect(
+        (report.sessions_failed, report.registrations_failed) == (0, 0)
+        and _the_pending_counts(report) == (0, 0, 0, 0, 0, 1, 0),
+        f"counted unknown, and nothing else claimed {_the_pending_counts(report)}",
+    )
+    row = _pending_row(reference)
+    expect(
+        str(row.pk) == str(key) and row.updated_at == before,
+        "the row left under its old key, with its old time",
+    )
     later = run_sweeps()
     expect(
-        (later.discards_taken, later.discarded) == (1, 1),
-        f"the next run discarded it ({later.discarded})",
+        _the_pending_counts(later) == (1, 0, 0, 1, 0, 0, 0),
+        f"the next run took and discarded it {_the_pending_counts(later)}",
     )
     expect(_discarded([reference]), "the token discarded, no pending row")
-    return "a delete that failed before its commit: the row left, its rewrite a duplicate"
+    return "the first step failed: the row as it was, counted unknown; the next run discarded it"
+
+
+# -- SV5 B: the sweeps under a dropped connection, a stopped run and the worker's timeouts --------
+#
+# The SV5 brief's D9 and D10 (DM-106's form (i), DM-107's AT7 and AT8). The whole suite runs under
+# the worker's own connection settings (``chat_settings``). A connection here is really dropped:
+# PostgreSQL ends its backend, and Django is told nothing. After each drop the reference is in a row
+# or discarded, the rows after it still have their turn, and a later run finishes what waited.
+
+
+def _retired_references(ctx: ChatContext, count: int) -> list[str]:
+    """``count`` retired references, each left pending as ``_retired_reference`` leaves one, past
+    the bound (test data) in the order given, so that a run takes them in that order."""
+    references = []
+    for _ in range(count):
+        references.append(_retired_reference(ctx)[0])
+        _aged(references[-1], minutes=0)  # not due while the next is made
+    for index, reference in enumerate(references):
+        _aged(reference, minutes=20 - index)
+    return references
+
+
+@case("sv5b.a_connection_dropped_before_the_registrations_are_read", "D9", "D10", "AS2")
+def dropped_before_the_read(ctx: ChatContext) -> str:
+    """The sweep has changed a row's key, and its connection is dropped before it reads the
+    registrations. The read fails, so the row waits under its new key; the next row is taken on a
+    new connection; a later run finishes the first."""
+    from glow_ordering_proof.chat_support import REGISTRATIONS_READ, connection_dropped_at
+
+    first, second = _retired_references(ctx, 2)
+    key = _pending_row(first).pk
+    with connection_dropped_at(REGISTRATIONS_READ) as dropped:
+        report = run_sweeps()
+    expect(dropped == [1], "the connection was dropped before the read")
+    expect(
+        _the_pending_counts(report) == (2, 0, 0, 1, 1, 0, 0),
+        f"two taken: the first waits, the second discarded {_the_pending_counts(report)}",
+    )
+    expect(_pending_row(first).pk != key, "the first waits under its new key")
+    expect(_discarded([second]), "the second discarded, on a new connection")
+    _finished_by_the_next_run(first, "the first")
+    return "dropped before the read: its row waited, the next was discarded; a later run finished"
+
+
+@case("sv5b.a_connection_dropped_during_a_store_call_that_fails", "D9", "D10", "AS2")
+def dropped_during_a_failing_store_call(ctx: ChatContext) -> str:
+    """The connection is dropped while the store is being called, and the call fails. No statement
+    has failed on it yet, so nothing but asking the connection itself can tell. The row waits; the
+    next row is taken on a new connection; a later run finishes the first."""
+    first, second = _retired_references(ctx, 2)
+    calls: list[str] = []
+
+    def drop_and_fail(reference: str) -> None:
+        calls.append(reference)
+        if len(calls) == 1:
+            drop_connection()
+            raise ConnectionError("synthetic: the store's call failed")
+
+    with token_store().while_discarding(drop_and_fail):
+        report = run_sweeps()
+    expect(calls == [first, second], "the store was called for each, the older first")
+    expect(
+        _the_pending_counts(report) == (2, 0, 0, 1, 1, 0, 0),
+        f"two taken: the first waits, the second discarded {_the_pending_counts(report)}",
+    )
+    expect(_discarded([second]), "the second discarded, on a new connection")
+    _finished_by_the_next_run(first, "the first")
+    return "dropped during a failing store call: its row waited, the next was discarded"
+
+
+@case("sv5b.a_connection_dropped_after_the_stores_answer", "D9", "D10", "AS2")
+def dropped_after_the_answer(ctx: ChatContext) -> str:
+    """The connection is dropped while the store is being called, and the call succeeds: the row is
+    then deleted on a new connection. And it is dropped at that delete itself: whether the row went
+    is not known, and says so; the row is still there, a later run discards again, which changes
+    nothing, and removes it."""
+    from glow_persistence.models import PendingTokenDiscard
+
+    from glow_ordering_proof.chat_support import ROW_DELETE, connection_dropped_at
+
+    (reference,) = _retired_references(ctx, 1)
+    with token_store().while_discarding(lambda _reference: drop_connection()):
+        report = run_sweeps()
+    expect(
+        _the_pending_counts(report) == (1, 0, 0, 1, 0, 0, 0),
+        f"discarded, and its row removed on a new connection {_the_pending_counts(report)}",
+    )
+    expect(_discarded([reference]), "the token discarded, no pending row")
+    (reference,) = _retired_references(ctx, 1)
+    with connection_dropped_at(ROW_DELETE) as dropped:
+        report = run_sweeps()
+    expect(dropped == [1], "the connection was dropped at the row's delete")
+    expect(
+        _the_pending_counts(report) == (1, 0, 0, 1, 0, 1, 0),
+        f"discarded; whether its row went is not known {_the_pending_counts(report)}",
+    )
+    expect(
+        _token_of(reference) is None and reference in _pending(),
+        "the token discarded, its row still there",
+    )
+    _aged(reference)
+    later = run_sweeps()
+    expect(_the_pending_counts(later) == (1, 0, 0, 1, 0, 0, 0), "a later run finished it")
+    expect(
+        not PendingTokenDiscard.objects.filter(token_secret_ref=reference).exists(),
+        "the row removed",
+    )
+    return "dropped after the store's answer: the row removed on a new connection, or later"
+
+
+@case("sv5b.a_connection_dropped_before_a_run_and_among_the_registrations", "D10", "D23", "AS2")
+def dropped_before_a_run(ctx: ChatContext) -> str:
+    """The worker's connection died while it had nothing to do: the run makes a new one. Then, of a
+    suspended account's three inert registrations, the store's call for the first drops the
+    connection and fails, for the second drops it and succeeds, and for the third drops it and
+    fails: each is revoked, the second's row is removed, the other two wait in their rows, and the
+    run goes on to its later steps."""
+    member = _f12_member(ctx)
+    references = [_reference_of(member, _device(ctx, member)) for _ in range(3)]
+    ctx.notify()
+    run_sweeps()
+    _ok(_chat().suspend(member.account_id))
+    calls: list[str] = []
+
+    def drop(reference: str) -> None:
+        calls.append(reference)
+        drop_connection()
+        if len(calls) != 2:
+            raise ConnectionError("synthetic: the store's call failed")
+
+    drop_connection()
+    with token_store().while_discarding(drop):
+        report = run_sweeps()
+    expect(sorted(calls) == sorted(map(str, references)), "the store was called for each")
+    expect(
+        (report.registrations_revoked, report.registrations_failed) == (3, 0),
+        f"each revoked ({report.registrations_revoked}, {report.registrations_failed} failed)",
+    )
+    expect(_discarded([calls[1]]), "the second's token discarded and its row removed")
+    for reference in (calls[0], calls[2]):
+        _pending_row(reference)
+        _aged(reference)
+    later = run_sweeps()
+    expect(
+        _the_pending_counts(later) == (2, 0, 0, 2, 0, 0, 0),
+        f"a later run discarded the two that waited {_the_pending_counts(later)}",
+    )
+    expect(_discarded(references), "all three discarded, no pending row")
+    ctx.notify()
+    return "a dead connection replaced at the start; three dropped among the registrations"
+
+
+@case("sv5b.a_run_that_stops_between_its_steps", "D9", "AT7")
+def a_run_that_stops(ctx: ChatContext) -> str:
+    """The run ends, as its process would, after the first step and before the read, and then
+    after the read, inside the store's call. Each time the reference is in its row, under the new
+    key and with a new time; a run before the bound leaves it, and one after the bound finishes
+    it."""
+    from django.db import connection
+
+    from glow_ordering_proof.chat_support import REGISTRATIONS_READ, Stopped
+
+    def stop(_reference: str) -> None:
+        raise Stopped
+
+    def stop_at_the_read(execute: Any, sql: str, params: Any, many: bool, ctx: Any) -> Any:
+        if REGISTRATIONS_READ in sql:
+            raise Stopped
+        return execute(sql, params, many, ctx)
+
+    for what in ("before the read", "inside the store's call"):
+        reference, key = _retired_reference(ctx)
+        before = _pending_row(reference).updated_at
+        try:
+            if what == "before the read":
+                with connection.execute_wrapper(stop_at_the_read):
+                    run_sweeps()
+            else:
+                with token_store().while_discarding(stop):
+                    run_sweeps()
+        except Stopped:
+            pass
+        else:
+            raise CaseFailed(f"{what}: the run did not stop")
+        row = _pending_row(reference)
+        expect(
+            str(row.pk) != str(key) and row.updated_at > before,
+            f"{what}: the row under a new key, its time stamped",
+        )
+        _finished_by_the_next_run(reference, what)
+    return "stopped before the read and inside the store's call: the row kept, and finished later"
+
+
+@case("sv5b.the_workers_three_timeouts_and_a_half_open_connection", "D10", "AT8", "N1")
+def the_workers_timeouts(ctx: ChatContext) -> str:
+    """The worker's three timeouts, each waited out. A connection locks a pending discard's row in
+    a transaction and then says nothing more, as the server sees a client that is gone without a
+    word. The sweep's wait for that row ends at the lock's timeout, so the row waits as it was and
+    the next one is discarded. The server ends the silent connection at the idle timeout, and the
+    next run finishes the row. Meanwhile a statement that would run for 20 seconds ends at 15."""
+    import threading
+    import time
+
+    from django.db import connection, transaction
+    from glow_persistence.models import PendingTokenDiscard
+
+    from glow_ordering_proof.discovery_cases import _Worker
+
+    with connection.cursor() as cursor:
+        shown = []
+        for name in (
+            "lock_timeout",
+            "statement_timeout",
+            "idle_in_transaction_session_timeout",
+        ):
+            cursor.execute(f"SHOW {name}")
+            shown.append(cursor.fetchone()[0])
+    expect(shown == ["5s", "15s", "30s"], f"this connection has the worker's timeouts ({shown})")
+    first, second = _retired_references(ctx, 2)
+    key = _pending_row(first).pk
+    locked, over = threading.Event(), threading.Event()
+    pids: list[int] = []
+
+    def silent() -> None:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_backend_pid()")
+                pids.append(int(cursor.fetchone()[0]))
+            PendingTokenDiscard.objects.select_for_update().get(pk=key)
+            locked.set()
+            over.wait(HOLD_SECONDS)
+
+    def slow() -> tuple[str, float]:
+        began = time.monotonic()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_sleep(20)")
+        except Exception as exc:  # noqa: BLE001 - its type and its time are the case's
+            return type(exc).__name__, time.monotonic() - began
+        return "finished", time.monotonic() - began
+
+    def ended() -> bool:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE pid = %s", pids)
+            return bool(cursor.fetchone()[0] == 0)
+
+    holder, statement = _Worker(silent), _Worker(slow)
+    try:
+        holder.start()
+        expect(locked.wait(REACH_SECONDS), "the silent connection holds the row")
+        statement.start()
+        began = time.monotonic()
+        report = run_sweeps()
+        waited = time.monotonic() - began
+        expect(5 <= waited < 10, f"the sweep waited for the lock's timeout ({waited:.1f} s)")
+        expect(
+            _the_pending_counts(report) == (1, 0, 0, 1, 0, 1, 0),
+            f"the locked row unknown, the next discarded {_the_pending_counts(report)}",
+        )
+        expect(_discarded([second]), "the second discarded")
+        expect(_pending_row(first).pk == key and not ended(), "the first as it was, still locked")
+        while not ended() and time.monotonic() - began < 45:
+            threading.Event().wait(0.2)
+        idle = time.monotonic() - began
+        expect(ended() and 28 <= idle < 40, f"the server ended the silent one ({idle:.1f} s)")
+        later = run_sweeps()
+        expect(
+            _the_pending_counts(later) == (1, 0, 0, 1, 0, 0, 0),
+            f"the next run finished the first {_the_pending_counts(later)}",
+        )
+        expect(_discarded([first]), "the first discarded, no pending row")
+    finally:
+        over.set()
+        expect(holder.done(HOLD_SECONDS) and statement.done(HOLD_SECONDS), "both ended")
+    kind, seconds = statement.result
+    expect(kind == "OperationalError" and 15 <= seconds < 19, f"a statement ended at {seconds:.1f}")
+    return (
+        f"a lock's wait ended after {waited:.0f} s, a statement after {seconds:.0f} s and a silent"
+        f" transaction after {idle:.0f} s; the row it held was finished by the next run"
+    )
 
 
 # -- B2-1. a match notifies the earlier liker only (D21, D22; AM8) -------------------------------
@@ -2290,10 +2587,14 @@ def sweeps_revoke_a_suspended_accounts_registrations(ctx: ChatContext) -> str:
 @case("sweeps.stop_at_their_bound", "D24")
 def sweeps_stop_at_their_bound(ctx: ChatContext) -> str:
     """One run marks at most 500 expired sessions, the earliest ``expires_at`` first; the next run
-    marks the rest. The sessions are test data: 501 rows of one account, each past its expiry."""
+    marks the rest. And one run takes at most 500 pending discards: with 500 the store refuses ahead
+    of one it would take, the first run spends itself on the 500, and the next takes the one, since
+    each refused row went behind it. The rows are test data: 501 sessions of one account, each past
+    its expiry, and 501 pending discards past the bound."""
     from datetime import timedelta
 
-    from glow_persistence.models import AccountSession, AppAccount
+    from django.utils import timezone
+    from glow_persistence.models import AccountSession, AppAccount, PendingTokenDiscard
 
     from glow_ordering_proof.chat_support import run_sweeps as sweeps
 
@@ -2332,7 +2633,50 @@ def sweeps_stop_at_their_bound(ctx: ChatContext) -> str:
     second = sweeps()
     expect(second.sessions_marked == 1, f"the next run marked the rest ({second.sessions_marked})")
     ctx.notify()  # their logouts, which change nothing
-    return "501 expired sessions: 500 in the first run, 1 in the next"
+    references = [f"test-data-reference-{uuid4().hex}" for _ in range(501)]
+    for reference in references:
+        ctx.profiles.values.add(reference)
+    refused, other = references[:500], references[500]
+    PendingTokenDiscard.objects.bulk_create(
+        [PendingTokenDiscard(token_secret_ref=reference) for reference in references]
+    )
+
+    def aged(chosen: list[str], minutes: int) -> None:
+        PendingTokenDiscard.objects.filter(token_secret_ref__in=chosen).update(
+            updated_at=timezone.now() - timedelta(minutes=minutes)
+        )
+
+    aged(refused, 30)
+    aged([other], 16)
+    asked: list[str] = []
+
+    def refuse(reference: str) -> None:
+        asked.append(reference)
+        if reference != other:
+            raise ConnectionError("synthetic: the store refuses it")
+
+    with token_store().while_discarding(refuse):
+        first = sweeps()
+        expect(
+            _the_pending_counts(first) == (500, 0, 0, 0, 500, 0, 0) and other not in asked,
+            f"the first run spent itself on the 500 refused {_the_pending_counts(first)}",
+        )
+        second = sweeps()
+        expect(
+            _the_pending_counts(second) == (1, 0, 0, 1, 0, 0, 0) and asked[500:] == [other],
+            f"the next took the one behind them {_the_pending_counts(second)}",
+        )
+    expect(other not in _pending() and set(refused) <= _pending(), "every refused row waits")
+    aged(refused, 16)
+    third = sweeps()
+    expect(
+        _the_pending_counts(third) == (500, 0, 0, 500, 0, 0, 0) and not _pending() & set(refused),
+        f"once the store takes them, a later run removes them {_the_pending_counts(third)}",
+    )
+    return (
+        "501 expired sessions: 500 in the first run, 1 in the next; 500 refused discards kept one"
+        " more from its turn for one run only"
+    )
 
 
 # -- B2-11. no notification tells a block from an unmatch (D26) ---------------------------------
@@ -2612,18 +2956,18 @@ def takes_its_four_types_only(ctx: ChatContext) -> str:
     return "its four types only: 5 other events untouched; chat's deliverer took neither of ours"
 
 
-# -- B2-17 to B2-20. the pending discards' retry (D24's three steps; AO1; carried to B2) -----------
+# -- B2-17 to B2-20. the pending discards' retry (AO1; carried to B2; the SV5 brief's D9) ---------
 
 
-def _aged(reference: str) -> None:
-    """Test data: the pending discard of ``reference`` older than the sweep's bound."""
+def _aged(reference: str, minutes: int = 16) -> None:
+    """Test data: the pending discard of ``reference`` last touched before the sweep's bound."""
     from datetime import timedelta
 
     from django.utils import timezone
     from glow_persistence.models import PendingTokenDiscard
 
     PendingTokenDiscard.objects.filter(token_secret_ref=reference).update(
-        created_at=timezone.now() - timedelta(minutes=16)
+        updated_at=timezone.now() - timedelta(minutes=minutes)
     )
 
 
@@ -2631,11 +2975,14 @@ def _aged(reference: str) -> None:
 def a_handle_removed_before_its_save(ctx: ChatContext) -> str:
     """A register held at its transaction's start has written its handle; a sweep then leaves the
     handle, younger than its bound, to its command; once the handle is past the bound (test data)
-    the sweep takes it (deletes it, finds no registration holding the reference, discards the
-    token); the save then finds its handle gone and refuses (``token_handle_missing``,
-    ``state_conflict``), and no registration holds the reference."""
+    the sweep changes its key, finds no registration holding the reference, and is held inside the
+    store's call. The save, which has the old key, then finds its handle gone and refuses at once
+    (``token_handle_missing``, ``state_conflict``), waiting for nothing: the sweep's first step has
+    committed on its own. The sweep ends, the token discarded, and no registration holds the
+    reference."""
     from glow_persistence.models import DeviceRegistration
 
+    from glow_ordering_proof.chat_support import Signal
     from glow_ordering_proof.discovery_cases import _Worker
 
     member = _f12_member(ctx)
@@ -2643,8 +2990,14 @@ def a_handle_removed_before_its_save(ctx: ChatContext) -> str:
     body = ctx.device_body(installation, "register", 0, token=ctx.push_token())
     caller = _f12_caller(member, installation)
     before = len(token_store().issued)
-    held = BeginHold()
+    held, called = BeginHold(), Signal()
     worker = _Worker(lambda: _adapter().device(caller, body, probe=held))
+    sweep = _Worker(run_sweeps)
+
+    def hold_the_sweeps(_reference: str) -> None:
+        if not called.reached.is_set():  # the sweep's call; the refused register's comes after it
+            called()
+
     try:
         worker.start()
         expect(held.reached.wait(REACH_SECONDS), "the register holds at its transaction's start")
@@ -2656,11 +3009,21 @@ def a_handle_removed_before_its_save(ctx: ChatContext) -> str:
             "a handle younger than the bound is left to its command",
         )
         _aged(issued[0])
-        report = run_sweeps()
+        with token_store().while_discarding(hold_the_sweeps):
+            sweep.start()
+            expect(called.reached.wait(REACH_SECONDS), "the sweep is inside the store's call")
+            held.free()
+            expect(worker.done(REACH_SECONDS), "the register ended while the sweep was held")
+            expect(not sweep.ended(), "the sweep still inside the store's call")
+            called.free()
+            expect(sweep.done(HOLD_SECONDS), "the sweep ended")
+        report = sweep.result
+        expect(sweep.error is None, "the sweep raised nothing")
         expect(report.discards_taken >= 1 and report.discarded >= 1, "the sweep took, discarded")
         expect(issued[0] not in _pending() and _token_of(issued[0]) is None, "the handle gone")
     finally:
         held.free()
+        called.free()
         expect(worker.done(HOLD_SECONDS + 30), "the register ended")
     expect(worker.error is None, "the register raised nothing")
     result = worker.result
@@ -2674,16 +3037,17 @@ def a_handle_removed_before_its_save(ctx: ChatContext) -> str:
         "no registration holds the reference",
     )
     expect(_discarded(issued), "the token discarded, no pending row")
-    return "the sweep took the handle first: the save refused token_handle_missing, nothing held"
+    return "the sweep took the handle first: the save refused at once, token_handle_missing"
 
 
 @case("sweeps.a_held_reference_is_removed_and_not_discarded", "D24", "AO1", "B1C1R-4", "P1")
 def a_held_reference_is_removed_and_not_discarded(ctx: ChatContext) -> str:
     """A pending discard whose reference a registration holds (a failed re-read's handle; test
     data): while it exists the holder's revoke is refused (the pending discards' uniqueness). The
-    sweep deletes the row, reads the registrations with no lock (the holder's next revoke holds the
-    registration's row ``FOR UPDATE`` meanwhile, and the sweep does not wait on it), finds the
-    holder and discards nothing; the holder's revoke then succeeds and discards its own token."""
+    sweep changes the row's key, reads the registrations with no lock (the holder's next revoke
+    holds the registration's row ``FOR UPDATE`` meanwhile, and the sweep does not wait on it), finds
+    the holder, deletes the row and discards nothing; the holder's revoke then succeeds and discards
+    its own token."""
     from glow_persistence.models import PendingTokenDiscard
 
     from glow_ordering_proof.discovery_cases import _Worker
@@ -2717,6 +3081,7 @@ def a_held_reference_is_removed_and_not_discarded(ctx: ChatContext) -> str:
         report.discards_held >= 1 and report.discarded == 0,
         "the sweep removed the row and discarded nothing",
     )
+    expect(report.discards_unknown == 0, "and it knows the row went")
     expect(
         (revoke.result.outcome, revoke.result.transition) == ("applied", "revoke"),
         f"the holder's revoke then succeeded ({revoke.result.outcome})",
@@ -2725,12 +3090,11 @@ def a_held_reference_is_removed_and_not_discarded(ctx: ChatContext) -> str:
     return "the row removed, the held token kept; the holder's revoke then succeeded"
 
 
-@case("sweeps.a_save_before_the_sweeps_delete_wins", "D24", "AO1", "P3", "DM-102")
-def a_save_before_the_sweeps_delete(ctx: ChatContext) -> str:
+@case("sweeps.a_save_before_the_sweeps_key_change_wins", "D9", "AO1", "P3", "DM-102")
+def a_save_before_the_sweeps_key_change(ctx: ChatContext) -> str:
     """A register's save has deleted its handle and holds at its commit; the sweep, which read the
-    handle as a candidate past its bound, waits on that row at its own delete; the save commits, so
-    the sweep's delete removes no row and the sweep discards nothing: the registration keeps its
-    token."""
+    handle as a candidate past its bound, waits on that row at its first step; the save commits, so
+    that step changes no row and the sweep discards nothing: the registration keeps its token."""
     from glow_ordering_proof.chat_support import StagedHold
     from glow_ordering_proof.discovery_cases import _Worker
 
@@ -2757,27 +3121,27 @@ def a_save_before_the_sweeps_delete(ctx: ChatContext) -> str:
     finally:
         held.free()
         expect(worker.done(HOLD_SECONDS + 30) and sweep.done(HOLD_SECONDS + 30), "both ended")
-    expect(waited is not None, "the sweep's delete waited on the save's")
+    expect(waited is not None, "the sweep's first step waited on the save's delete")
     expect(worker.error is None and sweep.error is None, "neither raised")
     expect(worker.result.outcome == "applied", f"the save applied ({worker.result.outcome})")
-    report = sweep.result
+    counts = _the_pending_counts(sweep.result)
     expect(
-        report.discards_gone >= 1 and report.discarded == 0,
-        "the sweep's delete removed no row; it discarded nothing",
+        counts == (0, 1, 0, 0, 0, 0, 0),
+        f"the sweep's first step changed no row, and it did nothing more {counts}",
     )
     expect(
         _reference_of(member, installation) == issued[0] and _token_of(issued[0]) is not None,
         "the registration holds its reference, its token kept",
     )
-    return "the save committed first: the sweep's delete removed nothing, nothing discarded"
+    return "the save committed first: the sweep's first step changed nothing, nothing discarded"
 
 
-@case("sweeps.a_failed_discard_is_written_again_under_a_new_key", "D24", "AO1", "DM-103")
-def a_failed_discard_is_written_again(ctx: ChatContext) -> str:
+@case("sweeps.a_failed_discard_keeps_its_row_under_a_new_key", "D9", "AO1", "DM-103")
+def a_failed_discard_keeps_its_row(ctx: ChatContext) -> str:
     """A register held at its transaction's start has written its handle; the sweep takes it, and
-    the store's discard fails, so the sweep writes the row again under a new key; the register,
-    holding the old key, is then refused (``token_handle_missing``), and discards the token itself
-    once its outcome is known."""
+    the store's discard fails, so its row waits under the sweep's new key; the register, holding
+    the old key, is then refused (``token_handle_missing``), and discards the token itself once its
+    outcome is known."""
     from glow_persistence.models import PendingTokenDiscard
 
     from glow_ordering_proof.discovery_cases import _Worker
@@ -2799,7 +3163,7 @@ def a_failed_discard_is_written_again(ctx: ChatContext) -> str:
         _aged(issued[0])
         token_store().fixture.fail_next_discard(1)
         report = run_sweeps()
-        expect(report.rewritten >= 1, "the failed discard written again")
+        expect(report.discards_waiting >= 1, "the failed discard waits")
         again = PendingTokenDiscard.objects.values_list("pk", flat=True).get(
             token_secret_ref=issued[0]
         )
@@ -2816,15 +3180,15 @@ def a_failed_discard_is_written_again(ctx: ChatContext) -> str:
     )
     expect(_registration(member.account_id, installation) is None, "no registration")
     expect(_discarded(issued), "the register discarded it once its outcome was known")
-    return "written again under a new key: the old key's save refused, the token discarded"
+    return "its row kept under a new key: the old key's save refused, the token discarded"
 
 
-@case("sweeps.a_failed_read_writes_the_row_again", "D24", "AO1", "D18")
-def a_failed_read_writes_the_row_again(ctx: ChatContext) -> str:
+@case("sweeps.a_failed_read_keeps_the_row", "D9", "AO1", "D18")
+def a_failed_read_keeps_the_row(ctx: ChatContext) -> str:
     """A revoke whose discard fails leaves its retired reference pending (B1's retire path). The
     sweep takes the row once it is past the bound, and its read of the registrations then fails
-    (simulated): it discards nothing and writes the row again under a new key, so the token is
-    still held by a row; a later run, once the new row is past the bound, discards it."""
+    (simulated): it discards nothing, and the row waits under its new key, so the token is still
+    held by a row; a later run, once the row is past the bound again, discards it."""
     from glow_persistence.models import PendingTokenDiscard
 
     from glow_ordering_proof.chat_support import registrations_read_fails
@@ -2845,17 +3209,17 @@ def a_failed_read_writes_the_row_again(ctx: ChatContext) -> str:
         report = run_sweeps()
     expect(refused == [1], "the sweep's read of the registrations failed (simulated)")
     expect(
-        (report.discards_taken, report.rewritten, report.discarded, report.lost) == (1, 1, 0, 0),
-        "taken, written again, nothing discarded",
+        _the_pending_counts(report) == (1, 0, 0, 0, 1, 0, 0),
+        "taken, then waiting; nothing discarded",
     )
     again = PendingTokenDiscard.objects.values_list("pk", flat=True).get(token_secret_ref=reference)
     expect(str(again) != str(key), "under a new key")
-    expect(_token_of(reference) is not None, "the token still held, by the new row")
+    expect(_token_of(reference) is not None, "the token still held, by that row")
     _aged(reference)
     later = run_sweeps()
     expect(later.discarded == 1, f"the next run discarded it ({later.discarded})")
     expect(_discarded([reference]), "the token discarded, no pending row")
-    return "a failed read: nothing discarded, the row written again; the next run discarded it"
+    return "a failed read: nothing discarded, the row kept; the next run discarded it"
 
 
 # -- B2-21. a settings command and a send of one session at once (B1's review, r19) --------------
@@ -3724,7 +4088,8 @@ def a_failed_handle_write(ctx: ChatContext) -> str:
     """B1's review's B1R-1, under AN1: the handle's write fails (simulated, ``handle_write_fails``:
     the database unreachable for that one statement), so the store discards the reference at
     once; nothing is saved, no row holds the reference, and the command answers
-    ``state_conflict`` (409, not retryable)."""
+    ``provider_unavailable`` (503, retryable), as every lost connection does since SV5 B (the SV5
+    brief's D10)."""
     from glow_persistence.models import DeviceRegistration
 
     member = _f12_member(ctx)
@@ -3732,8 +4097,8 @@ def a_failed_handle_write(ctx: ChatContext) -> str:
     with handle_write_fails() as refused:
         reply, issued = _issued_by(partial(ctx.register, member, installation))
     expect(refused == [1], "the handle's write failed once (simulated)")
-    _refused(ctx, reply, 409, "state_conflict", "a register whose handle's write failed")
-    expect((reply.body or {}).get("retryable") is False, "not retryable")
+    _refused(ctx, reply, 503, "provider_unavailable", "a register whose handle's write failed")
+    expect((reply.body or {}).get("retryable") is True, "retryable")
     expect(len(issued) == 1, "the store took the token")
     expect(_discarded_at_once(issued) == [(True, False)], "the store discarded it at once")
     expect(
@@ -3741,7 +4106,7 @@ def a_failed_handle_write(ctx: ChatContext) -> str:
         and _registration(member.account_id, installation) is None,
         "nothing saved: no registration holds the reference",
     )
-    return "the handle's write failed: the reference discarded at once, no row, state_conflict"
+    return "the handle's write failed: the reference discarded at once, no row, 503 retryable"
 
 
 # -- B1-C1-3. a known refusal discards at once (AN1) -----------------------------------------------
@@ -3789,10 +4154,10 @@ def a_known_refusal(ctx: ChatContext) -> str:
 def an_unknown_outcome(ctx: ChatContext) -> str:
     """B1R-2's proof: a register whose commit takes effect and whose acknowledgement is then lost
     (simulated, ``commit_answer_lost``, as B1's review simulated it) answers ``error``, served
-    ``state_conflict``; its outcome is unknown, so nothing is discarded. The registration is
-    ``active`` with the reference, the reference is not pending (the save consumed its handle),
-    and the store still holds its token. A later revoke by the owner is accepted, and discards the
-    token."""
+    ``provider_unavailable``, retryable, as every lost connection is since SV5 B (the SV5 brief's
+    D10); its outcome is unknown, so nothing is discarded. The registration is ``active`` with the
+    reference, the reference is not pending (the save consumed its handle), and the store still
+    holds its token. A later revoke by the owner is accepted, and discards the token."""
     member = _f12_member(ctx)
     installation = ctx.installation()
     token = ctx.push_token()
@@ -3805,7 +4170,7 @@ def an_unknown_outcome(ctx: ChatContext) -> str:
         (result.outcome, result.reason) == ("error", "OperationalError"),
         f"the register answers error ({result.outcome})",
     )
-    expect(_served(result) == ("state_conflict", False), "state_conflict")
+    expect(_served(result) == ("provider_unavailable", True), "provider_unavailable, retryable")
     row = _registration(member.account_id, installation)
     expect(
         len(issued) == 1
@@ -4252,9 +4617,13 @@ def reads_session_ended(ctx: ChatContext) -> str:
 
 
 def run_case(ctx: ChatContext, entry: Case) -> tuple[bool, str]:
-    """One case, isolated as the discovery suite's are (``discovery_cases.run_case``'s steps)."""
+    """One case, isolated as the discovery suite's are (``discovery_cases.run_case``'s steps), and
+    begun on a connection that works: this suite's outlives a case (``chat_settings``), and SV5 B's
+    cases drop it."""
     from django.core.cache import cache
+    from glow_server.connections import usable_connection
 
+    usable_connection()
     cache.clear()
     profiles = ctx.profiles
     profiles.identity.case_id = entry.case_id
@@ -4267,6 +4636,7 @@ def run_case(ctx: ChatContext, entry: Case) -> tuple[bool, str]:
     except BaseException as exc:  # noqa: BLE001 - recorded by type only; never a value
         outcome = False, f"ERROR: {type(exc).__name__}"
     try:
+        usable_connection()
         profiles.hold_media()
         ctx.hold_provider_ids()
     except BaseException as exc:  # noqa: BLE001 - recorded by type only; never a value

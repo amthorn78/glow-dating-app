@@ -102,8 +102,8 @@ Every name below is **secret** in its intended future role. None is required for
 ### The composed server's own names (SV5 A2)
 
 `python -m glow_server.runtime` reads these, in development and test only, beside the
-profile's names above. None is a secret. The served runtime (`glow_api.runtime`) and the
-image do not read them, and refuse each. The [configuration guide](configuration.md), "The
+profile's names above. None is a secret. But for `PORT`, which both read,
+the served runtime (`glow_api.runtime`) and the image do not read them, and refuse each. The [configuration guide](configuration.md), "The
 composed server's loader", gives each name's rule.
 
 | Exact name | Purpose | Where set |

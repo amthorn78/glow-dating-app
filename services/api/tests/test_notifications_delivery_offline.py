@@ -11,9 +11,10 @@ need no database (its brief's D21 to D27 and D31, with DM-101's AM8 to AM11 and 
   the check's order; the event is locked by a literal statement, never through
   ``select_for_update`` (the proof's account-lock scan counts those); a retry moves
   ``available_at`` by the backoff, doubled for each further attempt; the content is P06.3's.
-- **``logout`` and the sweeps** (D23, D24; AO1): the account row first, then the registrations;
-  the pending discards' three steps in order, the delete in its own transaction with no other
-  lock, the rewrite under a new key; every step bounded; expired sessions found by ``expires_at``.
+- **``logout`` and the sweeps** (D23, D24): the account row first, then the registrations; the
+  pending discards' steps as the SV5 brief's D9 has them, the key changed in one statement with no
+  other lock and the row deleted last; a usable connection asked for at each place (its D10); every
+  step bounded; expired sessions found by ``expires_at``.
 - **One rule** (D24): B1's ``_register`` is still the only writer of a non-null
   ``token_secret_ref``.
 
@@ -37,6 +38,51 @@ LOGOUT = PACKAGE / "logout.py"
 SWEEPS = PACKAGE / "sweeps.py"
 RECIPIENTS = PACKAGE / "recipients.py"
 PERSISTENCE = PACKAGE / "persistence.py"
+
+# The fourth step itself (B-C1; the review's R7), run over stand-ins for the two tables and the
+# store. Two rows: what is written down is each thing the step does, in order.
+PENDING = """
+import json
+from types import SimpleNamespace
+from unittest import mock
+from glow_notifications import sweeps
+
+def run(*, changed, holds):
+    did = []
+    class Pending:
+        def filter(self, **where):
+            return self if "updated_at__lte" in where else One(where["pk"])
+        def order_by(self, *names):
+            return self
+        def values_list(self, *names):
+            return [("first", "reference-1"), ("second", "reference-2")]
+    class One:
+        def __init__(self, key):
+            self.key = key
+        def update(self, *, id, updated_at):
+            did.append(["change", self.key])
+            taken[id] = self.key
+            return changed[self.key]
+        def delete(self):
+            did.append(["delete", taken[self.key]])
+    class Registrations:
+        def filter(self, *, token_secret_ref):
+            did.append(["read", token_secret_ref])
+            return SimpleNamespace(exists=lambda: token_secret_ref in holds)
+    taken = {}
+    store = SimpleNamespace(discard=lambda given: did.append(["discard", given.value]))
+    with mock.patch.multiple(
+        sweeps, usable_connection=mock.DEFAULT,
+        PendingTokenDiscard=SimpleNamespace(objects=Pending()),
+        DeviceRegistration=SimpleNamespace(objects=Registrations())):
+        counts = sweeps._pending_discards(store)
+    return [did, {name: count for name, count in counts.items() if count}]
+
+print(json.dumps({
+    "held": run(changed={"first": 1, "second": 1}, holds=("reference-1",)),
+    "gone": run(changed={"first": 0, "second": 1}, holds=()),
+}))
+"""
 
 
 def parsed(path: Path) -> ast.Module:
@@ -342,131 +388,182 @@ class LogoutAndSweepTests(unittest.TestCase):
         self.assertIn("token_secret_ref=None", revoke)
         self.assertIn("hold_for_discard(retired)", revoke)
 
-    def test_the_pending_discards_three_steps(self) -> None:
-        # D24 with AO1: the delete by key in its own committed transaction, a stop if it removed no
-        # row; the registrations read with no lock, a stop if one holds the reference; then the
-        # store, and a failed discard (or a failed read) written again under a new key.
+    def test_the_pending_discards_steps_keep_the_reference_in_its_row(self) -> None:
+        # The SV5 brief's D9, in place of D24's delete and rewrite: the key changed and the time
+        # stamped in one statement; no row changed means the next row; the registrations read; the
+        # store; and only then the row deleted, by the key the sweep gave it.
         step = top(parsed(SWEEPS), "_pending_discards")
         text = code_of(step)
-        atomic = text.index("with transaction.atomic(durable=True):")
-        delete = text.index("PendingTokenDiscard.objects.filter(pk=key).delete()")
-        stop = text.index("if deleted != 1:")
+        change = text.index(
+            "changed = PendingTokenDiscard.objects.filter(pk=key)"
+            ".update(id=taken, updated_at=timezone.now())"
+        )
+        gone = text.index("if changed != 1:")
         read = text.index(
             "held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()"
         )
         held = text.index("if held:")
         store = text.index("tokens.discard(n.TokenReference(str(value)))")
-        order = [atomic, delete, stop, read, held, store]
+        delete = text.index("PendingTokenDiscard.objects.filter(pk=taken).delete()")
+        order = [change, gone, read, held, store, delete]
         self.assertEqual(sorted(order), order)
-        with_block = next(node for node in ast.walk(step) if isinstance(node, ast.With))
-        self.assertEqual(
-            ast.unparse(with_block.body[0]),
-            "deleted, _ = PendingTokenDiscard.objects.filter(pk=key).delete()",
-        )
-        self.assertEqual(len(with_block.body), 1)
-        # A failed delete discards nothing and goes to the next row, its row answered by
-        # _after_failed_delete (DM-105), never by _again, whose refusals are all the exception.
-        guard = next(
-            node for node in ast.walk(step) if isinstance(node, ast.Try) and with_block in node.body
-        )
-        self.assertEqual(len(guard.handlers), 1)
-        self.assertIsInstance(guard.handlers[0].body[-1], ast.Continue)
-        self.assertNotIn("discard(", ast.unparse(guard.handlers[0]))
-        self.assertNotIn("_again(", ast.unparse(guard.handlers[0]))
-        self.assertIn(
-            "_after_failed_delete(str(value), counts)",
-            [ast.unparse(statement) for statement in guard.handlers[0].body],
-        )
-        # Each stop ends its iteration, discarding nothing.
-        stops = {
-            ast.unparse(node.test): node
-            for node in ast.walk(step)
-            if isinstance(node, ast.If) and ast.unparse(node.test) in ("deleted != 1", "held")
-        }
-        self.assertEqual(set(stops), {"deleted != 1", "held"})
-        for test, node in stops.items():
-            with self.subTest(stop=test):
-                self.assertIsInstance(node.body[-1], ast.Continue)
-                self.assertNotIn("discard(", ast.unparse(node))
-                self.assertNotIn("_again(", ast.unparse(node))
-        # The read's failure and the store's are each answered by the rewrite, then the next row.
-        handlers = [node for node in ast.walk(step) if isinstance(node, ast.ExceptHandler)]
-        answered = [
-            handler
-            for handler in handlers
-            if [ast.unparse(statement) for statement in handler.body]
-            == ["_again(str(value), counts)", "continue"]
-        ]
-        self.assertEqual(len(answered), 2)
-        for word in (" FOR ", "lock_account", "select_for_update", "lock_registrations"):
+        # One new key for each row, one change, one delete, and no row ever written again.
+        self.assertEqual(text.count("taken = uuid4()"), 1)
+        self.assertEqual(text.count(".update("), 1)
+        self.assertEqual(text.count(".delete()"), 1)
+        source = code_of(parsed(SWEEPS))
+        for word in ("PendingTokenDiscard.objects.create", "bulk_create", "PendingTokenDiscard("):
+            with self.subTest(written=word):
+                self.assertNotIn(word, source)
+        # The statement is the whole of its transaction: no block holds it open over the store's
+        # call, and no row lock is taken but its own.
+        for word in (
+            "atomic",
+            "autocommit",
+            "commit(",
+            " FOR ",
+            "lock_account",
+            "select_for_update",
+            "lock_registrations",
+        ):
             with self.subTest(lock=word):
                 self.assertNotIn(word, text)
-        again = top(parsed(SWEEPS), "_again")
-        create = next(
-            node
-            for node in ast.walk(again)
-            if isinstance(node, ast.Call)
-            and ast.unparse(node.func) == "PendingTokenDiscard.objects.create"
-        )
-        # A new key: no primary key is given, so the model makes a new one.
-        self.assertEqual([k.arg for k in create.keywords], ["token_secret_ref"])
-        self.assertFalse(create.args)
 
-    def test_a_failed_deletes_rewrite_reads_only_the_references_duplicate(self) -> None:
-        # B2-C1 (DM-105): after a failed delete, the registrations read with no lock (a holder
-        # stops it), then the row written again under a new key; a refusal of that write is "left"
-        # only as PostgreSQL's unique violation of the pending discards' reference, reached through
-        # Django's IntegrityError, and any other failure is the custody exception.
-        text = code_of(top(parsed(SWEEPS), "_after_failed_delete"))
-        read = text.index(
-            "held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()"
+    def test_a_row_waits_its_turn_by_the_time_the_sweep_stamps(self) -> None:
+        # DM-107's AT7: selected and ordered by ``updated_at``, which the first step moves, never
+        # by ``created_at``, which would keep a refused row first on every run.
+        text = code_of(top(parsed(SWEEPS), "_pending_discards"))
+        self.assertIn("PendingTokenDiscard.objects.filter(updated_at__lte=cutoff)", text)
+        self.assertIn(".order_by('updated_at', 'id')", text)
+        self.assertNotIn("created_at", code_of(parsed(SWEEPS)))
+
+    def test_a_failure_discards_nothing_more_and_is_counted_as_what_it_is(self) -> None:
+        # Each failure leaves the row and goes on to the next: the statement whose effect is not
+        # known as unknown, a failed read or discard as waiting, and no connection as unreached.
+        step = top(parsed(SWEEPS), "_pending_discards")
+        handlers = {}
+        for node in ast.walk(step):
+            if isinstance(node, ast.Try):
+                (handler,) = node.handlers
+                handlers[ast.unparse(node.body[-1])] = [
+                    ast.unparse(statement)
+                    for statement in handler.body
+                    if not ast.unparse(statement).startswith("logger.")
+                ]
+                self.assertNotIn("discard(", "".join(map(ast.unparse, handler.body)))
+        unknown, waiting = "counts['discards_unknown'] += 1", "counts['discards_waiting'] += 1"
+        self.assertEqual(
+            handlers,
+            {
+                "usable_connection()": [
+                    "counts['discards_unreached'] = len(found) - index",
+                    "break",
+                ],
+                "changed = PendingTokenDiscard.objects.filter(pk=key)"
+                ".update(id=taken, updated_at=timezone.now())": [unknown, "continue"],
+                "held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()": [
+                    waiting,
+                    "continue",
+                ],
+                "tokens.discard(n.TokenReference(str(value)))": [waiting, "continue"],
+                "PendingTokenDiscard.objects.filter(pk=taken).delete()": [unknown],
+            },
         )
-        stop = text.index("if held:")
-        write = text.index("PendingTokenDiscard.objects.create(token_secret_ref=value)")
-        self.assertLess(read, stop)
-        self.assertLess(stop, write)
-        # A failed read cannot tell, so the row is written again, never left in no row.
-        self.assertIn("except Exception:\n        held = False", text)
-        self.assertNotIn("discard(", text)
-        for word in (" FOR ", "lock_account", "select_for_update", "lock_registrations"):
-            with self.subTest(lock=word):
-                self.assertNotIn(word, text)
-        values = last_json(
+
+    def test_a_held_reference_is_never_handed_to_the_store(self) -> None:
+        # B-C1 (R7): a registration holds the first row's reference, so its row goes and its token
+        # stays; the second's is discarded.
+        did, counts = last_json(under_discovery_settings(PENDING))["held"]
+        self.assertEqual(
+            did,
+            [
+                ["change", "first"],
+                ["read", "reference-1"],
+                ["delete", "first"],
+                ["change", "second"],
+                ["read", "reference-2"],
+                ["discard", "reference-2"],
+                ["delete", "second"],
+            ],
+        )
+        self.assertEqual(counts, {"discards_taken": 2, "discards_held": 1, "discarded": 1})
+
+    def test_a_key_change_that_changed_no_row_goes_to_the_next(self) -> None:
+        # B-C1 (R7): a save consumed the first row, or another discard took it; nothing of it is
+        # read, discarded or deleted after that, and it is counted as gone alone.
+        did, counts = last_json(under_discovery_settings(PENDING))["gone"]
+        self.assertEqual(
+            did,
+            [
+                ["change", "first"],
+                ["change", "second"],
+                ["read", "reference-2"],
+                ["discard", "reference-2"],
+                ["delete", "second"],
+            ],
+        )
+        self.assertEqual(counts, {"discards_taken": 1, "discards_gone": 1, "discarded": 1})
+
+    def test_the_reports_counts_are_what_the_sweep_can_know(self) -> None:
+        seen = last_json(
             under_discovery_settings(
-                "import json\n"
-                "from types import SimpleNamespace\n"
-                "from django.db import IntegrityError, OperationalError\n"
+                "import json, dataclasses\n"
                 "from glow_notifications import sweeps\n"
-                "def raised(error, sqlstate, constraint):\n"
-                "    cause = Exception('a driver error')\n"
-                "    cause.sqlstate = sqlstate\n"
-                "    cause.diag = SimpleNamespace(constraint_name=constraint)\n"
-                "    try:\n"
-                "        raise error('synthetic') from cause\n"
-                "    except Exception as caught:\n"
-                "        return sweeps._duplicate(caught)\n"
-                "ref = sweeps.PENDING_REFERENCE_UNIQUE\n"
-                "print(json.dumps([\n"
-                "    raised(IntegrityError, '23505', ref),\n"
-                "    raised(IntegrityError, '23505', 'pendingtokendiscard_pkey'),\n"
-                "    raised(IntegrityError, '23514', ref),\n"
-                "    raised(IntegrityError, None, None),\n"
-                "    raised(OperationalError, '23505', ref),\n"
-                "    sweeps.UNIQUE_VIOLATION, ref]))\n"
+                "print(json.dumps([f.name for f in dataclasses.fields(sweeps.SweepReport)]))\n"
             )
         )
         self.assertEqual(
-            values,
+            seen,
             [
-                True,
-                False,
-                False,
-                False,
-                False,
-                "23505",
-                "glow_persistence_pendingtokendiscard_token_secret_ref_key",
+                "sessions_marked",
+                "sessions_failed",
+                "registrations_revoked",
+                "registrations_failed",
+                "ledger_removed",
+                "discards_taken",
+                "discards_gone",
+                "discards_held",
+                "discarded",
+                "discards_waiting",
+                "discards_unknown",
+                "discards_unreached",
             ],
         )
+
+    def test_a_usable_connection_is_asked_for_at_each_place(self) -> None:
+        # The SV5 brief's D10: before each of the four steps; before each row of the two steps that
+        # call the store; and between the store's answer and the row's delete, in both.
+        tree = parsed(SWEEPS)
+        run = [name for _, name in calls(top(tree, "run_sweeps"))]
+        for step in (
+            "_expired_sessions",
+            "_inert_registrations",
+            "_retention",
+            "_pending_discards",
+        ):
+            with self.subTest(step=step):
+                self.assertEqual(run[run.index(step) - 1], "usable_connection")
+        inert = top(tree, "_inert_registrations")
+        (rows,) = [node for node in ast.walk(inert) if isinstance(node, ast.For)]
+        self.assertEqual(ast.unparse(rows.body[0]), "usable_connection()")
+        pending = top(tree, "_pending_discards")
+        (rows,) = [node for node in ast.walk(pending) if isinstance(node, ast.For)]
+        self.assertTrue(ast.unparse(rows.body[0]).startswith("try:\n    usable_connection()\n"))
+        for function, delete in (
+            (pending, "PendingTokenDiscard.objects.filter(pk=taken).delete()"),
+            (
+                top(tree, "_discard_retired"),
+                "PendingTokenDiscard.objects.filter(token_secret_ref=value).delete()",
+            ),
+        ):
+            (guarded,) = [
+                node
+                for node in ast.walk(function)
+                if isinstance(node, ast.Try) and ast.unparse(node.body[-1]) == delete
+            ]
+            with self.subTest(function=function.name):
+                self.assertEqual(ast.unparse(guarded.body[0]), "usable_connection()")
+                self.assertEqual(len(guarded.body), 2)
 
     def test_every_step_is_bounded_and_the_bounds_are_the_prompts(self) -> None:
         values = last_json(

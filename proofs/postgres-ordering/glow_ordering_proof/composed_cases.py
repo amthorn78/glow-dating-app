@@ -1,4 +1,4 @@
-"""The composed suite's cases (SV5 A2; its brief's D2, D3, D5, D7 and D14).
+"""The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -9,7 +9,11 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
 - **As real processes** (``composed_support.ServerProcess``), started with the interpreter of a
   second environment that holds the server's lock alone: each refusal of the entrypoint, readiness
   on its own database and on another, a sign-in limit spent on one process and found spent on
-  another, and a clean stop.
+  another, a clean stop, the names it holds, and a lock's timeout answered before its watchdog.
+- **The timeouts and the retention** (SV5 B): locks really held against a route of each slice, and
+  the rows each sweep removes and keeps, with chat's history read before and after. Since B-C1
+  (DM-112), a lock that only a chat writer nested in a slice's transaction waits for, one case for
+  each place that judges such a writer's result.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -42,20 +46,23 @@ from glow_ordering_proof.composed_support import (
     HttpAnswer,
     HttpClient,
     LoopbackServer,
+    configured,
+    holding,
     installed_packages,
     locked_packages,
+    names_held,
     refused_start,
     running,
     server_environ,
 )
 from glow_ordering_proof.discovery_support import NEW_YORK, DiscoveryContext
-from glow_ordering_proof.identity_support import CaseFailed, Member, expect
+from glow_ordering_proof.identity_support import CaseFailed, Member, Reply, expect
 from glow_ordering_proof.profile_support import ProfileContext
 
 LOGIN = "/_allauth/app/v1/auth/login"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 16
+CASE_COUNT = 29
 
 
 @dataclass
@@ -116,6 +123,20 @@ def _error(answer: HttpAnswer, status: int, code: str, what: str) -> None:
     expect(not check("Error", body), f"{what}: the contract's Error")
     expect(body["code"] == code and body["retryable"] is False, f"{what}: {code}")
     expect(b"<" not in answer.content, f"{what}: no page")
+
+
+def _unavailable(reply: Reply, what: str) -> None:
+    """D10's one answer to a timeout: 503, the contract's ``Error``, retryable, and no detail."""
+    from glow_ordering_proof.schema_check import check_body
+
+    body = reply.body or {}
+    expect(
+        (reply.status, body.get("code"), body.get("retryable"))
+        == (503, "provider_unavailable", True),
+        f"{what}: 503 provider_unavailable, retryable (found {reply.status} {body.get('code')},"
+        f" retryable {body.get('retryable')})",
+    )
+    expect(sorted(body) == ERROR_KEYS and not check_body("Error", body), f"{what}: the fixed body")
 
 
 def _clear_limits() -> None:
@@ -523,6 +544,817 @@ def read_committed(ctx: ComposedContext) -> str:
     return (
         f"transaction_isolation: {level} (the server's default is {default}), also where the"
         " session's default is repeatable read; a count commits, also when its request fails"
+    )
+
+
+@case("database.a_set_up_that_fails_in_another_thread_leaves_no_connection", "D5", "D10")
+def failed_set_up_elsewhere(ctx: ComposedContext) -> str:
+    """A connection's wrapper belongs to the thread that made it. Another thread that connects on
+    it is refused as the identity is read, and Django's own close would refuse that thread too: the
+    driver's connection is closed all the same, and the owner's next statement runs on a new
+    connection, which is checked."""
+    from django.db import DatabaseError, connections
+    from glow_server import identity
+
+    wrapper = connections["default"]
+    wrapper.close()
+    made: list[Any] = []
+    raised: list[BaseException] = []
+    connect = type(wrapper).get_new_connection
+
+    def keep(self: Any, parameters: Any) -> Any:
+        made.append(connect(self, parameters))
+        return made[-1]
+
+    def elsewhere() -> None:
+        try:
+            wrapper.ensure_connection()
+        except BaseException as exc:  # noqa: BLE001 - what it is is the case's
+            raised.append(exc)
+
+    from unittest import mock
+
+    with mock.patch.object(type(wrapper), "get_new_connection", keep):
+        thread = threading.Thread(target=elsewhere, name="composed-elsewhere")
+        thread.start()
+        thread.join(timeout=60)
+    expect(len(made) == 1 and len(raised) == 1, "the other thread connected, and was refused")
+    expect(isinstance(raised[0], DatabaseError), "by Django's rule on threads")
+    expect(made[0].closed, "the driver's connection is closed")
+    expect(wrapper.connection is None, "and none is kept")
+    with ctx.statements.window() as seen, wrapper.cursor() as cursor:
+        cursor.execute("SELECT count(*) FROM glow_persistence_appaccount")
+    texts = [item.text for item in seen if item.thread == threading.get_ident()]
+    expect(texts.count(identity.QUERY) == 1, "the owner's next connection is new, and checked")
+    return "refused in the other thread, its connection closed; the owner's next one is checked"
+
+
+# =============================================================================================
+# The timeouts, and the one answer to a member (SV5 B; D10)
+# =============================================================================================
+
+TIMEOUTS = ("lock_timeout", "statement_timeout", "idle_in_transaction_session_timeout")
+
+
+def _timeouts() -> tuple[int, ...]:
+    """This thread's connection's three timeouts, in milliseconds, as the database has them."""
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT setting::int, source FROM pg_catalog.pg_settings WHERE name = ANY(%s)"
+            " ORDER BY array_position(%s, name)",
+            [list(TIMEOUTS), list(TIMEOUTS)],
+        )
+        rows = cursor.fetchall()
+    expect(len(rows) == 3, "the three timeouts are read")
+    return tuple(int(row[0]) for row in rows)
+
+
+@case("timeouts.the_servers_follow_its_request_timeout", "D10", "AT8")
+def servers_timeouts(ctx: ComposedContext) -> str:
+    """Each new connection carries the server's three timeouts, by the rule, whatever the request
+    timeout is, and the keepalives; the worker's where a thread asks for them; and the server's
+    again afterwards."""
+    from django.db import connection
+    from glow_server.connections import WORKER, connecting_as
+
+    found = {}
+    for seconds in (1, 10, 30):
+        with configured(seconds):
+            found[seconds] = _timeouts()
+            expect(
+                0 < found[seconds][0] < found[seconds][1] < found[seconds][2] < seconds * 1000,
+                f"at {seconds} s: the lock's first, and each before the request's",
+            )
+            given = connection.connection.info.get_parameters()
+            for name, value in (
+                ("keepalives_idle", "10"),
+                ("keepalives_interval", "5"),
+                ("keepalives_count", "3"),
+                ("tcp_user_timeout", str(found[seconds][1])),
+            ):
+                expect(given.get(name) == value, f"at {seconds} s: {name}")
+    expect(
+        found == {1: (400, 600, 800), 10: (4000, 6000, 8000), 30: (5000, 15000, 24000)},
+        f"two, three and four fifths, and never more than the worker's ({found})",
+    )
+    expect(_timeouts() == found[10], "this process's own request timeout is 10 s")
+    with connecting_as(WORKER):
+        expect(_timeouts() == (5000, 15000, 30000), "a thread that asks has the worker's")
+    expect(_timeouts() == found[10], "and the server's again afterwards")
+    shown = "; ".join(f"{s} s: {'/'.join(map(str, ms))} ms" for s, ms in found.items())
+    return f"lock/statement/idle for a request timeout of {shown}; the worker's 5/15/30 s"
+
+
+@case("timeouts.the_migration_command_has_none", "D10", "AT8")
+def migration_timeouts(ctx: ComposedContext) -> str:
+    """``migrate`` under the server's settings waits as long as it must. With a request timeout of
+    1 second, a read of the migrations' table that finds it locked ends in 0.4 seconds;
+    the command waits out a lock held for longer than all three timeouts together, and applies
+    nothing, since all is applied."""
+    import io
+    import time
+
+    from django.core.management import call_command
+    from django.db import OperationalError, connection
+    from django.db.backends.signals import connection_created
+
+    held = threading.Event()
+    seen: list[tuple[int, ...]] = []
+
+    def note(sender: Any, connection: Any, **kwargs: Any) -> None:
+        if threading.current_thread() is threading.main_thread():
+            seen.append(_timeouts())
+
+    def lock_for_two_seconds() -> None:
+        with holding(("LOCK TABLE django_migrations IN ACCESS EXCLUSIVE MODE", [])):
+            held.set()
+            time.sleep(2)
+
+    with configured(1):
+        thread = threading.Thread(target=lock_for_two_seconds, name="composed-migrations")
+        thread.start()
+        try:
+            expect(held.wait(30), "the migrations' table is locked")
+            began = time.monotonic()
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT count(*) FROM django_migrations")
+            except OperationalError:
+                ended = time.monotonic() - began
+            else:
+                raise CaseFailed("a read under the server's timeouts waited for the lock")
+            connection_created.connect(note)
+            printed = io.StringIO()
+            began = time.monotonic()
+            try:
+                call_command("migrate", verbosity=1, no_color=True, stdout=printed)
+            finally:
+                connection_created.disconnect(note)
+            waited = time.monotonic() - began
+        finally:
+            thread.join(timeout=30)
+        after = _timeouts()
+    expect(ended < 1, f"the read ended at the lock's timeout ({ended:.2f} s)")
+    expect(waited > 1, f"the command waited for the lock ({waited:.2f} s)")
+    expect(seen == [(0, 0, 0)], f"its one connection had no timeout ({seen})")
+    expect("No migrations to apply." in printed.getvalue(), "it ran, with nothing to apply")
+    expect(after == (400, 600, 800), "and the server's timeouts are back after it")
+    return (
+        f"a read ended after {ended:.2f} s; migrate, with none of the three, waited {waited:.1f} s"
+    )
+
+
+def _pair(ctx: ComposedContext) -> tuple[Member, Member]:
+    """Two members with visible profiles, each on the other's page, through the server."""
+    first, second = _to_visible(ctx, ["-"]), _to_visible(ctx, ["-"])
+    ctx.discovery.hold_area(NEW_YORK)
+    for member in (first, second):
+        ctx.discovery.areas[str(member.account_id)] = NEW_YORK
+    return first, second
+
+
+def _chat(ctx: ComposedContext) -> Any:
+    """The chat suite's helpers over this suite's members, whose requests go over HTTP, with the
+    server's own sample provider for the case to deliver to."""
+    from glow_chat.delivery import OutboxDelivery
+    from glow_server import samples
+
+    from glow_ordering_proof.chat_support import ChatContext
+
+    return ChatContext(ctx.discovery, delivery=OutboxDelivery(samples.chat_provider()))
+
+
+def _hold_references(ctx: ComposedContext) -> None:
+    """The server's own token store's references join the member values: none may be logged."""
+    from glow_server import samples
+
+    for value in samples.token_store()._given:
+        ctx.profiles.values.add(str(value))
+
+
+@case("timeouts.a_lock_held_against_each_slice_answers_retryable", "D10", "AT8")
+def locked_routes(ctx: ComposedContext) -> str:
+    """A lock another connection really holds, against a command of each slice: a sign-out, a
+    profile's field, a like, a message and a device's registration; and against a read of chat's
+    and of F12's. Each answers 503 ``provider_unavailable``, retryable, before the request timeout;
+    nothing is stored; and the same request, under the same key, then succeeds. The request timeout
+    is 3 seconds here, so each lock's wait ends after 1.2."""
+    import time
+
+    from glow_persistence.models import (
+        AccountSession,
+        DeviceRegistration,
+        DirectionalInteraction,
+        IdempotencyRecord,
+        MessageSubmission,
+        OutboxEvent,
+        PendingTokenDiscard,
+        ProfileFieldChoice,
+    )
+    from glow_server import samples
+
+    from glow_ordering_proof import interaction_cases
+    from glow_ordering_proof.chat_support import DEVICE, HISTORY, MESSAGES, NOTIFICATIONS
+    from glow_ordering_proof.profile_support import FIELDS
+
+    _clear_limits()
+    discovery, profiles, chat = ctx.discovery, ctx.profiles, _chat(ctx)
+    first, second = _pair(ctx)
+    match = interaction_cases._matched(discovery, first, second)
+    chat.deliver()  # THE CASE PLAYS THE WORKER: the match's channel, at the sample provider.
+    third = _to_visible(ctx, ["-"])
+    discovery.areas[str(third.account_id)] = NEW_YORK
+    leaver = profiles.member()
+    account = "SELECT id FROM glow_persistence_appaccount WHERE id = %s FOR NO KEY UPDATE"
+    session = "SELECT id FROM glow_persistence_accountsession WHERE account_id = %s FOR UPDATE"
+
+    def stored() -> tuple[Any, ...]:
+        """Everything the requests below could store, and the tokens the store holds."""
+        return (
+            *(
+                model.objects.count()
+                for model in (
+                    DeviceRegistration,
+                    DirectionalInteraction,
+                    IdempotencyRecord,
+                    MessageSubmission,
+                    OutboxEvent,
+                    PendingTokenDiscard,
+                )
+            ),
+            sorted(ProfileFieldChoice.objects.values_list("id", "version")),
+            AccountSession.objects.filter(state="valid").count(),
+            samples.token_store().held,
+        )
+
+    fields = profiles.get(first, FIELDS, "own_profile_fields")
+    field_body = {
+        "operation": "profile_field",
+        "meta": profiles.meta(fields["gender"]["version"]),
+        "policy_version": profiles.catalog(first)["policy_version"],
+        "field": "gender",
+        "value_ids": ["man"],
+        "own_words": None,
+        "shown": False,
+    }
+    like = interaction_cases._intent(discovery, first, third, "like", discovery.page(first))
+    message = chat.message(first, match.id)
+    installation = chat.installation()
+    token = chat.push_token()
+    profiles.ledger.add(token)
+    device = chat.device_body(installation, "register", 0, token=token)
+    history = {"match_id": str(match.id), "cursor": None, "limit": 50}
+    headers = {"Glow-Installation-Id": installation}
+    lock = (account, [first.account_id])
+    requests: list[tuple[str, tuple[str, list[Any]], Callable[[], Reply], int]] = [
+        (
+            "a sign-out",
+            (session, [leaver.account_id]),
+            lambda: leaver.device.app("DELETE", "auth/session", bearer=leaver.device.access),
+            401,  # allauth's answer to a sign-out: no longer signed in
+        ),
+        # The like first: a changed field makes its page stale.
+        (
+            "a like",
+            lock,
+            lambda: profiles.command(first, interaction_cases.INTERACTION, like),
+            200,
+        ),
+        ("a profile's field", lock, lambda: profiles.command(first, FIELDS, field_body), 200),
+        ("a message", lock, lambda: profiles.command(first, MESSAGES, message), 200),
+        ("a history read", lock, lambda: profiles.command(first, HISTORY, history), 200),
+        (
+            "a device's registration",
+            lock,
+            lambda: profiles.call(first, "POST", DEVICE, device, headers=headers),
+            200,
+        ),
+        (
+            "a notification settings read",
+            lock,
+            lambda: profiles.call(first, "GET", NOTIFICATIONS, headers=headers),
+            200,
+        ),
+    ]
+    waits = []
+    with configured(3):
+        for what, held, request, then in requests:
+            before = stored()
+            with holding(held):
+                began = time.monotonic()
+                reply = request()
+                waits.append(time.monotonic() - began)
+            _unavailable(reply, what)
+            expect(1.1 < waits[-1] < 3, f"{what}: after the lock's timeout ({waits[-1]:.2f} s)")
+            expect(stored() == before, f"{what}: nothing is stored")
+            again = request()
+            expect(again.status == then, f"{what}: the same request then answers {then}")
+    _hold_references(ctx)
+    sent = MessageSubmission.objects.filter(binding__match_id=match.id)
+    expect(sent.count() == 1, "the message is stored once")
+    expect(
+        not AccountSession.objects.filter(account_id=leaver.account_id, state="valid").exists(),
+        "the member is signed out",
+    )
+    chat.hold_provider_ids()
+    return (
+        f"{len(requests)} requests, one or more of each slice, each 503 retryable after"
+        f" {min(waits):.1f} to {max(waits):.1f} s of a 3 s request, nothing stored, and then done"
+    )
+
+
+def _pair_state() -> tuple[Any, ...]:
+    """Everything an unmatch, a pause or a like that makes a match could store."""
+    from glow_persistence.models import (
+        AppAccount,
+        ChatBinding,
+        ChatIdentity,
+        DirectionalInteraction,
+        IdempotencyRecord,
+        Match,
+        OutboxEvent,
+        Profile,
+        RecommendationBatch,
+    )
+
+    versioned = (AppAccount, DirectionalInteraction, Match, Profile, RecommendationBatch)
+    return (
+        *(sorted(model.objects.values_list("id", "state", "version")) for model in versioned),
+        *(model.objects.count() for model in (ChatBinding, ChatIdentity)),
+        *(model.objects.count() for model in (IdempotencyRecord, OutboxEvent)),
+    )
+
+
+def _only_the_nested_writer_waits(
+    held: tuple[str, list[Any]], waits: str, request: Callable[[], Reply], what: str
+) -> str:
+    """B-C1 (DM-112): ``request`` made while ``held`` is held on another connection. The one
+    statement that waits is ``waits``, which the nested chat writer alone sends, so the slice's own
+    transaction is past its own locks. The answer comes after the lock's timeout, 503 retryable,
+    with nothing stored; the same request then succeeds; and sent once more it is a replay, which
+    stores nothing."""
+    import time
+
+    from django.db import connection
+
+    replies: list[Reply] = []
+    waiting: list[bool] = []
+    before = _pair_state()
+    with holding(held):
+        began = time.monotonic()
+        thread = threading.Thread(target=lambda: replies.append(request()), name="composed-nested")
+        thread.start()
+        with connection.cursor() as cursor:
+            while thread.is_alive() and not waiting:
+                # The statement is compared in the database: its text can hold a member's value.
+                cursor.execute(
+                    "SELECT query LIKE %s FROM pg_catalog.pg_stat_activity"
+                    " WHERE cardinality(pg_blocking_pids(pid)) > 0",
+                    [waits],
+                )
+                waiting = [bool(row[0]) for row in cursor.fetchall()]
+                time.sleep(0.01)
+        thread.join(timeout=30)
+        waited = time.monotonic() - began
+    expect(len(replies) == 1, f"{what}: answered")
+    _unavailable(replies[0], what)
+    expect(waiting == [True], f"{what}: the nested writer's statement is the one that waited")
+    expect(1.1 < waited < 3, f"{what}: after the lock's timeout ({waited:.2f} s)")
+    expect(_pair_state() == before, f"{what}: nothing is stored")
+    expect(request().status == 200, f"{what}: the same request then succeeds")
+    after = _pair_state()
+    expect(after[-2] == before[-2] + 1, f"{what}: with one record of its key")
+    expect(request().status == 200 and _pair_state() == after, f"{what}: once")
+    return (
+        f"503 retryable after {waited:.1f} s of a 3 s request, nothing stored, and then done once"
+    )
+
+
+@case("timeouts.a_match_held_against_an_unmatch_answers_retryable", "D10")
+def nested_unmatch(ctx: ComposedContext) -> str:
+    """The place that judges an unmatch, a block or an unblock (``interactions._checked``). The
+    command itself locks both accounts and reads the match with no lock; only ``glow_chat``'s
+    ``unmatch`` locks the match's row."""
+    from glow_persistence.models import Match
+
+    from glow_ordering_proof import interaction_cases
+
+    _clear_limits()
+    first, second = _pair(ctx)
+    match = interaction_cases._matched(ctx.discovery, first, second)
+    body = {"operation": "unmatch", "meta": ctx.profiles.meta(1), "match_id": str(match.id)}
+    with configured(3):
+        done = _only_the_nested_writer_waits(
+            ("SELECT id FROM glow_persistence_match WHERE id = %s FOR UPDATE", [match.id]),
+            'SELECT %"glow_persistence_match"% FOR UPDATE',
+            lambda: ctx.profiles.command(first, interaction_cases.UNMATCH, body),
+            "an unmatch",
+        )
+    row = Match.objects.get(pk=match.id)
+    expect((row.state, row.version) == ("unmatched", 2), "the match ended, by one change")
+    return done
+
+
+@case("timeouts.a_profile_held_against_a_pause_answers_retryable", "D10")
+def nested_pause(ctx: ComposedContext) -> str:
+    """The place that judges a consent, a pause or a resume (``operations._chat_checked``). The
+    command itself locks the account's row and the profile's ``FOR UPDATE``, so a lock on that row
+    would stop the command, not the writer. The table is held instead, in the mode that lets rows be
+    locked and none be written: only ``glow_chat``'s ``pause_profile`` writes the profile."""
+    from glow_persistence.models import Profile
+
+    from glow_ordering_proof.profile_support import PROFILE, VISIBILITY
+
+    _clear_limits()
+    member = _to_visible(ctx, ["-"])
+    version = ctx.profiles.get(member, PROFILE, "own_profile")["version"]
+    body = {"operation": "visibility", "meta": ctx.profiles.meta(version), "action": "pause"}
+    with configured(3):
+        done = _only_the_nested_writer_waits(
+            ("LOCK TABLE glow_persistence_profile IN SHARE MODE", []),
+            'UPDATE "glow_persistence_profile" SET %',
+            lambda: ctx.profiles.command(member, VISIBILITY, body),
+            "a pause",
+        )
+    row = Profile.objects.get(account_id=member.account_id)
+    expect((row.state, row.version) == ("paused", version + 1), "paused, by one change")
+    return done
+
+
+@case("timeouts.the_matches_held_against_a_like_that_matches_answers_retryable", "D10")
+def nested_match(ctx: ComposedContext) -> str:
+    """The place that judges the match a like makes (``interactions.interact``). There is no match's
+    row to hold yet, so the table is held, in the mode that lets it be read and not written: the
+    like has written its own row and used its page by then, and only ``glow_chat``'s
+    ``activate_reciprocal`` writes a match."""
+    from glow_persistence.models import OutboxEvent
+
+    from glow_ordering_proof import interaction_cases
+
+    _clear_limits()
+    first, second = _pair(ctx)
+    interaction_cases._act(ctx.discovery, second, first, "like")
+    body = interaction_cases._intent(
+        ctx.discovery, first, second, "like", ctx.discovery.page(first)
+    )
+    with configured(3):
+        done = _only_the_nested_writer_waits(
+            ("LOCK TABLE glow_persistence_match IN SHARE MODE", []),
+            'INSERT INTO "glow_persistence_match" %',
+            lambda: ctx.profiles.command(first, interaction_cases.INTERACTION, body),
+            "a like that matches",
+        )
+    match = interaction_cases._match_of(first, second)
+    expect(match is not None and match.state == "active", "the match is made")
+    told = OutboxEvent.objects.filter(aggregate_id=match.id).values_list("event_type", flat=True)
+    expect(sorted(told) == ["match_activated", "notify_match"], "each of its events written once")
+    return done
+
+
+@case("timeouts.a_read_before_a_slice_answers_the_same", "D10", "AT8")
+def locked_door(ctx: ComposedContext) -> str:
+    """The read of the member's session comes before any slice's own transaction, so nothing of a
+    slice catches its timeout: the server's own handler gives the same answer, on SV1's route and on
+    each slice's, and on allauth's sign-in. The table is locked whole, which nothing of the app's
+    does, since that read takes no row lock to wait on."""
+    from glow_ordering_proof.chat_support import CONVERSATIONS, MATCHES, NOTIFICATIONS
+    from glow_ordering_proof.profile_support import PROFILE
+
+    _clear_limits()
+    member = ctx.profiles.member()
+    routes = ("/api/v1/account/access", PROFILE, MATCHES, CONVERSATIONS, NOTIFICATIONS)
+    sessions = "LOCK TABLE glow_persistence_accountsession IN ACCESS EXCLUSIVE MODE"
+    users = "LOCK TABLE account_emailaddress IN ACCESS EXCLUSIVE MODE"
+    with configured(2):
+        with holding((sessions, [])):
+            for route in routes:
+                _unavailable(ctx.profiles.call(member, "GET", route), f"GET {route}")
+        with holding((users, [])):
+            answer = ctx.client.post(
+                LOGIN, {"email": member.email, "password": "Synthetic-wrong-password-5"}
+            )
+            _unavailable(Reply(answer.status_code, answer.json()), "a sign-in")
+        for route in routes[:-1]:
+            reply = ctx.profiles.call(member, "GET", route)
+            expect(
+                reply.status in (200, 404, 409),
+                f"GET {route}: then the slice answers for itself ({reply.status})",
+            )
+    _clear_limits()
+    return f"{len(routes)} routes and allauth's sign-in: 503 retryable while the read is locked out"
+
+
+@case("timeouts.a_transaction_left_idle_answers_the_same", "D10", "AT8")
+def idle_transaction(ctx: ComposedContext) -> str:
+    """The third timeout: a send whose process stalls inside its transaction. PostgreSQL ends the
+    connection, and the driver raises that as an ``InternalError``, not as the other timeouts. The
+    send's own mapping answers the same, nothing is stored, and the same command then goes
+    through. The adapter is called here, not the route, since only a probe can stall it."""
+    import time
+
+    from glow_chat import contract
+    from glow_domain.chat import SendCommand
+    from glow_persistence.models import MessageSubmission
+
+    from glow_ordering_proof import interaction_cases
+    from glow_ordering_proof.chat_cases import _chat as adapter
+    from glow_ordering_proof.chat_support import Hold, session_of
+
+    _clear_limits()
+    chat = _chat(ctx)
+    first, second = _pair(ctx)
+    match = interaction_cases._matched(ctx.discovery, first, second)
+    chat.deliver()  # THE CASE PLAYS THE WORKER
+    command = SendCommand(session_of(first), match.id, 1, ctx.profiles.key(), chat.text())
+    stalled = Hold("after_locks")
+    with configured(1):
+        stalled.release["after_locks"].wait = lambda _timeout: time.sleep(1.5)  # type: ignore
+        ended = adapter().send(command, probe=stalled)
+        expect(stalled.reached["after_locks"].is_set(), "the send stalled with its locks held")
+        expect(
+            (ended.outcome, ended.reason) == ("error", "InternalError"),
+            f"ended by the idle timeout ({ended.outcome}: {ended.reason})",
+        )
+        expect(
+            contract.send_error(ended.outcome, ended.reason) == ("provider_unavailable", True),
+            "answered as every other timeout",
+        )
+        stored = MessageSubmission.objects.filter(binding__match_id=match.id)
+        expect(not stored.exists(), "nothing is stored")
+        again = adapter().send(command)
+        expect(
+            again.outcome == "authorized" and stored.count() == 1, "the same command goes through"
+        )
+    chat.hold_provider_ids()
+    return "a send stalled past the idle timeout: InternalError, answered retryable; then sent"
+
+
+# =============================================================================================
+# The retention sweeps (SV5 B; D10)
+# =============================================================================================
+
+
+def _counts(printed: str) -> dict[str, int]:
+    """The command's one line: ``retention sweeps: name count, name count``."""
+    prefix, _, rest = printed.strip().partition(": ")
+    expect(prefix == "retention sweeps" and "\n" not in rest, "one line of counts")
+    return {name: int(count) for name, count in (item.split(" ") for item in rest.split(", "))}
+
+
+def _swept() -> dict[str, int]:
+    """The management command, as an operator would run it."""
+    import io
+
+    from django.core.management import call_command
+
+    printed = io.StringIO()
+    call_command("retention_sweeps", stdout=printed)
+    return _counts(printed.getvalue())
+
+
+@case("retention.expired_rows_go_500_a_run_and_live_ones_stay", "D10", "AT8")
+def expired_rows(ctx: ComposedContext) -> str:
+    """Request keys, sessions and cache rows past their time (test data: 501 of each) go 500 a run,
+    the oldest first; a live row of each stays; a row another transaction holds is left, not waited
+    for; and a run that stops half way leaves the steps after it as they were."""
+    import time
+    from datetime import timedelta
+
+    from django.contrib.sessions.models import Session
+    from django.core.cache import cache
+    from django.db import connection
+    from django.utils import timezone
+    from glow_persistence.models import IdempotencyRecord
+    from glow_server import retention
+
+    from glow_ordering_proof.chat_support import Stopped
+    from glow_ordering_proof.profile_support import CONSENT
+
+    _clear_limits()
+    member = ctx.profiles.member()
+    ctx.profiles.accept_onboarding(member)  # a live request key, and a live session
+    while any(_swept()[name] for name in ("request_keys_removed", "sessions_removed")):
+        pass  # whatever earlier cases left expired
+    live = (IdempotencyRecord.objects.count(), Session.objects.count())
+    expect(live[0] >= 1 and live[1] >= 1, "live rows of both")
+    now = timezone.now()
+    actor = uuid4()
+
+    def past(index: int) -> Any:
+        return now - timedelta(hours=1, seconds=index)
+
+    IdempotencyRecord.objects.bulk_create(
+        [
+            IdempotencyRecord(
+                actor_id=actor,
+                operation="test-data",
+                key=f"test-data-{index}",
+                request_digest="0" * 64,
+                result_ref=uuid4(),
+                result_version=1,
+                outcome_code="committed",
+                state="completed",
+                expires_at=past(index),
+            )
+            for index in range(501)
+        ]
+    )
+    Session.objects.bulk_create(
+        [
+            Session(session_key=f"testdata{index:024d}", session_data="", expire_date=past(index))
+            for index in range(501)
+        ]
+    )
+    _clear_limits()  # the member's own limits, from signing up and in
+    cache.set("a-live-row", 1, timeout=600)
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            "INSERT INTO glow_server_cache (cache_key, value, expires) VALUES (%s, %s, %s)",
+            [(f"test-data-{index}", "x", past(index)) for index in range(501)],
+        )
+    # A run that stops before its third step: the first two are whole, the rest as they were.
+
+    def stop(execute: Any, sql: str, params: Any, many: bool, context: Any) -> Any:
+        if sql == retention.CACHE_ROWS:
+            raise Stopped
+        return execute(sql, params, many, context)
+
+    try:
+        with connection.execute_wrapper(stop):
+            retention.run_retention()
+    except Stopped:
+        pass
+    else:
+        raise CaseFailed("the run did not stop")
+    left = IdempotencyRecord.objects.filter(actor_id=actor)
+    expect(
+        list(left.values_list("key", flat=True)) == ["test-data-0"],
+        "the first step took 500, the oldest first",
+    )
+    expect(Session.objects.count() == live[1] + 1, "and so did the second")
+    expect(_cache_rows() == 502, "the third had not begun")
+    # The one expired key left is held by another transaction: it is skipped, not waited for.
+    row = "SELECT id FROM glow_persistence_idempotencyrecord WHERE actor_id = %s FOR UPDATE"
+    with holding((row, [actor])):
+        began = time.monotonic()
+        swept = _swept()
+        waited = time.monotonic() - began
+    expect(
+        (swept["request_keys_removed"], swept["sessions_removed"], swept["cache_rows_removed"])
+        == (0, 1, 500),
+        f"the held key left; the last session; 500 cache rows ({swept})",
+    )
+    expect(waited < 2, f"and nothing was waited for ({waited:.1f} s)")
+    swept = _swept()
+    expect(
+        (swept["request_keys_removed"], swept["sessions_removed"], swept["cache_rows_removed"])
+        == (1, 0, 1),
+        f"the next run takes the rest ({swept})",
+    )
+    expect(
+        (IdempotencyRecord.objects.count(), Session.objects.count()) == live,
+        "every live request key and session is still there",
+    )
+    expect(cache.get("a-live-row") == 1 and _cache_rows() == 1, "and the live cache row")
+    expect(ctx.profiles.call(member, "GET", CONSENT).status == 200, "the member is still signed in")
+    _clear_limits()
+    return "501 of each: 500 in one run, the last later; a held row skipped; live rows kept"
+
+
+@case("retention.settled_events_go_and_history_reads_the_same", "D10", "AT8")
+def settled_events(ctx: ComposedContext) -> str:
+    """Two members' conversation, delivered and notified, and then, as test data, everything settled
+    31 days ago. The sweep removes the settled events, 500 a run, with their ledger rows. It never
+    removes a ``message_submitted`` event, a dead letter, a type nobody listed or one settled 29
+    days ago. What chat's routes serve each member, the pages, the list with its unread count and
+    the read cursor, is the same before and after, and a later message still follows."""
+    from datetime import timedelta
+
+    from django.db.models import F
+    from django.utils import timezone
+    from glow_notifications.delivery import (  # type: ignore[import-not-found]
+        NotificationDelivery,
+    )
+    from glow_persistence.models import NotificationLedgerEntry, OutboxEvent
+
+    from glow_ordering_proof import interaction_cases
+
+    _clear_limits()
+    profiles, chat = ctx.profiles, _chat(ctx)
+    first, second = _pair(ctx)
+    installation = chat.installation()
+    token = chat.push_token()
+    profiles.ledger.add(token)
+    chat.notifications(chat.register(second, installation, token=token), "the device")
+    chat.notifications(chat.save_settings(second, installation, True, True, 1), "the settings")
+    match = interaction_cases._matched(ctx.discovery, first, second)
+    chat.deliver()  # THE CASE PLAYS THE WORKER, here and below
+    sent = [chat.sent(author, match.id) for author in (first, second, first, first, second)]
+    for member in (first, second):
+        chat.cursor(member, match.id, sent[2])
+    delivered = NotificationDelivery().deliver_due(limit=1000)
+    expect(any(one.sent for one in delivered), "the second member was notified")
+    _hold_references(ctx)
+    # Test data: everything settled, 31 days ago, in the order it was.
+    settled = OutboxEvent.objects.filter(state="delivered")
+    settled.update(delivered_at=F("delivered_at") - timedelta(days=31))
+    now = timezone.now()
+
+    def event(event_type: str, schema: str, state: str, days: int) -> OutboxEvent:
+        return OutboxEvent(
+            aggregate_id=uuid4(),
+            aggregate_version=1,
+            event_type=event_type,
+            schema_version=schema,
+            dedup_key=f"test-data-{uuid4().hex}",
+            payload_ref=uuid4(),
+            state=state,
+            available_at=now - timedelta(days=days),
+            delivered_at=now - timedelta(days=days) if state == "delivered" else None,
+        )
+
+    kept = [
+        event("contact_revoked", "glow-chat-1", "dead_letter", 400),
+        event("message_submitted", "glow-chat-1", "dead_letter", 400),
+        event("a_type_nobody_listed", "glow-chat-1", "delivered", 400),
+        event("profile_edited", "glow-chat-1", "delivered", 400),  # another schema's type
+        event("profile_edited", "glow-profiles-1", "delivered", 29),
+    ]
+    old = [event("profile_edited", "glow-profiles-1", "delivered", 60) for _ in range(501)]
+    OutboxEvent.objects.bulk_create([*kept, *old])
+
+    def reads(member: Member) -> dict[str, Any]:
+        """Every read of chat's that takes its order or its time from the events, by the routes."""
+        pages, cursor = [], None
+        while True:
+            page = chat.history(member, match.id, cursor, limit=2)
+            pages.append(page)
+            cursor = page["older_cursor"]
+            if cursor is None:
+                break
+        return {
+            "pages": pages,
+            "list": chat.conversations(member),
+            "cursor": chat.cursor(member, match.id, sent[2]),
+        }
+
+    before = {name: reads(member) for name, member in (("first", first), ("second", second))}
+    seen = [
+        m["submission_id"] for page in before["second"]["pages"][::-1] for m in page["messages"]
+    ]
+    expect(seen == sent, "the pages hold the five messages, in the order they were accepted")
+    expect(
+        before["second"]["list"][str(match.id)]["unread_count"] == 1,
+        "one message is unread past the cursor",
+    )
+    messages = OutboxEvent.objects.filter(
+        event_type="message_submitted", schema_version="glow-chat-1", state="delivered"
+    )
+    held = messages.count()
+    # What must go, counted here from the brief's words and not from the sweep's list.
+    due = (
+        settled.filter(delivered_at__lt=now - timedelta(days=30))
+        .exclude(event_type="message_submitted")
+        .exclude(pk__in=[one.pk for one in kept])
+        .count()
+    )
+    entries = NotificationLedgerEntry.objects.count()
+    expect(due > 501 and entries >= 1, "events of several types are due, and ledger rows")
+    runs = [_swept()]
+    expect(runs[0]["events_removed"] == 500, f"the first run stops at 500 ({runs[0]})")
+    expect(
+        {name: reads(member) for name, member in (("first", first), ("second", second))} == before,
+        "after it, chat's routes serve each member exactly what they did",
+    )
+    while runs[-1]["events_removed"]:
+        runs.append(_swept())
+    removed = sum(run["events_removed"] for run in runs)
+    expect(removed == due, f"then every other one that is due ({removed} of {due})")
+    expect(
+        sum(run["ledger_rows_removed"] for run in runs) == entries
+        and not NotificationLedgerEntry.objects.exists(),
+        "each with its ledger rows",
+    )
+    expect(all(run["events_unlisted"] == 2 for run in runs), "the two of no listed type are said")
+    expect(all(run["steps_unknown"] == 0 for run in runs), "no step failed")
+    expect(
+        OutboxEvent.objects.filter(pk__in=[one.pk for one in kept]).count() == len(kept),
+        "the dead letters, the unlisted types and the one of 29 days are still there",
+    )
+    expect(messages.count() == held, "and every message_submitted event")
+    after = {name: reads(member) for name, member in (("first", first), ("second", second))}
+    expect(after == before, "chat's routes serve each member exactly what they did")
+    sent.append(chat.sent(first, match.id))
+    page = chat.history(second, match.id)
+    expect([m["submission_id"] for m in page["messages"]] == sent, "a later message follows them")
+    OutboxEvent.objects.filter(pk__in=[one.pk for one in kept]).delete()
+    chat.hold_provider_ids()
+    return (
+        f"{removed} settled events and {entries} ledger rows removed in {len(runs) - 1} runs;"
+        f" {held} message_submitted, 2 dead letters, 2 unlisted and one of 29 days kept; pages,"
+        " list, unread count and cursor the same for both members"
     )
 
 
@@ -1027,6 +1859,82 @@ def process_clean_stop(ctx: ComposedContext) -> str:
     routes = [event["route"] for event in events if event.get("event") == "request_completed"]
     expect("glow_media_by_id" in routes and "readiness" in routes, "named by their routes")
     return f"exit status 0 after SIGTERM; {len(lines)} lines, each a declared event"
+
+
+@case("process.it_holds_only_the_names_it_needs", "D3", "D10")
+def process_names(ctx: ComposedContext) -> str:
+    """The real server, started from an environment with inherited names planted in it: the process
+    the entrypoint became, and the one that serves, hold the loader's names, the settings module and
+    what any process needs, and none of the others. The names are read from the processes
+    themselves, and no value is."""
+    from glow_server import runtime
+
+    marker = f"synthetic-{uuid4().hex}"
+    planted = {
+        "AWS_SECRET_ACCESS_KEY": marker,
+        "GITHUB_TOKEN": marker,
+        "SOME_PLATFORM_VALUE": marker,
+        "WEB_CONCURRENCY": "3",
+        "FORWARDED_ALLOW_IPS": "*",
+        "PYTHONSTARTUP": marker,
+        "PYTHONUNBUFFERED": "1",
+        "TZ": "UTC",
+    }
+    given = server_environ(**planted)
+    with running(ctx.server_python, given, ctx.process_output) as server:
+        expect(server.client.get("/health/ready").status_code == 200, "ready")
+        pids = server.processes()
+        expect(len(pids) == 2, "the server's one worker, whatever WEB_CONCURRENCY says")
+        held = [names_held(pid) for pid in pids]
+    needed = {name for name in runtime.PASSED_ON if name in given} | {"DJANGO_SETTINGS_MODULE"}
+    for names in held:
+        expect(names == needed, "exactly the names the server needs")
+        expect(not names & (set(planted) - {"PYTHONUNBUFFERED", "TZ"}), "none that was inherited")
+    expect(marker not in server.output, "and no inherited value was printed")
+    expect(server.returncode == 0, "it stopped cleanly")
+    return f"both processes hold the same {len(needed)} names, and none of the 6 inherited ones"
+
+
+@case("process.a_locks_timeout_answers_before_the_watchdog", "D3", "D10")
+def process_timeout(ctx: ComposedContext) -> str:
+    """The real server with the shortest request timeout, 1 second, and a lock held for longer: the
+    member gets the answer, and the process that serves is not killed. Without the database's own
+    timeouts Gunicorn would end it, with no answer and the samples' memory gone."""
+    import time
+
+    from glow_ordering_proof.profile_support import CONSENT
+
+    _clear_limits()
+    profiles = ctx.profiles
+    member = profiles.member()
+    body = {
+        "operation": "consent",
+        "meta": profiles.meta(profiles.get(member, CONSENT, "onboarding")["version"]),
+        "policy_version": profiles.catalog(member)["consents"]["onboarding"]["policy_version"],
+        "decision": "accepted",
+    }
+    own = member.device.client
+    account = "SELECT id FROM glow_persistence_appaccount WHERE id = %s FOR NO KEY UPDATE"
+    environ = server_environ(GLOW_PROVIDER_TIMEOUT_SECONDS="1")
+    with running(ctx.server_python, environ, ctx.process_output) as server:
+        before = server.processes()
+        member.device.client = server.client
+        try:
+            with holding((account, [member.account_id])):
+                began = time.monotonic()
+                reply = profiles.command(member, CONSENT, body)
+                waited = time.monotonic() - began
+                _unavailable(reply, "the real server, at 1 s")
+                time.sleep(1.5)  # past the watchdog, the lock still held
+            expect(waited < 1, f"answered within the request timeout ({waited:.2f} s)")
+            expect(server.processes() == before, "the same processes serve")
+            expect(profiles.command(member, CONSENT, body).status == 200, "and then it is done")
+        finally:
+            member.device.client = own
+    expect(server.returncode == 0, "it stopped cleanly")
+    lines = [line for line in server.output.splitlines() if line.strip()]
+    expect(len(server.events()) == len(lines), "and printed declared events only")
+    return f"answered 503 retryable after {waited:.2f} s of a 1 s request; the worker not killed"
 
 
 def run_case(ctx: ComposedContext, entry: Case) -> tuple[bool, str]:

@@ -299,3 +299,15 @@ From SV5 A2 (its [brief](../planning/sv5-composed-server-worker.md); its [record
 - **`GLOW_IDENTITY_CHAT_PROVIDER`** keeps the identity fragment's `fixture` where the server's table gives no entry for the environment; stage 2's table gives one.
 - **Readiness** is open to anyone and builds the migration graph at each request (about 35 ms in the review's run, against 0.4 ms for liveness).
 - **The secret source** (ER-6b to d): the directory's name may not end in `/` and lead through a link; its parents are not checked; a file is read with one `os.read`.
+
+## SV5 B carryforward
+
+From SV5 B's exact-head review (its [record](evidence/2026-12-22-sv5-composed-server-worker.md), "Exact-head review of B"; DM-112):
+
+- **Before stage 2: a discovery page's photo reads** (R4; `glow_discovery/pages.py`, `_with_photos`). Each photo's read can wait on a held account for the lock's timeout, so one account with three photos waits 12 seconds against a request timeout of 10, which ends the server's one process. The form: stop reading photos at the first read that times out.
+- **An index for the outbox's retention** (R5), by a migration. The sweep reads every delivered event on each run, and `message_submitted` stays for good. In the review's run it took 1.41 seconds with 2 million such rows, and it would reach the worker's 15 seconds near 20 million.
+- **The keepalive's 10 idle seconds** are not below the default request timeout of 10 (N8). It matters once the database is not on loopback.
+- **Nor is the connection attempt's own bound** (`connect_timeout`, 10 seconds for each address the name gives; DM-113). Once the database is not on loopback, one that does not answer at all can end the server's process before the member gets an answer. This bound goes below the request timeout with the keepalive's.
+- **A migration on a database that serves members** (DM-113). `migrate` has no timeout, by design. While it waits for a table, later statements on that table queue behind it, and their requests can end in a 503. Stage 2's procedure gives a migration a lock timeout of its own, and tries it again.
+- **The real token store** never returns a reference twice (`glow_domain/notifications.py:279-283`): custody rests on it.
+- **A dead letter's ledger rows** go after 30 days while the dead letter stays (`glow_notifications/sweeps.py:260-271`): whether reconciliation needs them is settled with it.

@@ -31,6 +31,7 @@ Each kind of fact has one home. Other documents link to it rather than copy it.
 | Dev Manager consultations, verdicts and dispositions | The [review log](continuity/dev-manager/README.md) |
 | Managers' mistakes | The [mistakes log](continuity/manager-mistakes.md) |
 | The managers' standing practice rules | [GAPP-PF02](pf-canon/GAPP-PF02-Manager-Practice-Rules.md), each rule traced to the mistakes log's entries; a rule a governing home already states is cited there |
+| Commands the managers run often | [Manager tools](planning/manager-tools.md); the rule each serves stays in its own home |
 | The periodic status and State of the App | [A snapshot](continuity/state-of-the-app.md), refreshed only for a periodic review |
 | Model and reasoning-level readings | The prompt's header and the Notion usage log |
 | Live task state | The Notion Work Register row, which links here |

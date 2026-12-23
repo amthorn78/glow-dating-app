@@ -965,7 +965,8 @@ class ChatIdentity(Record):
 
     The identity is ``pending`` until the provider confirms the user exists (P06.2 B1,
     CX4; DM-15 3.2): ``active`` means provisioned, and only an ``active`` identity may be
-    named in a channel or granted a token. ``reconcile_code`` marks an identity whose
+    named in a channel. No member is given a provider token: every message goes through
+    Glow's server (OD-45). ``reconcile_code`` marks an identity whose
     provisioning, deactivation or token revocation was dead-lettered (F3; DM-15 3.3).
     """
 
@@ -1117,14 +1118,15 @@ class PendingTokenDiscard(Record):
     retired reference:** an old reference a command retires (a rotation, a revocation or a
     transfer), or SV4 B2's ``logout`` or sweep of inert registrations, is kept here in the
     retiring transaction and removed once the store has discarded it after the commit, so a
-    failed discard waits here for the sweep. **The sweep** (``glow_notifications.sweeps``; D24
-    with AO1) takes a row only once it is older than its bound, in three steps: it deletes the row
-    by its key in its own committed transaction, taking no account, session or registration lock,
-    and stops if no row went; it reads the registrations with no lock, and stops, discarding
-    nothing, if one holds the reference; then it discards it through the store, and writes the row
-    again under a new key if that fails (or if its read of the registrations fails). A process
-    stop between that delete and the store's answer, or a failed read or discard and a failed
-    rewrite, can leave a token in no row."""
+    failed discard waits here for the sweep. **The sweep** (``glow_notifications.sweeps``; the SV5
+    brief's D9) takes a row only once its ``updated_at`` is older than its bound, oldest first: in
+    one committed statement, taking no account, session or registration lock, it changes the row's
+    key and stamps ``updated_at``, so that a command holding the old key can no longer save the
+    reference, and goes on to the next row if that changed none; it reads the registrations with no
+    lock, and if one holds the reference deletes the row and discards nothing; otherwise it
+    discards the reference through the store, and then deletes the row. So the reference is in this
+    row until it is held or discarded, whatever fails, and a row whose discard keeps failing waits
+    behind the others."""
 
     token_secret_ref = models.CharField(max_length=255, unique=True)
 

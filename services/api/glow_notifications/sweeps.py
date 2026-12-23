@@ -1,9 +1,10 @@
-"""The sweeps (SV4 B2; its brief's D24 and D25, with DM-101's AM11 and DM-103's AO1), one sealed
-entry point, ``run_sweeps``, which one management command runs (``notification_sweeps``). Sealed
-until integration: the served runtime installs no ``glow_notifications`` and so lists no command of
-it, and imports none of this; SV5 schedules it. It reaches the token store only through B1's
-factory hook (``glow_notifications.providers``) and refuses without it (``provider_unavailable``).
-Each step is its own short transactions, bounded per run (``ROWS_PER_STEP``), in D24's order:
+"""The sweeps (SV4 B2; its brief's D24 and D25, with DM-101's AM11; the fourth step and the
+connections as SV5 B has them, its brief's D9 and D10), one sealed entry point, ``run_sweeps``,
+which one management command runs (``notification_sweeps``). Sealed until integration: the served
+runtime installs no ``glow_notifications`` and so lists no command of it, and imports none of this;
+SV5's session C schedules it. It reaches the token store only through B1's factory hook
+(``glow_notifications.providers``) and refuses without it (``provider_unavailable``). Each step is
+its own short transactions, bounded per run (``ROWS_PER_STEP``), in D24's order:
 
 1. **Expired sessions** (SV1's limit; F-9): each ``AccountSession`` still ``valid`` past its
    ``expires_at``, found by ``expires_at`` and never through the actor (once allauth purges a
@@ -21,26 +22,32 @@ Each step is its own short transactions, bounded per run (``ROWS_PER_STEP``), in
    ``dead_letter``) ``LEDGER_RETENTION`` ago is removed, measured from the event's ``updated_at``,
    which its settling save writes last (the application's clock) and nothing changes after. A
    settled event is never delivered again, so a removed row cannot cause a repeat.
-4. **The pending discards' retry** (D24 with AO1): the sweep takes a pending discard only once it is
-   older than ``DISCARD_AGE``, longer than any command's run, against its ``created_at`` (the
-   application's clock, as the ORM writes it), in three steps. **First,** it deletes the row by its
-   key in its own committed transaction, which takes no account, session or registration lock, so
-   the commands' lock order is never reversed; if that delete removed no row, a save consumed it
-   first or another discard took it, and the sweep stops. **Next,** it reads the registrations,
-   taking no lock; if one holds the reference (a failed re-read's handle), the sweep stops there
-   and discards nothing, so the holder keeps its token and its later retire succeeds. **Last,** it
-   calls the store; if the discard fails, it writes the row again under a new key, so no command
-   still holding the old key can save that reference. A read of the registrations that fails is
-   answered as a failed discard (nothing discarded; the row written again under a new key). A delete
-   that fails may still have removed the row (its commit can take effect with its answer lost), so
-   nothing is discarded on it: the sweep reads the registrations, taking no lock, and stops if one
-   holds the reference; otherwise, or if that read fails, it writes the row again. The reference is
-   unique among the pending discards, so a refusal of that write as a duplicate means the delete
-   removed nothing and the row stays for the next run; a written row holds the reference under a new
-   key for the next run (DM-105). A process stop after the delete and before the store's answer or
-   the row's rewrite, or a failed read, discard or delete followed by a failed rewrite, can leave a
-   token in no row: the sweep's custody exception, beside D18's. The sweep writes no non-null
-   ``token_secret_ref``.
+4. **The pending discards' retry** (the SV5 brief's D9; DM-106's form (i), in place of D24's delete
+   and rewrite). The sweep takes a pending discard only once its ``updated_at`` is older than
+   ``DISCARD_AGE``, longer than any command's run, oldest first, in three steps. **First,** in one
+   committed statement, the row's key is changed and its ``updated_at`` stamped (the application's
+   clock, as the ORM writes it); if that changed no row, a save consumed it first or another
+   discard took it, and the sweep goes on to the next. **Next,** it reads the registrations, taking
+   no lock; if one holds the reference (a failed re-read's handle), it deletes the row and discards
+   nothing, so the holder keeps its token and its later retire succeeds. **Last,** it calls the
+   store, and then deletes the row.
+
+   **The reference is in a row at every step.** A command saves its reference only by deleting the
+   row by the key it wrote (``persistence._consume_handle``), so after the first step that save is
+   refused, and nothing is ever written again. A failure at any step, the process's own end
+   included, leaves the row for a later run, and a second discard changes nothing (the store's
+   port). **A row that fails waits its turn again:** its new ``updated_at`` puts it behind the
+   others, so rows the store keeps refusing never keep the rest from theirs. One whose key change
+   failed with no effect keeps its place. The first step's
+   statement and the row's delete can each fail with their effect unknown, since a commit can take
+   effect with its answer lost; the sweep counts that as unknown, and either way the reference is
+   in a row, or already discarded. The sweep writes no non-null ``token_secret_ref``.
+
+**A usable connection** (D10; ``glow_server.connections``). Django replaces a dead connection only
+when a rollback on it fails, or at a request's start and end, and a sweep has no request. So each
+step, each row of the two steps that call the store, and what follows the store's answer start by
+asking the connection itself. If none can be had the run ends there: every row it did not reach is
+as it was.
 
 Nothing here logs or returns a token, a reference or an installation; the report holds counts only.
 """
@@ -52,9 +59,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from django.db import IntegrityError, connection, transaction
+from django.db import connection
 from django.db.models.functions import Now
 from django.utils import timezone
 
@@ -62,7 +69,6 @@ from glow_domain import notifications as n
 from glow_identity.revocation import RevocationError, expire_found
 from glow_notifications import logout, providers
 from glow_notifications.delivery import ProviderUnavailable, run_transaction
-from glow_notifications.persistence import discard_after_commit
 from glow_persistence.models import (
     AccountSession,
     DeviceRegistration,
@@ -70,6 +76,7 @@ from glow_persistence.models import (
     PendingTokenDiscard,
 )
 from glow_profiles.tx import Tx, clock, signal
+from glow_server.connections import usable_connection
 
 logger = logging.getLogger("glow_notifications.sweeps")
 
@@ -82,11 +89,6 @@ DISCARD_AGE = timedelta(minutes=15)
 # (delivered or dead-lettered). Provisional: A05 owns retention, beside SV2's 24 hours for the
 # request keys. A settled event is never delivered again, so a removed row cannot cause a repeat.
 LEDGER_RETENTION = timedelta(days=30)
-# DM-105: PostgreSQL's unique violation, and its name for the pending discards' unique reference
-# (made with the table by migration 0014): the one refusal of a rewrite read as "the row is still
-# there". The API installs no driver, so both are read from the ``IntegrityError``'s cause.
-UNIQUE_VIOLATION = "23505"
-PENDING_REFERENCE_UNIQUE = "glow_persistence_pendingtokendiscard_token_secret_ref_key"
 
 # Step 2's candidates, read with no lock: every active registration whose session is not current.
 INERT = (
@@ -106,28 +108,27 @@ SESSION = (
 class SweepReport:
     """What one run did, as counts only."""
 
+    # Marked also counts a session found already marked. Failed, here and for the registrations,
+    # also counts one whose commit may have taken effect with its answer lost.
     sessions_marked: int = 0
     sessions_failed: int = 0
     registrations_revoked: int = 0
     registrations_failed: int = 0
     ledger_removed: int = 0
-    # The pending discards: taken (the sweep's delete removed the row), gone (it removed none: a
-    # save or another discard took it), held (a registration holds the reference: nothing
-    # discarded), discarded, rewritten (a failed read, discard or delete answered by the row
-    # written again under a new key), lost (a failed read, discard or delete and a failed rewrite:
-    # the custody exception).
+    # The pending discards, each count only what the sweep knows. Taken: its row's key changed.
+    # Gone: no row had the key, so a save or another discard took it. Each one taken is then held
+    # (a registration holds the reference: nothing discarded), discarded (the store answered) or
+    # waiting (the read of the registrations or the store failed: the row waits for a later run).
     discards_taken: int = 0
     discards_gone: int = 0
     discards_held: int = 0
     discarded: int = 0
-    rewritten: int = 0
-    lost: int = 0
-    # A pending discard whose delete failed (DM-105): nothing discarded on it, and its end counted
-    # once more, as held, rewritten, left or lost.
-    discards_failed: int = 0
-    # A failed delete's rewrite refused as the reference's duplicate: the delete removed nothing,
-    # and the row is left under its old key for the next run.
-    discards_left: int = 0
+    discards_waiting: int = 0
+    # A statement of the sweep's own on a row, its key's change or its delete, that failed, so that
+    # whether it took effect is not known.
+    discards_unknown: int = 0
+    # Found, and not reached: no connection could be had. Each row is as it was.
+    discards_unreached: int = 0
 
 
 def run_sweeps() -> SweepReport:
@@ -138,9 +139,13 @@ def run_sweeps() -> SweepReport:
         raise ProviderUnavailable()
     if connection.in_atomic_block or not connection.get_autocommit():
         raise RuntimeError("transaction_open")
+    usable_connection()
     marked, marking_failed = _expired_sessions()
+    usable_connection()
     revoked, revoking_failed = _inert_registrations(tokens)
+    usable_connection()
     removed = _retention()
+    usable_connection()
     pending = _pending_discards(tokens)
     return SweepReport(
         sessions_marked=marked,
@@ -216,12 +221,30 @@ def _revoke_inert(tx: Tx, registration_id: UUID, account_id: UUID) -> tuple[str,
     )
 
 
+def _discard_retired(tokens: n.TokenStore, references: tuple[str, ...]) -> None:
+    """After the commit, as ``persistence.discard_after_commit``: each retired token discarded, and
+    then its pending row removed, on a connection asked for after the store's answer. A failure
+    leaves the row waiting for step 4."""
+    for value in references:
+        try:
+            tokens.discard(n.TokenReference(value))
+        except Exception:  # noqa: BLE001 - whatever the store raised; never the reference
+            logger.warning("notification sweep: a token discard failed; its row waits")
+            continue
+        try:
+            usable_connection()
+            PendingTokenDiscard.objects.filter(token_secret_ref=value).delete()
+        except Exception:  # noqa: BLE001 - the row waits; a second discard changes nothing
+            logger.warning("notification sweep: a discarded token's row not removed; it waits")
+
+
 def _inert_registrations(tokens: n.TokenStore) -> tuple[int, int]:
     with connection.cursor() as cursor:
         cursor.execute(INERT, ["active", "valid", "active", ROWS_PER_STEP])
         found = [(UUID(str(row[0])), UUID(str(row[1]))) for row in cursor.fetchall()]
     revoked = failed = 0
     for registration_id, account_id in found:
+        usable_connection()
         outcome, reason, retired = run_transaction(
             partial(_revoke_inert, registration_id=registration_id, account_id=account_id), None
         )
@@ -229,8 +252,7 @@ def _inert_registrations(tokens: n.TokenStore) -> tuple[int, int]:
             logger.warning("notification sweep: a registration not revoked: %s", reason)
             failed += 1
             continue
-        # After the commit: each retired token discarded; a failed discard waits for step 4.
-        discard_after_commit(tokens, retired)
+        _discard_retired(tokens, retired)
         revoked += len(retired)
     return revoked, failed
 
@@ -252,68 +274,14 @@ def _retention() -> int:
     return int(removed)
 
 
-# -- 4. the pending discards' retry (AO1) --------------------------------------------------------
-
-
-def _again(value: str, counts: dict[str, int]) -> None:
-    """The row written again under a new key (a new primary key), so no command still holding the
-    old key can save that reference; if that fails too, the reference is held by no row (the
-    sweep's custody exception), which one fixed line records, never the reference."""
-    try:
-        PendingTokenDiscard.objects.create(token_secret_ref=value)
-    except Exception:  # noqa: BLE001 - the custody exception; never the reference
-        logger.warning("notification sweep: a reference held by no row: its rewrite failed")
-        counts["lost"] += 1
-        return
-    counts["rewritten"] += 1
-
-
-def _duplicate(error: Exception) -> bool:
-    """Whether ``error`` is PostgreSQL's unique violation of the pending discards' reference
-    (DM-105), reached through Django's ``IntegrityError``: its cause's SQLSTATE and the constraint
-    it names. Any other error, another integrity error included, is not."""
-    if not isinstance(error, IntegrityError):
-        return False
-    cause = error.__cause__
-    return (
-        getattr(cause, "sqlstate", None) == UNIQUE_VIOLATION
-        and getattr(getattr(cause, "diag", None), "constraint_name", None)
-        == PENDING_REFERENCE_UNIQUE
-    )
-
-
-def _after_failed_delete(value: str, counts: dict[str, int]) -> None:
-    """A delete that failed may still have removed the row (its commit can take effect with its
-    answer lost), so nothing is discarded on it (DM-105). The registrations are read, taking no
-    lock, and a holder keeps its token. Otherwise, or if that read fails, the row is written again:
-    a refusal of that write as the reference's duplicate means the delete removed nothing, and the
-    row is left under its old key for the next run; a written row holds the reference under a new
-    key for the next run; any other failure leaves the reference in no row (the custody exception),
-    which one fixed line records, never the reference."""
-    try:
-        held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()
-    except Exception:  # noqa: BLE001 - a result by type only; the row is written again
-        held = False
-    if held:
-        counts["discards_held"] += 1
-        return
-    try:
-        PendingTokenDiscard.objects.create(token_secret_ref=value)
-    except Exception as error:  # noqa: BLE001 - only the reference's duplicate is told apart
-        if _duplicate(error):
-            counts["discards_left"] += 1
-            return
-        logger.warning("notification sweep: a reference held by no row: its rewrite failed")
-        counts["lost"] += 1
-        return
-    counts["rewritten"] += 1
+# -- 4. the pending discards' retry (the SV5 brief's D9) ------------------------------------------
 
 
 def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
     cutoff = timezone.now() - DISCARD_AGE
     found = list(
-        PendingTokenDiscard.objects.filter(created_at__lte=cutoff)
-        .order_by("created_at", "id")
+        PendingTokenDiscard.objects.filter(updated_at__lte=cutoff)
+        .order_by("updated_at", "id")
         .values_list("id", "token_secret_ref")[:ROWS_PER_STEP]
     )
     counts = dict.fromkeys(
@@ -322,46 +290,61 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
             "discards_gone",
             "discards_held",
             "discarded",
-            "rewritten",
-            "lost",
-            "discards_failed",
-            "discards_left",
+            "discards_waiting",
+            "discards_unknown",
+            "discards_unreached",
         ),
         0,
     )
-    for key, value in found:
-        # First: the row deleted by its key, in its own committed transaction, which takes no
-        # account, session or registration lock. A failed delete may still have removed the row,
-        # so nothing is discarded on it: the row is written again unless a holder is found.
+    for index, (key, value) in enumerate(found):
         try:
-            with transaction.atomic(durable=True):
-                deleted, _ = PendingTokenDiscard.objects.filter(pk=key).delete()
+            usable_connection()
+        except Exception:  # noqa: BLE001 - a result by type only; the database is out of reach
+            logger.warning("notification sweep: no connection; the other pending discards wait")
+            counts["discards_unreached"] = len(found) - index
+            break
+        # First: the row's key changed and its time stamped, in one statement of its own, which
+        # takes no account, session or registration lock and commits as it ends. If it fails, the
+        # row holds the reference under one key or the other.
+        taken = uuid4()
+        try:
+            changed = PendingTokenDiscard.objects.filter(pk=key).update(
+                id=taken, updated_at=timezone.now()
+            )
         except Exception:  # noqa: BLE001 - a result by type only; never the reference
-            logger.warning("notification sweep: a pending discard not taken: its delete failed")
-            counts["discards_failed"] += 1
-            _after_failed_delete(str(value), counts)
+            logger.warning("notification sweep: whether a pending discard was taken is not known")
+            counts["discards_unknown"] += 1
             continue
-        if deleted != 1:
-            # A save consumed it first, or another discard took it: stop.
+        if changed != 1:
+            # A save consumed it first, or another discard took it.
             counts["discards_gone"] += 1
             continue
         counts["discards_taken"] += 1
-        # Next: the registrations, read with no lock. A holder keeps its token. A failed read
-        # cannot tell, so nothing is discarded and the row is written again, as for a failed
-        # discard: the next run takes it afresh.
+        # Next: the registrations, read with no lock. A failed read cannot tell, so nothing is
+        # discarded.
         try:
             held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()
         except Exception:  # noqa: BLE001 - a result by type only; never the reference
-            _again(str(value), counts)
+            logger.warning("notification sweep: a pending discard waits: its holder not read")
+            counts["discards_waiting"] += 1
             continue
+        # Last: the store, unless a registration holds the reference, which keeps its token.
         if held:
             counts["discards_held"] += 1
-            continue
-        # Last: the store; a failed discard written again under a new key.
+        else:
+            try:
+                tokens.discard(n.TokenReference(str(value)))
+            except Exception:  # noqa: BLE001 - whatever the store raised is a failed discard
+                logger.warning("notification sweep: a pending discard waits: its discard failed")
+                counts["discards_waiting"] += 1
+                continue
+            counts["discarded"] += 1
+        # Then the row, by the key the sweep gave it, on a connection asked for after the store's
+        # answer. If this fails, a later run discards again, which changes nothing.
         try:
-            tokens.discard(n.TokenReference(str(value)))
-        except Exception:  # noqa: BLE001 - whatever the store raised is a failed discard
-            _again(str(value), counts)
-            continue
-        counts["discarded"] += 1
+            usable_connection()
+            PendingTokenDiscard.objects.filter(pk=taken).delete()
+        except Exception:  # noqa: BLE001 - a result by type only; never the reference
+            logger.warning("notification sweep: whether a finished row was removed is not known")
+            counts["discards_unknown"] += 1
     return counts

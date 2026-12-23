@@ -28,6 +28,12 @@ repository, the token store's and the push transport's factories, ``GLOW_NOTIFIC
 and ``GLOW_NOTIFICATIONS_PUSH_TRANSPORT``, the in-memory fixtures (``chat_support.token_store`` and
 ``chat_support.push_transport``), each of which refuses any environment but development and test.
 
+**The connections** (the SV5 brief's D9 and D10): every connection has the worker's timeouts,
+keepalives and lifetime, taken from the composed server's one place for them
+(``glow_server.connections``, which needs no driver and no loader), so every case of this suite, the
+sweeps' own among them, runs as the worker will. The composed server's backend gives them itself;
+here Django's own backend is given them as options.
+
 **The media ports** (the SV5 brief's D4): these settings name the photos' ports, the sample ones in
 this process's memory (``GLOW_PROFILES_MEDIA_PORTS``); ``glow_profiles`` has no default to them.
 
@@ -66,6 +72,7 @@ from glow_notifications import (  # type: ignore[import-not-found]  # noqa: E402
     conf as _notifications,
 )
 from glow_profiles import conf as _profiles  # noqa: E402
+from glow_server.connections import WORKER as _WORKER  # noqa: E402
 
 globals().update(_identity.settings())
 
@@ -85,6 +92,10 @@ DATABASES = {"default": environment.django_database(_options)}
 # P06.DB's design: READ COMMITTED with row locks.
 DATABASES["default"]["OPTIONS"]["isolation_level"] = IsolationLevel.READ_COMMITTED  # type: ignore[index]
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# The SV5 brief's D10: the worker's connections.
+DATABASES["default"]["OPTIONS"].update(_WORKER.parameters())  # type: ignore[attr-defined]
+DATABASES["default"]["CONN_MAX_AGE"] = _WORKER.max_age
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = _WORKER.health_checks
 # SV3's D6: the fixture compatibility adapter, selected here and in the discovery settings only,
 # for the pages through which the cases' members like each other.
 GLOW_DISCOVERY_COMPATIBILITY_FIXTURE = "explicitly-synthetic-ready"

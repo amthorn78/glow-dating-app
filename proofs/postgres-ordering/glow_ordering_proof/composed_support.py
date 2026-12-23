@@ -15,6 +15,10 @@ server's one worker does.
 glow_server.runtime``, with the interpreter of a second environment that holds the server's lock
 and nothing else, and stops it with ``SIGTERM``. Its output is kept for the suite's scans; nothing
 of it is printed.
+
+**Locks really held** (SV5 B; the brief's D10). ``holding`` takes locks in a transaction on a
+connection of its own, on another thread, and keeps them until the block ends. ``configured`` has
+this process's backend read another request timeout, for the connections opened within it.
 """
 
 from __future__ import annotations
@@ -173,6 +177,61 @@ class LoopbackServer:
         return str(self._server.server_address[0]) == HOST
 
 
+# -- locks and timeouts (SV5 B) --------------------------------------------------------------------
+
+
+@contextmanager
+def holding(*locks: tuple[str, list[Any]]) -> Iterator[None]:
+    """Each statement run in one transaction of another connection, whose locks are held until the
+    block ends. That connection has the worker's timeouts, so the server's own cannot end it."""
+    from django.db import connection, transaction
+    from glow_server.connections import WORKER, connecting_as
+
+    taken, release = threading.Event(), threading.Event()
+    failed: list[str] = []
+
+    def hold() -> None:
+        try:
+            with connecting_as(WORKER), transaction.atomic(), connection.cursor() as cursor:
+                for statement, parameters in locks:
+                    cursor.execute(statement, parameters)
+                taken.set()
+                release.wait(START_SECONDS)
+        except Exception as exc:  # noqa: BLE001 - recorded by type only
+            failed.append(type(exc).__name__)
+
+    thread = threading.Thread(target=hold, name="composed-holder")
+    thread.start()
+    try:
+        expect(taken.wait(STOP_SECONDS), "the locks are held")
+        yield
+    finally:
+        release.set()
+        thread.join(timeout=STOP_SECONDS)
+    expect(not failed and not thread.is_alive(), "the locks were held to the end")
+
+
+@contextmanager
+def configured(request_timeout_seconds: int) -> Iterator[None]:
+    """This process's configuration with another request timeout: what the loader would keep for
+    ``GLOW_PROVIDER_TIMEOUT_SECONDS``. Each connection opened within the block takes its timeouts
+    from it, the server's thread's among them; this thread's is opened anew on both sides."""
+    import dataclasses
+    from unittest import mock
+
+    from django.db import connection
+    from glow_server import loader
+
+    held = loader.process_configuration()
+    changed = dataclasses.replace(held, timeout_seconds=request_timeout_seconds)
+    connection.close()
+    try:
+        with mock.patch.object(loader, "_process", changed):
+            yield
+    finally:
+        connection.close()
+
+
 @contextmanager
 def logging_to_the_capture() -> Iterator[None]:
     """The server's settings point its log handlers at the process's stderr as it was when they
@@ -281,6 +340,13 @@ class ServerProcess:
     def client(self) -> HttpClient:
         return HttpClient(self.port)
 
+    def processes(self) -> list[int]:
+        """The process the entrypoint became, and each it made."""
+        assert self._process is not None
+        pid = self._process.pid
+        children = Path(f"/proc/{pid}/task/{pid}/children").read_text(encoding="ascii").split()
+        return [pid, *map(int, children)]
+
     def stop(self) -> int | None:
         """``SIGTERM`` to the process the entrypoint became, and its exit status."""
         process = self._process
@@ -316,6 +382,12 @@ class ServerProcess:
                 if isinstance(value, dict) and "event" in value:
                     found.append(value)
         return found
+
+
+def names_held(pid: int) -> set[str]:
+    """The names, and only the names, of the environment a process was started with."""
+    held = Path(f"/proc/{pid}/environ").read_bytes()
+    return {entry.partition(b"=")[0].decode("ascii") for entry in held.split(b"\0") if entry}
 
 
 @contextmanager

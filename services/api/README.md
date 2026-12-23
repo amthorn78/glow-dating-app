@@ -115,8 +115,8 @@ chat, push, the token store and compatibility. None can run outside development 
 - **No default to a sample.** `glow_profiles.media` takes its ports from the factory a
   settings module names in the Django setting `GLOW_PROFILES_MEDIA_PORTS`, a dotted path
   to a callable that returns a `glow_domain.media.MediaPorts`. With none named, each photo
-  operation that needs a port refuses with `provider_unavailable`, and a discovery page
-  shows no photo. The proof's settings name the sample ports,
+  operation that needs a port refuses with `provider_unavailable`, not retryable, and a
+  discovery page shows no photo. The proof's settings name the sample ports,
   `glow_profiles.media_fixtures.default_ports`; the served runtime names none.
 - **The identity fragment.** `glow_identity.conf.settings()` gives its fixture mail
   backend and local-memory cache in development and test only. A caller that passes its
@@ -137,10 +137,12 @@ slices, `glow_domain`, `glow_persistence` and `glow_server`.
 
 `glow_server/` (SV5 A2; the [brief](../../docs/planning/sv5-composed-server-worker.md)'s D2
 to D7) makes one server of the slices: sign-in, profiles, discovery, chat and
-notifications, with two health routes. It stands beside the served runtime and changes
-nothing of it: the image still copies `glow_api` and `glow_domain`, installs
-`requirements.lock` and starts `glow_api.runtime`, and that runtime refuses every name the
-composed server reads.
+notifications, with two health routes. It stands beside the served runtime,
+whose routes, entrypoint and image do not change: the image still copies `glow_api` and
+`glow_domain`, installs `requirements.lock` and starts `glow_api.runtime`. The two share the
+profile's names and `PORT`; that runtime refuses every name only the composed server reads.
+A2 added to two of `glow_api`'s modules: one refused slot and the refusals' labels
+(`configuration_profiles.py`), and the declared route names (`telemetry.py`).
 
 - **It starts only through its loader** (`glow_server.loader`), in development and test:
   the database's names, a loopback host, the secrets from one private file per slot, and
@@ -148,10 +150,20 @@ composed server reads.
   [configuration guide](../../docs/operations/configuration.md), "The composed server's
   loader", lists every name, slot and code.
 - **Its entrypoint** is `python -m glow_server.runtime`: loopback only, one worker process
-  and one thread, a fixed command line, exit 78 with one fixed code on a refusal.
+  and one thread, a fixed command line, exit 78 with one fixed code on a refusal. The server
+  is started with the names it needs and no other that was inherited.
 - **Its database** must carry the app's identity as its comment, which the server's own
   backend (`glow_server.database`) reads on every new connection before any statement of
   the app's. The role signs in by SCRAM-SHA-256 only: trust, peer and MD5 are refused.
+- **Its connections** carry timeouts and keepalives (`glow_server.connections`; SV5 B): the
+  server's all end before its request timeout, so a member gets an answer, retryable, where
+  the watchdog would have killed the process; the worker's are longer; `migrate` has none.
+  `usable_connection` asks a connection whether it still works, and is what each pass of a
+  sweep, and each step after a provider call, begins with.
+- **Its sweeps** (SV5 B): `retention_sweeps` removes expired request keys, sessions and cache
+  rows and settled events (`glow_server.retention`), and `notification_sweeps` runs
+  `glow_notifications`'. Nothing but the proof runs either until session C's worker does. The
+  configuration guide says what each removes and what is never removed.
 - **Its limits are shared** through Django's database cache, in one table
   (`glow_server` migration 0001).
 - **Its lock** is `requirements-server.lock`: the runtime lock's packages with allauth
@@ -163,8 +175,9 @@ composed server reads.
   imports the driver.
 - **Its proof** is the composed suite and its job, "Database proof checks (composed)"
   (`proofs/postgres-ordering/README.md`, "The composed suite"): the journey over HTTP on a
-  loopback socket, and the real server as processes from an environment that holds its
-  lock alone.
+  loopback socket, locks really held against each slice's routes, chat's history before and
+  after the retention sweep, and the real server as processes from an environment that holds
+  its lock alone.
 
 To start it, see [local development](../../docs/operations/local-development.md), "The
 composed server".

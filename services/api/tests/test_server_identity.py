@@ -179,7 +179,13 @@ class BackendSourceTests(unittest.TestCase):
         lines = self.lines("get_connection_params")
         password = next(i for i, line in enumerate(lines) if line.startswith("params['password']"))
         self.assertEqual(
-            lines[password + 1 :], ["params['require_auth'] = 'scram-sha-256'", "return params"]
+            lines[password + 1 :],
+            [
+                "params['require_auth'] = 'scram-sha-256'",
+                # SV5 B (D10): the timeouts and the keepalives, in the same place.
+                "params.update(connections.current(configuration.timeout_seconds).parameters())",
+                "return params",
+            ],
         )
         settings = (API_ROOT / "glow_server" / "settings.py").read_text(encoding="utf-8")
         self.assertNotIn("require_auth", settings)
@@ -210,11 +216,20 @@ class BackendSourceTests(unittest.TestCase):
         self.assertEqual(set(named), admitted)
 
     def test_a_connection_whose_set_up_fails_is_closed(self) -> None:
-        # SV5 A2-C2: whatever failed, and still raised. The proof shows each place.
+        # SV5 A2-C2: whatever failed, and still raised. SV5 B (DM-111's AX3a): the driver's
+        # connection is taken off the wrapper and closed directly, since Django's own close refuses
+        # another thread, and a close that fails hides nothing. The proof shows each place.
         (attempt,) = self.lines("connect")[1:]
         self.assertEqual(
             attempt,
-            "try:\n    super().connect()\nexcept BaseException:\n    self.close()\n    raise",
+            "try:\n"
+            "    super().connect()\n"
+            "except BaseException:\n"
+            "    unfinished, self.connection = (self.connection, None)\n"
+            "    if unfinished is not None:\n"
+            "        with contextlib.suppress(Exception):\n"
+            "            unfinished.close()\n"
+            "    raise",
         )
 
     def test_every_transaction_begins_read_committed(self) -> None:

@@ -9,7 +9,10 @@
   database's comment is read before any statement of the app's; any other comment closes the
   connection and refuses; READ COMMITTED; ``dbshell`` refused under both settings modules. A set-up
   that fails leaves no connection, the settings' ``OPTIONS`` can name nothing else, and a server
-  that asks for anything but SCRAM is given no password (SV5 A2-C2).
+  that asks for anything but SCRAM is given no password (SV5 A2-C2). A set-up that fails in another
+  thread, by ``KeyboardInterrupt``, or with a close that fails too leaves none either, and the first
+  exception is the one raised; and each connection carries its thread's timeouts and keepalives,
+  the migration command's no timeout (SV5 B).
 - **The commands:** ``composed`` and ``composed-readiness`` refuse every other settings module, and
   every other command refuses the composed settings.
 - **The job's own secret check** (``composed_scan``).
@@ -217,6 +220,114 @@ with mock.patch.object(identity, "verify", lambda held, expected: checked.append
         found[place] = {"outcome": outcome, "kept": kept, "closed": made[0].closed,
                         "opened": len(made), "checked": len(checked)}
         connection.close()
+print(json.dumps(found))
+"""
+
+# A failed set-up that Django's own close would have kept or hidden (SV5 B): the connection of a
+# wrapper another thread made, an exception that is no ``Exception``, and a close that fails too.
+ANY_FAILED_SET_UP = """
+import json, threading
+from types import SimpleNamespace
+from unittest import mock
+import django
+django.setup()
+from django.db import connections
+from django.db.backends.postgresql.base import DatabaseWrapper
+from glow_server import identity
+
+class Planted(Exception):
+    pass
+
+made, checked = [], []
+wrapper = connections["default"]
+
+def opened(self, params):
+    held = SimpleNamespace(closed=0, isolation_level=None)
+    def close():
+        held.closed += 1
+        if closing:
+            raise RuntimeError("the close failed too")
+    held.close = close
+    made.append(held)
+    return held
+
+def ready(**given):
+    steps = {"get_new_connection": opened, "_set_autocommit": lambda self, on: None,
+             "check_database_version_supported": lambda self: None,
+             "_configure_connection": lambda self, held: False, **given}
+    return mock.patch.multiple(DatabaseWrapper, **steps)
+
+def raising(kind):
+    def planted(*args, **kwargs):
+        raise kind
+    return planted
+
+def attempt(elsewhere):
+    raised = []
+    def connect():
+        try:
+            wrapper.ensure_connection()
+        except BaseException as exc:
+            raised.append(type(exc).__name__)
+    if elsewhere:
+        thread = threading.Thread(target=connect)
+        thread.start()
+        thread.join()
+    else:
+        connect()
+    return raised
+
+found = {}
+for name, elsewhere, kind, closing in (
+    ("this thread", False, Planted, False),
+    ("another thread", True, Planted, False),
+    ("another thread, by Django's own rule", True, None, False),
+    ("KeyboardInterrupt", False, KeyboardInterrupt, False),
+    ("a close that fails too", False, Planted, True),
+    ("another thread and a close that fails too", True, Planted, True),
+    ("KeyboardInterrupt and a close that fails too", False, KeyboardInterrupt, True),
+):
+    made.clear()
+    planted = {} if kind is None else {"_configure_connection": raising(kind)}
+    with ready(**planted):
+        # With nothing planted, the identity's own read is what Django refuses to the thread.
+        raised = attempt(elsewhere)
+    kept, closed = wrapper.connection is not None, made[0].closed
+    closing = False
+    checked.clear()
+    with ready(), mock.patch.object(identity, "verify", lambda *a: checked.append(1)):
+        wrapper.ensure_connection()
+    found[name] = {"raised": raised[0] if len(raised) == 1 else raised, "kept": kept,
+                   "closed": closed, "opened": len(made), "checked": len(checked)}
+    wrapper.close()
+print(json.dumps(found))
+"""
+
+# What the driver is given for a connection of each set (SV5 B).
+PARAMETERS = """
+import dataclasses, json
+from unittest import mock
+import django
+django.setup()
+from django.db import connection
+from glow_server import connections, loader
+
+NAMES = ("options", "tcp_user_timeout", "keepalives", "keepalives_idle", "keepalives_interval",
+         "keepalives_count", "require_auth")
+
+def given():
+    held = connection.get_connection_params()
+    return {name: held.get(name) for name in NAMES}
+
+found = {}
+for seconds in (1, 10, 30):
+    changed = dataclasses.replace(loader.process_configuration(), timeout_seconds=seconds)
+    with mock.patch.object(loader, "_process", changed):
+        found[str(seconds)] = given()
+for chosen in (connections.WORKER, connections.MIGRATION):
+    with connections.connecting_as(chosen):
+        found[chosen.name] = given()
+found["afterwards"] = given()
 print(json.dumps(found))
 """
 
@@ -475,6 +586,77 @@ class BackendTests(ComposedCase):
                 # The next use opens another, which is checked.
                 self.assertEqual((seen["opened"], seen["checked"]), (2, 1))
 
+    def test_any_failed_set_up_leaves_no_connection_and_raises_the_first_exception(self) -> None:
+        # SV5 B (DM-111's AX3a; N1, N2 and N4): in a thread that did not make the wrapper, where
+        # Django's own close refuses; by an exception that is no ``Exception``; and with a close
+        # that fails too, which hides nothing.
+        result = run(ANY_FAILED_SET_UP, self.secrets.environ())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(
+            {name: seen["raised"] for name, seen in found.items()},
+            {
+                "this thread": "Planted",
+                "another thread": "Planted",
+                "another thread, by Django's own rule": "DatabaseError",
+                "KeyboardInterrupt": "KeyboardInterrupt",
+                "a close that fails too": "Planted",
+                "another thread and a close that fails too": "Planted",
+                "KeyboardInterrupt and a close that fails too": "KeyboardInterrupt",
+            },
+        )
+        for name, seen in found.items():
+            with self.subTest(failure=name):
+                self.assertEqual((seen["kept"], seen["closed"]), (False, 1))
+                # The next use, on the wrapper's own thread, opens another, which is checked.
+                self.assertEqual((seen["opened"], seen["checked"]), (2, 1))
+
+    def test_each_connection_carries_its_threads_timeouts_and_keepalives(self) -> None:
+        # SV5 B (D10; DM-111's AX1e): in the driver's own parameters, beside ``require_auth``.
+        result = run(PARAMETERS, self.secrets.environ())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = json.loads(result.stdout.strip().splitlines()[-1])
+        timeouts = "-c lock_timeout={} -c statement_timeout={}"
+        timeouts += " -c idle_in_transaction_session_timeout={}"
+        for name, (options, unacknowledged) in {
+            "1": (timeouts.format(400, 600, 800), 600),
+            "10": (timeouts.format(4000, 6000, 8000), 6000),
+            "30": (timeouts.format(5000, 15000, 24000), 15000),
+            "worker": (timeouts.format(5000, 15000, 30000), 15000),
+            "migration": (None, None),
+            "afterwards": (timeouts.format(4000, 6000, 8000), 6000),
+        }.items():
+            with self.subTest(connection=name):
+                self.assertEqual(
+                    found[name],
+                    {
+                        "options": options,
+                        "tcp_user_timeout": unacknowledged,
+                        "keepalives": 1,
+                        "keepalives_idle": 10,
+                        "keepalives_interval": 5,
+                        "keepalives_count": 3,
+                        "require_auth": "scram-sha-256",
+                    },
+                )
+
+    def test_migrate_alone_is_given_no_timeout(self) -> None:
+        # Through Django's own command line, under both settings modules that may run it.
+        for settings in (SETTINGS, "glow_server.settings"):
+            for command, options in (
+                (("migrate",), None),
+                (("migrate", "--plan"), None),
+                (
+                    ("showmigrations",),
+                    "-c lock_timeout=4000 -c statement_timeout=6000"
+                    " -c idle_in_transaction_session_timeout=8000",
+                ),
+            ):
+                with self.subTest(settings=settings, command=command):
+                    _, seen = self.harness(IDENTITY, *command, settings=settings)
+                    self.assertGreaterEqual(len(seen["opened"]), 1)
+                    self.assertEqual({one["options"] for one in seen["opened"]}, {options})
+
     def test_options_the_settings_do_not_hold_are_refused(self) -> None:
         result = run(OTHER_OPTIONS, self.secrets.environ())
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -589,14 +771,29 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 16)
+        self.assertEqual(len(plan), 29)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
-        self.assertEqual(covered, {"D2", "D3", "D5", "D6", "D7", "D14"})
+        self.assertEqual(covered, {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8"})
         for case_id in (
             "routes.every_route_of_the_slices_answers",
             "database.identity_on_every_new_connection",
             "database.another_identity_is_refused_and_closed",
+            # SV5 B (D10): the timeouts, the retention, and what the served process holds.
+            "database.a_set_up_that_fails_in_another_thread_leaves_no_connection",
+            "timeouts.the_servers_follow_its_request_timeout",
+            "timeouts.the_migration_command_has_none",
+            "timeouts.a_lock_held_against_each_slice_answers_retryable",
+            # SV5 B-C1 (DM-112): a lock only a nested chat writer waits for, one for each place.
+            "timeouts.a_match_held_against_an_unmatch_answers_retryable",
+            "timeouts.a_profile_held_against_a_pause_answers_retryable",
+            "timeouts.the_matches_held_against_a_like_that_matches_answers_retryable",
+            "timeouts.a_read_before_a_slice_answers_the_same",
+            "timeouts.a_transaction_left_idle_answers_the_same",
+            "retention.expired_rows_go_500_a_run_and_live_ones_stay",
+            "retention.settled_events_go_and_history_reads_the_same",
+            "process.it_holds_only_the_names_it_needs",
+            "process.a_locks_timeout_answers_before_the_watchdog",
             "cache.table_is_what_createcachetable_makes",
             "cache.keyed_keys_and_more_than_300_live_rows",
             "journey.two_members_to_a_match",

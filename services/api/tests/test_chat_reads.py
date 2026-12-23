@@ -379,7 +379,15 @@ class ProjectionTests(unittest.TestCase):
             ("refused", "provider_unavailable"): ("provider_unavailable", True),
             ("refused", "channel_unavailable"): ("provider_unavailable", False),
             ("deadlock", "DeadlockDetected"): ("state_conflict", True),
-            ("error", "OperationalError"): ("state_conflict", False),
+            # The SV5 brief's D10: a timeout or a lost connection, by each type the driver raises
+            # one as, is an outage; every other database error stays as it was.
+            ("error", "OperationalError"): ("provider_unavailable", True),
+            ("error", "InterfaceError"): ("provider_unavailable", True),
+            ("error", "InternalError"): ("provider_unavailable", True),
+            ("error", "IntegrityError:UniqueViolation"): ("state_conflict", False),
+            ("error", "DataError"): ("state_conflict", False),
+            ("error", "transaction_open"): ("state_conflict", False),
+            ("refused", "OperationalError"): ("not_found", False),
         }
         for (outcome, reason), wanted in cases.items():
             with self.subTest(reason=reason):
