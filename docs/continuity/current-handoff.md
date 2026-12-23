@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (23 December 2026; DM-115, SV5 C1's pre-merge read, with Nathan)
+# Current handoff — App Manager 16 (23 December 2026; DM-115 answered; PR68's merge next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,16 +19,16 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Nathan, then Dev Manager 9 | DM-115's report (`docs/ephemeral/2026-12-23-dm-115-sv5-c1-pre-merge-read.md`), given 23 December | Look at `claude/dev-manager`; ask Nathan |
+| App Manager 16 | GitHub, then Codex | PR68's run on its final head, and one ask to Codex there | A failed run: diagnose it, re-run nothing, take it to Dev Manager 9 |
 
 ## Next actions
 
-1. **SV5:** [its brief](../planning/sv5-composed-server-worker.md), revision 6. A1, A2 and B are merged (B's receipt is in the SV5 record). Session C is cut in two, as DM-113 advised. **C1, the worker,** is built, verified and integrated (code `134aadc`), and reviewed: changes requested, one finding blocking (the SV5 record, "Exact-head review of C1"). **C1-C1,** its correction (DM-114), is built and verified: R1 to R5, code `10457d0`, 57 lines. R6 went to C2 (BA4). **Its delta review** approves, with four nits (the record). **DM-115,** the pre-merge read, is with Dev Manager 9; it also places the repair of the workflow's Chromium retry. **With its report:** its words by script; PR68's run on the final head; one ask to Codex there (OD-100); the checklist; the merge, the receipt, the pruning. **Then C2, before AC1:** the chart step, the journey with the worker alone, AC1's two commands and the concurrency run, with R6, R7 and M2 from C1's review. **Binding:** nothing schedules the notification sweep before its four steps fail alone (DM-112); no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
-2. **Manager records:** PF02 is at revision 1.10, approved in DM-114; its lines since then wait for DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
+1. **SV5:** [its brief](../planning/sv5-composed-server-worker.md), revision 7. A1, A2 and B are merged (B's receipt is in the SV5 record). Session C is cut in two, as DM-113 advised. **C1, the worker,** is built, verified and integrated (code `134aadc`), and reviewed: changes requested, one finding blocking (the SV5 record, "Exact-head review of C1"). **C1-C1,** its correction (DM-114), is built and verified: R1 to R5, code `10457d0`, 57 lines. R6 went to C2 (BA4). **Its delta review** approves, with four nits (the record). **DM-115** (`4499432`) approves the merge, with BB1 to BB3 applied. **Now PR68:** its run on the final head; one ask to Codex there (OD-100); the checklist; the merge, the receipt, the pruning. **Then C2, before AC1,** one session in DM-115's order (the brief, "Owned paths"): the workflow's Chromium retry; R6, R7 and M2; the chart step; the journey, AC1's two commands and the concurrency run. **Binding:** nothing schedules the notification sweep before its four steps fail alone (DM-112); no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs (23 December 2026)
 
 - **Open PRs:** PR68 (C1), a draft from the manager branch.
-- **Remote branches, nine:** `claude/sv5-c1-worker` (`eaf3d6d`, C1's), `docs/sv5-c1-review` (`37eff65`, its review's) and `claude/relaxed-keller-fhm6ps` (`02f3f22`, C1-C1's), all three merged into the manager branch; `main` (`78c8f18`); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`6d45cae`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, nine:** `claude/sv5-c1-worker` (`eaf3d6d`, C1's), `docs/sv5-c1-review` (`37eff65`, its review's) and `claude/relaxed-keller-fhm6ps` (`02f3f22`, C1-C1's), all three merged into the manager branch; `main` (`78c8f18`); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`4499432`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
