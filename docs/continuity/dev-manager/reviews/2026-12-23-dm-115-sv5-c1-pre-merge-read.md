@@ -102,7 +102,7 @@ New:
 - the manager reads the whole workflow diff under the policy at `main`, as root `AGENTS.md` asks;
 - if C2 is held up, that commit gets a pull request of its own.
 
-**This does not hold PR68.** The failure can turn a good head red; it cannot turn a bad one green. The same code has since passed whole three times. OD-21 is Nathan's rule, so the relay tells him of this reading.
+**This does not hold PR68.** The failure can turn a good head red; it cannot turn a bad one green. The code that merges, `10457d0`'s, has passed whole three times since (51343104888, 51349474191 and 51358307316). OD-21 is Nathan's rule, so the relay tells him of this reading.
 
 ## 6. C2's size
 
