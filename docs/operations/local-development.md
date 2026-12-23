@@ -91,9 +91,48 @@ env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
 A wrong or missing input ends the start with one line naming a fixed code, and exit status
 78; the [configuration guide](configuration.md), "The composed server's loader", lists
 them. Mail, photos, chat texts and pushes stay in the one process's memory; nothing
-reaches a provider or HDE. A browser cannot use it yet: it gives no cross-origin
-permission, and the mailed code is in the server's memory (SV5 C2 builds the
-proof command that serves AC1).
+reaches a provider or HDE. A browser cannot use it by itself: it gives no cross-origin
+permission, and the mailed code is in the server's memory. The two proof commands below serve
+a web page in a browser.
+
+### Serve a web page and the composed server on one origin (AC1)
+
+Two commands of the proof package (SV5 C2), in `proofs/postgres-ordering/`, for development and
+test, on loopback only. Neither is part of the server.
+
+1. **Prepare** the database, its identity and the three secret files as in steps 2 to 4 above, new
+   for each run: the samples start empty in each process, so a database another process has used
+   holds work they know nothing of. Install the proof's own lock (`requirements-dev.lock`), not the
+   server's.
+2. **Start the server and the worker, in one process,** with the environment of step 5 but
+   `DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings` in place of `PORT`:
+
+```bash
+python -m glow_ordering_proof composed-serve --pages <directory> --port 8081 --code-port 8082
+```
+
+   When it answers, it prints one line on standard output: `composed_serving`, with `port` and
+   `code_port` (each is chosen for you when it is 0 or left out). `http://127.0.0.1:8081/` serves
+   the files of the directory, `/` as `index.html`, and passes every other path, the server's own
+   (`/api/`, `/_allauth/` and `/health/`) above all, to the server. A path with no file answers the
+   server's 404: there is no listing, no fallback to `index.html`, and nothing outside the
+   directory. Its log goes to standard error, one declared event a line. SIGTERM stops it with
+   status 0.
+3. **Read the last code mailed to an address,** with the same environment (only the settings
+   module's name is read):
+
+```bash
+python -m glow_ordering_proof composed-code --port 8082 --address <address>
+```
+
+   It prints the code and nothing else. With none, it prints nothing, says `no_code` on standard
+   error and exits 1. The port speaks no HTTP, so no web page can read it.
+
+A wrong start of either prints one fixed code and exits 78: `settings_unsupported` (any settings
+module but the composed suite's), `pages_unreadable`, `configuration_refused` (the loader refused:
+step 5's command says why), `database_not_ready`, `port_unavailable`, `address_invalid` and
+`server_unreachable`. `worker_ended` means the worker stopped by itself, and the command with it.
+The phone's photo upload has no way in yet: AC2 needs one.
 
 ### Run the outbox worker locally
 

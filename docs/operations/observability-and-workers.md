@@ -1,6 +1,6 @@
 # Structured telemetry and the outbox worker
 
-SV5 C1 runs a single development or test worker on the composed PostgreSQL database.
+A single development or test worker runs on the composed PostgreSQL database (SV5 C1, C2).
 The served fixture runtime keeps its three routes, with readiness 503. No worker is
 deployed. There is no broker, telemetry vendor or exported metric endpoint.
 

@@ -1896,7 +1896,7 @@ jobs:
           printf '%s\n' "$role_password" > "$dir/secrets/GLOW_DATABASE_RUNTIME_SECRET"
           printf '%s\n' "$secret_key" > "$dir/secrets/GLOW_DJANGO_SECRET_KEY"
           # The JWT signing key: RSA, 2048 bits (RS256), written by Python straight to its
-          # file; it is multi-line, so it is never put in a variable or printed.
+          # file; it is multi-line, so it is never put in a variable, nor printed but to be masked.
           python - "$dir/secrets/GLOW_JWT_SIGNING_KEY" <<'PYTHON'
           import os
           import sys
@@ -1915,6 +1915,8 @@ jobs:
               with os.fdopen(descriptor, "wb") as handle:
                   handle.write(data)
           PYTHON
+          # Each line of the key is masked too (SV5 C2; ER-14), by the runner's own command.
+          sed -n '/^-----/!s/^/::add-mask::/p' "$dir/secrets/GLOW_JWT_SIGNING_KEY"
           chmod 600 "$dir"/superuser-password "$dir"/create-role.sql "$dir"/identity "$dir"/decoy-identity "$dir"/secrets/*
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "container=glow-proof-db-composed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
@@ -2060,11 +2062,24 @@ jobs:
           test "$fail" = 0
           echo "the decoy database's identity was refused, and the composed database is unchanged and holds no table"
           # D2's readiness, on the real server as a process of its own, before any migration:
-          # alive, and not ready.
-          composed identity python -m glow_ordering_proof composed-readiness --server-python "$SERVER_PYTHON" --expect not_ready
-          composed identity python -m django migrate --verbosity 1
-          composed identity python -m django makemigrations --check --dry-run
-          composed identity python -m glow_ordering_proof composed-readiness --server-python "$SERVER_PYTHON" --expect ready
+          # alive, and not ready. What the four commands print is scanned with the job's values,
+          # as the suite's output is, before any of it is shown (SV5 C2; A2's review, ER-14).
+          set +o errexit
+          (
+            set -o errexit
+            composed identity python -m glow_ordering_proof composed-readiness --server-python "$SERVER_PYTHON" --expect not_ready
+            composed identity python -m django migrate --verbosity 1
+            composed identity python -m django makemigrations --check --dry-run
+            composed identity python -m glow_ordering_proof composed-readiness --server-python "$SERVER_PYTHON" --expect ready
+          ) > "$DIR/composed-prepared.log" 2>&1
+          prepared=$?
+          set -o errexit
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/composed-prepared.log" \
+            || { rm -f "$DIR/composed-prepared.log"; echo "FAIL: the output of the four commands is withheld"; exit 1; }
+          cat "$DIR/composed-prepared.log"
+          rm -f "$DIR/composed-prepared.log"
+          test "$prepared" -eq 0
       - name: "SV5: run the composed suite (its phase timed), and show its output holds no secret"
         id: composed
         shell: bash

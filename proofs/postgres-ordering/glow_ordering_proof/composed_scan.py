@@ -5,6 +5,10 @@ The composed suite's own job, "Database proof checks (composed)", runs it after 
 
     python -m glow_ordering_proof.composed_scan <directory> <log> <results JSON>
 
+and, on what the job's commands before the suite printed (SV5 C2), for the job's values alone::
+
+    python -m glow_ordering_proof.composed_scan --output <directory> <log>
+
 ``<directory>`` is the job's protected temporary directory. The check reads every value the job
 holds there, from every file the job writes and no other: the PostgreSQL superuser's password, the
 composed database's identity and the decoy database's (each whole, and its run's part alone),
@@ -120,7 +124,23 @@ def scan(directory: Path, log: Path, results: Path) -> Scan:
     return Scan(found_in(values, log_text), found_results, present, clean)
 
 
+def scan_output(directory: Path, log: Path) -> int:
+    """The job's values in the output of a command that is not the suite. Counts only."""
+    try:
+        found = found_in(job_values(directory), log.read_text(encoding="utf-8", errors="replace"))
+    except ScanError as error:
+        print(f"the job's secret check could not run: {error}")
+        return REFUSED
+    except OSError:
+        print("the job's secret check could not run: the output could not be read")
+        return REFUSED
+    print(f"the job's secrets found in the commands' output: {found}")
+    return PASSED if found == 0 else REFUSED
+
+
 def main(argv: Sequence[str]) -> int:
+    if len(argv) == 3 and argv[0] == "--output":
+        return scan_output(Path(argv[1]), Path(argv[2]))
     if len(argv) != 3:
         print("usage: python -m glow_ordering_proof.composed_scan <directory> <log> <results>")
         return 2

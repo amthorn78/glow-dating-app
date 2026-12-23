@@ -72,8 +72,9 @@ D7; OD-45) with the cut-off sent at the next whole second (kept, for the epoch
 revocation), the send's profile and consent checks in match activation (CX5), and the F2,
 F4 and F5 nits; it amends the unapplied `0003` for the schema (the
 [migration plan](../../docs/operations/migration-plan.md)). `glow_chat` needs
-a database and runs only under `proofs/postgres-ordering`'s settings, which test it on
-PostgreSQL in CI; this runtime imports none of it and keeps the dummy backend
+a database: it runs under `proofs/postgres-ordering`'s settings, which test it on
+PostgreSQL in CI, and since SV5 in the composed server and its worker, in development and
+test; this runtime imports none of it and keeps the dummy backend
 (`tests/test_chat_sealed_runtime.py`). No route, served feature, dependency or provider
 call is added; B2 adds the Stream adapter on this port.
 See the [data model](../../docs/architecture/data-model.md), "Chat contact and the outbox".
@@ -170,6 +171,9 @@ A2 added to two of `glow_api`'s modules: one refused slot and the refusals' labe
   adapter table and a fresh advisory lock per connection. There is no broker. See the
   [schedule](../../docs/operations/configuration.md#the-composed-worker). The composed proof
   runs `Worker(stop, pause).run()` in process when access to shared samples is needed.
+- **Its chart step** (`glow_profiles/chart.py`; SV5 C2) is the worker's, and the one place that
+  writes a resolved chart: it asks the port's stand-in (`glow_domain/chart_fixtures.py`), which
+  resolves any birth input with a time and says nothing about HDE.
 - **Its limits are shared** through Django's database cache, in one table
   (`glow_server` migration 0001).
 - **Its lock** is `requirements-server.lock`: the runtime lock's packages with allauth
@@ -181,7 +185,7 @@ A2 added to two of `glow_api`'s modules: one refused slot and the refusals' labe
   imports the driver.
 - **Its proof** is the composed suite and its job, "Database proof checks (composed)"
   (`proofs/postgres-ordering/README.md`, "The composed suite"): the journey over HTTP on a
-  loopback socket, locks really held against each slice's routes, chat's history before and
+  loopback socket with the worker beside it, a search for deadlocks, locks really held against each slice's routes, chat's history before and
   after the retention sweep, and the real server as processes from an environment that holds
   its lock alone.
 
