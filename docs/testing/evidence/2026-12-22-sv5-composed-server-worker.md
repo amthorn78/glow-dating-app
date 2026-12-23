@@ -2116,3 +2116,7 @@ App Manager 16, at the code head `220acca` and the records head `0268d27`:
 | The CI policy's sentence on the signing key | Corrected with this batch, for the Dev Manager's governing read |
 | The carried entries taken and left | The carried-items file, each marked |
 | The failed run's cause; what the prompt decided | The exact-head review, then the pre-merge read |
+
+### Exact-head review of C2 (23 December 2026)
+
+**Changes requested.** The [full independent review and threat model](2026-12-23-sv5-c2-review.md) covers code head `220acca0895a38c335c1db3f670a8e899ec0ee80` under revision 1 of the review prompt at `a0ec4d4c770cb70bd85cb08d6653db8e1f76dce8`. The report preserves the original private handoff. Nathan subsequently authorized publication in full, including the findings on `main`.
