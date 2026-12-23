@@ -40,6 +40,12 @@ def _compatibility(name: str) -> Any:
     return c.FixtureCompatibilityProvider("test", c.FixtureCase.READY_SYNTHETIC, provenance)
 
 
+def _chart(name: str) -> Any:
+    from glow_domain.chart_fixtures import FixtureSyntheticChartResolver
+
+    return FixtureSyntheticChartResolver("test")
+
+
 def _provider_fixtures(name: str) -> Any:
     from glow_domain import provider_fixtures as p
     from glow_domain.compatibility import FixtureCase
@@ -154,6 +160,7 @@ MAKERS: dict[str, Callable[[str], Any]] = {
     "glow_domain.notifications": _chat_and_push,
     "glow_domain.compatibility": _compatibility,
     "glow_domain.provider_fixtures": _provider_fixtures,
+    "glow_domain.chart_fixtures": _chart,
     "glow_domain.fixture_coherence": _discovery,
     "glow_domain.eligibility_facts": _discovery,
     "glow_domain.pair_evaluation": _discovery,

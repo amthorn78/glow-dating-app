@@ -62,7 +62,7 @@ from glow_ordering_proof.profile_support import ProfileContext
 LOGIN = "/_allauth/app/v1/auth/login"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 38
+CASE_COUNT = 41
 
 
 @dataclass
@@ -2275,13 +2275,13 @@ def ownership(ctx: ComposedContext) -> str:
         loop = worker.Worker(threading.Event())
         _drain(loop)
         noop = [_wake(*key).id for key, owner in registry.OWNERS.items() if owner == "settle"]
-        chart = _wake(registry.PROFILE, "birth_input_submitted")
         unknown = _wake("unlisted", "notify_message")
         disabled = [
             _identity_event(ctx),
             _wake(registry.CHAT, "session_expired"),
             _wake(registry.PROFILE, "media_uploaded"),
         ]
+        chart = _wake(registry.PROFILE, "birth_input_submitted")
         toggle, other = (
             _wake(
                 registry.PROFILE,
@@ -2296,37 +2296,43 @@ def ownership(ctx: ComposedContext) -> str:
             _drain(worker.Worker(threading.Event()))
         expect(
             OutboxEvent.objects.filter(
-                pk__in=[r.id for r in disabled], state="pending", attempts=0
+                pk__in=[r.id for r in (*disabled, chart)], state="pending", attempts=0
             ).count()
-            == 3,
-            "features off leave all three",
+            == 4,
+            "features off leave all four",
         )
         other.refresh_from_db()
         expect(other.state == "delivered", "unrelated policy needs no adapter")
-        with mock.patch.object(settings, "GLOW_PROFILES_MEDIA_PORTS", None):
+        with (
+            mock.patch.object(settings, "GLOW_PROFILES_MEDIA_PORTS", None),
+            mock.patch.object(settings, "GLOW_PROFILES_CHART_RESOLVER", None),
+        ):
             _drain(loop)
         toggle.refresh_from_db()
         expect(toggle.state == "pending", "a toggle needs the recheck adapter")
         disabled[2].refresh_from_db()
         expect(disabled[2].state == "pending", "no ports did not count as a step")
+        chart.refresh_from_db()
+        expect(chart.state == "pending", "nor did no resolver")
         _drain(loop)
         expect(
             OutboxEvent.objects.filter(pk__in=noop, state="delivered").count() == 23,
             "all and only the 23 types with no effect",
         )
-        for row in (chart, unknown):
-            row.refresh_from_db()
-            expect(row.state == "pending" and row.attempts == 0, "reserved and unknown types stay")
+        unknown.refresh_from_db()
+        expect(unknown.state == "pending" and unknown.attempts == 0, "the unknown type stays")
         expect(
-            OutboxEvent.objects.filter(pk__in=[r.id for r in disabled], state="delivered").count()
-            == 3,
-            "enabled step and deliverers consumed their events",
+            OutboxEvent.objects.filter(
+                pk__in=[r.id for r in (*disabled, chart)], state="delivered"
+            ).count()
+            == 4,
+            "enabled steps and deliverers consumed their events",
         )
         mark = len(ctx.capture.written)
         _drain(loop)
         expect(not ctx.written_since(mark), "no output on an idle pass")
         unknown.delete()
-    return "23 no-effect types settled, chart and unknown left, missing adapters did no work"
+    return "23 no-effect types settled, the unknown one left, missing adapters did no work"
 
 
 @case("lanes.all_delivery_types_and_a_later_commit", "D11", "D12", "D13")
@@ -2743,6 +2749,331 @@ def reordered_recheck(ctx: ComposedContext) -> str:
         expect(not MediaAsset.objects.filter(pk=fresh, state="quarantined").exists(), "drained")
         expect(not OutboxEvent.objects.filter(aggregate_id=fresh, state="pending").exists(), "all")
     return f"two photos reordered before each of {2 * rounds} pages, and asked about in each round"
+
+
+# =============================================================================================
+# The chart step (SV5 C2; D12)
+# =============================================================================================
+
+
+def _born(ctx: ComposedContext) -> tuple[Member, Any]:
+    """A member with a birth input to resolve, through the routes, and that revision."""
+    from glow_persistence.models import BirthInput
+
+    profiles = ctx.profiles
+    member, born = profiles.member(), profiles.adult_date()
+    profiles.accept_onboarding(member)
+    profiles.data(profiles.adult(member, born), "own_age_state", "the adult check")
+    profiles.data(profiles.birth_input(member, born), "birth_input", "the birth details")
+    return member, BirthInput.objects.get(account_id=member.account_id)
+
+
+def _mapping(ctx: ComposedContext, member: Member) -> Any:
+    """The account's mapping. What it holds joins the member values: none of it may be output."""
+    from glow_persistence.models import EngineIdentity
+
+    row = EngineIdentity.objects.filter(account_id=member.account_id).first()
+    if row is not None and row.engine_reference is not None:
+        for value in (row.engine_reference, row.engine_version, row.contract_version):
+            ctx.profiles.values.add(value)
+    return row
+
+
+def _birth_events(revision: Any) -> list[str]:
+    from glow_persistence.models import OutboxEvent
+
+    return list(
+        OutboxEvent.objects.filter(
+            event_type="birth_input_submitted", aggregate_id=revision.id
+        ).values_list("state", flat=True)
+    )
+
+
+@case("chart.the_worker_resolves_and_the_profile_shows", "D12")
+def chart_resolves(ctx: ComposedContext) -> str:
+    """The birth details, sent as the app sends them, with no time zone; the event; the worker's
+    step; and the profile visible, with nobody's edit after it. A correction then demotes it until
+    the worker has resolved the new revision, on the same mapping row."""
+    from glow_persistence.models import BirthInput, OutboxEvent
+    from glow_profiles import media
+    from glow_server import connections, worker
+
+    from glow_ordering_proof.profile_support import PROFILE
+
+    _clear_limits()
+    profiles = ctx.profiles
+    member = profiles.member()
+    born = profiles.adult_date()
+    profiles.accept_onboarding(member)
+    profiles.data(profiles.adult(member, born), "own_age_state", "the adult check")
+    profiles.data(profiles.profile(member), "own_profile", "the profile")
+    for name, values in (("gender", ["woman"]), ("looking_for", ["long-term"])):
+        profiles.data(profiles.field(member, name, values), "own_profile_fields", name)
+    profiles.data(profiles.area(member, NEW_YORK), "own_area", "the area")
+    asset = profiles.uploaded_photo(member)
+
+    def shown() -> tuple[str, str]:
+        found = BirthInput.objects.filter(account_id=member.account_id).order_by("-version")
+        state = found.values_list("state", flat=True).first()
+        return profiles.get(member, PROFILE, "own_profile")["visibility"], str(state)
+
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        expect(asset in media.approved_ids(UUID(str(member.account_id))), "the photo is approved")
+        profiles.data(profiles.birth_input(member, born), "birth_input", "the birth details")
+        first = BirthInput.objects.get(account_id=member.account_id)
+        expect(first.timezone_name is None, "no time zone, as the app sends it")
+        expect(shown() == ("incomplete", "pending"), "the chart is missing")
+        _drain(loop)
+        expect(shown() == ("visible", "resolved"), "the step met the last requirement")
+        expect(_birth_events(first) == ["delivered"], "and its event is settled")
+        row = _mapping(ctx, member)
+        expect((row.birth_input_id, row.version) == (first.id, 1), "one mapping, of the revision")
+        completed = OutboxEvent.objects.filter(
+            event_type="profile_completed",
+            aggregate_id=profiles.get(member, PROFILE, "own_profile")["profile_id"],
+        )
+        expect(completed.count() == 1, "told once, by the recompute")
+        reply = profiles.birth_input(member, born, local_time="05:06:07", precision="approximate")
+        profiles.data(reply, "birth_input", "a corrected time, only approximate")
+        expect(shown() == ("incomplete", "pending"), "a new revision demotes")
+        second = BirthInput.objects.get(account_id=member.account_id, version=2)
+        expect(_mapping(ctx, member).state == "pending", "and clears the mapping")
+        _drain(loop)
+        expect(shown() == ("visible", "resolved"), "resolved again")
+        again = _mapping(ctx, member)
+        expect((again.id, again.birth_input_id) == (row.id, second.id), "the same row, moved on")
+        expect(again.version == 3, "by the correction and by the step")
+        before = (again.version, completed.count())
+        _wake("glow-profiles-1", "birth_input_submitted", aggregate=first.id)
+        _wake("glow-profiles-1", "birth_input_submitted", aggregate=second.id)
+        _drain(loop)
+        expect((_mapping(ctx, member).version, completed.count()) == before, "a repeat: nothing")
+    return "resolved by its event with no time zone, visible by the recompute; a correction too"
+
+
+@case("chart.each_answer_and_the_sweep", "D12")
+def chart_answers(ctx: ComposedContext) -> str:
+    """What each answer leaves: the two final ones their state, and every other one, an answer of
+    another input and a failure a ``pending`` input with its event settled, for the sweep. The
+    sweep asks again under the same key, goes on past a page that stays pending, and leaves out
+    what the step would only refuse."""
+    from dataclasses import replace
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+    from glow_domain.identity import AccountId
+    from glow_domain.provider_contracts import (
+        ChartResolution,
+        ChartResolutionState,
+        ExpectedProviderFailure,
+        FailureCode,
+    )
+    from glow_persistence.models import BirthInput
+    from glow_server import connections, samples, worker
+
+    resolver = samples.chart_resolver()
+    real = resolver.resolve
+    states = ChartResolutionState
+    others = [
+        states.PENDING,
+        states.UNAVAILABLE,
+        states.STALE,
+        states.CONSENT_REQUIRED,
+        FailureCode.OUTAGE,
+        "another input's",
+    ]
+
+    def answering(told: dict[str, Any], asked: list[tuple[str, str]]) -> Any:
+        def resolve(given: Any, version: str, key: str) -> Any:
+            asked.append((given.account_id.value, key))
+            answer = told.get(given.account_id.value)
+            if answer is None:
+                return real(given, version, key)
+            if isinstance(answer, FailureCode):
+                raise ExpectedProviderFailure(answer)
+            whole = real(given, version, f"{key}:test")
+            if isinstance(answer, str):
+                return replace(
+                    whole,
+                    account_id=AccountId("another"),
+                    mapping=None,
+                    state=states("unsupported"),
+                )
+            return ChartResolution(whole.account_id, version, answer, whole.provenance)
+
+        return patch.object(resolver, "resolve", side_effect=resolve)
+
+    def state(revision: Any) -> str:
+        return str(BirthInput.objects.get(pk=revision.id).state)
+
+    def age(*revisions: Any) -> None:
+        old = timezone.now() - timedelta(minutes=2)
+        BirthInput.objects.filter(pk__in=[row.id for row in revisions]).update(updated_at=old)
+
+    _clear_limits()
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        loop.due["chart"] = float("inf")
+        for final in (states.AMBIGUOUS, states.UNSUPPORTED):
+            member, revision = _born(ctx)
+            with answering({str(member.account_id): final}, []):
+                _drain(loop)
+            expect(state(revision) == final.value, f"{final.value}: written")
+            expect(_birth_events(revision) == ["delivered"], f"{final.value}: its event settled")
+            expect(_mapping(ctx, member) is None, f"{final.value}: no mapping")
+        # Six that stay pending: more than a page, which must go on past the first five.
+        waiting = []
+        for index in range(len(others)):
+            if index == 3:
+                _clear_limits()
+            waiting.append(_born(ctx))
+        told = {str(m.account_id): how for (m, _), how in zip(waiting, others, strict=True)}
+        rows = [revision for _, revision in waiting]
+        asked: list[tuple[str, str]] = []
+        with answering(told, asked):
+            _drain(loop)
+            expect(len(asked) == 6, "each asked about once, by its event")
+            for (member, revision), how in zip(waiting, others, strict=True):
+                expect(state(revision) == "pending", f"{how}: the input stays pending")
+                expect(_birth_events(revision) == ["delivered"], f"{how}: its event is settled")
+                expect(_mapping(ctx, member) is None, f"{how}: no mapping")
+            first = set(asked)
+            expect({key for _, key in first} == {str(r.id) for r in rows}, "by its own key")
+            asked.clear()
+            loop.due.pop("chart")
+            _drain(loop)
+            expect(not asked, "younger than the bound: left to its event")
+            age(*rows)
+            for _ in range(2):
+                loop.due.pop("chart")
+                _drain(loop)
+            expect(set(asked) == first, "two visits reach all six, under the same keys")
+            # What the step would only refuse is not asked for: the owner of one is suspended, one
+            # is replaced by a later revision and one's consent is withdrawn.
+            from glow_chat.contact import OrmContactPersistence
+
+            (gone, _), (moved, old), (withdrawn, _) = waiting[:3]
+            chat = OrmContactPersistence(provider="fixture")
+            expect(chat.suspend(gone.account_id).outcome == "applied", "one owner is suspended")
+            reply = ctx.profiles.birth_input(moved, ctx.profiles.adult_date())
+            ctx.profiles.data(reply, "birth_input", "one is corrected")
+            _drain(loop)
+            expect(ctx.profiles.withdraw_onboarding(withdrawn).status == 200, "one withdraws")
+            later = BirthInput.objects.get(account_id=moved.account_id, version=2)
+            age(*rows, later)
+            asked.clear()
+            for _ in range(3):
+                loop.due.pop("chart")
+                _drain(loop)
+            left = {str(r.id) for r in rows[3:]} | {str(later.id)}
+            expect({key for _, key in asked} == left, "the sweep leaves the other three out")
+            expect(state(old) == "pending", "the replaced revision stays as it was")
+        loop.due.pop("chart")
+        _drain(loop)
+        expect([state(r) for r in rows[3:]] == ["resolved"] * 3, "resolved once it answers")
+        expect(state(later) == "resolved", "and the later revision")
+        for member, _ in waiting:
+            _mapping(ctx, member)
+        expect(not BirthInput.objects.filter(state="unavailable").exists(), "never unavailable")
+    return "two final answers, six that leave the input to the sweep; three kinds left out"
+
+
+@case("chart.checked_again_under_the_locks", "D12")
+def chart_checked_again(ctx: ComposedContext) -> str:
+    """The provider is asked outside any transaction, so a member's own write and staff's go
+    through during the call; and what they changed is seen under the locks. Nothing is written for
+    an account no longer active, a revision replaced or settled meanwhile, or a consent withdrawn.
+    A connection that died during the call is replaced, and the answer still accepted."""
+    from unittest.mock import patch
+
+    from django.db import connection
+    from glow_chat.contact import OrmContactPersistence
+    from glow_persistence.models import BirthInput, EngineIdentity
+    from glow_profiles import chart
+    from glow_server import connections, samples, worker
+
+    from glow_ordering_proof.chat_support import drop_connection
+
+    resolver = samples.chart_resolver()
+    real = resolver.resolve
+    profiles = ctx.profiles
+    chat = OrmContactPersistence(provider="fixture")
+
+    def suspended(member: Member, revision: Any) -> None:
+        expect(chat.suspend(member.account_id).outcome == "applied", "suspended in the call")
+
+    def replaced(member: Member, revision: Any) -> None:
+        reply = profiles.birth_input(member, profiles.adult_date())
+        profiles.data(reply, "birth_input", "corrected in the call")
+
+    def settled(member: Member, revision: Any) -> None:
+        # Another worker's answer, accepted first: a stand-in with a memory of its own.
+        from glow_domain.chart_fixtures import FixtureSyntheticChartResolver
+
+        other = FixtureSyntheticChartResolver("test")
+        expect(chart.resolve_chart(revision.id, resolver=other).outcome == "applied", "first")
+
+    def withdrawn(member: Member, revision: Any) -> None:
+        expect(profiles.withdraw_onboarding(member).status == 200, "withdrawn in the call")
+
+    def dropped(member: Member, revision: Any) -> None:
+        drop_connection()
+
+    _clear_limits()
+    refused = {
+        suspended: "account_not_active",
+        replaced: "not_the_current_revision",
+        settled: "not_pending",
+        withdrawn: "onboarding_consent_required",
+    }
+    with connections.single_worker():
+        _drain(worker.Worker(threading.Event()))
+        for during in (*refused, dropped):
+            member, revision = _born(ctx)
+            inside: list[bool] = []
+
+            def resolve(
+                given: Any,
+                version: str,
+                key: str,
+                now: Any = during,
+                who: Any = member,
+                what: Any = revision,
+                seen: list[bool] = inside,
+            ) -> Any:
+                seen.append(connection.in_atomic_block)
+                now(who, what)
+                return real(given, version, key)
+
+            with patch.object(resolver, "resolve", side_effect=resolve):
+                done = chart.resolve_chart(revision.id)
+            what = during.__name__
+            expect(inside == [False], f"{what}: asked once, outside any transaction")
+            row = _mapping(ctx, member)
+            state = BirthInput.objects.get(pk=revision.id).state
+            if during is dropped:
+                expect((done.outcome, state) == ("applied", "resolved"), f"{what}: accepted")
+                continue
+            expect((done.outcome, done.reason) == ("refused", refused[during]), f"{what}: refused")
+            if during is settled:
+                expect((state, row.version) == ("resolved", 1), f"{what}: the first one's stays")
+            else:
+                expect((state, row) == ("pending", None), f"{what}: nothing is written")
+        # And before the call: nothing is asked, or read out of the database, for any of them.
+        with patch.object(resolver, "resolve", side_effect=real) as asked:
+            for during, reason in refused.items():
+                member, revision = _born(ctx)
+                during(member, revision)
+                expect(chart.resolve_chart(revision.id).reason == reason, f"{reason}: first")
+            expect(not asked.called, "the port is not called")
+        _drain(worker.Worker(threading.Event()))
+        for reference in EngineIdentity.objects.exclude(engine_reference=None):
+            profiles.values.add(reference.engine_reference)
+    return "four changes during the call and before it: each refused, nothing written; a drop, not"
 
 
 def run_case(ctx: ComposedContext, entry: Case) -> tuple[bool, str]:

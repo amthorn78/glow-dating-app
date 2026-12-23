@@ -105,7 +105,7 @@ block, a deletion and each cause marked `hidden`, with one refusal for every hid
 
 The slices run on **sample adapters**, in-memory stand-ins for what the served app will
 get from outside: the mail provider, the photo store and its checks, the identity check,
-chat, push, the token store and compatibility. None can run outside development and test
+chat, push, the token store, compatibility and the chart. None can run outside development and test
 (SV5 A1; its [brief](../../docs/planning/sv5-composed-server-worker.md)'s D4):
 
 - **One guard.** Each calls `glow_domain.sample_environment.sample_environment()` when it

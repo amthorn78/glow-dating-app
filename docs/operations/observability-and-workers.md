@@ -10,7 +10,9 @@ The [worker configuration](configuration.md#the-composed-worker) lists startup c
 lanes and provisional bounds. An idle pass emits nothing. A disabled feature emits
 `feature_off` at startup. A `worker_retry` names the lane, attempt and delay.
 `worker_warning` carries a fixed lane and code. No row identifier, token, reference,
-provider response or message belongs in a log or metric label.
+provider response or message belongs in a log or metric label. In the `chart` lane, `step_failed`
+is a resolver that failed or answered about another input: the birth input stays `pending`, and its
+sweep asks again. No birth detail, engine reference or reason goes with it.
 
 | Warning | Interpretation |
 |---|---|

@@ -1,7 +1,8 @@
 """The factories of the sample adapters ``adapters.FEATURE_ADAPTERS`` names (the SV5 brief's D3).
 
 A slice asks its factory at each operation (``glow_chat.views.text_reader``,
-``glow_notifications.providers``, ``glow_profiles.media.media_ports``). The samples keep what they
+``glow_notifications.providers``, ``glow_profiles.media.media_ports``,
+``glow_profiles.chart.chart_resolver``). The samples keep what they
 are given in this process's memory, so each factory here gives **one instance for the whole
 process**: a token stored by one request must be there for the next, and the mail a sign-up sends
 must be there when its code is read.
@@ -51,6 +52,13 @@ def push_transport() -> Any:
     from glow_domain.notification_fixtures import FixturePushTransport
 
     return _once("push", lambda: FixturePushTransport(sample_environment()))
+
+
+def chart_resolver() -> Any:
+    """The worker's chart stand-in (``glow_profiles.chart``; D12)."""
+    from glow_domain.chart_fixtures import FixtureSyntheticChartResolver
+
+    return _once("chart", lambda: FixtureSyntheticChartResolver(sample_environment()))
 
 
 def media_ports() -> Any:

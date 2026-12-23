@@ -22,7 +22,7 @@ from glow_domain import profile_settings as ps
 from glow_notifications.delivery import NotificationDelivery
 from glow_notifications.sweeps import run_sweeps
 from glow_persistence.models import OutboxEvent, SettingVersion
-from glow_profiles import media, settings_store
+from glow_profiles import chart, media, settings_store
 from glow_server import connections, diagnostics, loader, registry
 from glow_server.identity import ForeignDatabase
 from glow_server.retention import run_retention
@@ -35,6 +35,13 @@ PHOTO_EVENTS = 5
 PHOTO_PAGE = 5
 PHOTO_AGE = timedelta(minutes=1)
 PHOTO_SECONDS = 60
+# The chart's own. One provider call each, so a page holds the other lanes for five of the seconds
+# a call has (``CALL_SECONDS``). A minute leaves a new input to its event, and is how soon an input
+# is asked about again after an outage. That asks about 300 an hour, few enough for a provider whose
+# limits are not known (A01).
+CHART_PAGE = 5
+CHART_AGE = timedelta(minutes=1)
+CHART_SECONDS = 60
 PHOTO_STEPS: dict[str, Callable[[UUID], Any]] = {
     "review": media.review,
     "check": media.run_check,
@@ -87,6 +94,7 @@ class Worker:
         self.push: NotificationDelivery | None = None
         on = loader.process_configuration().adapters.on
         self.media = "media" in on
+        self.charts = "compatibility" in on
         self.unknown = False
         self.recheck_due = False
         # Where each lane's next page begins: behind a photo's key, or behind the last failed
@@ -180,10 +188,10 @@ class Worker:
         self.unknown = unknown
         return False
 
-    def _photo(self, lane: str, asset: UUID) -> bool:
+    def _step(self, lane: str, key: UUID) -> bool:
         connections.usable_connection()
-        result = PHOTO_STEPS[lane](asset)
-        if result.reason == media.NO_MEDIA_PORTS:
+        result = chart.resolve_chart(key) if lane == "chart" else PHOTO_STEPS[lane](key)
+        if result.reason in (media.NO_MEDIA_PORTS, chart.NO_CHART_RESOLVER):
             diagnostics.warning("provider_missing", lane=lane)
             return False
         if result.reason == "ForeignDatabase":
@@ -210,7 +218,7 @@ class Worker:
             name = SettingVersion.objects.values_list("name", flat=True).get(pk=event.payload_ref)
             if name == ps.PHOTO_CHECK:
                 self.recheck_due = True
-        elif not self._photo(lane, event.aggregate_id):
+        elif not self._step(lane, event.aggregate_id):
             return False
         connections.usable_connection()
         self._settle([event.id])
@@ -245,26 +253,29 @@ class Worker:
         return bool(done) and len(events) == PHOTO_EVENTS
 
     def _photos(self, lane: str) -> bool:
-        after = self.after.get(lane)
-        cutoff = timezone.now() - PHOTO_AGE
+        """The photos, and the birth inputs, whose state still waits for the lane's step: a page."""
+        after, limit = self.after.get(lane), PHOTO_PAGE
         if lane == "recheck":
             if not settings_store.read_unlocked(ps.PHOTO_CHECK).content["enabled"]:
                 self.recheck_due = False
                 return False
             # A publication wakes a page now. The periodic sweep catches the rest, including an
             # interrupted wake or undecided check. Neither asks how old the photo's row is.
-            ids = media.awaiting_recheck(after=after, limit=PHOTO_PAGE)
+            ids = media.awaiting_recheck(after=after, limit=limit)
             self.recheck_due = False
+        elif lane == "chart":
+            limit = CHART_PAGE
+            ids = chart.awaiting_chart(after=after, before=timezone.now() - CHART_AGE, limit=limit)
         else:
-            ids = media.awaiting_step(lane, after=after, before=cutoff, limit=PHOTO_PAGE)
+            before = timezone.now() - PHOTO_AGE
+            ids = media.awaiting_step(lane, after=after, before=before, limit=limit)
         for key in ids:
             if self.stop.is_set():
                 return False
-            asset = UUID(key)
-            self.after[lane] = asset
-            if not self._photo(lane, asset):
+            self.after[lane] = UUID(key)
+            if not self._step(lane, UUID(key)):
                 return False
-        if len(ids) < PHOTO_PAGE:
+        if len(ids) < limit:
             self.after[lane] = None
         return False
 
@@ -292,6 +303,9 @@ class Worker:
         if self.media:
             for lane in ("review", "check", "purge"):
                 active |= self._lane(lane, partial(self._wakes, lane))
+        if self.charts:
+            active |= self._lane("chart", partial(self._wakes, "chart"))
+            self._lane("chart", partial(self._photos, "chart"), CHART_SECONDS)
         active |= self._lane("policy", partial(self._wakes, "policy"))
         if self.media:
             if self.recheck_due:

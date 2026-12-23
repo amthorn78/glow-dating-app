@@ -61,6 +61,8 @@ class ComposedReport:
     # D14 (SV3 Stage B): the row locks the suite sent, checked before its verdict.
     row_locks: dict[str, Any] = field(default_factory=dict)
     row_lock_failures: int = 0
+    # The log records the scans read, before their formatting: a run that read none proves nothing.
+    log_records: int = 0
 
     def passed(self) -> bool:
         return (
@@ -69,6 +71,7 @@ class ComposedReport:
             and self.secrets_found == 0
             and self.values_found == 0
             and self.row_lock_failures == 0
+            and self.log_records > 0
         )
 
     def to_json(self) -> str:
@@ -138,6 +141,10 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
     for value in _file_secrets():
         ledger.add(value)
     values = ValueLedger()
+    # Making the server's application configures logging again, which takes every other handler off.
+    # So it is made first: made after the capture, it left the suite no log record to scan (C2).
+    import glow_server.wsgi  # noqa: F401 - for what importing it does
+
     capture = OutputCapture()
     capture.install()
     report = ComposedReport(server_facts(), migration_times(migration_ledger()))
@@ -186,6 +193,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         headers = "\n".join(ctx.profiles.headers if ctx is not None else [])
         processes = "\n".join(ctx.process_output if ctx is not None else [])
         text = capture.text() + "\n" + headers + "\n" + processes
+        report.log_records = len(capture.records)
         report.secrets_held = ledger.count()
         report.secrets_found = ledger.found_in(text)
         report.values_held = values.count()

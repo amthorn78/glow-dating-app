@@ -8,7 +8,9 @@ factory itself, in ``GLOW_PROFILES_MEDIA_PORTS`` (a dotted path to a callable th
 ``glow_domain.media.MediaPorts``; ``glow_profiles.media.media_ports``): the proof's settings name
 the sample ports, ``glow_profiles.media_fixtures.default_ports``. With none named, each media
 operation that needs a port refuses with ``provider_unavailable``, and a discovery page shows no
-photo."""
+photo. Nor does it name the chart step's resolver (``GLOW_PROFILES_CHART_RESOLVER``;
+``glow_profiles.chart.chart_resolver``): with none named, the worker's step refuses and the birth
+input stays ``pending``."""
 
 from __future__ import annotations
 

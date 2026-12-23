@@ -300,7 +300,7 @@ server's settings name none of them themselves:
 
 | Feature | Django settings its adapter fills | In development and test |
 |---|---|---|
-| `compatibility` | `GLOW_DISCOVERY_COMPATIBILITY_FIXTURE` | The fixture's synthetic "ready" case |
+| `compatibility` | `GLOW_DISCOVERY_COMPATIBILITY_FIXTURE`; and `GLOW_PROFILES_CHART_RESOLVER`, the worker's chart step's | The fixture's synthetic "ready" case; and a chart stand-in that resolves any birth input with a time |
 | `media` | `GLOW_PROFILES_MEDIA_PORTS` | The sample photo ports, over one in-memory store |
 | `mail` | `EMAIL_BACKEND` | The fixture mail backend, which records each message |
 | `chat` | `GLOW_CHAT_TEXT_READER`; and `GLOW_IDENTITY_CHAT_PROVIDER`, the provider's name the writers store, whether chat is on or off | The fixture chat provider (`fixture`) |
@@ -315,7 +315,7 @@ is off names no adapter: its settings stay unset, what needs it answers
 `provider_unavailable` (with compatibility off, a discovery page answers with the
 state `unavailable` and no items), and the server says so once at its start by a
 declared `feature_off` event. **Mail cannot be off:** no one can sign up without it, so
-the server refuses to start (`mail_required`). Each photo, chat and push
+the server refuses to start (`mail_required`). Each photo, chat, push and chart
 sample is one instance for the whole process; the mail backend and the compatibility
 fixture are made at each use.
 
@@ -409,6 +409,8 @@ All limits are provisional. The scheduler is in `glow_server/worker.py`.
 | Idle or busy elsewhere | Wait 1 second | Bound idle polling while keeping chat latency low |
 | Chat and push including logout | 10 events per lane per pass | Give each lane a turn during bursts |
 | Each photo wake-up lane including policy | 5 events per pass, from behind the last one that failed | Limit synchronous sample work, and let no failing event hold a later one |
+| The chart wake-up lane | 5 events per pass, as a photo's | One provider call each |
+| Birth inputs still `pending` | 5 IDs every 60 seconds, at least 60 seconds old | Leave a new input to its event, and ask again a minute after an outage; at most 300 an hour, for a provider whose limits are not known |
 | Events with no effect | 100 per pass | Amortize a single conditional update |
 | Each photo state but the recheck | 5 IDs every 60 seconds, at least 60 seconds old | Give new events time to run and bound repeated calls on unchanged state |
 | The photo recheck | 5 IDs every 60 seconds, whatever their age | A member who reorders photos cannot put one off |
@@ -449,7 +451,15 @@ seconds, 199 minutes for 1,000. There is no end while the check answers undecide
 stands. A member who changes the order of their photos does not put it off: the recheck does not ask
 how old the photo's row is (SV5 C2).
 
-The owner table in `glow_server/registry.py` reserves `birth_input_submitted` for C2. A disabled feature is announced once and its lane stays off.
+**The chart step** (`glow_profiles/chart.py`; SV5 C2) asks the `compatibility` feature's resolver
+about a new birth input, outside any transaction, and then, with the account, the revision and the
+onboarding consent checked again under the locks, writes the mapping and the input's state. A
+resolved chart is what makes a complete profile visible. `ambiguous` and `unsupported` are final
+until the member changes the input. Any other answer, and an outage, leave the input `pending`: it is
+asked about again under the same key, and nothing marks it `unavailable`. With the feature off the
+event stays pending too. The stand-in is for development and test and says nothing about HDE.
+
+The owner table in `glow_server/registry.py` gives each event type one lane. A disabled feature is announced once and its lane stays off.
 
 **One-shot sweeps.** The command wrappers open and close connections. The worker calls
 the steps directly to keep its lock. Failure of one step leaves the others their turn. A step

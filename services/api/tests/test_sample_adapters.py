@@ -212,6 +212,9 @@ A1_SAMPLES = frozenset(
     }
 )
 
+# And the one SV5 C2 added: the worker's chart stand-in.
+EVERY_SAMPLE = A1_SAMPLES | {"glow_domain.chart_fixtures.FixtureSyntheticChartResolver"}
+
 # The packages of ``services/api`` a slice or a domain service lives in. ``glow_api`` is left out:
 # the served runtime's ``fixtures.py`` and its development route are guarded by its own loader,
 # which refuses every environment but development and test before it starts.
@@ -410,8 +413,8 @@ class CompletenessTests(unittest.TestCase):
         # nothing is named twice, and each has a maker.
         from glow_server import adapters
 
-        self.assertEqual(set(adapters.SAMPLES), A1_SAMPLES)
-        self.assertEqual(len(adapters.SAMPLES), len(A1_SAMPLES))
+        self.assertEqual(set(adapters.SAMPLES), EVERY_SAMPLE)
+        self.assertEqual(len(adapters.SAMPLES), len(EVERY_SAMPLE))
         self.assertEqual(list(sample_adapters.SAMPLES), list(adapters.SAMPLES))
         given = [
             name
@@ -420,8 +423,8 @@ class CompletenessTests(unittest.TestCase):
             for name in entry.gives
         ]
         others = [name for names in adapters.OTHER_SAMPLES.values() for name in names]
-        self.assertEqual(sorted([*given, *others]), sorted(A1_SAMPLES))
-        self.assertEqual(len(given), 10)
+        self.assertEqual(sorted([*given, *others]), sorted(EVERY_SAMPLE))
+        self.assertEqual(len(given), 11)
 
     def test_what_the_recogniser_cannot_see(self) -> None:
         port = "class Hold(Protocol):\n    def held(self, a): ...\n"
@@ -954,6 +957,7 @@ class TableTests(unittest.TestCase):
                 "GLOW_NOTIFICATIONS_TOKEN_STORE",
                 "GLOW_NOTIFICATIONS_PUSH_TRANSPORT",
                 "GLOW_PROFILES_MEDIA_PORTS",
+                "GLOW_PROFILES_CHART_RESOLVER",
                 "EMAIL_BACKEND",
             },
         )
