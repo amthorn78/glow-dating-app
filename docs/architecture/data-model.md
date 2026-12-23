@@ -389,7 +389,8 @@ block; no table is added. The composed worker schedules each step independently 
 assigns each schema and type once. Six types go to chat, two notification types and two
 session endings to the push and logout deliverer. Three photo transitions wake review,
 check and purge. Photo-check publication wakes the recheck of approvals made while off.
-The event is delivered after the step runs, including an undecided answer. The photo's
+The event is delivered after the step runs, including an undecided answer. One whose step or
+settlement raised stays pending and holds no later one. The photo's
 state drives later attempts. Missing ports keep the event pending. SV3 reads eligibility
 versions directly. Six other chat types and seventeen profile types settle without
 a side effect. Birth submission remains pending for C2, as does any unrecognized event.

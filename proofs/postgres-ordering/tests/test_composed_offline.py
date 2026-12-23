@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 36)
+        self.assertEqual(len(plan), 38)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -801,6 +801,9 @@ class CommandTests(ComposedCase):
             "lanes.the_registry_and_missing_adapters",
             "lanes.all_delivery_types_and_a_later_commit",
             "lanes.event_only_photo_steps_and_state_recovery",
+            # SV5 C2 (DM-114): one failed wake (R7), and the recheck a reorder put off (R6).
+            "lanes.a_failed_wake_leaves_the_later_ones_their_turn",
+            "lanes.a_reordered_photo_is_still_asked_about",
             "process.it_holds_only_the_names_it_needs",
             "process.a_locks_timeout_answers_before_the_watchdog",
             "cache.table_is_what_createcachetable_makes",

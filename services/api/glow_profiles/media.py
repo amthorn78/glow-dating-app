@@ -732,10 +732,10 @@ def _approvals_while_off() -> Any:
     )
 
 
-def awaiting_recheck(
-    *, after: UUID | None = None, before: datetime | None = None, limit: int | None = None
-) -> list[str]:
-    """All eligible IDs oldest first, or a worker page in immutable primary-key order."""
+def awaiting_recheck(*, after: UUID | None = None, limit: int | None = None) -> list[str]:
+    """All eligible IDs oldest first, or a worker page in immutable primary-key order. The page has
+    no age test (DM-114, R6): a reorder changes the row, so a member who kept reordering would
+    keep an unchecked photo from ever being old enough."""
     rows = MediaAsset.objects.filter(
         state=md.APPROVED,
         account__state="active",
@@ -745,7 +745,7 @@ def awaiting_recheck(
         return [
             str(value) for value in rows.order_by("created_at", "id").values_list("id", flat=True)
         ]
-    return _page(rows, after, before, limit)
+    return _page(rows, after, None, limit)
 
 
 def _page(rows: Any, after: UUID | None, before: datetime | None, limit: int) -> list[str]:

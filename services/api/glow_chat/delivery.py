@@ -16,6 +16,9 @@ Each due event of the chat schema becomes exactly one provider call:
    cut-off, ``ChatBinding.state``, the ``MessageSubmission``'s state with its committed
    ``provider_message_ref``) and the event marked ``delivered``.
 
+A send answered with another message's reference, or with no receipt, is an unknown outcome
+(M2; DM-114): ``provider_unavailable``, never ``delivered``.
+
 A retry repeats the same call with the same committed identifiers, so the provider
 never gets a second user, channel, message or member. Delivery is first in, first out:
 events are taken in ``(available_at, sequence)`` order, where ``sequence`` is the
@@ -310,11 +313,15 @@ class OutboxDelivery:
                         available_at=now,
                     )
 
-            return _Plan(
-                lambda: provider.send_message(channel_id, sender_ref, message_id, text),
-                accepted,
-                failed_submission,
-            )
+            def send() -> ProviderReceipt:
+                # M2 (DM-114): an answer that does not name this message says nothing of it. The
+                # outcome is unknown, so it is tried again under the same ID, never settled.
+                receipt = provider.send_message(channel_id, sender_ref, message_id, text)
+                if getattr(receipt, "ref", None) != message_id:
+                    raise ChatProviderError(PROVIDER_UNAVAILABLE)
+                return receipt
+
+            return _Plan(send, accepted, failed_submission)
 
         if kind == events.CONTACT_REVOKED:
             binding = ChatBinding.objects.filter(match_id=event.aggregate_id).first()

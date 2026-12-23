@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import select
 import signal
 import subprocess
 import sys
@@ -330,6 +331,10 @@ with (mock.patch.object(sweeps.AccountSession.objects,"filter",return_value=rows
                 )
                 try:
                     assert process.stdout is not None
+                    # The start has a limit of its own, so a process that never says it is idle
+                    # fails the test and does not hang it.
+                    started, _, _ = select.select([process.stdout], [], [], 60)
+                    self.assertTrue(started, "the worker did not start")
                     self.assertEqual(process.stdout.readline(), "idle\n")
                     began = time.monotonic()
                     if where == "outside":
@@ -562,6 +567,105 @@ with (mock.patch.dict(worker.PHOTO_STEPS,{"review":step}),
         raise AssertionError("the run went on")
 assert step.call_count==1 and pending.mock_calls==[mock.call("review")]
 assert not settle.called and not later.called
+""")
+
+    # -- SV5 C2 (DM-114): R7, one failed wake; R11, one owner for a failed recovery's warning ------
+
+    def test_a_failed_wake_is_one_events_and_a_lost_session_the_passs(self) -> None:
+        # Eight wakes, all but the last two failing. Each page goes on behind the last failure and
+        # then begins again; a page with nothing done asks for no other pass; and the connection is
+        # asked after each failure: one that no longer answers ends the pass.
+        self.under("""
+from datetime import UTC,datetime,timedelta
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from glow_server import connections,worker
+from glow_server.identity import ForeignDatabase
+
+start=datetime(2026,1,1,tzinfo=UTC)
+# Two of one time, told apart by their sequence, as one transaction writes them.
+rows=[SimpleNamespace(id=uuid4(),aggregate_id=uuid4(),sequence=n,
+                      available_at=start+timedelta(seconds=n//2)) for n in range(8)]
+class Pending(list):
+    def filter(self,behind):
+        later,(at,sequence)=behind.children[0][1],[v for _,v in behind.children[1].children]
+        assert later==at
+        return Pending(r for r in self if (r.available_at,r.sequence)>(at,sequence))
+settled=set()
+def pending(lane):
+    return Pending(r for r in rows if r.id not in settled)
+def step(broken):
+    def run(asset):
+        tried.append([r.aggregate_id for r in rows].index(asset))
+        if tried[-1] in broken:
+            raise RuntimeError("a value of the member's")
+        return SimpleNamespace(reason="",outcome="applied")
+    return run
+asked=mock.Mock()
+loop=worker.Worker(worker.StopFlag())
+with (mock.patch.object(connections,"usable_connection"),
+      mock.patch.object(worker,"connection",asked),
+      mock.patch.object(worker,"diagnostics") as said,
+      mock.patch.object(loop,"_pending",pending),
+      mock.patch.object(loop,"_settle",settled.update)):
+    def visit(broken,answers=True):
+        global tried
+        tried=[]
+        said.reset_mock()
+        asked.reset_mock()
+        asked.is_usable.return_value=answers
+        with mock.patch.dict(worker.PHOTO_STEPS,{"review":step(broken)}):
+            try:
+                more=loop._lane("review",lambda:loop._wakes("review"))
+            except worker.SessionLost:
+                more="lost"
+        failures=[n for n in tried if n in broken]
+        assert said.mock_calls==[mock.call.warning("step_failed",lane="review")]*len(failures)
+        assert asked.is_usable.call_count==len(failures)
+        return more,tried
+    six=set(range(6))
+    assert visit(six)==(False,[0,1,2,3,4])
+    assert visit(six)==(False,[5,6,7]) and len(settled)==2
+    assert visit(six)==(False,[0,1,2,3,4])
+    # The lost session: the next wake is not tried, and the page after begins behind this one.
+    assert visit({5},answers=False)==("lost",[5])
+    # One failure in a full page: four done is work done, and the fifth is not lost.
+    assert visit({1})==(True,[0,1,2,3,4])
+    assert visit({1})==(False,[5]) and visit(set())==(False,[1])
+    assert len(settled)==8 and visit(six)==(False,[])
+    settled.clear()
+    for ending in (ForeignDatabase,connections.WorkerBusy):
+        tried=[]
+        def ends(asset):
+            tried.append(asset)
+            raise ending
+        with mock.patch.dict(worker.PHOTO_STEPS,{"review":ends}):
+            try:
+                loop._lane("review",lambda:loop._wakes("review"))
+            except ending:
+                assert len(tried)==1 and not settled
+            else:
+                raise AssertionError("the lane went on")
+""")
+
+    def test_a_failed_recovery_is_said_by_the_deliverer_alone(self) -> None:
+        # R11: the loop does not say it again, nor pass on the placeholder count of attempts.
+        self.under("""
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from glow_notifications import delivery
+from glow_server import worker
+
+loop=worker.Worker(worker.StopFlag())
+with (mock.patch.object(delivery,"run_transaction",return_value=("error","OperationalError",None)),
+      mock.patch.object(delivery,"usable_connection"),
+      mock.patch.object(delivery.NotificationDelivery,"_due_ids",return_value=[uuid4()]),
+      mock.patch.object(delivery.diagnostics,"warning") as said):
+    assert worker.diagnostics is delivery.diagnostics
+    assert loop._deliver("push",loop.push.deliver_next) is False
+assert [call.args[0] for call in said.mock_calls]==["lease_failed","record_failed"]
 """)
 
     def test_a_foreign_database_in_a_pushs_transaction_is_raised(self) -> None:

@@ -5,14 +5,14 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
-from django.db import DatabaseError, InterfaceError
-from django.db.models import F
+from django.db import DatabaseError, InterfaceError, OperationalError, connection
+from django.db.models import F, Q
 from django.db.models.functions import Now
 from django.utils import timezone
 from django.utils.module_loading import import_string
@@ -71,6 +71,11 @@ class StopFlag:
 type Stop = threading.Event | StopFlag
 
 
+class SessionLost(OperationalError):  # type: ignore[misc]
+    """A wake failed and its connection no longer answers: the pass ends (DM-114, R7). The next
+    one takes a new connection, and the lock, first."""
+
+
 class Worker:
     """One instance per loop. Construct on its thread. The proof shares the server's samples."""
 
@@ -84,7 +89,10 @@ class Worker:
         self.media = "media" in on
         self.unknown = False
         self.recheck_due = False
+        # Where each lane's next page begins: behind a photo's key, or behind the last failed
+        # wake's place in the queue. Only this process's memory: a restart begins at the first.
         self.after: dict[str, UUID | None] = {}
+        self.passed: dict[str, tuple[datetime, int]] = {}
         if "chat" in on:
             provider = import_string(settings.GLOW_CHAT_TEXT_READER)()
             if provider.name != settings.GLOW_IDENTITY_CHAT_PROVIDER:
@@ -112,7 +120,7 @@ class Worker:
         connections.usable_connection()
         try:
             return work()
-        except ForeignDatabase:
+        except (ForeignDatabase, SessionLost):
             raise
         except Exception:
             diagnostics.warning("lane_failed", lane=name)
@@ -130,10 +138,11 @@ class Worker:
             result = take()
             if result is None:
                 return False
-            if result.outcome in ("error", "lost_lease"):
-                diagnostics.warning(
-                    "record_failed" if result.outcome == "error" else "lost_lease", lane=lane
-                )
+            if result.outcome == "error":
+                # The deliverer has said it. Its count of attempts is unknown, whatever it holds.
+                return False
+            if result.outcome == "lost_lease":
+                diagnostics.warning("lost_lease", lane=lane)
                 return False
             if result.outcome == "dead_letter":
                 diagnostics.warning("dead_letter", lane=lane)
@@ -183,27 +192,57 @@ class Worker:
             diagnostics.warning("step_failed", lane=lane)
         return True
 
+    def _page(self, lane: str, pending: Any) -> list[Any]:
+        """The lane's next wakes: once behind the last one that failed, so that wakes which fail
+        each time cannot fill the page for good, and then from the first again."""
+        place = self.passed.pop(lane, None)
+        if place is not None:
+            at, sequence = place
+            behind = Q(available_at__gt=at) | Q(available_at=at, sequence__gt=sequence)
+            page = list(pending.filter(behind)[:PHOTO_EVENTS])
+            if page:
+                return page
+        return list(pending[:PHOTO_EVENTS])
+
+    def _wake(self, lane: str, event: Any) -> bool:
+        """One wake's step and its settlement, or ``False`` where the lane has no adapter."""
+        if lane == "policy":
+            name = SettingVersion.objects.values_list("name", flat=True).get(pk=event.payload_ref)
+            if name == ps.PHOTO_CHECK:
+                self.recheck_due = True
+        elif not self._photo(lane, event.aggregate_id):
+            return False
+        connections.usable_connection()
+        self._settle([event.id])
+        return True
+
     def _wakes(self, lane: str) -> bool:
+        """A page of wakes, each failing alone (DM-114, R7): one whose step or settlement raises
+        stays pending, and the later ones have their turn."""
         pending = self._pending(lane)
         if lane == "policy" and (not self.media or media.media_ports() is None):
             # Publications unrelated to photos need no adapter. A toggle waits for its own.
             other = SettingVersion.objects.exclude(name=ps.PHOTO_CHECK).values("id")
             pending = pending.filter(payload_ref__in=other)
-        events = list(pending[:PHOTO_EVENTS])
+        events = self._page(lane, pending)
+        done = 0
         for event in events:
             if self.stop.is_set():
                 return False
-            if lane == "policy":
-                name = SettingVersion.objects.values_list("name", flat=True).get(
-                    pk=event.payload_ref
-                )
-                if name == ps.PHOTO_CHECK:
-                    self.recheck_due = True
-            elif not self._photo(lane, event.aggregate_id):
-                return False
-            connections.usable_connection()
-            self._settle([event.id])
-        return len(events) == PHOTO_EVENTS
+            try:
+                if not self._wake(lane, event):
+                    return False
+                done += 1
+            except ForeignDatabase:
+                raise
+            except Exception:
+                diagnostics.warning("step_failed", lane=lane)
+                self.passed[lane] = (event.available_at, event.sequence)
+                # A statement that failed belongs to its wake. A session that ended does not.
+                if connection.connection is None or not connection.is_usable():
+                    raise SessionLost from None
+        # Work done asks for another pass at once. A page of failures alone keeps the pause.
+        return bool(done) and len(events) == PHOTO_EVENTS
 
     def _photos(self, lane: str) -> bool:
         after = self.after.get(lane)
@@ -212,11 +251,9 @@ class Worker:
             if not settings_store.read_unlocked(ps.PHOTO_CHECK).content["enabled"]:
                 self.recheck_due = False
                 return False
-            # A publication wakes a page now, including recent approvals. The periodic
-            # sweep catches the rest, including an interrupted wake or undecided check.
-            ids = media.awaiting_recheck(
-                after=after, before=None if self.recheck_due else cutoff, limit=PHOTO_PAGE
-            )
+            # A publication wakes a page now. The periodic sweep catches the rest, including an
+            # interrupted wake or undecided check. Neither asks how old the photo's row is.
+            ids = media.awaiting_recheck(after=after, limit=PHOTO_PAGE)
             self.recheck_due = False
         else:
             ids = media.awaiting_step(lane, after=after, before=cutoff, limit=PHOTO_PAGE)

@@ -62,7 +62,7 @@ from glow_ordering_proof.profile_support import ProfileContext
 LOGIN = "/_allauth/app/v1/auth/login"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 36
+CASE_COUNT = 38
 
 
 @dataclass
@@ -2524,6 +2524,225 @@ def photo_lanes(ctx: ComposedContext) -> str:
         profiles.photo_check(False)
         _drain(loop)
     return "event-only approval and purge, unavailable store, toggle, hold and keyset paging"
+
+
+@case("lanes.a_failed_wake_leaves_the_later_ones_their_turn", "D12")
+def failed_wakes(ctx: ComposedContext) -> str:
+    """R7: a wake whose step raises, or whose settlement does, stays pending and holds no later
+    one. Six wakes wait in a photo's lane and in the policy's, five of them failing each time and
+    in front, so the sixth is out of the first page's reach. A page of failures alone is not work
+    done, and a lost session, a foreign database or a busy lock still ends the pass."""
+    from functools import partial
+    from unittest.mock import patch
+
+    from django.db import connection
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import OutboxEvent, SettingVersion
+    from glow_server import connections, identity, worker
+
+    from glow_ordering_proof.chat_support import drop_connection
+
+    _clear_limits()
+    profiles = ctx.profiles
+    owners = [profiles.member() for _ in range(2)]
+    for owner in owners:
+        profiles.accept_onboarding(owner)
+
+    def photo_wakes() -> list[Any]:
+        """Six uploads' own events, in their order."""
+        keys = [profiles.uploaded_photo(owners[index % 2]) for index in range(6)]
+        rows = OutboxEvent.objects.filter(aggregate_id__in=keys, event_type="media_uploaded")
+        return list(rows.order_by("available_at", "sequence"))
+
+    def policy_wakes(broken: bool) -> list[Any]:
+        version = SettingVersion.objects.filter(name=ps.MEDIA_POLICY).first().id
+        return [
+            _wake("glow-profiles-1", "policy_published", payload=None if broken else version)
+            if index < 5
+            else _wake("glow-profiles-1", "policy_published", payload=version)
+            for index in range(6)
+        ]
+
+    def states(rows: list[Any]) -> list[str]:
+        found = dict(
+            OutboxEvent.objects.filter(pk__in=[r.id for r in rows]).values_list("id", "state")
+        )
+        return [found[row.id] for row in rows]
+
+    def clear(rows: list[Any]) -> None:
+        for owner in owners:
+            for asset in profiles.media(owner)["items"]:
+                removed = profiles.media_intent(owner, "remove", asset_id=asset["asset_id"])
+                expect(profiles.command(owner, "/api/v1/media", removed).status == 200, "removed")
+        OutboxEvent.objects.filter(pk__in=[row.id for row in rows], state="pending").delete()
+
+    waiting, first_five = ["pending"] * 6, ["pending"] * 5
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        for lane in worker.PHOTO_STEPS:
+            loop.due[lane] = float("inf")
+        review = worker.PHOTO_STEPS["review"]
+
+        def two_visits(rows: list[Any], lane: str, what: str) -> None:
+            def visit() -> bool:
+                return bool(loop._lane(lane, partial(loop._wakes, lane)))
+
+            expect(states(rows) == waiting, f"{what}: six wakes wait")
+            expect(visit() is False, f"{what}: five failures are not work done")
+            expect(states(rows) == waiting, f"{what}: each failed wake stays pending")
+            visit()
+            expect(states(rows) == [*first_five, "delivered"], f"{what}: the sixth had its turn")
+
+        # The step raises. The five are tried again, and settle once it no longer does.
+        rows = photo_wakes()
+        failing = {row.aggregate_id for row in rows[:5]}
+        tried: list[Any] = []
+
+        def step(asset: UUID) -> Any:
+            tried.append(asset)
+            if asset in failing:
+                raise ValueError
+            return review(asset)
+
+        with patch.dict(worker.PHOTO_STEPS, {"review": step}):
+            two_visits(rows, "review", "a photo's step")
+            expect(tried == [row.aggregate_id for row in rows], "each tried once, in order")
+            expect(loop.pass_once() is False and tried[6:] == tried[:5], "then the five again")
+            failing.clear()
+            _drain(loop)
+        expect(states(rows) == ["delivered"] * 6, "and each settles once its step runs")
+        clear(rows)
+        _drain(loop)
+
+        # The settlement's own statement fails, on a connection that goes on working.
+        def refuse(held: set[Any]) -> Any:
+            def intercept(execute: Any, sql: str, params: Any, many: bool, context: Any) -> Any:
+                if sql.startswith('UPDATE "glow_persistence_outboxevent"') and held & set(params):
+                    return execute("SELECT 1/0", None, False, context)
+                return execute(sql, params, many, context)
+
+            return connection.execute_wrapper(intercept)
+
+        rows = photo_wakes()
+        with refuse({row.id for row in rows[:5]}):
+            two_visits(rows, "review", "a photo's settlement")
+        clear(rows)
+        _drain(loop)
+        rows = policy_wakes(broken=False)
+        with refuse({row.id for row in rows[:5]}):
+            two_visits(rows, "policy", "a policy's settlement")
+        clear(rows)
+        rows = policy_wakes(broken=True)
+        two_visits(rows, "policy", "a policy's lookup")
+        clear(rows)
+
+        # What ends the pass: nothing after the wake is tried in it.
+        rows = photo_wakes()
+
+        def lose_the_session(asset: UUID) -> Any:
+            drop_connection()
+            return OutboxEvent.objects.count()
+
+        for what, broken, ending in (
+            ("a lost session", lose_the_session, worker.SessionLost),
+            ("a foreign database", identity.ForeignDatabase, identity.ForeignDatabase),
+            ("a busy lock", connections.WorkerBusy, connections.WorkerBusy),
+        ):
+            begun: list[UUID] = []
+
+            def ends(asset: UUID, how: Any = broken, seen: list[UUID] = begun) -> Any:
+                seen.append(asset)
+                if isinstance(how, type):
+                    raise how()
+                return how(asset)
+
+            with patch.dict(worker.PHOTO_STEPS, {"review": ends}):
+                try:
+                    loop.pass_once()
+                except ending:
+                    pass
+                else:
+                    raise CaseFailed(f"{what} did not end the pass")
+            expect(len(begun) == 1, f"{what}: no later wake was tried")
+        expect(states(rows) == waiting, "and every wake is still pending")
+        _drain(loop)
+        expect(states(rows) == ["delivered"] * 6, "the next passes take them all")
+        clear(rows)
+        _drain(loop)
+    return "five failing steps, settlements and lookups, a sixth wake served; three pass endings"
+
+
+@case("lanes.a_reordered_photo_is_still_asked_about", "D12")
+def reordered_recheck(ctx: ComposedContext) -> str:
+    """R6: a member changes the order of two unchecked photos before every page of the recheck's
+    sweep, so neither row is ever a minute old, and both are still asked about each time the pages
+    come round. The other three states keep their minute."""
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+    from glow_domain import media as md
+    from glow_persistence.models import MediaAsset, OutboxEvent
+    from glow_profiles import media
+    from glow_server import connections, samples, worker
+
+    from glow_ordering_proof.profile_support import MEDIA
+
+    _clear_limits()
+    profiles = ctx.profiles
+    owner = profiles.member()
+    profiles.accept_onboarding(owner)
+    ports = samples.media_ports()
+
+    def command(action: str, **fields: Any) -> None:
+        reply = profiles.command(owner, MEDIA, profiles.media_intent(owner, action, **fields))
+        expect(reply.status == 200, f"{action}: done")
+
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        profiles.photo_check(False)
+        order = [profiles.uploaded_photo(owner) for _ in range(2)]
+        _drain(loop)
+        expect(set(order) <= set(media.awaiting_recheck()), "two photos approved unchecked")
+        asked: list[str] = []
+
+        def undecided(asset: UUID, variant: Any) -> Any:
+            asked.append(str(asset))
+            return md.CheckDecision("undecided")
+
+        with patch.object(ports.check, "decide", side_effect=undecided):
+            profiles.photo_check(True)
+            _drain(loop)
+            rounds = -(-len(media.awaiting_recheck()) // worker.PHOTO_PAGE)
+            for turn in range(2):
+                asked.clear()
+                for _ in range(rounds):
+                    order.reverse()
+                    command("reorder", ordered=order)
+                    loop.due.pop("recheck")
+                    loop.pass_once()
+                expect(set(order) <= set(asked), f"round {turn + 1}: both were asked about")
+            # The other three: young, and so left to their events; a minute old, and so found.
+            now = timezone.now()
+            waiting, removed = profiles.uploaded_photo(owner), profiles.uploaded_photo(owner)
+            _drain(loop)
+            command("remove", asset_id=removed)
+            fresh = profiles.uploaded_photo(owner)
+            for lane, key in (("review", fresh), ("check", waiting), ("purge", removed)):
+                for before, found in ((now, False), (now + timedelta(hours=1), True)):
+                    page = media.awaiting_step(lane, after=None, before=before, limit=1000)
+                    expect((key in page) is found, f"{lane}: found only once old enough")
+        with patch.object(ports.check, "decide", return_value=md.CheckDecision("approve")):
+            for _ in range(rounds + 1):
+                loop.due.pop("recheck", None)
+                loop.pass_once()
+        expect(not set(order) & set(media.awaiting_recheck()), "and checked, once it answers")
+        profiles.photo_check(False)
+        _drain(loop)
+        expect(not MediaAsset.objects.filter(pk=fresh, state="quarantined").exists(), "drained")
+        expect(not OutboxEvent.objects.filter(aggregate_id=fresh, state="pending").exists(), "all")
+    return f"two photos reordered before each of {2 * rounds} pages, and asked about in each round"
 
 
 def run_case(ctx: ComposedContext, entry: Case) -> tuple[bool, str]:

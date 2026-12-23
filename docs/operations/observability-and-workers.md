@@ -15,11 +15,11 @@ provider response or message belongs in a log or metric label.
 | Warning | Interpretation |
 |---|---|
 | `lease_failed`, `receipt_failed` | A delivery transaction failed. Recovery locks the event again and counts the attempt once. |
-| `record_failed` | Recovery also failed. No additional attempt was recorded. A committed lease can still be present. One that repeats for the same event has no end of its own: the five attempts end only an event whose failures can be recorded. It holds its lane, in chat every conversation. An operator finds the fault, such as a lock held on the row, and ends it. |
+| `record_failed` | Recovery also failed. No additional attempt was recorded. The deliverer says it, once, with no count: how many attempts the row holds is not known until it is read. A committed lease can still be present. One that repeats for the same event has no end of its own: the five attempts end only an event whose failures can be recorded. It holds its lane, in chat every conversation. An operator finds the fault, such as a lock held on the row, and ends it. |
 | `lease_short`, `lost_lease` | Too little time for another call, or a newer attempt owns the receipt. |
 | `dead_letter`, `mark_failed` | The event ended, or its separate reconciliation mark failed. Inspect the durable event even if the row has no mark. |
 | `provider_missing`, `unknown_type`, `unlisted` | Check the feature configuration or schema and owner table. Unknown pending events remain pending. Retention preserves unlisted events. |
-| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. |
+| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. In a wake-up lane, `step_failed` is one event's step or settlement: it stays pending if it raised, and the later ones go on. |
 | `session_failed`, `registration_failed`, `discard_failed`, `discard_unknown`, `discard_waiting`, `unreached` | Session or registration cleanup failed, or the sweep could not confirm a discard. Check the next scheduled pass. |
 
 Read the outbox state and attempt count through authorized database tooling. A dead
