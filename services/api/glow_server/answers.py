@@ -20,8 +20,10 @@ the server changes. ``request_id`` is new for each answer.
 **A timeout or a lost connection is not that fault** (the brief's D10). Inside a slice's own
 transaction the slice answers it, 503 ``provider_unavailable``, retryable. Where nothing of a slice
 catches it (the read of the session, a read before the locks, allauth's own routes), it reaches
-``server_error``, which gives the same answer (``database_unavailable``). Every command is safe to
-repeat under its own key.
+``server_error``, which gives the same answer (``database_unavailable``). A deadlock is retryable
+too: 409 ``state_conflict`` from chat and F12, and that 503 elsewhere. Every command of Glow's own
+slices is safe to repeat under its own key. allauth's routes have no request key, so a repeat there
+may not complete.
 """
 
 from __future__ import annotations
@@ -98,9 +100,9 @@ def not_found(request: HttpRequest, exception: Any = None) -> HttpResponse:
 
 
 def database_unavailable(exception: BaseException | None) -> bool:
-    """Whether ``exception`` is a timeout or a lost connection, by its type; or SV1's
+    """Whether ``exception`` is a timeout, a lost connection or a deadlock, by its type; or SV1's
     ``RevocationError`` for a step that ended in one (a sign-out, a password change), whose repeat
-    completes it. ``ForeignDatabase`` is neither: a repeat reaches the same other database."""
+    completes it. ``ForeignDatabase`` is none: a repeat reaches the same other database."""
     if isinstance(exception, OperationalError | InterfaceError):
         return True
     if isinstance(exception, InternalError):
@@ -111,7 +113,7 @@ def database_unavailable(exception: BaseException | None) -> bool:
     if not isinstance(exception, RevocationError):
         return False
     outcome, _, reason = exception.code.partition(":")
-    return outcome == "error" and reason in DATABASE_UNAVAILABLE
+    return outcome == "deadlock" or (outcome == "error" and reason in DATABASE_UNAVAILABLE)
 
 
 def server_error(request: HttpRequest) -> HttpResponse:

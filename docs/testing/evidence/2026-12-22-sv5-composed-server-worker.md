@@ -1157,3 +1157,135 @@ Dev Manager 8 settled the dispositions in DM-112 (`9735082`), and its answer is 
 **What was searched before a finding was carried** (PF02-R18): root `AGENTS.md` and this item's brief, D9 to D11, "Exclusions" and the acceptance checks, for each finding's subject and its answer. Three contradict the item's own text and are not carried as nits: N2 and the deadlock (D10), N3 (B's acceptance check). R3 and R4 touch D10's sentence, which now says what holds for each (AY1a, AY2a). No other rule or claim was found against R5, N1 or N5 to N11.
 
 **N4: what this record's section B says and is not so.** "Below that, the request itself would end before that wait" is false at request timeouts of 4 to 7 seconds, where the lock's timeout ends it first. A sign-in whose last step times out does store one thing, `last_login`. `connect_timeout` is for each address, so 20 seconds in all with `localhost`. "A test holds it", of `migrate`'s set, is a search of the source for two spellings.
+
+## B-C1
+
+- **Session:** SV5 B-C1's implementation session, started by Nathan from [B-C1's prompt](https://github.com/amthorn78/glow-dating-app/blob/27e9b91f90ec409983dc87697d56c2586747cb45/docs/ephemeral/2026-12-23-sv5-b-c1-prompt.md), revision 1, at **`27e9b91f90ec409983dc87697d56c2586747cb45`** of the manager branch `claude/practical-maxwell-nw906f`. The specification is DM-112's report, sections 3 and 6.
+- **Branch:** `claude/eager-fermat-hp5ax8`, which the push filter's `claude/**` covers.
+- **Code head:** `e33a6135932875bd2ecbf8681c5a9081a4af0365`, one commit. **Records head:** the commit that adds this section, pushed after the code head's run had finished.
+- **What B-C1 did not touch:** how any writer locks or writes, `glow_chat/contact.py`, the sweep's steps, a guide, a lock, the workflow, a migration, a contract, the mobile app, a provider, HDE or a stored credential.
+
+### The stop, and Nathan's answer
+
+**The prompt's pause case could not fail without the correction.** Point 7 (and DM-112, section 6) holds "the profile's row, against a pause", as something only the nested writer waits for. But the command itself, `set_visibility`, takes that row `FOR UPDATE` (`_profile`) before it calls `glow_chat`'s `pause_profile`. Every row lock conflicts with `FOR UPDATE`, so the outer transaction is the one that waits.
+
+Shown on PostgreSQL, on the code as it was, in a copy outside the checkout and before any change to the repository. The waiting statement was read from `pg_stat_activity`:
+
+| Held on another connection | The statement that waits | The answer on the code as it was |
+|---|---|---|
+| The profile's row, `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE` or `FOR KEY SHARE`, against a pause | The command's own `SELECT … FOR UPDATE` | 503, retryable, each time: the case would pass without the correction |
+| `LOCK TABLE glow_persistence_profile IN SHARE MODE`, against a pause | The nested writer's `UPDATE` of the profile | 409 `state_conflict`, not retryable |
+| The match's row, `FOR UPDATE`, against an unmatch | The nested writer's `SELECT … FOR UPDATE` | 409, not retryable |
+| `LOCK TABLE glow_persistence_match IN SHARE MODE`, against a like that makes a match | The nested writer's `INSERT` | 409, not retryable |
+
+The prompt's stop rule covers another form, and a case that cannot be made to fail, so the session stopped and asked. **Nathan's answer, the same day:** hold the profile table in SHARE mode, the form the prompt already gives the like. The command, the place and the assertions are the prompt's. The other two cases are as the prompt has them.
+
+### The environment check and the start gate
+
+- **Names only.** None of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` is set, and no `STREAM_*`, `PG*`, `R2_*`, `CLOUDFLARE_*`, `CF_*` or `RAILWAY_*` name. Present, by name only (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN` and `GITHUB_TOKEN`. No value of them was read or printed, or passed to a repository command; every repository command ran under `env -i` with only its own variables.
+- **Toolchain:** Python 3.12.14, Node 24.19.0, npm 11.9.0, Docker 29.10.1.
+- **The start gate** passed whole: a full clone (`git fetch --unshallow`), `HEAD` at the prompt's commit, that commit on the live manager branch, B's reviewed code under it, no owned path or brief changed there since, and no "B-C1" in this record.
+
+### What changed, by the prompt's points
+
+1. **The three places.** In `_chat_checked` (`glow_profiles/operations.py`) and `_checked` (`glow_discovery/interactions.py`), a `deadlock`, or an `error` whose reason is in `DATABASE_UNAVAILABLE`, raises `Refused(PROVIDER_UNAVAILABLE, "chat_<outcome>:<reason>")`, which both slices' views already answer as 503, retryable. The like's check in `interact` keeps `state_conflict` for a refusal and hands any other result to `_checked`; `no_change`, which `_checked` lets through, is still refused there, so nothing but `applied` makes a match. Why: nothing was stored, a repeat would work, and the member was told the opposite.
+2. **The handler.** `database_unavailable` (`glow_server/answers.py`) also takes a `RevocationError` whose outcome is `deadlock`: SV1's own rule is that a repeat completes the step.
+3. **The guard.** `connecting_as` and `usable_connection` (`glow_server/connections.py`) share `_transaction_open`: inside a transaction, or `connection.connection is not None and not connection.autocommit`.
+4. **Words,** all of point 4, with nothing left out: `answers.py`'s docstring and `database_unavailable`'s; `SweepReport`'s counts and "A row that fails waits its turn again" in `sweeps.py`; and in `connections.py`, the sentence on request timeouts below 8 seconds, and what `usable_connection` refuses. The first of those two now says that the lock's timeout ends such a wait first, which holds from 1 second to 7, not only from 4.
+5. **Offline tests.** `test_nested_writers_offline.py` (new, three tests): the two functions called, and the like's own body run, with ten results each: applied, no change, a refusal, a missing row, a deadlock, each of the three names, an integrity error and another error. `test_server_connections.py`: the guard's four states, for both helpers. `test_server_answers.py`: a session's and a password change's deadlock, raised by SV1's own two functions. `test_notifications_delivery_offline.py`: R7's two pins, which run the step itself over stand-ins and compare all it does, in order.
+6. **The chat suite's exact count.** `sweeps.a_save_before_the_sweeps_key_change_wins` compares the whole tuple of pending counts, `(0, 1, 0, 0, 0, 0, 0)`.
+7. **Three database cases** in the composed suite. Below.
+8. **The pinned counts:** 26 becomes 29 in `composed_cases.py`, `test_composed_offline.py` and the proof's README.
+
+**The count: 55 non-test lines,** added and removed, of the 60 allowed, by `git diff --numstat 27e9b91… e33a613…` over the five files: `interactions.py` 12, `sweeps.py` 5, `operations.py` 9, `answers.py` 12, `connections.py` 17.
+
+### The three cases: what each holds, and why only the nested writer waits for it
+
+| Case | Held | Why the command gets past it | What the nested writer sends |
+|---|---|---|---|
+| `timeouts.a_match_held_against_an_unmatch_answers_retryable` | The match's row, `FOR UPDATE` | It locks both accounts and reads the match with no lock | `unmatch` locks that row `FOR UPDATE` |
+| `timeouts.a_profile_held_against_a_pause_answers_retryable` | The profile table, SHARE | SHARE lets rows be locked (`SELECT … FOR UPDATE`) and none be written, and the command writes no profile itself | `pause_profile` updates the profile |
+| `timeouts.the_matches_held_against_a_like_that_matches_answers_retryable` | The match table, SHARE | It reads matches and writes none. It has written its own row and used its page by then | `activate_reciprocal` inserts the match |
+
+- **Each case checks which statement waits,** in `pg_stat_activity`, and that it is the only one. So a case fails if the command itself ever comes to wait for what is held.
+- **Then:** 503 `provider_unavailable`, retryable, after the lock's timeout (1.2 seconds, at a request timeout of 3); every account, like, match, profile and page with its state and version, and the number of bindings, identities, request keys and events, as before; the same command under the same key succeeds, with one key stored; and sent a third time it is a replay that stores nothing.
+- **A lock is held; no connection is dropped.**
+
+### Each earlier test changed
+
+The prompt's eight, and no other. A trial of points 1 to 4 in a copy failed exactly these among the API's 961 tests, and none of the proof's 475.
+
+| Test | What changed |
+|---|---|
+| `test_server_connections.py`, the five the prompt names | Their stand-in gained `autocommit`, kept as Django keeps it, and `get_autocommit`. No assertion changed |
+| `test_server_answers.py`, `test_a_timeout_or_a_lost_connection_is_retryable_and_nothing_else_is` | "a sign-out that deadlocked" is among the retryable ones |
+| `test_interactions_offline.py`, `test_every_refusal_reason_in_the_commands_is_a_code` | `PROVIDER_UNAVAILABLE` is one more allowed code |
+| `test_profile_recompute.py`, `test_only_the_recompute_writes_a_profiles_state` | Two line numbers: 927 to 934, and 947 to 954 |
+
+Beside them, point 6's case and point 8's counts. **No earlier assertion outside the prompt's table changed.**
+
+### The reversals
+
+Each in a copy of its own outside the checkout.
+
+| Taken out | What failed |
+|---|---|
+| `_chat_checked`: the timeout; the deadlock | Offline 1 each, `test_both_functions_answer_each_kind_of_result`, at `_chat_checked` |
+| `_checked`: the timeout; the deadlock | Offline 2 each: the same test, at `_checked`, and the like's |
+| The like's check: the timeout; the deadlock | Offline 1 each, `test_the_like_makes_a_match_only_when_applied_and_answers_each_other_kind` |
+| The like hands nothing to `_checked` | Offline 1, the same test; and the like's database case alone: "found 409 state_conflict, retryable False" |
+| The like takes `no_change` as a match | Offline 1, the same test |
+| The handler's condition | Offline 2: SV1's two deadlocks and "a sign-out that deadlocked", each 500, not retryable |
+| The guard | Offline 1, `test_open_without_autocommit_both_refuse_and_touch_nothing`, at both helpers |
+| The guard written with `get_autocommit()` | Offline 13, all in `test_server_connections.py`: it makes a connection before anything else (`['ensure', 'close', 'close']`) |
+| The guard written as `not connection.autocommit` alone | Offline 5, among them the guard's first state and its fourth |
+| A held reference handed to the store | Offline 2: "discard reference-1" where the row alone goes |
+| The step's `continue` | Offline 1: the row is read, discarded and deleted; and point 6's case on the database: `(1, 1, 1, 0, 0, 0, 0)` |
+| **The three cases on the code as it was** (`27e9b91`) | All three: "an unmatch", "a pause" and "a like that matches", each "503 provider_unavailable, retryable (found 409 state_conflict, retryable False)" |
+
+### The checks
+
+In clean environments, on the code head's tree:
+
+| Check | Result |
+|---|---|
+| The trusted classifier from `main` (`3904697`), extracted outside the checkout, `python3 -I … --base 3904697… --head e33a613… --merge-base` | `"full": true` |
+| `git diff --name-only 27e9b91… e33a613…` | 15 paths, each an owned one |
+| API: `manage.py check`; `makemigrations --check --dry-run` | no issues; No changes detected |
+| API: `manage.py test`, every module of `tests`, in three parts side by side | 971 tests, OK (961 before) |
+| API: `ruff check .`, `ruff format --check .`, `mypy` | passed; 239 files; no issues in 143 source files |
+| Contracts' Python tests | 55 tests, OK |
+| Proof: offline tests | 475 tests, OK, as before |
+| Proof: `ruff check .`, `ruff format --check .`, `mypy` | passed; 86 files; no issues in 86 source files |
+
+**Local database runs** (iteration, not evidence; P06.DB's D4): throwaway PostgreSQL containers from the pinned image digest, on loopback ports 5441 to 5445, with generated passwords, identities, markers and keys in files only the session's user could read, in its scratch directory. Migrations reached them only through the proof's own commands. The composed suite 29 of 29 and the chat suite 71 of 71, whole, both scans clean. A small runner outside the repository narrowed a suite to the named cases for the trial and the reversals. All containers and their files are removed.
+
+### The run of record
+
+[Foundation run 51261388130](https://github.com/amthorn78/glow-dating-app/actions/runs/51261388130), started by the push of the code head `e33a6135932875bd2ecbf8681c5a9081a4af0365` on 23 December 2026 at 06:00 UTC, finished at 06:07 UTC: **success**, thirteen of thirteen jobs, attempt 1. It is the only run on that head; nothing was pushed while it ran, and it was not re-run.
+
+| Job | Duration | What it showed |
+|---|---|---|
+| Change scope | 5 s | full scope |
+| API checks | 149 s | 971 tests, OK (2 skipped, as before in CI's shallow clone); contracts 55 |
+| Mobile checks | 430 s | |
+| API mobile smoke | 97 s | |
+| API artifact checks | 24 s | |
+| Stream proof checks | 73 s | 648 tests, OK |
+| Database proof checks (ordering) | 407 s | reference 56 of 56, adapter 108 of 108, read 66 of 66; PASS |
+| Database proof checks (identity) | 164 s | 55 of 55; phase 66 s |
+| Database proof checks (profile) | 159 s | 77 of 77; phase 83 s |
+| Database proof checks (discovery) | 282 s | 70 of 70; phase 195 s |
+| Database proof checks (chat) | 360 s | 71 of 71, point 6's case with its exact count; phase 261 s |
+| **Database proof checks (composed)** | 154 s | **29 of 29** (26 before), the three new cases each 503 after 1.2 s; phase 56 s |
+| Foundation gate | 2 s | "Application checks passed" |
+
+Each database job also ran the proof's 475 offline tests. Every suite's scans were clean, and D14's row locks passed in all six.
+
+### Limits and deviations
+
+- **The pause case holds the table, not the row,** on Nathan's word (above). DM-112's section 6 has the same words as the prompt.
+- **A deadlock is shown offline only.** No case makes a real one inside a nested writer. The offline tests give each place the result `glow_chat`'s `_run` returns for one.
+- **One place, one command.** Each case drives one of its place's commands. A consent, a resume, a block and an unblock go through the same two functions and have no case of their own.
+- **Every `InternalError` in a nested writer is answered as a timeout,** by its type's name, as the slices' own rule has it (`DATABASE_UNAVAILABLE`; DM-112 kept it).
+- **`answers.py` says that a repeat on allauth's routes may not complete.** What the app does then is the contracts guide's, which the manager changes when it integrates this.

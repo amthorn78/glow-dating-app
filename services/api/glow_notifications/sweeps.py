@@ -37,7 +37,8 @@ its own short transactions, bounded per run (``ROWS_PER_STEP``), in D24's order:
    refused, and nothing is ever written again. A failure at any step, the process's own end
    included, leaves the row for a later run, and a second discard changes nothing (the store's
    port). **A row that fails waits its turn again:** its new ``updated_at`` puts it behind the
-   others, so rows the store keeps refusing never keep the rest from theirs. The first step's
+   others, so rows the store keeps refusing never keep the rest from theirs. One whose key change
+   failed with no effect keeps its place. The first step's
    statement and the row's delete can each fail with their effect unknown, since a commit can take
    effect with its answer lost; the sweep counts that as unknown, and either way the reference is
    in a row, or already discarded. The sweep writes no non-null ``token_secret_ref``.
@@ -107,6 +108,8 @@ SESSION = (
 class SweepReport:
     """What one run did, as counts only."""
 
+    # Marked also counts a session found already marked. Failed, here and for the registrations,
+    # also counts one whose commit may have taken effect with its answer lost.
     sessions_marked: int = 0
     sessions_failed: int = 0
     registrations_revoked: int = 0
