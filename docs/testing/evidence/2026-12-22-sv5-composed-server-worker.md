@@ -1289,3 +1289,17 @@ Each database job also ran the proof's 475 offline tests. Every suite's scans we
 - **One place, one command.** Each case drives one of its place's commands. A consent, a resume, a block and an unblock go through the same two functions and have no case of their own.
 - **Every `InternalError` in a nested writer is answered as a timeout,** by its type's name, as the slices' own rule has it (`DATABASE_UNAVAILABLE`; DM-112 kept it).
 - **`answers.py` says that a repeat on allauth's routes may not complete.** What the app does then is the contracts guide's, which the manager changes when it integrates this.
+
+### Manager verification of B-C1 (23 December 2026)
+
+App Manager 15, at the code head `e33a613` and the records head `5e31d22`:
+
+- **The branch:** the prompt's commit is the code head's parent, and the records head changes this record only. 15 paths, each an owned one. The trusted classifier: `"full": true`. No lock, workflow, `Dockerfile`, migration or contract changed.
+- **The count,** by `git diff --numstat`: 55 non-test lines in five files, of 60. So a delta review reads it (DM-112).
+- **The run of record,** 51261388130, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 971 API tests, 475 proof tests, every suite's verdict PASS, D14's row locks PASS in all six, every scan clean, "Application checks passed".
+- **The manager's own run** on a clean export: 971 API tests, 475 proof tests, lint, format, types, and no migration to make.
+- **The diff read whole** against DM-112's section 6: the three places, the handler, the guard and the words are its form.
+- **The pause case's other hold:** `set_visibility` locks the profile's row `FOR UPDATE` before the nested writer (`operations.py`, `_profile`), so the row could not serve; the table in SHARE mode stops the writer's `UPDATE` alone. The case still holds "something that only the nested writer waits for", which is DM-112's own condition. It is listed for the pre-merge read.
+- **Ten reversals of the manager's own.** Nine are caught by the API's offline tests: every error retryable, in each of the two functions; a refusal retryable; the like's refusal through `_checked`; a timeout that makes the match; every `RevocationError` retryable; the guard without the transaction; the guard left out of `connecting_as`; a gone row still deleted. **One is not:** a sign-out that ended in a final database error (`error:IntegrityError…`), answered as retryable, fails no test. The code answers it rightly. The gap is B's, and is put to the delta review.
+- **Codex** on `27e9b91`, before this correction: two findings, both P2, a nested writer's timeout and the guard's autocommit. Both are B-C1's points 1 and 3.
+- **With the integration,** the manager applied AY2 and AY3a as given (DM-112): the contracts guide, `configuration.md` and "Carried to AC1's brief".

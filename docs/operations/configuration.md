@@ -356,10 +356,12 @@ worker is never recycled by a request count.
 
 **Answers and the log.** Every answer Django gives is JSON: an address no slice serves, a
 request Django refuses itself (a wrong host, a body over 16,384 bytes, a malformed
-one) and an uncaught error each get the contract's `Error` with no detail. A timeout or a lost
-connection to the database is 503 `provider_unavailable`, retryable, on every route, whether a
-slice's own transaction met it or nothing of a slice did; any other uncaught error is 500, not
-retryable. No middleware sends `X-Frame-Options`: no answer is a page.
+one) and an uncaught error each get the contract's `Error` with no detail. A timeout, a deadlock or a
+lost connection to the database that reaches the server's handler is 503 `provider_unavailable`,
+retryable; a slice's own transaction answers one itself, retryable too. allauth's routes have no
+request key, so a repeat there may not complete: the
+[contracts guide](../architecture/production-contracts.md) says what the app does. Any other
+uncaught error is 500, not retryable. No middleware sends `X-Frame-Options`: no answer is a page.
 A request Gunicorn refuses itself (a request line over 2,048 bytes, a header over
 4,096 or more than 32 of them, a bad method) gets Gunicorn's own short HTML page.
 `/health/live` answers 200; `/health/ready` answers 200 only when the database is

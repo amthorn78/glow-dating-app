@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.9 · **Recorded:** 22 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM15-22 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM15-23 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -145,7 +145,7 @@ Each rule gives:
 
 - **Rule:** Before a brief, consultation or proposal names an existing function, DTO, setting or reviewed rule as a mechanism, read its signature and docstring, the DTO's properties or the rule's text, and cite the line. Before proposing a change to stored data, read every DTO and read that returns it, the writers that compare its version and the model's checks on it. When a brief adds a screen or changes access, read how access is enforced at render (the layout's `Stack.Protected` lines), name that line in the owned paths and ask for a rendered test of it. A design that changes a reviewed rule says so. Before a brief says what earlier tests do, read the tests and the proof cases for every behaviour, setting or case it changes or adds, and the tests that pin their plan, their count or a source line by number; name those expected to change, and the records that state a count it changes. A statement that the code lacks a behaviour reads the code that would do it, the writer and not only its port, and cites it. Before a design changes a contract, a stored row or a shared function, search for every reader of the contract file, every writer and checker of the row and every caller of the function, in every package. Before a form is proposed for one part of a route, read the whole route, from each entry to each answer. A brief that plans a journey names, for each step, the code that makes its precondition true.
 - **Check:** each named mechanism carries a file and line read at the brief's commit; each statement about earlier tests names the tests and pins read; each search's terms and what it found, in the brief or the prompt.
-- **Sources:** AM10-02, AM10-11, AM10-15, AM12-22, AM12-24, AM12-33, AM12-37, AM12-39, AM12-46, AM15-04, AM15-05, AM15-06, AM15-20.
+- **Sources:** AM10-02, AM10-11, AM10-15, AM12-22, AM12-24, AM12-33, AM12-37, AM12-39, AM12-46, AM15-04, AM15-05, AM15-06, AM15-20, AM15-23.
 - **Changed:** 1.9 added the missing behaviour, the search for readers, writers and callers, the whole route and the journey.
 - **Home:** PF02.
 
@@ -160,7 +160,7 @@ Each rule gives:
 
 - **Rule:** Before proposing a test, a check or the words for what a check refuses: confirm that a reversal of the code it covers can make it fail, given every other condition proposed with it. For a changed value, name the observation only the new value produces, and say what the old value would do there. Try forms just inside proposed words, or say they are untried; words name syntax, not categories. Read a replacement for one sentence with the sentences after it.
 - **Check:** each proposed test names its reversal and the observation that distinguishes it.
-- **Sources:** AM8-05, AM9-08, AM10-07.
+- **Sources:** AM8-05, AM9-08, AM10-07, AM15-23.
 - **Home:** PF02.
 
 #### PF02-R17 — Read a Dev Manager report whole when disposing of it
@@ -605,7 +605,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | Something named in a brief, prompt or proposal without reading the code | 14 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20 | R14, R15, R23 to R25, R57 |
 | An earlier test, case, reader or list that a brief or prompt did not name | 14 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17 | R14, R23, R25 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |
-| A prompt that could not work as written | 8 | AM2-02, AM5-15, AM8-17, AM9-06, AM10-13, AM11-21, AM11-22, AM11-24 | R20, R22, R25 to R27 |
+| A prompt that could not work as written | 9 | AM2-02, AM5-15, AM8-17, AM9-06, AM10-13, AM11-21, AM11-22, AM11-24, AM15-23 | R20, R22, R25 to R27 |
 | A Codex result not read, or not waited for, before the next step | 8 | AM2-06, AM7-13, AM8-01, AM11-17, AM11-28, AM11-29, AM13-05, AM15-09 | R39, R40, R49, R65 |
 | A turn ended with the manager's own step undone, or waiting on nothing | 4 | AM7-09, AM8-16, AM11-05, AM11-10 | R41, R42, R48 |
 | A question or choice put to Nathan that was not his, or not explained | 6 | AM4-01, AM4-02, AM5-23, AM7-12, AM9-10, AM11-18 | R19, R43, R45, R47 |

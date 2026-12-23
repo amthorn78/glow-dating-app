@@ -1,4 +1,4 @@
-# Current handoff — App Manager 15 (23 December 2026; SV5 B reviewed; its correction B-C1 next)
+# Current handoff — App Manager 15 (23 December 2026; SV5 B corrected by B-C1; its delta review next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`, the last as [P06.2 to its merge](history/p06-2-handoff.md).
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 15 | Nathan, then SV5 B-C1's session | Its report (`docs/ephemeral/2026-12-23-sv5-b-c1-prompt.md`), given 23 December. At its integration AY2 and AY3a are applied (DM-112) | Ask Nathan; look for its branch and run |
+| App Manager 15 | PR67's run and Codex; then Nathan with the delta review's prompt (`docs/ephemeral/2026-12-23-sv5-b-c1-delta-review-prompt.md`) | The delta review's report | Read the pull request; ask Nathan |
 
 ## Next actions
 
-1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-111 applied). Four sessions: A1 (the sample adapters' guard) and A2 (the composed server, with its corrections) are merged; B (the safe sweeps) is built and verified (`c8f2346`), reviewed (changes requested, narrowly), with its correction B-C1 next (DM-112); then C (the worker), which also makes the notification sweep's steps fail alone. **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107); and no environment serves sign-in to a person before allauth's upgrade ("Carried to AC1's brief"; DM-108, DM-111).
+1. **SV5, the composed server and the worker:** [its brief](../planning/sv5-composed-server-worker.md), revision 3 (DM-107 to DM-111 applied). Four sessions: A1 (the sample adapters' guard) and A2 (the composed server, with its corrections) are merged; B (the safe sweeps) is built and verified (`c8f2346`), reviewed (changes requested, narrowly), and corrected by B-C1 (`e33a613`), with its delta review next; then C (the worker), which also makes the notification sweep's steps fail alone. **Binding:** nothing but the proof runs the notification sweep until session B merges (DM-106, AS2; DM-107); and no environment serves sign-in to a person before allauth's upgrade ("Carried to AC1's brief"; DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.9 (OD-95), read in DM-112; it changes with each mistake from now on (PF02-R69). Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (23 December 2026)
 
 - **Open PRs:** PR67, SV5 B's and PF02 1.9's, a draft from the manager branch (PR66 merged on 22 December).
-- **Remote branches, seven:** `claude/lucid-franklin-n8rzau` (`466c743`, SV5 B's, merged into the manager branch); `main` (`3904697`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`9735082`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, eight:** `claude/lucid-franklin-n8rzau` (`466c743`, SV5 B's) and `claude/eager-fermat-hp5ax8` (`5e31d22`, B-C1's), both merged into the manager branch; `main` (`3904697`); `claude/practical-maxwell-nw906f` (App Manager 15's); `claude/dev-manager` (`9735082`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
