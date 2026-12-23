@@ -6,7 +6,8 @@ and the migration ledger, serves the composed server's own WSGI application on a
 this process, runs every case in ``composed_cases`` in order, then checks that no secret the run
 handled (the identity suite's ``SecretLedger``: passwords, codes, tokens, the run's three secret
 files, the values derived from ``SECRET_KEY`` and the database's identity) and no member value it
-sent (``ValueLedger``) appears in any log record, in anything the process wrote, in a response
+sent (``ValueLedger``), no account's identifier and nothing of an answer of the chart stand-in, kept
+or thrown away (SV5 C2-C1), appears in any log record, in anything the process wrote, in a response
 header, in anything a server process it started printed, or in the results JSON it would write. A
 results JSON that holds one is not written. It prints one line per case and ``COMPOSED VERDICT:
 PASS`` or ``FAIL``, and exits 0 only on a pass. The job's own check (``composed_scan``) then scans
@@ -105,13 +106,16 @@ def _file_secrets() -> list[str]:
 
 def run(results_path: Path | None, server_python: str, decoy_database: str) -> int:
     from django.conf import settings
+    from glow_server import samples
 
     from glow_ordering_proof import composed_cases
     from glow_ordering_proof.composed_support import (
         HttpContext,
         LoopbackServer,
         clocks_no_held_value_can_equal,
+        hold_accounts,
         logging_to_the_capture,
+        watch_answers,
     )
     from glow_ordering_proof.discovery_support import DiscoveryContext
     from glow_ordering_proof.identity_scan import results_text
@@ -169,9 +173,11 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
                 server_python,
                 decoy_database,
             )
+            watch_answers(samples.chart_resolver(), values)
             for entry in composed_cases.CASES:
                 case_started = time.monotonic()
                 passed, detail = composed_cases.run_case(ctx, entry)
+                hold_accounts(values)
                 record = CaseRecord(
                     entry.case_id,
                     list(entry.checks),

@@ -1,5 +1,5 @@
 """The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10;
-SV5 C1 and C2, its D11 to D14).
+SV5 C1, C2 and C2-C1, its D11 to D14).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -16,7 +16,9 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
   (DM-112), a lock that only a chat writer nested in a slice's transaction waits for, one case for
   each place that judges such a writer's result.
 - **The worker** (SV5 C1, C2): its connection, its lanes and its real process; one failed wake, the
-  recheck a reorder put off, and the chart step.
+  recheck a reorder put off, and the chart step. Since C2-C1 (DM-116), many failed wakes and new
+  ones, a session lost inside a step's own transaction, an answer for another revision, and a birth
+  text the chart port would read as blank.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -82,7 +84,7 @@ PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 46
+CASE_COUNT = 50
 
 
 @dataclass
@@ -1936,9 +1938,11 @@ def journey(ctx: ComposedContext) -> str:
     step, no deliverer and no sweep, and writes no row: it waits for a state it can read. It plays
     the mailbox, the phone's upload and the store's event, and reads the phone's notifications from
     the sample transport."""
+    from unittest.mock import patch
+
     from glow_domain.notifications import TokenReference
     from glow_identity import mail
-    from glow_persistence.models import ChatBinding, DeviceRegistration, Match
+    from glow_persistence.models import ChatBinding, DeviceRegistration, Match, OutboxEvent
     from glow_profiles import media_fixtures
     from glow_server import samples
 
@@ -1947,6 +1951,15 @@ def journey(ctx: ComposedContext) -> str:
     discovery, profiles, chat = ctx.discovery, ctx.profiles, _chat(ctx)
     profiles.watch_store()
     store, transport = samples.token_store(), samples.push_transport()
+    # Each token's reference as it is given out: the sign-outs discard them before the end.
+    given: dict[str, str] = {}
+    put = store.put
+
+    def keeping(token: Any) -> Any:
+        reference = put(token)
+        given[reference.value] = token.reveal()
+        return reference
+
     expect(
         samples.media_ports().storage is media_fixtures.default_storage(),
         "the server's photo ports are over this process's one store",
@@ -1955,7 +1968,11 @@ def journey(ctx: ComposedContext) -> str:
         _until(lambda: _undone() == 0, "what earlier cases left is done")
     mailed, matches, pushed = len(mail.outbox()), Match.objects.count(), len(transport.recorded)
     mark = len(ctx.capture.written)
-    with ctx.statements.window() as seen, the_worker():
+    with (
+        patch.object(store, "put", side_effect=keeping),
+        ctx.statements.window() as seen,
+        the_worker(),
+    ):
         (first, _), (second, _) = _arrive(ctx), _arrive(ctx)
         discovery.hold_area(NEW_YORK)
         for member in (first, second):
@@ -1984,6 +2001,7 @@ def journey(ctx: ComposedContext) -> str:
         _until(lambda: _undone() == 0, "the worker made the channel")
         # A device each.
         phones: dict[str, str] = {}
+        installations: dict[str, str] = {}
         for name, member in (("first", first), ("second", second)):
             # A token no other case holds: the pool's are each case's from its first.
             installation = chat.installation()
@@ -1992,7 +2010,7 @@ def journey(ctx: ComposedContext) -> str:
             chat.notifications(chat.register(member, installation, token=token), "the device")
             saved = chat.save_settings(member, installation, True, True, 1)
             chat.notifications(saved, "the settings")
-            phones[name] = token
+            phones[name], installations[name] = token, installation
         _hold_references(ctx)
 
         def notified(name: str) -> list[Any]:
@@ -2003,13 +2021,14 @@ def journey(ctx: ComposedContext) -> str:
                 if store.resolve(TokenReference(push.reference)) == phones[name]
             ]
 
+        submissions: dict[str, str] = {}
         # A message each way: sent, read by the other, and told once, to the other's phone only.
         for author, reader, told, silent in (
             (first, second, "second", "first"),
             (second, first, "first", "second"),
         ):
             before = {name: len(notified(name)) for name in phones}
-            submission = chat.sent(author, match.id, deliver=False)
+            submission = submissions[told] = chat.sent(author, match.id, deliver=False)
 
             def arrived(who: Member = reader, what: str = submission) -> bool:
                 page = chat.history(who, match.id)
@@ -2055,6 +2074,19 @@ def journey(ctx: ComposedContext) -> str:
 
             _until(ended, "its device is signed out too, and its token discarded")
         _until(lambda: _undone() == 0, "the queue drains whole")
+    # The journey's pushes, all of them, read once the queue is empty (C6): each member's phone was
+    # told of the one message sent to them, under a key of its own, and nothing else was asked for.
+    pushes = transport.recorded[pushed:]
+    expect([push.outcome for push in pushes] == ["accepted"] * 2, "two pushes, each accepted")
+    told_of = {
+        name: str(OutboxEvent.objects.get(event_type="notify_message", aggregate_id=sent).id)
+        for name, sent in submissions.items()
+    }
+    expect(
+        {(push.idempotency_key, given.get(push.reference)) for push in pushes}
+        == {(f"{told_of[name]}:{installations[name]}", phones[name]) for name in phones},
+        "each under its own message's key, to the right member's phone",
+    )
     own = threading.get_ident()
     expect(_wrote(seen, own) == [], "the case's own thread wrote no row")
     warned = ctx.written_since(mark)
@@ -2508,6 +2540,26 @@ def _wake(schema: str, kind: str, *, aggregate: Any = None, payload: Any = None)
     )
 
 
+@contextmanager
+def _minutes_pass() -> Iterator[Callable[[float], None]]:
+    """The worker's own clock, which the case moves on by so many seconds. Nothing else's moves:
+    the database's time, the threads' and the driver's are what they are."""
+    import time
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from glow_server import worker
+
+    ahead = [0.0]
+
+    def later(seconds: float) -> None:
+        ahead[0] += seconds
+
+    moved = SimpleNamespace(monotonic=lambda: time.monotonic() + ahead[0], sleep=time.sleep)
+    with patch.object(worker, "time", moved):
+        yield later
+
+
 def _drain(loop: Any) -> None:
     for _ in range(100):
         if not loop.pass_once():
@@ -2790,8 +2842,9 @@ def photo_lanes(ctx: ComposedContext) -> str:
 def failed_wakes(ctx: ComposedContext) -> str:
     """R7: a wake whose step raises, or whose settlement does, stays pending and holds no later
     one. Six wakes wait in a photo's lane and in the policy's, five of them failing each time and
-    in front, so the sixth is out of the first page's reach. A page of failures alone is not work
-    done, and a lost session, a foreign database or a busy lock still ends the pass."""
+    in front, so the sixth is out of the first page's reach. A failed one is tried again a minute
+    later, on the worker's own clock, which the case moves (DM-116). A page of failures alone is not
+    work done, and a lost session, a foreign database or a busy lock still ends the pass."""
     from functools import partial
     from unittest.mock import patch
 
@@ -2837,7 +2890,7 @@ def failed_wakes(ctx: ComposedContext) -> str:
         OutboxEvent.objects.filter(pk__in=[row.id for row in rows], state="pending").delete()
 
     waiting, first_five = ["pending"] * 6, ["pending"] * 5
-    with connections.single_worker():
+    with connections.single_worker(), _minutes_pass() as later:
         loop = worker.Worker(threading.Event())
         _drain(loop)
         for lane in worker.PHOTO_STEPS:
@@ -2868,8 +2921,11 @@ def failed_wakes(ctx: ComposedContext) -> str:
         with patch.dict(worker.PHOTO_STEPS, {"review": step}):
             two_visits(rows, "review", "a photo's step")
             expect(tried == [row.aggregate_id for row in rows], "each tried once, in order")
+            expect(loop.pass_once() is False and len(tried) == 6, "none is tried again at once")
+            later(worker.WAKE_SECONDS)
             expect(loop.pass_once() is False and tried[6:] == tried[:5], "then the five again")
             failing.clear()
+            later(worker.WAKE_SECONDS)
             _drain(loop)
         expect(states(rows) == ["delivered"] * 6, "and each settles once its step runs")
         clear(rows)
@@ -2926,11 +2982,148 @@ def failed_wakes(ctx: ComposedContext) -> str:
                     raise CaseFailed(f"{what} did not end the pass")
             expect(len(begun) == 1, f"{what}: no later wake was tried")
         expect(states(rows) == waiting, "and every wake is still pending")
+        later(worker.WAKE_SECONDS)
         _drain(loop)
         expect(states(rows) == ["delivered"] * 6, "the next passes take them all")
         clear(rows)
         _drain(loop)
     return "five failing steps, settlements and lookups, a sixth wake served; three pass endings"
+
+
+@case("lanes.neither_failed_nor_new_wakes_hold_the_other", "D12")
+def wakes_share_a_lane(ctx: ComposedContext) -> str:
+    """DM-116, BC1, on the real queue, with a second of the worker's clock for each step and each
+    pause. Behind eighty wakes that always fail, more than a minute can try, a healthy one
+    settles; and while five new ones fail at each pass, an older one settles after its minute."""
+    from functools import partial
+    from unittest.mock import patch
+
+    from glow_persistence.models import OutboxEvent
+    from glow_profiles.tx import Result
+    from glow_server import connections, registry, worker
+
+    failing: set[UUID] = set()
+    tried: list[UUID] = []
+    spent = [0]
+
+    def wakes(count: int, *, fail: bool) -> list[Any]:
+        rows = [_wake(registry.PROFILE, "media_uploaded") for _ in range(count)]
+        if fail:
+            failing.update(row.aggregate_id for row in rows)
+        return rows
+
+    with connections.single_worker(), _minutes_pass() as later:
+
+        def second() -> None:
+            later(1)
+            spent[0] += 1
+
+        def step(asset: UUID) -> Any:
+            second()
+            tried.append(asset)
+            if asset in failing:
+                raise RuntimeError
+            return Result("no_change")
+
+        def settles_within(row: Any, seconds: int, arriving: int, what: str) -> int:
+            spent[0] = 0
+            while OutboxEvent.objects.get(pk=row.id).state != "delivered":
+                expect(spent[0] < seconds, what)
+                wakes(arriving, fail=True)
+                loop._lane("review", partial(loop._wakes, "review"))
+                second()
+            return spent[0]
+
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        with patch.dict(worker.PHOTO_STEPS, {"review": step}):
+            wakes(80, fail=True)
+            (healthy,) = wakes(1, fail=False)
+            behind = settles_within(healthy, 300, 0, "a healthy wake behind eighty that fail")
+            expect(tried.count(healthy.aggregate_id) == 1, "it was tried once, and settled")
+            expect(max(map(tried.count, failing)) > 1, "and failed ones had come back by then")
+            OutboxEvent.objects.filter(event_type="media_uploaded", state="pending").delete()
+            # A worker of its own, which holds none of the eighty.
+            loop = worker.Worker(threading.Event())
+            (older,) = wakes(1, fail=True)
+            loop._lane("review", partial(loop._wakes, "review"))
+            expect(tried[-1] == older.aggregate_id, "the older one failed once")
+            failing.discard(older.aggregate_id)
+            among = settles_within(older, 90, 5, "an older wake among new ones that fail")
+            expect(among >= worker.WAKE_SECONDS - 5, "and not before its minute")
+        OutboxEvent.objects.filter(event_type="media_uploaded", state="pending").delete()
+        _drain(loop)
+    return (
+        f"behind eighty failed wakes after {behind} s; among five new ones a pass after {among} s"
+    )
+
+
+@case("lanes.a_steps_lost_session_ends_the_pass", "D11", "D12")
+def session_lost_in_a_step(ctx: ComposedContext) -> str:
+    """DM-116, BC2: PostgreSQL really ends the session inside a step's own transaction, so the step
+    answers ``error`` and Django has a new session by then. The wake is pending and the pass has
+    ended; in the next pass the later lanes run, and the wake still waits; after its minute it
+    settles, its step done once."""
+    from glow_persistence.models import BirthInput, MediaAsset, OutboxEvent
+    from glow_server import connections, registry, worker
+
+    from glow_ordering_proof.chat_support import connection_dropped_at
+
+    _clear_limits()
+    profiles = ctx.profiles
+    unread = next(key for key, owner in registry.OWNERS.items() if owner == "settle")
+
+    def state_of(row: Any) -> str:
+        return str(OutboxEvent.objects.get(pk=row.id).state)
+
+    def birth() -> tuple[Any, Callable[[], str]]:
+        _, revision = _born(ctx)
+        return revision.id, lambda: str(BirthInput.objects.get(pk=revision.id).state)
+
+    def photo() -> tuple[Any, Callable[[], str]]:
+        owner = profiles.member()
+        profiles.accept_onboarding(owner)
+        asset = profiles.uploaded_photo(owner)
+        return asset, lambda: str(MediaAsset.objects.get(pk=asset).state)
+
+    with connections.single_worker(), _minutes_pass() as later:
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        for lane in (*worker.PHOTO_STEPS, "chart"):
+            loop.due[lane] = float("inf")
+        for what, made, kind, marker, before, after in (
+            ("the chart's reading", birth, "birth_input_submitted", "SHARE", "pending", "resolved"),
+            (
+                *("the chart's accepting", birth, "birth_input_submitted"),
+                *("NO KEY UPDATE", "pending", "resolved"),
+            ),
+            ("a photo's", photo, "media_uploaded", "NO KEY UPDATE", "quarantined", "approved"),
+        ):
+            aggregate, state = made()
+            wake = OutboxEvent.objects.get(event_type=kind, aggregate_id=aggregate)
+            behind = _wake(*unread)
+            with connection_dropped_at(f" FOR {marker}") as dropped:
+                try:
+                    loop.pass_once()
+                except worker.SessionLost:
+                    pass
+                else:
+                    raise CaseFailed(f"{what} transaction: a lost session did not end the pass")
+            expect(dropped == [1], f"{what} transaction lost its session")
+            expect(state_of(wake) == "pending", f"{what} transaction: the wake is pending")
+            expect(state() == before, f"{what} transaction: nothing was committed")
+            expect(state_of(behind) == "pending", f"{what} transaction: no later lane ran")
+            loop.pass_once()
+            expect(state_of(behind) == "delivered", f"{what} transaction: they run in the next")
+            expect(state_of(wake) == "pending", f"{what} transaction: the wake waits its minute")
+            later(worker.WAKE_SECONDS)
+            _drain(loop)
+            expect(
+                (state_of(wake), state()) == ("delivered", after),
+                f"{what} transaction: then its step runs, and it settles",
+            )
+    profiles.hold_media()
+    return "a session ended in the chart's two transactions and in a photo's; each wake tried again"
 
 
 @case("lanes.a_reordered_photo_is_still_asked_about", "D12")
@@ -3566,6 +3759,161 @@ def chart_checked_again(ctx: ComposedContext) -> str:
     return "four changes during the call and before it: each refused, nothing written; a drop, not"
 
 
+@case("chart.another_revisions_answer_is_not_accepted", "D12")
+def chart_another_revision(ctx: ComposedContext) -> str:
+    """DM-116, C8: an answer for the right member, resolved and well formed, that names another
+    revision than the one asked about, a later one and then an earlier one. Nothing is written: no
+    mapping, no profile shown, the input ``pending``; and the sweep asks again. What the answer said
+    is held for the suite's scans all the same (C9)."""
+    from dataclasses import replace
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+    from glow_domain.provider_contracts import ChartResolution, ChartResolutionState
+    from glow_persistence.models import BirthInput
+    from glow_server import connections, samples, worker
+
+    from glow_ordering_proof.composed_support import answer_values, hold_accounts
+    from glow_ordering_proof.profile_support import PROFILE
+
+    _clear_limits()
+    profiles, resolver = ctx.profiles, samples.chart_resolver()
+    real = resolver.resolve
+    member, revision = _born(ctx)
+    born = profiles.adult_date()
+    profiles.data(profiles.profile(member), "own_profile", "the profile")
+    for name, given in (("gender", ["woman"]), ("looking_for", ["long-term"])):
+        profiles.data(profiles.field(member, name, given), "own_profile_fields", name)
+    profiles.data(profiles.area(member, NEW_YORK), "own_area", "the area")
+    profiles.uploaded_photo(member)
+
+    def shown() -> str:
+        return str(profiles.get(member, PROFILE, "own_profile")["visibility"])
+
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        loop.due["chart"] = float("inf")
+        for step, what in ((1, "a later revision's"), (-1, "an earlier revision's")):
+            asked: list[str] = []
+            answers: list[Any] = []
+
+            def resolve(
+                given: Any,
+                version: str,
+                key: str,
+                keys: list[str] = asked,
+                told: list[Any] = answers,
+                other: int = step,
+            ) -> Any:
+                keys.append(key)
+                whole = real(given, version, key)
+                named = str(int(version) + other)
+                mapping = replace(whole.mapping, birth_input_version=named)
+                resolved = ChartResolutionState.RESOLVED
+                told.append(
+                    ChartResolution(whole.account_id, named, resolved, whole.provenance, mapping)
+                )
+                return told[-1]
+
+            with patch.object(resolver, "resolve", side_effect=resolve):
+                for visit in ("its event", "the sweep"):
+                    if visit == "the sweep":
+                        old = timezone.now() - timedelta(minutes=2)
+                        BirthInput.objects.filter(pk=revision.id).update(updated_at=old)
+                        loop.due.pop("chart")
+                    _drain(loop)
+                    found = f"{what}, {visit}"
+                    revision.refresh_from_db()
+                    expect(revision.state == "pending", f"{found}: the input stays pending")
+                    expect(shown() == "incomplete", f"{found}: the profile does not show")
+                    expect(profiles.missing(member) == ["chart"], f"{found}: for its chart alone")
+                    row = _mapping(ctx, member)
+                    expect(
+                        row is None or (row.state, row.birth_input_id) == ("pending", revision.id),
+                        f"{found}: no chart is mapped",
+                    )
+            expect(asked == [str(revision.id)] * 2, f"{what}: asked twice, under one key")
+            expect(_birth_events(revision) == ["delivered"], f"{what}: its event is settled")
+            for value in answer_values(answers[0]):
+                expect(profiles.values.found_in(f"<{value}>") >= 1, f"{what}: what it said is held")
+            # The right answer, and then a correction, so that there is an earlier revision.
+            loop.due.pop("chart")
+            BirthInput.objects.filter(pk=revision.id).update(
+                updated_at=timezone.now() - timedelta(minutes=2)
+            )
+            _drain(loop)
+            expect(shown() == "visible", f"{what}: the revision's own answer is accepted")
+            if step == 1:
+                profiles.data(profiles.birth_input(member, born), "birth_input", "a correction")
+                revision = BirthInput.objects.get(account_id=member.account_id, version=2)
+    hold_accounts(profiles.values)
+    expect(profiles.values.found_in(f"<{member.account_id}>") == 1, "and so is the account's name")
+    profiles.hold_media()
+    return "an answer for a later and for an earlier revision, by the event and the sweep: no write"
+
+
+@case("chart.a_birth_text_the_port_reads_as_blank_is_refused", "D12")
+def birth_text_blank(ctx: ComposedContext) -> str:
+    """DM-116, C1: U+001C to U+001F are text to the contract and blank to the chart port, so an
+    input of them alone was stored and never asked about. Each, alone and between spaces, as the
+    place, the time zone's name and its provenance: refused, and nothing is stored."""
+    from glow_persistence.models import (
+        BirthInput,
+        EngineIdentity,
+        IdempotencyRecord,
+        OutboxEvent,
+    )
+
+    from glow_ordering_proof.profile_support import BIRTH
+
+    _clear_limits()
+    profiles = ctx.profiles
+    member, born = profiles.member(), profiles.adult_date()
+    profiles.accept_onboarding(member)
+    profiles.data(profiles.adult(member, born), "own_age_state", "the adult check")
+
+    def rows() -> list[int]:
+        counts = [
+            model.objects.filter(account_id=member.account_id).count()
+            for model in (BirthInput, EngineIdentity)
+        ]
+        kept = IdempotencyRecord.objects.filter(actor_id=member.account_id).count()
+        return [*counts, kept, OutboxEvent.objects.count()]
+
+    before, refused = rows(), 0
+    zone = {"timezone_name": "UTC", "timezone_provenance": "synthetic"}
+    for code in range(0x1C, 0x20):
+        for blank in (chr(code), f" {chr(code)} "):
+            for name in ("place_label", "timezone_name", "timezone_provenance"):
+                body = profiles.birth_body(member, born, expected=0)
+                body["input"].update({**zone, name: blank})
+                reply = profiles.command(member, BIRTH, body)
+                what = f"U+{code:04X} as the {name}"
+                profiles.refused(reply, 400, "invalid_request", what)
+                expect(rows() == before, f"{what}: nothing is stored")
+                refused += 1
+    expect(profiles.call(member, "GET", BIRTH).status == 404, "there is no birth input to read")
+    body = profiles.birth_body(member, born, expected=0)
+    body["input"].update(zone, place_label="Synthetic\x1cPlace")
+    stored = profiles.data(profiles.command(member, BIRTH, body), "birth_input", "a text with one")
+    expect(stored["version"] == 1, "one inside a text is no blank, and it is the first revision")
+    with the_worker():
+        _until(lambda: _birth_events_of(member) == ["delivered"], "and the port takes it")
+    revision = BirthInput.objects.get(account_id=member.account_id)
+    expect(revision.state == "resolved", "which resolves")
+    _mapping(ctx, member)
+    return (
+        f"{refused} inputs of the four characters refused, nothing stored; text with one accepted"
+    )
+
+
+def _birth_events_of(member: Member) -> list[str]:
+    from glow_persistence.models import BirthInput
+
+    return _birth_events(BirthInput.objects.get(account_id=member.account_id))
+
+
 # =============================================================================================
 # Many writers at once (SV5 C2; D14, DM-106)
 # =============================================================================================
@@ -3574,11 +3922,15 @@ STORM_SEED = 20261223
 STORM_CLIENTS = 8
 STORM_MEMBERS = 14
 STORM_SECONDS = 45.0
+# How long the run may go on for a kind that is still short of its least number (R1; DM-116, BC6).
+STORM_LIMIT = 180.0
 
 
 def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
-    """One run on members of its own, and what it did. ``turned``: with the planted control's lock
-    order, and only until its first deadlock."""
+    """One run on members of its own, each with two approved photos, and what it did. ``turned``:
+    with the planted control's lock order, and only until its first deadlock; there the worker also
+    sends one statement that fails. Every statement is watched from before the worker's connection
+    opens (C7), and the time is measured from the clients' start."""
     import random
     from concurrent.futures import ThreadPoolExecutor
     from contextlib import nullcontext
@@ -3590,8 +3942,11 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
     from glow_ordering_proof.composed_support import (
         Crowd,
         Person,
+        Tally,
         deadlocks_counted,
+        every_statement_watched,
         locks_held_a_little_longer,
+        one_error_of_the_workers,
         one_lock_order_turned_round,
     )
 
@@ -3606,8 +3961,16 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
         finally:
             connection.close()
 
+    def arrive() -> Any:
+        # Two photos each, so that a reorder and a removal find what they need from the first (R1).
+        member, first = _arrive(ctx)
+        second = _uploaded(ctx, member)
+        _until(lambda: _photo_state(ctx, member, second) == "approved", "a second photo passed")
+        return Person(member, [first, second])
+
     # The members of earlier cases are out of the way: test data, never an application writer.
     ctx.discovery.hide_everyone()
+    tally, before = Tally(), deadlocks_counted()
     servers = [LoopbackServer().start() for _ in range(STORM_CLIENTS)]
     try:
         with (
@@ -3615,6 +3978,8 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
             patch.object(worker, "PHOTO_SECONDS", 1),
             patch.object(worker, "CHART_SECONDS", 1),
             patch.object(worker, "RETENTION_SECONDS", 2),
+            every_statement_watched(tally, random.Random(seed)),
+            one_error_of_the_workers() if turned else nullcontext(),
             the_worker(quickly),
         ):
             with ThreadPoolExecutor(STORM_MEMBERS // 2) as pool:
@@ -3622,22 +3987,23 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
                 for _ in range(2):
                     # One network address may sign up only so often.
                     _clear_limits()
-                    arrivals = [
-                        pool.submit(alone, lambda: _arrive(ctx)) for _ in range(STORM_MEMBERS // 2)
-                    ]
-                    people += [Person(m, [asset]) for m, asset in (a.result() for a in arrivals)]
+                    arrivals = [pool.submit(alone, arrive) for _ in range(STORM_MEMBERS // 2)]
+                    people += [arrival.result() for arrival in arrivals]
             _clear_limits()
             for person in people[: STORM_MEMBERS // 2] * 3:
                 person.spare.append(str(profiles.identity.sign_in(person.member).access))
-            crowd = Crowd(ctx.discovery, chat, people)
+            crowd = Crowd(ctx.discovery, chat, people, tally)
             crowd.everyone_listens(ctx.client)
-            before = deadlocks_counted()
             with (
-                locks_held_a_little_longer(crowd.tally, random.Random(seed)),
+                locks_held_a_little_longer(tally),
                 one_lock_order_turned_round() if turned else nullcontext(),
             ):
-                tally = crowd.run(
-                    seed=seed, servers=servers, seconds=STORM_SECONDS, until_deadlock=turned
+                crowd.run(
+                    seed=seed,
+                    servers=servers,
+                    seconds=STORM_SECONDS,
+                    limit=STORM_LIMIT,
+                    until_deadlock=turned,
                 )
                 if not turned:
                     # A deadlock puts an event off for half a minute, so the case says that first.
@@ -3663,10 +4029,11 @@ def _told(what: str, tally: Any) -> None:
 
     for line in (
         f"{what}, {STORM_CLIENTS} clients, each on a server and a thread of its own,"
-        f" {tally.seconds:.1f} s of {STORM_SECONDS:.0f}",
+        f" {tally.seconds:.1f} s of {STORM_SECONDS:.0f}, and to {STORM_LIMIT:.0f} at most",
         "carried through: " + ", ".join(f"{kind} {tally.done[kind]}" for kind in KINDS),
         f"refused: {sum(tally.refused.values())}, {dict(sorted(tally.refused.items()))}",
-        f"statements the database ended: {dict(tally.ended)}",
+        f"statements watched: {dict(sorted(tally.watched.items()))}; ended by the database:"
+        f" {dict(tally.ended)}",
         f"answers of 500 or more: {dict(tally.failed)}; other errors: {dict(tally.errors)}",
         f"deadlocks, by PostgreSQL's own count: {tally.deadlocks}",
     ):
@@ -3677,12 +4044,34 @@ def _of(tally: Any, code: str) -> int:
     return sum(count for ended, count in tally.ended.items() if ended.startswith(code))
 
 
+def _rules_held(tally: Any) -> None:
+    """What no run may do, however fast or slow it was."""
+    from glow_ordering_proof.composed_support import LOCK_TIMEOUT
+
+    expect(tally.deadlocks == 0 and _of(tally, "40P01") == 0, "no deadlock, by either count")
+    waited = _of(tally, LOCK_TIMEOUT)
+    expect(not waited, f"no wait for a lock reached its time limit ({LOCK_TIMEOUT}: {waited})")
+    expect(not tally.ended, "no statement was ended by a timeout or an error")
+    expect(not tally.failed and not tally.errors, "every answer was the server's own, below 500")
+    expect(tally.left == 0, f"the worker finished what the run left it ({tally.left} events left)")
+
+
+def _enough(tally: Any, pushes: int) -> None:
+    """Asked last, once every rule has held: a run that did too little shows nothing, and is told
+    apart from one that broke a rule (R1)."""
+    ended = f"no rule was broken, but the run ended short after {tally.seconds:.0f} s"
+    expect(not tally.short(), f"enough of each kind was carried through; {ended}: {tally.short()}")
+    expect(pushes >= 8, f"and enough were sent to mean something; {ended}: {pushes} pushes")
+
+
 @case("storm.every_writer_at_once_and_no_deadlock", "D14")
 def storm(ctx: ComposedContext) -> str:
-    """DM-106's search, on the composed server and the worker. For a fixed time, eight clients, each
-    with a server of its own, make every kind of write on the same few members, while the worker
-    delivers, steps and sweeps. No deadlock, by PostgreSQL's own count and by every statement's
-    end; no answer of 500 or more; no push accepted twice, nor sent to anyone but its recipient."""
+    """DM-106's search, on the composed server and the worker. For 45 seconds, and on to 180 at most
+    until each kind has its least number, eight clients, each with a server of its own, make every
+    kind of write of ``KINDS`` on the same few members, while the worker delivers, steps and
+    sweeps. No deadlock, by PostgreSQL's own count and by the end of every statement watched, the
+    worker's own among them; no answer of 500 or more; no push accepted twice, nor sent to anyone
+    but its recipient."""
     from glow_persistence.models import DeviceRegistration, NotificationLedgerEntry, OutboxEvent
     from glow_server import samples
 
@@ -3703,17 +4092,12 @@ def storm(ctx: ComposedContext) -> str:
     with patch.object(store, "put", side_effect=keeping):
         crowd, tally = _storm(ctx, STORM_SEED, turned=False)
     _told(f"seed {STORM_SEED}, {len(crowd.people)} members", tally)
-    expect(tally.deadlocks == 0 and _of(tally, "40P01") == 0, "no deadlock, by either count")
-    expect(not tally.ended, "no statement was ended by a timeout or an error")
-    expect(not tally.failed and not tally.errors, "every answer was the server's own, below 500")
-    expect(tally.left == 0, f"the worker finished what the run left it ({tally.left} events left)")
-    short = {kind: tally.done[kind] for kind, least in KINDS.items() if tally.done[kind] < least}
-    expect(not short, f"enough of each kind was carried through ({short})")
+    expect(tally.watched["the worker"] > 0, "the worker's own statements were watched")
+    _rules_held(tally)
     pushes = transport.recorded[pushed:]
     accepted = [push.idempotency_key for push in pushes if push.outcome == "accepted"]
     expect(len(accepted) == len(set(accepted)), "no push was accepted twice")
     expect(len(accepted) == len(pushes), "nor made twice: no call of the run failed")
-    expect(len(accepted) >= 8, f"and enough were sent to mean something ({len(accepted)})")
     events = {
         str(row["id"]): str(row["payload_ref"])
         for row in OutboxEvent.objects.filter(schema_version="glow-notifications-1").values(
@@ -3731,20 +4115,27 @@ def storm(ctx: ComposedContext) -> str:
     expect(set(accepted) <= recorded, "and each is recorded in the ledger as sent")
     held = DeviceRegistration.objects.filter(state="active").exclude(token_secret_ref=None)
     expect(held.exists(), "devices are registered at the end")
+    _enough(tally, len(accepted))
     total = sum(tally.done.values())
     return (
         f"{total} writes of {len(KINDS)} kinds carried through in {tally.seconds:.0f} s by"
         f" {STORM_CLIENTS} clients, {sum(tally.refused.values())} refused, {len(accepted)} pushes;"
-        " no deadlock, no statement ended, no push twice or to anyone else"
+        f" {tally.watched['the worker']} statements of the worker's own watched; no deadlock, no"
+        " statement ended, no push twice or to anyone else"
     )
 
 
 @case("storm.one_lock_order_turned_round_is_found", "D14")
 def storm_control(ctx: ComposedContext) -> str:
     """The planted control: the same run with one lock order turned round, in the proof only. It
-    must find at least one deadlock, by both counts, or the run above shows nothing."""
+    must find at least one deadlock, by both counts, or the run above shows nothing. And the one
+    statement of the worker's own that is made to fail must be counted, as the worker's (C7)."""
+    from glow_ordering_proof.composed_support import PLANTED, PLANTED_CODE
+
     _, tally = _storm(ctx, STORM_SEED + 1, turned=True)
     _told(f"control, seed {STORM_SEED + 1}, one lock order turned round", tally)
+    own = f"{PLANTED_CODE}: the worker: {PLANTED}"
+    expect(tally.ended[own] == 1, "the worker's planted error was counted")
     expect(tally.deadlocks >= 1 and _of(tally, "40P01") >= 1, "the planted order was found")
     return f"found after {tally.seconds:.1f} s and {sum(tally.done.values())} writes"
 

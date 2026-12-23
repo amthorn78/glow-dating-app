@@ -1,9 +1,10 @@
 """SV2 Stage A, the parts that need no database (its brief's D1, D11, D17 and D18).
 
 The routes the profile URL configuration serves, and no staff route; no log line or refusal
-reason carrying a submitted value; no SV2 code writing ``verified`` or a resolved mapping; every
-member and staff operation taking the account row lock first (DM-13 4.1); and a stored
-idempotency digest that cannot be reproduced without the key (D17).
+reason carrying a submitted value; no code of the slice writing ``verified``, and none but the
+worker's chart step (SV5 C2) writing a resolved mapping; every member and staff operation taking the
+account row lock first (DM-13 4.1); and a stored idempotency digest that cannot be reproduced
+without the key (D17).
 
 Each Django-dependent check runs in a fresh process under ``tests.profiles_offline_settings``
 (SV1's identity fragment and SV2's, Django's dummy backend and keys generated for that process).
@@ -593,6 +594,7 @@ class NoValueInLogsTests(unittest.TestCase):
 
 class WritesTests(unittest.TestCase):
     def test_no_sv2_code_writes_verified_or_a_resolved_mapping(self) -> None:
+        """The name is SV2's own. Since SV5 C2 one module does write a resolved mapping."""
         # D18: SV2 builds the seam and no provider, so nothing writes ``verified``; D8: the chart
         # mapping is resolved only by the worker's chart step (SV5 C2), so nothing but its module
         # writes ``resolved``, and that module's writes are exactly these.

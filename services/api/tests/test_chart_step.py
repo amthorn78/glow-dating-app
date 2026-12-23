@@ -81,7 +81,9 @@ class StandInTests(unittest.TestCase):
                 self.assertEqual(answer.mapping is not None, state is STATES.RESOLVED)
                 self.assertEqual((answer.account_id, answer.input_version), (given.account_id, "1"))
         self.assertIs(self.resolver.resolve(entered(), "2", "key-0").state, STATES.STALE)
-        # The older sample keeps its own rule, with which no profile would ever show.
+        # The older sample is set to answer ``ambiguous``, and does. That does not show its rule for
+        # an input with no time zone, with which no profile would ever show: its own conformance
+        # tests do.
         provenance = FixtureProvenance("set", "adapter", "engine", "contract")
         older = FixtureChartResolver("test", STATES.AMBIGUOUS, provenance)
         self.assertIs(older.resolve(entered(), "1", "key").state, STATES.AMBIGUOUS)

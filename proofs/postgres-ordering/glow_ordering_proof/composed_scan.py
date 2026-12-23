@@ -15,8 +15,11 @@ composed database's identity and the decoy database's (each whole, and its run's
 and, from ``secrets/``, the server's three secret files as the loader reads them (the Django
 ``SECRET_KEY``, the database role's password and each line of the signing key). It looks for each
 value in the suite's log and in its results JSON, and it reads the suite's own result line for each
-of its scans (its secrets and its member values), which must say clean with 0 found. It passes only
-when no value is found in either file and the suite reported both scans clean. On a refusal it
+of its scans (its secrets and its member values), which must say clean with 0 found, of at least one
+value held and at least one log record and one write read: a scan of nothing shows nothing (SV5
+C2-C1; DM-116, B2). It passes only when the results JSON is there, no value is found in either file
+and the suite reported both scans clean. A suite whose cases failed writes its results too, and its
+output passes like another's; the job fails on the suite's own status. On a refusal it
 removes the results JSON, so nothing is left to upload. It prints counts, file names and, when a
 scan of the suite's was not clean, which one and the kind of value and the text it was found in, in
 this module's own fixed words (C2); never a value or a line of either file. It imports nothing
@@ -45,19 +48,20 @@ IDENTITY_FILES = ("identity", "decoy-identity")
 IDENTITY_PREFIX = "glow-app:"
 KEY_FILES = ("secrets/GLOW_JWT_SIGNING_KEY",)
 # The suite's own result lines, each read as a whole line: exactly one line for each scan, at the
-# start of its line, clean, with 0 found. The word "clean" elsewhere in the log counts for nothing.
+# start of its line, clean, with 0 found, and with no 0 for what was held or read. The word "clean"
+# elsewhere in the log counts for nothing.
 SUITE_RESULT_LINES = (
     (
         "composed secret scan: ",
         re.compile(
-            r"composed secret scan: clean \(\d+ secrets held; 0 found in \d+ log records,"
-            r" \d+ writes, the server processes' output and the results JSON\)"
+            r"composed secret scan: clean \([1-9]\d* secrets held; 0 found in [1-9]\d* log records,"
+            r" [1-9]\d* writes, the server processes' output and the results JSON\)"
         ),
     ),
     (
         "composed value scan: ",
         re.compile(
-            r"composed value scan: clean \(\d+ member values held;"
+            r"composed value scan: clean \([1-9]\d* member values held;"
             r" 0 found in the same output\)"
         ),
     ),
@@ -79,6 +83,8 @@ TEXTS = (
     "the server processes' output",
 )
 WHERE = frozenset(f"{kind} in {text}" for kind in KINDS for text in TEXTS)
+# How the suite says where its value scan found something.
+FOUND_WHERE = "composed value scan: FOUND: "
 PASSED = 0
 REFUSED = 3
 
@@ -96,19 +102,21 @@ def suite_reported_clean(log_text: str) -> bool:
 def suite_findings(log_text: str) -> list[str]:
     """Why the suite's own scans are not clean, for a log that is withheld: for each scan whether
     its one result line is there and clean, and where the value scan found something. Each is
-    built from this module's own words, never from a line of the log."""
+    built from this module's own words, never from a line of the log. A scan with a line this
+    module does not recognize, or with any line beside a clean one, is not called clean."""
     lines = log_text.splitlines()
+    found = {line.removeprefix(FOUND_WHERE) for line in lines if line.startswith(FOUND_WHERE)}
     said = []
     for prefix, clean in SUITE_RESULT_LINES:
-        own = [line for line in lines if line.startswith((f"{prefix}clean (", f"{prefix}FOUND ("))]
+        every = [line for line in lines if line.startswith(prefix)]
+        own = [line for line in every if line.startswith((f"{prefix}clean (", f"{prefix}FOUND ("))]
         if len(own) != 1:
             result = f"{len(own)} result lines, not one"
-        elif clean.fullmatch(own[0]):
+        elif clean.fullmatch(own[0]) and every == own:
             result = "clean"
         else:
             result = "not clean"
         said.append(f"{prefix}{result}")
-    found = {line.removeprefix("composed value scan: FOUND: ") for line in lines}
     return said + [f"composed value scan: {where}" for where in sorted(found & WHERE)]
 
 
@@ -141,7 +149,8 @@ class Scan:
     findings: tuple[str, ...] = ()
 
     def passed(self) -> bool:
-        return self.found_in_log == 0 and self.found_in_results == 0 and self.suite_clean
+        found = self.found_in_log + self.found_in_results
+        return found == 0 and self.results_present and self.suite_clean
 
 
 def scan(directory: Path, log: Path, results: Path) -> Scan:
