@@ -623,6 +623,14 @@ class NotificationDelivery:
                 n.ledger_key(lease.event_id, push.installation_id),
                 content,
             )
+            # Ask the connection first: a slow answer can use up the time to send (DM-114).
+            try:
+                usable_connection()
+            except ForeignDatabase:
+                raise
+            except Exception:  # noqa: BLE001 - no call without a connection of this worker's
+                failed += 1
+                continue
             if monotonic() + CALL_SECONDS >= lease.deadline:
                 diagnostics.warning("lease_short", lane="push")
                 failed += 1

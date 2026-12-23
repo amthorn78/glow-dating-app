@@ -433,12 +433,15 @@ class OutboxDelivery:
         head = self._due_ids(1)
         return self._deliver(head[0], wait=wait) if head else None
 
-    @staticmethod
-    def _ready(event: Any, now: datetime, wait: Callable[[int], timedelta] | None) -> bool:
+    def _ready(self, event: Any, now: datetime, wait: Callable[[int], timedelta] | None) -> bool:
         if event is None or event.state not in ("pending", "leased") or event.available_at > now:
             return False
         if event.state == "leased":
-            return bool(event.lease_expires_at <= now)
+            due = event.lease_expires_at
+            if wait is not None and event.attempts < self.max_attempts:
+                # A lost attempt waits as a recorded retry does, from its own start (DM-114).
+                due = max(due, due - self.lease + wait(event.attempts))
+            return bool(due <= now)
         if wait is not None and event.attempts and now < event.updated_at + wait(event.attempts):
             return False
         return True
@@ -586,11 +589,11 @@ class OutboxDelivery:
                 event.id, event.event_type, outcome, event.attempts, None, provider_called, already
             )
         if code in RETRYABLE and event.attempts < self.max_attempts:
-            # Back to the head of the queue: available_at is unchanged.
-            event.state = "pending"
-            event.lease_expires_at = None
-            event.version += 1
-            event.save(update_fields=["state", "lease_expires_at", "version", "updated_at"])
+            # Back to the head of the queue: available_at is unchanged. The wait starts on the
+            # database's clock, which ends it; ``save`` would write the process's.
+            OutboxEvent.objects.filter(pk=event.id).update(
+                state="pending", lease_expires_at=None, version=event.version + 1, updated_at=now
+            )
             return Delivery(
                 event.id, event.event_type, "retry", event.attempts, code, provider_called
             )

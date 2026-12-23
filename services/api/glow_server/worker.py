@@ -53,10 +53,28 @@ def chat_wait(attempts: int) -> timedelta:
     return timedelta(seconds=30 * 2 ** min(3, max(0, attempts - 1)))
 
 
+class StopFlag:
+    """A stop a signal's handler can ask for: nothing here takes a lock (DM-114)."""
+
+    asked = False
+
+    def set(self) -> None:
+        self.asked = True
+
+    def is_set(self) -> bool:
+        return self.asked
+
+    def wait(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+
+type Stop = threading.Event | StopFlag
+
+
 class Worker:
     """One instance per loop. Construct on its thread. The proof shares the server's samples."""
 
-    def __init__(self, stop: threading.Event, pause: Callable[[float], object] | None = None):
+    def __init__(self, stop: Stop, pause: Callable[[float], object] | None = None):
         self.stop = stop
         self.pause = pause or stop.wait
         self.due: dict[str, float] = {}

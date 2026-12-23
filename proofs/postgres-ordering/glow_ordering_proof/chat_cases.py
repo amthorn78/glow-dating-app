@@ -77,7 +77,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 76
+CASE_COUNT = 79
 
 
 def case(
@@ -1820,6 +1820,167 @@ def lease_guards(ctx: ChatContext) -> str:
     ctx.hold_provider_ids()
     ctx.notify()
     return "both stale receipts refused, both lapsed leases retaken and a short push skipped"
+
+
+class _WorkerLost(BaseException):
+    """The worker ends inside its call: no receipt, no recovery, and the lease left behind."""
+
+
+def _lost_in_the_call(port: Any, call: str, deliver: Callable[[], Any]) -> None:
+    from unittest.mock import patch
+
+    with patch.object(port, call, side_effect=_WorkerLost()) as calls:
+        try:
+            deliver()
+        except _WorkerLost:
+            expect(calls.call_count == 1, "one call, and the worker ended inside it")
+            return
+    raise CaseFailed("no call was made to lose the worker in")
+
+
+@case("sv5c1.a_lapsed_lease_waits_as_a_recorded_retry_does", "D13", "DM-114")
+def lapsed_wait(ctx: ChatContext) -> str:
+    """R1: each attempt lost with its worker waits from its own start, at each of the four gaps and
+    between recorded retries, and a later message never goes first. The times are test data."""
+    from datetime import timedelta
+
+    from glow_chat.delivery import LEASE, OutboxDelivery
+    from glow_persistence.models import OutboxEvent
+    from glow_server.worker import chat_wait
+
+    def ready() -> Any:
+        return OutboxDelivery(provider()).deliver_ready(chat_wait)  # a new process each time
+
+    one, _, match = _pair(ctx)
+    for lost in ((1, 2, 3, 4), (2, 4), (1, 3)):
+        first = _chat_event(ctx.sent(one, match.id, deliver=False))
+        behind = _chat_event(ctx.sent(one, match.id, deliver=False))
+        placed = first.available_at
+        for attempt, seconds in enumerate((30, 60, 120, 240), 1):
+            if attempt in lost:
+                _lost_in_the_call(provider(), "send_message", ready)
+            else:
+                provider().fail_next("send_message")
+                expect(ready().outcome == "retry", f"{attempt}: a recorded retry")
+            first.refresh_from_db()
+            state = "leased" if attempt in lost else "pending"
+            expect((first.state, first.attempts) == (state, attempt), f"{attempt}: {state}")
+            expect(first.available_at == placed, "its place did not move")
+
+            def started(ago: int, row: Any = first, leased: bool = attempt in lost) -> None:
+                start = _db_now() - timedelta(seconds=ago)
+                changes = {"lease_expires_at": start + LEASE} if leased else {"updated_at": start}
+                OutboxEvent.objects.filter(pk=row.id).update(**changes)
+
+            started(seconds - 8)
+            expect(ready() is None, f"{attempt}: nothing is due 8 s before its {seconds} s")
+            behind.refresh_from_db()
+            expect(behind.attempts == 0, "the message behind it did not overtake")
+            started(seconds)
+        for row in (first, behind):
+            sent = ready()
+            expect(sent is not None and sent.event_id == row.id, "in order")
+            expect(sent.outcome == "delivered", "and delivered")
+        first.refresh_from_db()
+        expect(first.attempts == 5, "at the fifth attempt")
+        ctx.notify()
+    ctx.hold_provider_ids()
+    return "30, 60, 120 and 240 s from each start: four losses, and losses among recorded retries"
+
+
+@case("sv5c1.the_fifth_lapsed_lease_ends_in_both_lanes", "D13", "DM-114")
+def fifth_lapse(ctx: ChatContext) -> str:
+    """A worker lost in the fifth attempt: the event ends at its lease's end, with no longer wait
+    and no sixth call, as a dead letter with five attempts."""
+    from datetime import timedelta
+
+    from glow_chat.delivery import OutboxDelivery
+    from glow_persistence.models import MessageSubmission, OutboxEvent
+    from glow_server.worker import chat_wait
+
+    one, two, match = _pair(ctx)
+    _ready(ctx, two)
+    ctx.notify()
+    for chat in (True, False):
+        submission = ctx.sent(one, match.id, deliver=not chat)
+        event = _chat_event(submission) if chat else _notification("notify_message", submission)
+        port, call = (provider(), "send_message") if chat else (_transport(), "send")
+
+        def deliver(is_chat: bool = chat) -> Any:
+            if is_chat:
+                return OutboxDelivery(provider()).deliver_ready(chat_wait)
+            return notification_delivery().deliver_next()
+
+        # Test data: four attempts spent, and chat's longest wait over.
+        OutboxEvent.objects.filter(pk=event.id).update(
+            attempts=4, updated_at=_db_now() - timedelta(seconds=240)
+        )
+        _lost_in_the_call(port, call, deliver)
+        event.refresh_from_db()
+        expect((event.state, event.attempts) == ("leased", 5), "the fifth attempt's lease is left")
+        expect(deliver() is None, "a live lease is left alone")
+        OutboxEvent.objects.filter(pk=event.id).update(lease_expires_at=_db_now())
+        made = len(provider().calls), len(_transport().recorded)
+        done = deliver()
+        expect(done is not None and done.event_id == event.id, "ended at the lease's end")
+        expect((done.outcome, done.attempts) == ("dead_letter", 5), "after five attempts")
+        event.refresh_from_db()
+        expect(
+            (event.state, event.attempts, event.lease_expires_at) == ("dead_letter", 5, None),
+            "a dead letter in its row",
+        )
+        expect(
+            (len(provider().calls), len(_transport().recorded)) == made and not _pushes(event.id),
+            "no sixth call",
+        )
+        if chat:
+            expect(MessageSubmission.objects.get(pk=submission).state == "failed", "and failed")
+    ctx.hold_provider_ids()
+    return "a dead letter after five attempts in each deliverer, and no sixth call"
+
+
+@case("sv5c1.the_wait_is_the_databases_whatever_the_processs_clock", "D13", "DM-114")
+def one_clock(ctx: ChatContext) -> str:
+    """R2: the process's clock an hour slow, then an hour fast. The retry's time is the database's,
+    so the wait neither ends at once nor lasts an hour longer."""
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.db.models import F
+    from django.utils import timezone
+    from glow_chat.delivery import OutboxDelivery
+    from glow_persistence.models import OutboxEvent
+    from glow_server.worker import chat_wait
+
+    one, _, match = _pair(ctx)
+    real = timezone.now
+    for hours in (-1, 1):
+        event = _chat_event(ctx.sent(one, match.id, deliver=False))
+
+        def moved(by: int = hours) -> Any:
+            return real() + timedelta(hours=by)
+
+        with patch("django.utils.timezone.now", moved):
+            for seconds in (30, 60, 120, 240):
+                before = _db_now()
+                provider().fail_next("send_message")
+                done = OutboxDelivery(provider()).deliver_ready(chat_wait)
+                expect(done is not None and done.outcome == "retry", "a recorded retry")
+                event.refresh_from_db()
+                expect(before <= event.updated_at <= _db_now(), "the database's own time")
+                for elapsed in (seconds - 8, 8):
+                    expect(
+                        OutboxDelivery(provider()).deliver_ready(chat_wait) is None,
+                        f"{seconds} s are not over",
+                    )
+                    OutboxEvent.objects.filter(pk=event.id).update(
+                        updated_at=F("updated_at") - timedelta(seconds=elapsed)
+                    )
+            done = OutboxDelivery(provider()).deliver_ready(chat_wait)
+        expect(done is not None and done.outcome == "delivered", "then due, and delivered")
+        ctx.notify()
+    ctx.hold_provider_ids()
+    return "30, 60, 120 and 240 s with the process's clock an hour slow and an hour fast"
 
 
 @case("b2c1.the_kinds_setting_and_the_current_sessions_devices_only", "D22", "DM-105", "F2", "F4")

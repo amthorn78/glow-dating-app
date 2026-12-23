@@ -179,7 +179,9 @@ def _expired_sessions() -> tuple[int, int]:
     for session_id in found:
         try:
             expire_found(UUID(str(session_id)))
-        except RevocationError:
+        except RevocationError as error:
+            if str(error) == "error:ForeignDatabase":  # no row's failure: it ends the run
+                raise ForeignDatabase() from None
             logger.warning("session_failed", lane="expiry")
             failed += 1
             continue
@@ -233,7 +235,10 @@ def _discard_retired(tokens: n.TokenStore, references: tuple[str, ...]) -> None:
     leaves the row waiting for step 4."""
     for value in references:
         try:
+            usable_connection()  # asked before each further call (DM-114)
             tokens.discard(n.TokenReference(value))
+        except ForeignDatabase:
+            raise
         except Exception:  # noqa: BLE001 - whatever the store raised; never the reference
             logger.warning("discard_failed", lane="devices")
             continue
