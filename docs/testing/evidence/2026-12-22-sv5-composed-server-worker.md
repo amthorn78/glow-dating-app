@@ -1619,3 +1619,7 @@ App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
 **Twelve reversals of the manager's own,** in forms the session does not list. None is caught offline. Read against the database cases, four would be: an unlocked session kept open, chat's longest wait cut to 120 seconds, and the role's check left out of the command and of WSGI. For eight the manager finds no test or case: a busy lock as an ordinary exception; the thread's ownership not put back; a photo step's foreign database passed over; a push transaction's foreign database as an outcome; the retention command's foreign database unnamed; a failed retention step unsaid; the fifth lapsed lease's bound left out; and the registry's empty selection made to select all, which no caller reaches today.
 
 **Also for the review:** the recheck takes five photos a minute after its first page, so with the photo check switched on many approved photos stay shown unchecked for a while; and a stop is asked for between the sweep's steps, not between a step's 500 rows.
+
+### Exact-head review of C1 (23 December 2026)
+
+**Changes requested.** The [full independent review and threat model](2026-12-23-sv5-c1-review.md) covers code head `134aadc6aa567e03d08c7ee8e2a669312c711d0f` under revision 2 of the review prompt at `5c42aa664055d354b0cffe7c324b030dca731759`. The report preserves the original private handoff. Nathan subsequently authorized publication in full, including the findings on `main`.
