@@ -2110,7 +2110,7 @@ App Manager 16, at the code head `220acca` and the records head `0268d27`:
 
 | Item | Home |
 |---|---|
-| The report's item for the manager | The Dev Manager, by Nathan's relay |
+| The report's item for the manager | The Dev Manager, by Nathan's relay; since DM-116 the P11 plan, "SV5 C2 carryforward" (BC9) |
 | The window between the consent's check and the call; the call's missing deadline | The P11 plan, "SV5 C2 carryforward"; the carried-items file, "Carried to P11B" |
 | What AC1 must know of its two commands | The carried-items file, "Carried to AC1's brief" |
 | The CI policy's sentence on the signing key | Corrected with this batch, for the Dev Manager's governing read |
@@ -2123,27 +2123,31 @@ App Manager 16, at the code head `220acca` and the records head `0268d27`:
 
 **How it ran.** Nathan ran it in Codex. Its shell held the three HDE names and no other refused name; it went on under BA8's terms, in a cleared environment, and says that it used no value. It ran the API's 1002 tests, the proof's 495 and the contracts' 55 with lint and types, 19 reversals, each caught, and the chat and composed suites on a throwaway PostgreSQL 17.11 of its own: chat 80 of 80; composed 45 of 46, where the deadlock run fell short of its least numbers (R1). CI's runs stay the evidence.
 
-**The manager checked each finding** (23 December 2026). **Dev Manager 9 settles the dispositions in DM-116** ([asked](../../ephemeral/2026-12-23-dm-116-sv5-c2-review.md)); the last column is the manager's proposal until then.
+**The manager checked each finding** (23 December 2026). **Dev Manager 9 settled the dispositions in DM-116** ([the report](../../continuity/dev-manager/reviews/2026-12-23-dm-116-sv5-c2-review.md), `6943b76`); the table has its answers.
 
-| Finding | What | The manager's check | Proposed |
+| Finding | What | The manager's check | Disposition |
 |---|---|---|---|
-| C1, should fix | Four control characters are text to the wire and blank to the chart port, so a birth input whose place is only those is never asked about | Confirmed over every code point: U+001C to U+001F, and no other | C2-C1: refused at the door |
-| C2, should fix | A chart wake that always raises is tried at every pass | The manager's own finding, and Codex's | C2-C1 |
-| C3, should fix | While newer wakes keep failing, the older ones behind the place are not tried again | Confirmed: with one new failure a pass for 60 passes, the oldest settled at pass 62 | C2-C1, by the same change |
-| C4, should fix | A directory of the served page changed between the check and the read leads out of it | Confirmed on a copy; a standing link is refused | A stated limit |
+| C1, should fix | Four control characters are text to the wire and blank to the chart port, so a birth input whose place is only those is never asked about | Confirmed over every code point: U+001C to U+001F, and no other | C2-C1: refused at the door (BC3) |
+| C2, should fix | A chart wake that always raises is tried at every pass | The manager's own finding, and Codex's | C2-C1 (BC1) |
+| C3, should fix | While newer wakes keep failing, the older ones behind the place are not tried again | Confirmed: with one new failure a pass for 60 passes, the oldest settled at pass 62 | C2-C1, by the same change (BC1) |
+| C4, should fix | A directory of the served page changed between the check and the read leads out of it | Confirmed on a copy; a standing link is refused | A stated limit, in `local-development.md` |
 | C5, should fix | `composed-code` ends with a traceback on an address that is not ASCII | Confirmed; Codex's too. No address is printed | C2-C1 |
 | C6, should fix | The journey counts pushes by phone, not distinct accepted ones | Read | C2-C1, the case |
 | C7, should fix | The deadlock run's watch on statements starts after the worker's connection, so it sees none of the worker's own. PostgreSQL's own count of deadlocks covers them | Read | C2-C1, the run |
 | C8, should fix | No test or case answers for the right member and another revision | Confirmed: with that check taken out, the chart step's eight offline tests pass | C2-C1, a case |
 | C9, should fix | The scans do not hold the account's identifier, or a discarded answer's values | Read | C2-C1, the suite |
-| C10, should fix | The workflow's retry ends processes by name, not by descent | Read; the run that shows it ended only what the first attempt left | A stated limit |
+| C10, should fix | The workflow's retry ends processes by name, not by descent | Read; the run that shows it ended only what the first attempt left | A stated limit, in the CI policy |
 | C11, should fix | A warning of a failed wake cannot say that nothing was committed | Read | C2-C1, words |
-| C12, should fix | The nested-writer cases no longer bound the whole answer's time | Read; the carried entry asked for a bound a slow runner does not move | Words |
-| R1, outside the classes | The deadlock run can fall short on a slow machine | Read; on GitHub it passed three times of three | C2-C1, the run |
-| B1, on `main` | A step's transaction that lost its session answers `error`: its event is settled on a new connection, and the pass goes on | Read | C2-C1, for a step's own lost session |
+| C12, should fix | The nested-writer cases no longer bound the whole answer's time | Read; the carried entry asked for a bound a slow runner does not move | Words, below |
+| R1, outside the classes | The deadlock run can fall short on a slow machine | Read; on GitHub it passed three times of three | C2-C1, the run (BC6) |
+| B1, on `main` | A step's transaction that lost its session answers `error`: its event is settled on a new connection, and the pass goes on | Read | C2-C1, for a step's own lost session (BC2); a lane whose own query meets a dead session still fails alone (D11) |
 | B2, on `main` | The job's scan accepts a suite that held and read nothing, and a missing results file | Confirmed with two made-up lines. The suite itself fails when it read no log record | C2-C1, the scan |
 | B3, B4 and the nits | Words of the guides, the READMEs, the docstrings and this record | Read | C2-C1; the CI policy's with this batch; this record's below |
 
-**Words of this record that the review corrects.** Section "C2" says that an event whose step always raises is tried "about every second pass": with five or fewer it is every pass. It says "No assertion beyond the prompt's list changed": the nested-writer cases' upper bound, a carried entry, now bounds the statement's wait and not the answer's. "No statement ended by the database" leaves out the worker's own connection (C7). And the deadlock run's 21 kinds are a part of the writers: among those left out are consent, the adult check, a pass and an undo, the read cursor, a suspension and a deletion, a policy's publication and an expiry.
+**Words of this record that the review corrects.** Section "C2" says that an event whose step always raises is tried "about every second pass": with five or fewer it is every pass. It says "No assertion beyond the prompt's list changed": the nested-writer cases' upper bound, a carried entry, now bounds the statement's wait and not the answer's, on purpose (C12; DM-116). `timeouts.a_lock_held_against_each_slice_answers_retryable` still asks for each of its seven whole answers in under 3 seconds. "No statement ended by the database" leaves out the worker's own connection (C7). And the deadlock run's 21 kinds are a part of the writers: among those left out are consent, the adult check, a pass and an undo, the read cursor, a suspension and a deletion, a policy's publication and an expiry.
 
-**The manager's own trial** of the four application fixes, on a copy: 47 non-test lines; every offline suite passes but for two tests of the worker, whose stand-ins know only the old page. No database case was run.
+**The manager's own trial** of the four application fixes, on a copy: 47 non-test lines; every offline suite passes but for two tests of the worker, whose stand-ins know only the old page. No database case was run. **The Dev Manager found two faults in it** (DM-116; AM16-13): with more failing wakes than a minute can try, a healthy one behind them would never have had its turn; and the check for a lost session asked the new session, so it had no effect. Its own form is 53 lines, and the correction, C2-C1, follows it.
+
+**The failed run 51393746500: OD-21 is met** (DM-116): it was investigated, it is corrected in this item, nothing was run again to pass, and no rule of a scan was relaxed. The cause is likely, not proven. If a later withheld run names another scan or kind of value, the question is open again.
+
+**Two older points, public by Nathan's answer to the Dev Manager** ("Write both publicly", 23 December 2026): the chat provider's other five answers do not have to name their own object, which C2's session reported (BC9; the P11 plan, "SV5 C2 carryforward"); and the four other suites' scans accept an empty output, as the composed one did (BC10).

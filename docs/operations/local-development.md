@@ -116,8 +116,11 @@ python -m glow_ordering_proof composed-serve --pages <directory> --port 8081 --c
    the files of the directory, `/` as `index.html`, and passes every other path, the server's own
    (`/api/`, `/_allauth/` and `/health/`) above all, to the server. A path with no file answers the
    server's 404: there is no listing, no fallback to `index.html`, and nothing outside the
-   directory. Its log goes to standard error, one declared event a line. SIGTERM stops it with
-   status 0.
+   directory. **Use it on a machine you trust, with a directory nobody else can write, and with
+   synthetic accounts only** (DM-116). If a folder is swapped for a link between the check and the
+   read, the link is followed; and any program on the machine can read the page and ask for an
+   address's last code. Its log goes to standard error, one declared event a line. SIGTERM stops it
+   with status 0.
 3. **Read the last code mailed to an address,** with the same environment (only the settings
    module's name is read):
 
