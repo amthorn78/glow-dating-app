@@ -80,7 +80,7 @@ def runtime_command(environ: Mapping[str, str]) -> list[str]:
     port = environ.get("PORT", "8000")
     if not re.fullmatch(r"[0-9]{4,5}", port) or not 1024 <= int(port) <= 65535:
         raise loader.ServerRefused(PORT_INVALID, ("PORT",))
-    configuration = loader.load(environ)
+    configuration = loader.load(environ, required_role="api")
     return [
         sys.executable,
         "-m",

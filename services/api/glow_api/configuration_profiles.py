@@ -378,8 +378,6 @@ def validate_profile(
                 "GLOW_PERSISTENCE_ADAPTER",
                 "GLOW_BROKER_ADAPTER",
             )
-        if future and role == "worker" and broker != "redis":
-            issue(IssueCategory.MISSING, "worker_broker_required", "GLOW_BROKER_ADAPTER")
         required_secrets = (
             {"GLOW_DJANGO_SECRET_KEY", "GLOW_DATABASE_RUNTIME_SECRET"} if future else set()
         )

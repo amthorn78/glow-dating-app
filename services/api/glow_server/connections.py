@@ -166,3 +166,56 @@ def usable_connection() -> None:
     if connection.connection is not None and not connection.is_usable():
         connection.close()
     connection.ensure_connection()
+
+
+# Session-scoped, in the two-integer namespace. Positive values also compare directly
+# with the two OID fields of pg_locks. No other application lock uses this pair.
+# Reserve a second for each synchronous sample call. Real transports need hard timeouts.
+CALL_SECONDS = 1
+WORKER_LOCK = (0x474C4F57, 1)
+
+
+class WorkerBusy(BaseException):
+    """End this pass, even inside a slice that turns ordinary exceptions into outcomes."""
+
+
+@contextmanager
+def single_worker() -> Iterator[None]:
+    """Only the loop owns a lock. One-shot commands use the same timeouts without it."""
+    with connecting_as(WORKER):
+        previous = getattr(_thread, "exclusive", False)
+        _thread.exclusive = True
+        try:
+            yield
+        finally:
+            _thread.exclusive = previous
+
+
+def lock_if_worker(wrapper: Any) -> None:
+    """After identity verification, exactly once per new physical connection.
+
+    DatabaseWrapper.connect closes even a partially initialized connection on any failure.
+    """
+    if getattr(_thread, "exclusive", False):
+        with wrapper.cursor() as cursor:
+            cursor.execute("SELECT pg_catalog.pg_try_advisory_lock(%s, %s)", WORKER_LOCK)
+            if not cursor.fetchone()[0]:
+                raise WorkerBusy()
+
+
+def confirm_worker() -> None:
+    """Observe ownership without incrementing the lock count. Never work on an unlocked session."""
+    from django.db import connection
+
+    usable_connection()
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT EXISTS (SELECT FROM pg_catalog.pg_locks"
+            " WHERE locktype='advisory' AND pid=pg_catalog.pg_backend_pid()"
+            " AND classid=%s AND objid=%s AND objsubid=2 AND mode='ExclusiveLock' AND granted)",
+            WORKER_LOCK,
+        )
+        held = cursor.fetchone()[0]
+    if not held:
+        connection.close()
+        raise WorkerBusy()

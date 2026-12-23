@@ -92,8 +92,25 @@ A wrong or missing input ends the start with one line naming a fixed code, and e
 78; the [configuration guide](configuration.md), "The composed server's loader", lists
 them. Mail, photos, chat texts and pushes stay in the one process's memory; nothing
 reaches a provider or HDE. A browser cannot use it yet: it gives no cross-origin
-permission, and the mailed code is in the server's memory (SV5's session C builds the
+permission, and the mailed code is in the server's memory (SV5 C2 builds the
 proof command that serves AC1).
+
+### Run the outbox worker locally
+
+Use the same isolated server interpreter and disposable, already migrated proof database
+described above. From `services/api`, use the same clean environment command, omit
+`PORT=8000`, and replace the final invocation with the following ending.
+
+```bash
+  GLOW_SERVICE_ROLE=worker <dir>/bin/python -m glow_server.worker_runtime
+```
+
+Keep the sample feature switches and the run's private directory. Use no inherited provider
+variables, connection URL or broker. The command takes no arguments and has no HTTP port.
+A second process waits for ownership. Send SIGTERM to finish the current step and stop.
+A standalone process has its own sample store and provider memory. Use the composed proof
+for checks that depend on the server's samples. The server and worker in separate processes
+cannot share those samples. See the [limits and schedule](configuration.md#the-composed-worker).
 
 ## Mobile
 

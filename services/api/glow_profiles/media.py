@@ -732,20 +732,47 @@ def _approvals_while_off() -> Any:
     )
 
 
-def awaiting_recheck() -> list[str]:
-    """SV2-R (OD-68): the photos ``recheck`` takes, for P11's worker (no route; SV2 has no worker,
-    and tests drive the step): every ``approved`` photo of an ``active`` account whose approval,
-    its review reference, carries the toggle's reason, oldest first. Their IDs only."""
-    return [
-        str(asset_id)
-        for asset_id in MediaAsset.objects.filter(
-            state=md.APPROVED,
-            account__state="active",
-            review_ref__in=_approvals_while_off().values("id"),
+def awaiting_recheck(
+    *, after: UUID | None = None, before: datetime | None = None, limit: int | None = None
+) -> list[str]:
+    """All eligible IDs oldest first, or a worker page in immutable primary-key order."""
+    rows = MediaAsset.objects.filter(
+        state=md.APPROVED,
+        account__state="active",
+        review_ref__in=_approvals_while_off().values("id"),
+    )
+    if limit is None:
+        return [
+            str(value) for value in rows.order_by("created_at", "id").values_list("id", flat=True)
+        ]
+    return _page(rows, after, before, limit)
+
+
+def _page(rows: Any, after: UUID | None, before: datetime | None, limit: int) -> list[str]:
+    if before is not None:
+        rows = rows.filter(updated_at__lte=before)
+    ordered = rows.order_by("id").values_list("id", flat=True)
+    if after is not None:
+        page = [str(value) for value in ordered.filter(pk__gt=after)[:limit]]
+        if page:
+            return page
+    return [str(value) for value in ordered[:limit]]
+
+
+def awaiting_step(lane: str, *, after: UUID | None, before: datetime, limit: int) -> list[str]:
+    """Eligible candidates only. The step still checks its own locked rows."""
+    if lane == "review":
+        rows = MediaAsset.objects.filter(state=md.QUARANTINED, account__state="active")
+    elif lane == "check":
+        rows = MediaAsset.objects.filter(
+            state=md.REVIEW_PENDING, restriction_ref__isnull=True, account__state="active"
         )
-        .order_by("created_at", "id")
-        .values_list("id", flat=True)
-    ]
+    elif lane == "purge":
+        # Purge locks the account in any state.
+        rows = MediaAsset.objects.filter(state=md.REMOVAL_PENDING, purge_requested_at__isnull=True)
+    else:
+        raise ValueError("unknown_photo_step")
+    return _page(rows, after, before, limit)
 
 
 def recheck(

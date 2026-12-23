@@ -44,7 +44,7 @@ All names in this table are **nonsecret**. The “where set” column identifies
 | Exact name | Purpose / current behavior | Where set | Local / CI / deployment requirement |
 |---|---|---|---|
 | `GLOW_ENV` | Environment enum, no default | API example or shell; CI API test env; smoke child | Required API local/CI `development` or `test`; staging/production refused |
-| `GLOW_SERVICE_ROLE` | API/worker selector | Profile default `api` | Optional local/CI; worker runtime unavailable |
+| `GLOW_SERVICE_ROLE` | API/worker selector | Profile default `api` | Composed worker in development and test only. Served fixture runtime requires API |
 | `GLOW_DEBUG` | Strict boolean; true rejects | Profile default false | Optional local/CI; never enable debug |
 | `GLOW_SECURE_TRANSPORT` | Transport definition, no proxy implementation | Profile default false locally, true in future definition | Optional local/CI; future secure transport required |
 | `GLOW_ALLOWED_HOSTS` | Exact comma-separated host allowlist | Loopback defaults; adds `testserver` in test | Optional local/CI; future service domain list required; cannot change bind address |
@@ -53,7 +53,7 @@ All names in this table are **nonsecret**. The “where set” column identifies
 | `GLOW_RETRY_ATTEMPTS` | Integer 1–3 total attempts | Profile default 3 | Optional local/CI; no queue activated |
 | `GLOW_RETRY_BUDGET_SECONDS` | Integer 1–120, at least timeout × attempts | Profile default 45 | Optional local/CI; offline definition only |
 | `GLOW_PERSISTENCE_ADAPTER` | `disabled`; future `postgresql` definition | Profile defaults | Disabled local/CI; P11 runtime not implemented |
-| `GLOW_BROKER_ADAPTER` | `disabled`; future `redis` definition | Profile default disabled | Disabled local/CI; future worker needs isolated broker |
+| `GLOW_BROKER_ADAPTER` | `disabled`; future `redis` definition | Profile default disabled | Disabled locally and in CI. Worker polls PostgreSQL. Optional Redis requires isolation |
 | `GLOW_COMPATIBILITY_PROVIDER` | Fixture selector / future `hde` definition | API example; default fixture locally | Optional fixture local/CI; live HDE unavailable |
 | `GLOW_FEATURE_COMPATIBILITY` | Enable compatibility fixture | Profile default true locally | Must remain true for served fixture API; future adapter unresolved |
 | `GLOW_FEATURE_MEDIA` | Media capability flag | Profile default false | Optional disabled local/CI; enabled future definition only |

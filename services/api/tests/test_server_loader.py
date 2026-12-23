@@ -457,11 +457,10 @@ class DatabaseNameTests(LoaderCase):
 
 
 class RoleAndFeatureTests(LoaderCase):
-    def test_the_worker_role_is_read_and_refused_as_unimplemented(self) -> None:
-        refusal = self.refused(self.environ(GLOW_SERVICE_ROLE="worker"))
-        self.assertEqual(
-            (refusal.code, refusal.names), ("worker_unimplemented", ("GLOW_SERVICE_ROLE",))
-        )
+    def test_the_worker_role_is_admitted_and_reported(self) -> None:
+        configuration = loader.load(self.environ(GLOW_SERVICE_ROLE="worker"))
+        self.assertEqual(configuration.service_role, "worker")
+        self.assertNotIn("worker", repr(configuration))
         self.assertEqual(
             self.refused(self.environ(GLOW_SERVICE_ROLE="cron")).code, "service_role_unsupported"
         )
@@ -701,7 +700,6 @@ class SecretFileTests(LoaderCase):
         for change in (
             {"GLOW_DATABASE_HOST": "db.example.internal"},
             {"GLOW_FEATURE_MAIL": "false"},
-            {"GLOW_SERVICE_ROLE": "worker"},
             {"DATABASE_URL": SYNTHETIC},
         ):
             with self.subTest(change=tuple(change)):
@@ -716,7 +714,9 @@ class ClosedCodeTests(LoaderCase):
             self.assertRegex(code, r"^[a-z_]+$")
         for name in (
             "runtime_activation_unavailable",
-            "worker_unimplemented",
+            "api_role_required",
+            "worker_role_required",
+            "chat_provider_mismatch",
             "persistence_required",
             "database_host_not_local",
             "secret_missing",

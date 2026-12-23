@@ -1,8 +1,7 @@
 """The notification deliverer (SV4 B2; its brief's D21 to D23, D25 and D26, with DM-101's AM8 to
-AM11), sealed until integration: one at a time, in process, under the disposable-database proof's
-chat settings only; the served runtime imports none of it, and SV5 composes the worker and its
-schedule. It reaches the push transport and the token store only through B1's factory hooks
-(``glow_notifications.providers``), which only the proof's chat settings name; without either it
+AM11). The disposable proof and the composed worker use the sample adapters, one deliverer at a
+time. The served runtime imports none of this. Only the proof's chat settings and the composed
+adapter table name the factories in ``glow_notifications.providers``. Without either, the deliverer
 refuses before any statement (``provider_unavailable``).
 
 It takes exactly four event types, in delivery order (``available_at``, then the database's
@@ -32,7 +31,8 @@ neither of the first two: it reads only chat's delivered types.
    per kind, the kind and a fixed route; no identifier, name, text or count.
 3. **Receipt,** in a second transaction: the event locked again and, if the lease is still this
    one, each accepted send (or ``repeat``) recorded ``sent``; the event is ``delivered`` when every
-   fixed device is recorded or was no longer active at this attempt's check. A failed call is
+   fixed device is recorded or was no longer active at this attempt's check. A call without a
+   full second left on the lease is withheld. A failed or withheld call is
    retried with backoff (``BACKOFF``, doubled for each further attempt), then dead-lettered after
    ``MAX_ATTEMPTS``. Unlike chat's, a retried event's ``available_at`` moves by its backoff, so it
    holds no later event: notification events are independent, and a logout must not wait behind a
@@ -62,10 +62,10 @@ observe the deliverer at its hold points; each only signals and waits.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from time import monotonic
 from typing import Any, Literal
 from uuid import UUID
 
@@ -79,11 +79,11 @@ from glow_domain import notifications as n
 from glow_domain.chat import ONBOARDING_CONSENT_PURPOSE, TransactionProbe
 from glow_domain.chat import TransactionTrace as Trace
 from glow_notifications import logout, providers
-from glow_notifications.persistence import discard_after_commit
 from glow_persistence.models import AccountSession, NotificationLedgerEntry, OutboxEvent
 from glow_profiles.tx import Tx, caller_transaction_open, clock, signal
-
-logger = logging.getLogger("glow_notifications.delivery")
+from glow_server import diagnostics
+from glow_server.connections import CALL_SECONDS, usable_connection
+from glow_server.identity import ForeignDatabase
 
 # The prompt's additions, provisional for SV5: chat's attempts and lease (pinned equal to
 # ``glow_chat.delivery``'s by a test), and a backoff of 30 seconds, doubled for each further
@@ -226,6 +226,7 @@ class _Lease:
     session_id: UUID | None = None
     # Set when the lease's transaction settled the event itself (a refusal, or nothing to send).
     settled: Delivery | None = None
+    deadline: float = 0
 
 
 @dataclass(frozen=True)
@@ -267,6 +268,8 @@ def run_transaction[T](
                 probe.on_begin(int(pid))
             value = body(Tx(cursor, Trace(int(pid), started), probe))
             signal(probe, "before_commit")
+    except ForeignDatabase:
+        raise
     except Exception as exc:  # noqa: BLE001 - a result the caller judges; never retried
         cause = exc.__cause__
         # The driver's DeadlockDetected, by its SQLSTATE: the API installs no driver.
@@ -401,8 +404,10 @@ class NotificationDelivery:
     def _deliver(self, event_id: UUID, probe: DeliveryProbe) -> Delivery | None:
         outcome, reason, lease = run_transaction(lambda tx: self._lease(tx, event_id), probe.lease)
         if outcome != "ok":
-            logger.warning("notification delivery: the lease failed: %s", reason)
-            return Delivery(event_id, "", "error", 0, reason)
+            if reason == TRANSACTION_OPEN:
+                return Delivery(event_id, "", "error", 0, reason)
+            diagnostics.warning("lease_failed", lane="push")
+            return self._recover_lease(event_id)
         if lease is None:
             return None
         if probe.after_lease is not None:
@@ -413,6 +418,30 @@ class NotificationDelivery:
             return self._logout(lease, probe.settle)
         return self._call_and_receipt(lease, probe.settle)
 
+    @staticmethod
+    def _recover_lease(event_id: UUID) -> Delivery | None:
+        """The first write rolled back. Count it here only if the event is still due."""
+
+        def body(tx: Tx) -> Delivery | None:
+            event = _lock_event(tx, event_id)
+            if event is None or (event.schema_version, event.event_type) not in TYPES:
+                return None
+            now = clock(tx)
+            if event.state not in ("pending", "leased") or event.available_at > now:
+                return None
+            if event.state == "leased" and event.lease_expires_at and event.lease_expires_at > now:
+                return None
+            counted = replace(event, attempts=min(MAX_ATTEMPTS, event.attempts + 1))
+            _write(event, attempts=counted.attempts)
+            return _again(counted, now, PROVIDER_UNAVAILABLE)
+
+        usable_connection()
+        outcome, _, done = run_transaction(body, None)
+        if outcome != "ok":
+            diagnostics.warning("record_failed", lane="push")
+            return Delivery(event_id, "", "error", 0, PROVIDER_UNAVAILABLE)
+        return done
+
     def _lease(self, tx: Tx, event_id: UUID) -> _Lease | None:
         """The lease's transaction: the event locked by its key and, when due, leased with one
         more attempt; for a notification, the checks and, on its first delivery, the fixed
@@ -422,17 +451,22 @@ class NotificationDelivery:
             return None
         if (event.schema_version, event.event_type) not in TYPES:
             return None
+        deadline = monotonic() + LEASE.total_seconds()
         now = clock(tx)
         if event.available_at > now:
             return None
         if event.state == "leased" and event.lease_expires_at is not None:
             if event.lease_expires_at > now:
                 return None  # held by a live lease
+        if event.attempts >= MAX_ATTEMPTS:
+            settled = _again(event, now, PROVIDER_UNAVAILABLE)
+            return _Lease(event.id, event.event_type, event.attempts, settled=settled)
         attempts = event.attempts + 1
         _write(event, state="leased", lease_expires_at=now + LEASE, attempts=attempts)
         if event.event_type in n.SESSION_ENDINGS:
             return _Lease(event.id, event.event_type, attempts, session_id=event.payload_ref)
-        return self._check(tx, event, attempts, n.EVENT_KINDS[event.event_type])
+        plan = self._check(tx, event, attempts, n.EVENT_KINDS[event.event_type])
+        return replace(plan, deadline=deadline)
 
     def _check(self, tx: Tx, event: _Event, attempts: int, kind: n.NotificationKind) -> _Lease:
         """D22's checks on facts read under share locks, in the check's order, then the setting
@@ -565,7 +599,6 @@ class NotificationDelivery:
         return _Lease(event.id, event.event_type, attempts, kind=kind, pushes=pushes)
 
     def _refused(self, tx: Tx, event: _Event, attempts: int, reason: str) -> _Lease:
-        logger.debug("notification delivery refused: %s", reason)
         return self._settled(event, attempts, clock(tx), "refused", reason)
 
     @staticmethod
@@ -590,6 +623,10 @@ class NotificationDelivery:
                 n.ledger_key(lease.event_id, push.installation_id),
                 content,
             )
+            if monotonic() + CALL_SECONDS >= lease.deadline:
+                diagnostics.warning("lease_short", lane="push")
+                failed += 1
+                continue
             try:
                 answer = self._transport.send(request)
             except Exception:  # noqa: BLE001 - whatever the transport raises is a failed call
@@ -599,12 +636,13 @@ class NotificationDelivery:
                 recorded.append(push.ledger_id)
             else:
                 failed += 1
+        usable_connection()
         outcome, reason, done = run_transaction(
             lambda tx: self._receipt(tx, lease, recorded, failed), probe
         )
         if outcome != "ok" or done is None:
-            logger.warning("notification delivery: the receipt failed: %s", reason)
-            return Delivery(lease.event_id, lease.event_type, "error", lease.attempts, reason)
+            diagnostics.warning("receipt_failed", lane="push")
+            return self._release(lease, PROVIDER_UNAVAILABLE)
         return done
 
     @staticmethod
@@ -654,16 +692,18 @@ class NotificationDelivery:
 
         outcome, reason, done = run_transaction(body, probe)
         if outcome != "ok" or done is None:
-            logger.warning("notification logout failed: %s", reason)
+            diagnostics.warning("receipt_failed", lane="push")
             return self._release(lease, reason)
         if done.outcome == "delivered":
             # After the commit: each retired token discarded; a failed discard waits for the sweep.
-            discard_after_commit(self._tokens, retired)
+            from glow_notifications.sweeps import _discard_retired
+
+            _discard_retired(self._tokens, tuple(retired))
         return done
 
     @staticmethod
     def _release(lease: _Lease, reason: str) -> Delivery:
-        """A logout whose transaction failed: in a transaction of its own, the lease released for
+        """A failed receipt or logout. In a new transaction release the lease for
         a retry after its backoff, or the event dead-lettered after ``MAX_ATTEMPTS``."""
 
         def body(tx: Tx) -> Delivery:
@@ -672,7 +712,9 @@ class NotificationDelivery:
                 return Delivery(lease.event_id, lease.event_type, "lost_lease", lease.attempts)
             return _again(event, clock(tx), reason)
 
+        usable_connection()
         outcome, failure, done = run_transaction(body, None)
         if outcome != "ok" or done is None:
+            diagnostics.warning("record_failed", lane="push")
             return Delivery(lease.event_id, lease.event_type, "error", lease.attempts, failure)
         return done

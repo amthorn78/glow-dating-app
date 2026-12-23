@@ -62,7 +62,7 @@ from glow_ordering_proof.profile_support import ProfileContext
 LOGIN = "/_allauth/app/v1/auth/login"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 29
+CASE_COUNT = 36
 
 
 @dataclass
@@ -187,6 +187,11 @@ def settings_own(ctx: ComposedContext) -> str:
         "the server's apps, and the proof's one",
     )
     expect(settings.MIDDLEWARE == server_settings.MIDDLEWARE, "the server's middleware")
+    expect(set(settings.DATABASES) == {"default"}, "the only alias is the app's own")
+    expect(
+        all(not db.get("PASSWORD") for db in settings.DATABASES.values()),
+        "no alias holds a password",
+    )
     expect(connection.settings_dict["ENGINE"] == "glow_server.database", "the server's backend")
     expect(not connection.settings_dict.get("PASSWORD"), "the settings hold no database password")
     expect(connection.settings_dict["ATOMIC_REQUESTS"] is False, "ATOMIC_REQUESTS is off")
@@ -266,6 +271,13 @@ def every_route(ctx: ComposedContext) -> str:
             answer.status_code in (200, 401, 405, 409),
             "a served route answers for itself, with no credential",
         )
+        expect(isinstance(answer.json(), dict), "each route returned a JSON object")
+        if path.startswith("/api/v1/"):
+            posted = ctx.client.post(path, {})
+            expect(
+                posted.status_code in (400, 401, 403, 405, 409) and isinstance(posted.json(), dict),
+                "an unauthenticated empty POST answered for itself",
+            )
         statuses[answer.status_code] = statuses.get(answer.status_code, 0) + 1
     for path in ("/admin/", "/api/v1/development/recommendations", "/api/v1/staff/settings"):
         _error(ctx.client.get(path), 404, "not_found", "an address no slice serves")
@@ -734,6 +746,284 @@ def _hold_references(ctx: ComposedContext) -> None:
         ctx.profiles.values.add(str(value))
 
 
+@case("worker.renewal_checks_identity_then_locks_once", "D5", "D11")
+def renewal(ctx: ComposedContext) -> str:
+    """A fresh backend after a real drop and after a silent atomic reopen."""
+    from django.db import connection, transaction
+    from glow_server import connections, identity
+
+    from glow_ordering_proof.chat_support import drop_connection
+
+    with connections.single_worker():
+        for way in ("first", "drop", "atomic"):
+            if way == "drop":
+                drop_connection()
+            if way == "atomic":
+                connection.close()
+            with ctx.statements.window() as seen:
+                if way == "atomic":
+                    with transaction.atomic(), connection.cursor() as cursor:
+                        cursor.execute("SELECT 1")
+                connections.confirm_worker()
+                connections.confirm_worker()
+            texts = [item.text for item in seen if item.thread == threading.get_ident()]
+            calls = [i for i, s in enumerate(texts) if "pg_try_advisory_lock" in s]
+            expect(calls == [texts.index(identity.QUERY) + 1], f"{way}: one lock after identity")
+            if way == "atomic":
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_unlock(%s,%s)", connections.WORKER_LOCK)
+                    expect(cursor.fetchone()[0], "one unlock returned true")
+                try:
+                    connections.confirm_worker()
+                except connections.WorkerBusy:
+                    expect(connection.connection is None, "a session without its lock was closed")
+                else:
+                    raise CaseFailed("a single unlock did not end ownership")
+    return "one nonblocking lock per connection, even on Django's implicit reopen"
+
+
+def _identity_event(ctx: ComposedContext) -> Any:
+    """One new identity and its wake-up. No channel needs another process's sample state."""
+    from django.utils import timezone
+    from glow_chat.contact import new_provider_ref
+    from glow_persistence.models import ChatIdentity, OutboxEvent
+
+    _clear_limits()
+    member = ctx.profiles.member()
+    row = ChatIdentity.objects.create(
+        account_id=member.account_id,
+        provider="fixture",
+        user_ref=new_provider_ref(),
+        state="pending",
+    )
+    ctx.profiles.values.add(row.user_ref)
+    return OutboxEvent.objects.create(
+        aggregate_id=row.id,
+        aggregate_version=1,
+        schema_version="glow-chat-1",
+        event_type="identity_created",
+        payload_ref=row.id,
+        dedup_key=f"test-data-{uuid4().hex}",
+        state="pending",
+        available_at=timezone.now(),
+    )
+
+
+@case("worker.a_lost_connection_during_a_call", "D11", "D13")
+def in_flight(ctx: ComposedContext) -> str:
+    from unittest import mock
+
+    from django.db import connection
+    from glow_server import connections, samples, worker
+
+    from glow_ordering_proof.chat_support import drop_connection
+    from glow_ordering_proof.discovery_cases import _Worker
+
+    event = _identity_event(ctx)
+    acquired, finish = threading.Event(), threading.Event()
+
+    def takeover() -> bool:
+        with connections.single_worker():
+            connections.confirm_worker()
+            acquired.set()
+            finish.wait(15)
+            return True
+
+    provider = samples.chat_provider()
+    original = provider.provision_user
+    rival = _Worker(takeover)
+
+    def drop(user: str) -> Any:
+        drop_connection()
+        rival.start()
+        acquired.wait(10)
+        return original(user)
+
+    ended = False
+    try:
+        with connections.single_worker(), mock.patch.object(provider, "provision_user", drop):
+            try:
+                worker.Worker(threading.Event()).pass_once()
+            except connections.WorkerBusy:
+                ended = True
+                expect(connection.connection is None, "the refused replacement is closed")
+    finally:
+        finish.set()
+    expect(ended and acquired.is_set() and rival.done(10) and rival.result, "the pass ended")
+    event.refresh_from_db()
+    expect((event.state, event.attempts) == ("leased", 1), "the in-flight lease survives")
+    from django.utils import timezone
+
+    event.lease_expires_at = timezone.now()
+    event.save(update_fields=["lease_expires_at"])
+    with connections.single_worker():
+        worker.Worker(threading.Event()).pass_once()
+    event.refresh_from_db()
+    expect((event.state, event.attempts) == ("delivered", 2), "takeover after expiry")
+    return "the call outlived its backend, and its lease guarded the retry"
+
+
+@case("worker.wrong_starts", "D3", "D5", "D11")
+def worker_refusals(ctx: ComposedContext) -> str:
+    import json
+    import subprocess
+
+    from glow_ordering_proof.composed_support import API_ROOT
+
+    runtime = ["-m", "glow_server.worker_runtime"]
+    direct = ["-m", "django", "run_worker"]
+    worker = {"GLOW_SERVICE_ROLE": "worker"}
+    settings = {"DJANGO_SETTINGS_MODULE": "glow_server.settings"}
+    mismatch = (
+        "import django; django.setup(); from django.conf import settings; "
+        "settings.GLOW_IDENTITY_CHAT_PROVIDER='different'; "
+        "from django.core.management import call_command; call_command('run_worker')"
+    )
+    for command, changes, code in (
+        (runtime, {}, "worker_role_required"),
+        (direct, settings, "worker_role_required"),
+        (["-m", "glow_server.runtime"], worker, "api_role_required"),
+        ([*runtime, "extra"], worker, "arguments_unsupported"),
+        (runtime, {**worker, "DJANGO_SETTINGS_MODULE": "other"}, "settings_override_unsupported"),
+        (runtime, {**worker, "GLOW_ENV": "production"}, "runtime_activation_unavailable"),
+        (runtime, {**worker, "GLOW_DATABASE_NAME": ctx.decoy_database}, "identity_mismatch"),
+        (["-c", mismatch], {**settings, **worker}, "chat_provider_mismatch"),
+    ):
+        result = subprocess.run(
+            [ctx.server_python, *command],
+            cwd=API_ROOT,
+            env=server_environ(**changes),
+            timeout=20,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        ctx.process_output.extend((result.stdout, result.stderr))
+        expect(result.returncode == 78 and len(result.stdout.splitlines()) == 1, "one refusal")
+        expect(json.loads(result.stdout)["code"] == code, "the entrypoint's fixed code")
+    result = subprocess.run(
+        [ctx.server_python, "-c", "import glow_server.wsgi"],
+        cwd=API_ROOT,
+        env=server_environ(**worker),
+        timeout=20,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    ctx.process_output.extend((result.stdout, result.stderr))
+    expect(result.returncode != 0 and "api_role_required" in result.stderr, "direct WSGI refused")
+    return "wrong roles, direct starts, provider mismatch, arguments, settings and foreign database"
+
+
+def _until(condition: Callable[[], bool], what: str) -> None:
+    import time
+
+    end = time.monotonic() + 20
+    while not condition():
+        if time.monotonic() > end:
+            raise CaseFailed(what)
+        time.sleep(0.02)
+
+
+@case("worker.process_stop_kill_and_takeover", "D3", "D11", "D13")
+def worker_process(ctx: ComposedContext) -> str:
+    """Run before the suite writes channels. Hold the receipt's row until TERM or KILL."""
+    import signal
+    import subprocess
+    import time
+
+    from django.utils import timezone
+    from glow_server import connections, runtime
+
+    from glow_ordering_proof.composed_support import API_ROOT
+
+    given = server_environ(GLOW_SERVICE_ROLE="worker", SOME_PLATFORM_VALUE="synthetic")
+    expected = set(given).intersection(runtime.PASSED_ON) | {"DJANGO_SETTINGS_MODULE"}
+
+    def launch() -> subprocess.Popen[str]:
+        return subprocess.Popen(
+            [ctx.server_python, "-m", "glow_server.worker_runtime"],
+            env=given,
+            cwd=API_ROOT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+
+    def collect(process: subprocess.Popen[str]) -> None:
+        try:
+            printed, _ = process.communicate(timeout=12)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            printed, _ = process.communicate(timeout=10)
+            raise CaseFailed("worker did not exit") from None
+        finally:
+            if process.stdout is not None:
+                process.stdout.close()
+        ctx.process_output.append(printed)
+
+    for how in ("term", "kill"):
+        event = _identity_event(ctx)
+
+        def state(want: str, row: Any = event) -> bool:
+            row.refresh_from_db()
+            return bool(row.state == want)
+
+        process: subprocess.Popen[str] | None = None
+        try:
+            with holding(
+                (
+                    "SELECT id FROM glow_persistence_chatidentity WHERE id=%s FOR UPDATE",
+                    [event.payload_ref],
+                )
+            ):
+                with connections.single_worker():
+                    connections.confirm_worker()
+                    process = launch()
+
+                    def started(pid: int = process.pid) -> bool:
+                        return names_held(pid) == expected
+
+                    try:
+                        _until(
+                            started,
+                            "the worker's own names",
+                        )
+                        time.sleep(1.5)
+                        expect(
+                            process.poll() is None and state("pending"), "the second worker waited"
+                        )
+                    except BaseException:
+                        process.kill()
+                        raise
+                if process.poll() is None:
+                    _until(lambda: state("leased"), "worker did not lease")
+                    if how == "term":
+                        process.send_signal(signal.SIGTERM)
+                        time.sleep(0.2)
+                        expect(process.poll() is None, "the step continued after TERM")
+                    else:
+                        process.kill()
+        finally:
+            if process is not None:
+                collect(process)
+        if how == "term":
+            expect(process.returncode == 0 and state("delivered"), "step completed before exit")
+        else:
+            expect(process.returncode == -signal.SIGKILL and state("leased"), "kill left the lease")
+            expect(event.attempts == 1 and event.lease_expires_at > timezone.now(), "still live")
+            event.lease_expires_at = timezone.now()
+            event.save(update_fields=["lease_expires_at"])
+            successor = launch()
+            try:
+                _until(lambda: state("delivered"), "successor did not deliver")
+            finally:
+                successor.terminate()
+                collect(successor)
+            expect(successor.returncode == 0 and event.attempts == 2, "one new attempt")
+    return "second waits, SIGTERM finishes receipt, a kill leaves a lease until expiry"
+
+
 @case("timeouts.a_lock_held_against_each_slice_answers_retryable", "D10", "AT8")
 def locked_routes(ctx: ComposedContext) -> str:
     """A lock another connection really holds, against a command of each slice: a sign-out, a
@@ -902,7 +1192,7 @@ def _only_the_nested_writer_waits(
     replies: list[Reply] = []
     waiting: list[bool] = []
     before = _pair_state()
-    with holding(held):
+    with holding(held) as blocker:
         began = time.monotonic()
         thread = threading.Thread(target=lambda: replies.append(request()), name="composed-nested")
         thread.start()
@@ -911,8 +1201,8 @@ def _only_the_nested_writer_waits(
                 # The statement is compared in the database: its text can hold a member's value.
                 cursor.execute(
                     "SELECT query LIKE %s FROM pg_catalog.pg_stat_activity"
-                    " WHERE cardinality(pg_blocking_pids(pid)) > 0",
-                    [waits],
+                    " WHERE datname=current_database() AND %s=ANY(pg_blocking_pids(pid))",
+                    [waits, blocker],
                 )
                 waiting = [bool(row[0]) for row in cursor.fetchall()]
                 time.sleep(0.01)
@@ -1607,22 +1897,26 @@ def process_environment(ctx: ComposedContext) -> str:
 def process_refusals(ctx: ComposedContext) -> str:
     """The entrypoint itself, started wrongly: one line with a fixed code, exit 78, no value."""
     import os
-    import shutil
+    import secrets
     import tempfile
     from pathlib import Path
 
     marker = f"synthetic-{uuid4().hex}"
     secrets_dir = os.environ["GLOW_SECRETS_DIR"]
     with tempfile.TemporaryDirectory() as scratch:
-        # Copies of the run's secret files, to show what a wrong file does; removed afterwards.
+        # New dummy inputs, never a copy of the run's files. Both starts refuse before
+        # the loader reaches the signing material or any connection.
         shared = Path(scratch) / "shared"
-        shutil.copytree(secrets_dir, shared)
-        shared.chmod(0o700)
-        (shared / "GLOW_DATABASE_RUNTIME_SECRET").chmod(0o644)
         missing = Path(scratch) / "missing"
-        shutil.copytree(secrets_dir, missing)
-        missing.chmod(0o700)
-        (missing / "GLOW_JWT_SIGNING_KEY").unlink()
+        for directory in (shared, missing):
+            directory.mkdir(mode=0o700)
+            for slot in ("GLOW_DJANGO_SECRET_KEY", "GLOW_DATABASE_RUNTIME_SECRET"):
+                value = secrets.token_hex(32)
+                ctx.profiles.ledger.add(value)
+                path = directory / slot
+                path.write_text(value, encoding="ascii")
+                path.chmod(0o600)
+        (shared / "GLOW_DATABASE_RUNTIME_SECRET").chmod(0o644)
         cases: list[tuple[str, dict[str, str | None], tuple[str, ...], str, list[str]]] = [
             (
                 "staging",
@@ -1681,7 +1975,7 @@ def process_refusals(ctx: ComposedContext) -> str:
                 "the worker's role",
                 {"GLOW_SERVICE_ROLE": "worker"},
                 (),
-                "worker_unimplemented",
+                "api_role_required",
                 ["GLOW_SERVICE_ROLE"],
             ),
             (
@@ -1749,6 +2043,14 @@ def process_readiness(ctx: ComposedContext) -> str:
     """The real server: ready on its own migrated database; on another database of the same
     PostgreSQL, which the role can open, alive but never ready, and it reads nothing there."""
     with running(ctx.server_python, server_environ(), ctx.process_output) as own:
+        from pathlib import Path
+
+        listeners = [
+            fields[1].split(":")[0]
+            for line in Path("/proc/net/tcp").read_text().splitlines()[1:]
+            if (fields := line.split())[3] == "0A" and int(fields[1].split(":")[1], 16) == own.port
+        ]
+        expect(listeners == ["0100007F"], "real listener is on IPv4 loopback only")
         live, ready = own.client.get("/health/live"), own.client.get("/health/ready")
         expect(live.status_code == 200 and live.json() == {"status": "alive"}, "alive")
         expect(ready.status_code == 200 and ready.json() == {"status": "ready"}, "ready")
@@ -1935,6 +2237,293 @@ def process_timeout(ctx: ComposedContext) -> str:
     lines = [line for line in server.output.splitlines() if line.strip()]
     expect(len(server.events()) == len(lines), "and printed declared events only")
     return f"answered 503 retryable after {waited:.2f} s of a 1 s request; the worker not killed"
+
+
+def _wake(schema: str, kind: str, *, aggregate: Any = None, payload: Any = None) -> Any:
+    from django.utils import timezone
+    from glow_persistence.models import OutboxEvent
+
+    return OutboxEvent.objects.create(
+        schema_version=schema,
+        event_type=kind,
+        aggregate_id=aggregate or uuid4(),
+        aggregate_version=1,
+        payload_ref=payload or uuid4(),
+        dedup_key=f"test-data-{uuid4().hex}",
+        available_at=timezone.now(),
+    )
+
+
+def _drain(loop: Any) -> None:
+    for _ in range(100):
+        if not loop.pass_once():
+            return
+    raise CaseFailed("worker did not reach idle")
+
+
+@case("lanes.the_registry_and_missing_adapters", "D11", "D12")
+def ownership(ctx: ComposedContext) -> str:
+    from dataclasses import replace
+    from unittest import mock
+
+    from django.conf import settings
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import OutboxEvent, SettingVersion
+    from glow_server import connections, loader, registry, worker
+
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        noop = [_wake(*key).id for key, owner in registry.OWNERS.items() if owner == "settle"]
+        chart = _wake(registry.PROFILE, "birth_input_submitted")
+        unknown = _wake("unlisted", "notify_message")
+        disabled = [
+            _identity_event(ctx),
+            _wake(registry.CHAT, "session_expired"),
+            _wake(registry.PROFILE, "media_uploaded"),
+        ]
+        toggle, other = (
+            _wake(
+                registry.PROFILE,
+                "policy_published",
+                payload=SettingVersion.objects.filter(name=name).first().id,
+            )
+            for name in (ps.PHOTO_CHECK, ps.MEDIA_POLICY)
+        )
+        cfg = loader.process_configuration()
+        off = replace(cfg, adapters=replace(cfg.adapters, on={}))
+        with mock.patch.object(loader, "_process", off):
+            _drain(worker.Worker(threading.Event()))
+        expect(
+            OutboxEvent.objects.filter(
+                pk__in=[r.id for r in disabled], state="pending", attempts=0
+            ).count()
+            == 3,
+            "features off leave all three",
+        )
+        other.refresh_from_db()
+        expect(other.state == "delivered", "unrelated policy needs no adapter")
+        with mock.patch.object(settings, "GLOW_PROFILES_MEDIA_PORTS", None):
+            _drain(loop)
+        toggle.refresh_from_db()
+        expect(toggle.state == "pending", "a toggle needs the recheck adapter")
+        disabled[2].refresh_from_db()
+        expect(disabled[2].state == "pending", "no ports did not count as a step")
+        _drain(loop)
+        expect(
+            OutboxEvent.objects.filter(pk__in=noop, state="delivered").count() == 23,
+            "all and only the 23 types with no effect",
+        )
+        for row in (chart, unknown):
+            row.refresh_from_db()
+            expect(row.state == "pending" and row.attempts == 0, "reserved and unknown types stay")
+        expect(
+            OutboxEvent.objects.filter(pk__in=[r.id for r in disabled], state="delivered").count()
+            == 3,
+            "enabled step and deliverers consumed their events",
+        )
+        mark = len(ctx.capture.written)
+        _drain(loop)
+        expect(not ctx.written_since(mark), "no output on an idle pass")
+        unknown.delete()
+    return "23 no-effect types settled, chart and unknown left, missing adapters did no work"
+
+
+@case("lanes.all_delivery_types_and_a_later_commit", "D11", "D12", "D13")
+def delivery_lanes(ctx: ComposedContext) -> str:
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from glow_persistence.models import MessageSubmission, OutboxEvent
+    from glow_server import connections, registry, samples, worker
+
+    from glow_ordering_proof import interaction_cases
+
+    _clear_limits()
+    chat = _chat(ctx)
+    first, second = _pair(ctx)
+    for member in (first, second):
+        installation, token = chat.installation(), chat.push_token()
+        ctx.profiles.ledger.add(token)
+        chat.notifications(chat.register(member, installation, token=token), "device")
+        chat.notifications(chat.save_settings(member, installation, True, True, 1), "preferences")
+    _hold_references(ctx)
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        start = timezone.now()
+        match = interaction_cases._matched(ctx.discovery, first, second)
+        _drain(loop)
+        submitted = chat.sent(first, match.id, deliver=False)
+        pending = OutboxEvent.objects.get(event_type="message_submitted", payload_ref=submitted)
+        samples.chat_provider().fail_next("send_message")
+        loop.pass_once()
+        # Earlier timestamp, committed after the retry. When the lane advances, the retried
+        # event behind it must still wait its remaining time, even in this very same pass.
+        earlier = _wake(registry.CHAT, "session_epoch_bumped", aggregate=first.account_id)
+        OutboxEvent.objects.filter(pk=earlier.id).update(
+            available_at=pending.available_at - timedelta(milliseconds=1)
+        )
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        pending.refresh_from_db()
+        earlier.refresh_from_db()
+        expect(
+            earlier.state == "delivered" and pending.attempts == 1 and pending.state == "pending",
+            "each head judged separately after restart",
+        )
+        OutboxEvent.objects.filter(pk=pending.id).update(
+            updated_at=timezone.now() - timedelta(seconds=30)
+        )
+        _drain(loop)
+        expect(MessageSubmission.objects.get(pk=submitted).state == "accepted", "the message sent")
+        for kind in ("session_expired", "session_revoked"):
+            _wake(registry.CHAT, kind)
+        _wake(registry.CHAT, "contact_revoked", aggregate=match.id)
+        _wake(registry.CHAT, "access_revoked", aggregate=first.account_id)
+        _drain(loop)
+        expected = {k for k, v in registry.OWNERS.items() if v in ("chat", "push")}
+        actual = set(
+            OutboxEvent.objects.filter(created_at__gte=start, state="delivered").values_list(
+                "schema_version", "event_type"
+            )
+        )
+        expect(expected <= actual, "each of the ten types delivered by the loop")
+        from glow_persistence.models import NotificationLedgerEntry
+
+        expect(
+            NotificationLedgerEntry.objects.filter(
+                event__created_at__gte=start, state="sent"
+            ).count()
+            == 2,
+            "both pushes recorded",
+        )
+        chat.hold_provider_ids()
+    return "all six chat and four push or logout types, with the wait judged again at each head"
+
+
+@case("lanes.event_only_photo_steps_and_state_recovery", "D12")
+def photo_lanes(ctx: ComposedContext) -> str:
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+    from glow_domain import media as md
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import MediaAsset, OutboxEvent, SettingVersion
+    from glow_profiles import media
+    from glow_server import connections, samples, worker
+
+    from glow_ordering_proof.profile_support import MEDIA
+
+    _clear_limits()
+    profiles = ctx.profiles
+    owner = profiles.member()
+    profiles.accept_onboarding(owner)
+    from django.conf import settings
+
+    with patch.object(settings, "GLOW_PROFILES_MEDIA_PORTS", None):
+        missing = profiles.command(owner, MEDIA, profiles.media_intent(owner, "request_upload"))
+        expect(
+            missing.status == 503 and (missing.body or {}).get("retryable") is False,
+            "an off feature refuses over HTTP without claiming a transient failure",
+        )
+    ports = samples.media_ports()
+
+    def row(key: str) -> Any:
+        return MediaAsset.objects.get(pk=key)
+
+    def remove(key: str) -> None:
+        reply = profiles.command(owner, MEDIA, profiles.media_intent(owner, "remove", asset_id=key))
+        expect(reply.status == 200, "the photo was removed")
+
+    def age(keys: list[str]) -> None:
+        MediaAsset.objects.filter(pk__in=keys).update(
+            updated_at=timezone.now() - timedelta(minutes=2)
+        )
+
+    def settled(key: str) -> bool:
+        return not OutboxEvent.objects.filter(aggregate_id=key, state="pending").exists()
+
+    with connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        for lane in worker.PHOTO_STEPS:
+            loop.due[lane] = float("inf")
+        approved = profiles.uploaded_photo(owner)
+        _drain(loop)
+        expect(row(approved).state == "approved" and settled(approved), "approved by events alone")
+        gone = profiles.uploaded_photo(owner)
+        remove(gone)
+        _drain(loop)
+        expect(
+            row(gone).purge_requested_at is not None and settled(gone), "event alone asked purge"
+        )
+        failed = profiles.uploaded_photo(owner)
+        remove(failed)
+        with patch.object(ports.storage, "delete", side_effect=md.StoreUnavailable()):
+            _drain(loop)
+        expect(
+            row(failed).purge_requested_at is None and settled(failed), "unavailable, event settled"
+        )
+        age([failed])
+        loop.due.pop("purge")
+        _drain(loop)
+        expect(row(failed).purge_requested_at is not None, "the sweep retried deletion")
+        off = row(approved).review_ref
+        profiles.photo_check(True)
+        with patch.object(ports.check, "decide", wraps=ports.check.decide) as check:
+            with patch.object(worker, "PHOTO_PAGE", 100):
+                _drain(loop)
+            expect(
+                any(str(call.args[0]) == approved for call in check.call_args_list),
+                "toggle publication woke recheck",
+            )
+            check.reset_mock()
+            policy = SettingVersion.objects.filter(name=ps.MEDIA_POLICY).first()
+            _wake("glow-profiles-1", "policy_published", payload=policy.id)
+            _drain(loop)
+            expect(not check.called, "another policy cannot wake recheck")
+        expect(row(approved).review_ref == off, "undecided recheck still due")
+        keys = sorted(profiles.uploaded_photo(owner) for _ in range(3))
+        _drain(loop)
+        expect(
+            all(row(key).state == "review_pending" and settled(key) for key in keys),
+            "undecided checks left no pending events",
+        )
+        age([approved, *keys])
+
+        def decide(asset: UUID, variant: Any) -> Any:
+            return md.CheckDecision("undecided" if str(asset) == keys[0] else "approve")
+
+        with (
+            patch.object(worker, "PHOTO_PAGE", 1),
+            patch.object(ports.check, "decide", side_effect=decide),
+            patch.object(ports.hold, "held", side_effect=lambda asset: str(asset) == keys[1]),
+        ):
+            for _ in range(3):
+                loop.due.pop("check")
+                _drain(loop)
+            expect(
+                [row(key).state for key in keys]
+                == ["review_pending", "review_pending", "approved"],
+                "the later photo got its turn past undecided and held photos",
+            )
+        with (
+            patch.object(ports.check, "decide", return_value=md.CheckDecision("approve")),
+            patch.object(worker, "PHOTO_PAGE", 100),
+        ):
+            for lane in ("check", "recheck"):
+                loop.due.pop(lane)
+            _drain(loop)
+        expect(all(row(key).state == "approved" for key in keys), "sweep came back to both")
+        expect(
+            row(approved).review_ref != off and approved not in media.awaiting_recheck(),
+            "an undecided recheck recovered too",
+        )
+        profiles.photo_check(False)
+        _drain(loop)
+    return "event-only approval and purge, unavailable store, toggle, hold and keyset paging"
 
 
 def run_case(ctx: ComposedContext, entry: Case) -> tuple[bool, str]:

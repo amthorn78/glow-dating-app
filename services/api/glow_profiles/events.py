@@ -2,8 +2,10 @@
 D10).
 
 Each carries only an aggregate reference, its version and a payload reference: never a value
-(no field value, own words, set, date, time, coordinate or text). They are logical events for
-SV3's invalidation and make no provider call; ``glow_chat``'s delivery reads only its own schema.
+(no field value, own words, set, date, time, coordinate or text). SV3 reads eligibility versions
+directly.
+The worker wakes photo steps and reserves birth submission for the chart step. It settles the
+remaining events with no effect.
 ``glow_chat``'s own writers, which SV2 nests, emit their events as before (``profile_paused``,
 ``profile_resumed``, ``profile_restricted``, ``consent_accepted``, ``consent_withdrawn``).
 """

@@ -341,17 +341,16 @@ version and a payload reference. Six are delivered, each as exactly one provider
 | `access_revoked` (account, new epoch) | suspension, deletion | deactivate the provider user; a user the provider does not have counts as deactivated (DM-15 3.3) | `ChatIdentity.state` `deactivated` |
 | `session_epoch_bumped` (account, new epoch) | every session-epoch bump (today suspension and deletion) | revoke the user's tokens issued before the cut-off, sent rounded up to the next whole second, strictly (DM-15 5.2); a user the provider does not have counts as revoked | `ChatIdentity.tokens_revoked_before`, the exact cut-off |
 
-`block_changed`, `session_revoked`, `session_expired`, `profile_paused`,
-`profile_resumed`, `profile_restricted`, `consent_accepted` and `consent_withdrawn` are
-logical events for later consumers and make no provider call. **`session_revoked` and
-`session_expired` have their one consumer since SV4 B2:** the notification deliverer
-(`glow_notifications.delivery`) takes them as F12's `logout`, revoking every active
+The worker settles `block_changed`, `profile_paused`, `profile_resumed`, `profile_restricted`,
+`consent_accepted` and `consent_withdrawn` without a provider call. Since SV4 B2,
+`session_revoked` and `session_expired` go to the notification deliverer
+(`glow_notifications.delivery`), which takes them as F12's `logout`, revoking every active
 registration the ending session made (the SV4 brief, D23; DM-101's AM11). An outbox event has
 one state, so a later reader of either needs events of its own or a progress table; chat's own
 deliverer still takes neither, since it reads only its delivered types. An unmatch or a block
 does not revoke tokens per user: removal suffices, and a per-user revocation would cut
-the user's other matches. A single-device sign-out bumps no epoch; that device's token
-lives until it expires (one hour), a residual recorded beside DB09.
+the user's other matches. A single-device sign-out bumps no epoch. The application issues no chat
+provider token. The residual lifetime beside DB09 applies if issuance is introduced.
 
 **The notification events** (SV4 B2; the SV4 brief, D21 to D23, D25 and D26) are of their own
 schema, `glow-notifications-1`, each naming its recipient as its payload reference: `notify_match`
@@ -384,7 +383,16 @@ pending discards' retry above, each step at most 500 rows per run and on a conne
 first (SV5 B). G-04's read
 (`glow_notifications.recipients.message_recipients`) names, from these rows, each member who
 received an accepted message from a sender and whether they answered, kept after an unmatch and a
-block; no table is added. SV5 composes the worker and schedules the sweep.
+block; no table is added. The composed worker schedules each step independently of the preceding step's success.
+
+**Outbox consumers (SV5 C1).** The [registry](../../services/api/glow_server/registry.py)
+assigns each schema and type once. Six types go to chat, two notification types and two
+session endings to the push and logout deliverer. Three photo transitions wake review,
+check and purge. Photo-check publication wakes the recheck of approvals made while off.
+The event is delivered after the step runs, including an undecided answer. The photo's
+state drives later attempts. Missing ports keep the event pending. SV3 reads eligibility
+versions directly. Six other chat types and seventeen profile types settle without
+a side effect. Birth submission remains pending for C2, as does any unrecognized event.
 
 **Delivery** is first in, first out over the chat events, by `(available_at,
 sequence)`: `available_at` is the `clock_timestamp()` the writer read under its locks,
@@ -406,9 +414,11 @@ code (`provider_unavailable`, `provider_rejected`, `channel_unavailable`,
 `member_unavailable`); no provider text is stored, logged or shown. A message
 authorized before a revocation committed is delivered into the channel's history first
 and the members are removed after it: it stays `accepted` in Glow's record, no member
-can read the channel, and nothing re-sends it. Stage A and B1 run delivery in-process
-under the proof; there is no deployed worker before P11, and one deliverer at a time is
-assumed.
+can read the channel, and nothing re-sends it. SV5 takes an advisory lock for the worker session immediately after
+identity verification and checks it on each pass. Chat waits from the row's last change.
+An event transaction that fails is counted in a fresh transaction. A failed receipt
+keeps its committed attempt. A failed reconciliation mark can roll back to a savepoint
+without losing the dead letter. P11 owns deployment.
 
 **The reconciliation mark** (B1; F3, CX6; DM-15 item 4). A dead letter whose call may
 have reached the provider leaves Glow's record in doubt, so it marks the row it

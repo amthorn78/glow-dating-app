@@ -688,6 +688,11 @@ PLAN = (
     "list.block_session_and_own_account_checks",
     # SV4 B2-C1 (DM-105): B2's post-merge review's F1 to F4 and the inert re-judgement, just before
     # B2's cases.
+    "sv5c1.a_dropped_ledger_read_still_runs_discards",
+    "sv5c1.chat_wait_comes_from_each_head",
+    "sv5c1.transaction_errors_end_in_both_lanes",
+    "sv5c1.a_failed_mark_cannot_keep_the_head",
+    "sv5c1.live_lapsed_and_superseded_leases",
     "b2c1.the_kinds_setting_and_the_current_sessions_devices_only",
     "b2c1.a_registration_transferred_between_attempts_gets_no_push",
     "b2c1.an_inert_registration_current_again_stays_active",
@@ -756,7 +761,7 @@ PLAN = (
 
 class ChatPlanTests(unittest.TestCase):
     def test_the_case_count_is_pinned(self) -> None:
-        self.assertEqual(chat_cases.CASE_COUNT, 71)
+        self.assertEqual(chat_cases.CASE_COUNT, 76)
         self.assertEqual(len(chat_cases.CASES), chat_cases.CASE_COUNT)
         self.assertEqual(chat_cases.plan(), PLAN)
 

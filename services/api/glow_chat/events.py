@@ -2,8 +2,8 @@
 
 Each event carries only an aggregate reference, its version and a payload reference
 (the data model: no chat, token or birth body in the outbox). Six of them are
-delivered to the chat provider, each as exactly one provider call; the others are
-logical events for later consumers and make no provider call.
+delivered to the chat provider, each as one provider operation. Session endings wake device
+logout. The worker settles the other six without effect. SV3 reads eligibility versions directly.
 
 ``identity_created`` (P06.2 B1, CX4) is written when match activation creates a
 member's ``ChatIdentity``, before the channel's own event in the same transaction, and

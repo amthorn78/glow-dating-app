@@ -23,6 +23,7 @@ class Event(Enum):
     WORKER_ATTEMPT = "worker_attempt"
     WORKER_RETRY = "worker_retry"
     WORKER_COMPLETED = "worker_completed"
+    WORKER_WARNING = "worker_warning"
     FRAMEWORK_DIAGNOSTIC = "framework_diagnostic"
     SERVER_ERROR = "server_error"
     # SV5 (its brief's D2): a feature a server was started without, said once at its start.
@@ -69,12 +70,54 @@ _enums = {
         "cancelled",
         "attempt_limit",
         "clock_invalid",
+        "step_failed",
+        "session_failed",
+        "registration_failed",
+        "discard_failed",
+        "discard_unknown",
+        "discard_waiting",
+        "unreached",
+        "provider_missing",
+        "database_unavailable",
+        "lane_failed",
+        "unknown_type",
+        "mark_failed",
+        "lost_lease",
+        "record_failed",
+        "attempt_failed",
+        "dead_letter",
+        "lease_short",
+        "lock_lost",
+        "unlisted",
+        "receipt_failed",
+        "lease_failed",
+    },
+    "lane": {
+        "chat",
+        "push",
+        "review",
+        "check",
+        "purge",
+        "policy",
+        "recheck",
+        "settle",
+        "expiry",
+        "devices",
+        "ledger",
+        "discard",
+        "retention",
+        "registry",
+        "keys",
+        "sessions",
+        "cache",
+        "events",
+        "worker",
     },
     "component": {"api", "worker", "framework", "server"},
     # The features of ``configuration_profiles.FEATURE_ADAPTERS``; a test holds the two equal.
     "feature": {"compatibility", "media", "mail", "chat", "push", "monitoring", "billing"},
 }
-_numbers = {"duration_ms": 300_000.0, "delay_ms": 30_000.0, "attempt": 5.0}
+_numbers = {"duration_ms": 300_000.0, "delay_ms": 240_000.0, "attempt": 5.0}
 
 
 # SV5 (its brief's D2): a server that serves more than the three paths above declares, once, the
