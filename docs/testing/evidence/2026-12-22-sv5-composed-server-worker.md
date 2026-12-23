@@ -1657,7 +1657,7 @@ App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
 | M2, older than C1 | A success with another message's reference leaves the message pending for good | Confirmed in the source; it had no home | C2 (BA7) |
 | M3, older than C1 | A store that repeats a reference, with a failed handle write, loses another holder's token | Confirmed; the P11 plan has the rule ("SV5 B carryforward") | Stays there; the real adapter's conformance tests prove it |
 
-**The correction's size:** a rough form of the first six is 55 non-test lines on a copy, with every offline suite passing and no earlier test changed; the Dev Manager's is 65, with the same results. **C1-C1** takes the six in 60 lines or fewer, or five of them; its prompt is `docs/ephemeral/2026-12-23-sv5-c1-c1-prompt.md`.
+**The correction's size:** a rough form of the first six is 55 non-test lines on a copy, with every offline suite passing and no earlier test changed; the Dev Manager's is 65, with the same results. **C1-C1** takes the six in 60 lines or fewer, or five of them; its prompt is [pruned with PR68](https://github.com/amthorn78/glow-dating-app/blob/9c96de1b5cf2042935599dbaba9089f6b20d91dc/docs/ephemeral/2026-12-23-sv5-c1-c1-prompt.md).
 
 ## C1-C1
 
@@ -1834,3 +1834,13 @@ App Manager 16, at the code head `10457d0` and the records head `02f3f22`:
 | N2, nit | Once the command has put the old handler back, another SIGTERM ends the process by the signal, not with status 0 | Shown again: 4 of 4 with repeated signals, 0 of 3 with one | The guide says it now (`configuration.md`, "The composed worker"); the code stays |
 | N3, nit | R4's test waits for the child's first line with no limit of its own | Read | The next change to `test_server_worker.py`, which is C2's |
 | N4, nit | A failed question before a push writes no warning of its own | Read; the pass's `worker_retry` line still tells of it | With N1, beside R11 |
+
+## C1's merge (23 December 2026)
+
+- **PR68** merged into `main` at `9c96de1` on 23 December 2026, 16:00:40 UTC, with the expected head `6ae77d0` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `10457d0`.
+- **The gates, on `6ae77d0`:** PR run 51373326370, first attempt, all thirteen jobs, with "Application checks passed" (its Chromium install took 206 seconds, on the first attempt); the exact-head review of `134aadc`, with its dispositions settled in DM-114; the delta review of `10457d0`, approve with nits; DM-115's BB1 to BB3, applied as given, and its governing read at `75f19f7`, which no later commit changed. **Codex** was asked once for the final head and refused at 15:48:34 UTC, on its usage limits, and again at 16:00:04 when the draft was marked ready: it does not block (OD-100). No review thread.
+- **`main`'s push run** 51375920888 on `9c96de1`: first attempt, still running when this receipt was first written.
+- **The branch cleanup** (run 51375920945) deleted exactly the three merged session branches: `claude/sv5-c1-worker` (`eaf3d6d`), `docs/sv5-c1-review` (`37eff65`) and `claude/relaxed-keller-fhm6ps` (`02f3f22`).
+- **Pruned,** their links pinned at `9c96de1`: C1's prompt and its review prompt, C1-C1's prompt and its delta review prompt, and the DM-114 and DM-115 consultations. DM-107's stays until SV5's last pull request.
+- **One binding ends with this merge:** the notification sweep's four steps fail alone and the worker runs them on a schedule (DM-112). **What binds now:** nothing starts the worker outside development and test; no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111); BB1's and BB2's deadlines (the carried-items file; the P11 plan).
+- **Next:** SV5 C2.
