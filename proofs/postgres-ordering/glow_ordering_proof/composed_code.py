@@ -36,7 +36,8 @@ def ask(port: int, address: str) -> str | None:
 def code(port: int, address: str) -> int:
     if not serving.settings_admitted():
         return serving.refuse(serving.SETTINGS_UNSUPPORTED)
-    if serving.ASK.fullmatch(b"code " + address.encode("ascii", "replace") + b"\n") is None:
+    asked = b"code " + address.encode("ascii", "replace") + b"\n"
+    if not address.isascii() or serving.ASK.fullmatch(asked) is None:
         return serving.refuse(serving.ADDRESS_INVALID)
     try:
         found = ask(port, address)

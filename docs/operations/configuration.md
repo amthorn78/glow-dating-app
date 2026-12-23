@@ -408,9 +408,9 @@ All limits are provisional. The scheduler is in `glow_server/worker.py`.
 |---|---|---|
 | Idle or busy elsewhere | Wait 1 second | Bound idle polling while keeping chat latency low |
 | Chat and push including logout | 10 events per lane per pass | Give each lane a turn during bursts |
-| Each photo wake-up lane including policy | 5 events per pass, from behind the last one that failed | Limit synchronous sample work, and let no failing event hold a later one |
-| The chart wake-up lane | 5 events per pass, as a photo's | One provider call each |
-| Birth inputs still `pending` | 5 IDs every 60 seconds, at least 60 seconds old | Leave a new input to its event, and ask again a minute after an outage; at most 300 an hour, for a provider whose limits are not known |
+| Each photo wake-up lane including policy | 5 events per pass. One that failed waits 60 seconds, and then has at least one of the five places | Limit synchronous sample work, and let neither failed nor new events hold the other |
+| The chart wake-up lane | 5 events per pass, as a photo's, with no bound for an hour | One provider call each |
+| Birth inputs still `pending` | 5 IDs every 60 seconds, at least 60 seconds old | Leave a new input to its event, and ask again a minute after an outage. At most 300 an hour from this sweep, for a provider whose limits are not known; the wake-ups' calls come on top |
 | Events with no effect | 100 per pass | Amortize a single conditional update |
 | Each photo state but the recheck | 5 IDs every 60 seconds, at least 60 seconds old | Give new events time to run and bound repeated calls on unchanged state |
 | The photo recheck | 5 IDs every 60 seconds, whatever their age | A member who reorders photos cannot put one off |
@@ -419,10 +419,13 @@ All limits are provisional. The scheduler is in `glow_server/worker.py`.
 | Delivery lease | 30 seconds, reserve 1 second before each synchronous sample call | Leave time to obtain a receipt and skip a push with too little time left |
 | Delivery retry | 5 attempts with 30, 60, 120 and 240 second waits; chat's are the same after a lapsed lease | Span 450 seconds before exhausting a transient failure |
 
-**One failed wake-up holds no other** (SV5 C2). An event whose photo step or settlement raises stays
-pending, the later ones of its lane have their turn, and it is tried again. A page of failures alone
-is not work done, so the worker still pauses. A session that ended, a foreign database or a lock
-another worker has ends the pass.
+**One failed wake-up holds no other** (SV5 C2; DM-116). An event whose step or settlement raises is
+left out of its lane's page for a minute, and the later ones have their turn. Then it has a place in
+the page again, whatever else waits. The list is in the worker's memory: a restart tries each of
+them once more at once. A page of failures alone is not work done, so the worker still pauses. A
+step's lost session ends the pass, whether the step raised or answered `error`, and so does a
+foreign database or a lock another worker has. The warning does not say whether anything was
+committed: a settlement can commit and its answer be lost. The event's row says it.
 
 **An event ends after five attempts only when its end can be recorded.** One whose own transaction
 fails is counted in a second one. If that fails too, nothing is counted, the lane waits, and
@@ -446,8 +449,9 @@ the photo eligible for a later pass. Missing ports leave the event pending. Othe
 publications need no recheck.
 
 **How long an unchecked photo stays shown** once the photo check is switched on: the recheck asks
-about five photos a minute, so the last of N is first asked about after about 60 × (N/5 − 1)
-seconds, 199 minutes for 1,000. There is no end while the check answers undecided or a hold
+about five photos a minute, the first five at once, so the last of N is first asked about after
+60 × (N/5 rounded up, less 1) seconds, plus the time the work takes: 199 minutes for 1,000. There is
+no end while the check answers undecided or a hold
 stands. A member who changes the order of their photos does not put it off: the recheck does not ask
 how old the photo's row is (SV5 C2).
 

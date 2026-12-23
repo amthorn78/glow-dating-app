@@ -21,11 +21,13 @@ sweep asks again. No birth detail, engine reference or reason goes with it.
 | `lease_short`, `lost_lease` | Too little time for another call, or a newer attempt owns the receipt. |
 | `dead_letter`, `mark_failed` | The event ended, or its separate reconciliation mark failed. Inspect the durable event even if the row has no mark. |
 | `provider_missing`, `unknown_type`, `unlisted` | Check the feature configuration or schema and owner table. Unknown pending events remain pending. Retention preserves unlisted events. |
-| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. In a wake-up lane, `step_failed` is one event's step or settlement: it stays pending if it raised, and the later ones go on. |
+| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. In a wake-up lane, `step_failed` is one event's step or settlement, and the later ones go on. If it raised, the event is tried again a minute later at the soonest, while its row is still pending. The warning does not say whether anything was committed: read the event's row. |
 | `session_failed`, `registration_failed`, `discard_failed`, `discard_unknown`, `discard_waiting`, `unreached` | Session or registration cleanup failed, or the sweep could not confirm a discard. Check the next scheduled pass. |
 
 Read the outbox state and attempt count through authorized database tooling. A dead
-letter can follow an accepted call whose receipt was lost. Compare the corresponding
+letter can follow an accepted call whose receipt was lost: what a message's sender and its
+recipient then see is in [the contracts](../architecture/production-contracts.md)
+(`ConversationMessage`, "After a dead letter"). Compare the corresponding
 identity, binding, submission or per-device ledger before reconciliation. Do not replay
 by editing a row. P11 owns repair. The separate mark uses a savepoint so that a failed
 mark statement need not roll back the dead letter. A loss of the whole transaction
@@ -71,9 +73,12 @@ UUIDv4 in `X-Correlation-ID`. Missing, noncanonical, wrong-version, multiple,
 overlong or malformed values get a newly generated UUIDv4. It returns the value
 in the response header and uses a `ContextVar` that is reset after every request,
 including errors. Correlation metadata is client-influenced tracing information,
-not account identity, authentication, permission or a deduplication key. No
-request body, query, header value, raw URL or remote address is logged. Only the
-three exact served paths map to named routes; all other paths become `unmatched`.
+not account identity, authentication, permission or a deduplication key. **A caller's
+own accepted value is logged,** as the request's correlation ID: a caller can send an
+identifier they already know, and it then stands in the log. No request body, query, other
+header value, raw URL or remote address is logged. In the served fixture runtime only its
+three exact paths map to named routes, and all other paths become `unmatched`; the composed
+server names a request by its own route.
 
 Configuration rejection emits only the fixed `configuration_invalid` telemetry
 code. The configuration exception retains its separately sanitized diagnostic.

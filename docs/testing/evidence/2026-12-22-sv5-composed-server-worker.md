@@ -2151,3 +2151,197 @@ App Manager 16, at the code head `220acca` and the records head `0268d27`:
 **The failed run 51393746500: OD-21 is met** (DM-116): it was investigated, it is corrected in this item, nothing was run again to pass, and no rule of a scan was relaxed. The cause is likely, not proven. If a later withheld run names another scan or kind of value, the question is open again.
 
 **Two older points, public by Nathan's answer to the Dev Manager** ("Write both publicly", 23 December 2026): the chat provider's other five answers do not have to name their own object, which C2's session reported (BC9; the P11 plan, "SV5 C2 carryforward"); and the four other suites' scans accept an empty output, as the composed one did (BC10).
+
+## C2-C1
+
+Implementation session, 23 December 2026, for DM-116's correction. [Prompt revision 1](https://github.com/amthorn78/glow-dating-app/blob/7a69d2be6672e2f89adce6097b9c7b9252700a75/docs/ephemeral/2026-12-23-sv5-c2-c1-prompt.md) at `7a69d2be6672e2f89adce6097b9c7b9252700a75`. Branch `claude/gallant-heisenberg-f9rel2`, the session's own. Code `cd5d22182924f6d2f5fff48bb481f2412af34e8a`, one commit on the prompt's.
+
+**Everything is in, in 66 lines. That is above 60, so the review is a full one (BC7).** The Dev Manager's form is 53. The thirteen more are all in `worker.py`, for the wakes' page: the form tried could still hold a wake for good (below). Nothing was squeezed or left out.
+
+**One limit for the Dev Manager to judge:** from 60 wakes of one lane that each lose their session at every try, no later lane runs. It follows from BC2, and is the same in both forms ("Limits").
+
+### The environment check and the start gate
+
+- **Where it ran:** a Claude Code cloud session. `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY` were absent, and so was every name with the prefix `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. AWS and GitHub names present (OD-76), names only: `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_NO_UPDATE_NOTIFIER`, `GH_TOKEN`, `GITHUB_TOKEN`.
+- **How each command was started:** the installs, every test, lint, type check, format and suite, the classifier, the gate's own Git commands, the commit and the push ran under `env -i` with `PATH`, `HOME`, `LANG` and the command's own variables, and repeated both names checks first. The installs, the fetches and the push also had the proxy, CA and Git's own variables, by name. Reading and editing files, some read-only `git` commands, the copies for the reversals, the model below and the `GET` reads of GitHub ran in the session's own shell, where the refused names were absent.
+- **Versions:** Python 3.12.14, Docker 29.10.1 (its daemon was not running and was not used). Node was not used.
+- **The gate:** the clone was shallow, and was completed first. `HEAD` was the prompt's commit and is on the live manager branch; the code was the reviewed code; the live branch had changed none of the listed paths; the live record had no `C2-C1` heading.
+
+### The four fixes
+
+| Fix | What changed | Why |
+|---|---|---|
+| C2 and C3 (BC1), `worker.py`, `_page`, `_wakes` | `failed` replaces `passed`: for each lane, each failed event's ID and the time of its next try, a minute on. The page takes the wakes that have not failed, and keeps at least one of its five places for those whose minute is over, the earliest failure first | A wake that raised was tried at every pass, and newer failures could keep an older one out |
+| B1 (BC2), `_step`, `_wakes` | `_step` remembers its session and compares after an `error`; another one, or one that does not answer, is `SessionLost`. `_wakes` lets it end the pass, and the wake waits its minute | Django opens a new session as it leaves a transaction that lost its own, so a question asked afterwards goes to the new one |
+| C1 (BC3), `operations.py` | The three texts, by the port's own test of blank, right after `birth_time_required`: `invalid_request`, reason `birth_text_blank` | U+001C to U+001F are text to the contract and blank to the port |
+| C5, `composed_code.py` | An address that is not ASCII is refused before anything is sent: `address_invalid`, 78 | The check replaced the letter, and the send then raised |
+
+`_lane` has not changed.
+
+**Where the page differs from the form in DM-116.** BC1's rule is as written. Two things in the form did not keep it once a failing wake also loses its session, which since BC2 ends the page at that wake:
+
+- **The form takes the entries out as the page is built.** Those behind the wake that ended the pass were never tried, and come back as if they had not failed, in front of the queue. Here an entry is taken out as its wake is tried. One whose event is no longer pending is dropped.
+- **Then new failing wakes would hold an older one,** since the page begins with those that have not failed. So after a lost session the lane's next page begins with the other kind.
+
+A model of each form's page, with a second for each step and for each pause, a run of 1,800 seconds:
+
+| What happens | The form tried | Entries taken out as tried, alone | As built |
+|---|---|---|---|
+| A healthy wake behind 60 that raise | 74 s | 74 s | 74 s |
+| A healthy wake behind 60 that lose their session | **not at all** | 121 s | 181 s |
+| A healthy wake behind 200 that lose their session | **not at all** | 401 s | 741 s |
+| An older wake, one new one a pass that loses its session | 65 s | **not at all** | 63 s |
+| An older wake, five new ones a pass that raise | 71 s | 71 s | 71 s |
+
+**The count,** added and removed, by `git diff --numstat` from the prompt's commit to the code head, comments and docstrings included (C11's words are in `worker.py`'s):
+
+| File | Added | Removed |
+|---|---|---|
+| `services/api/glow_server/worker.py` | 36 | 23 |
+| `services/api/glow_profiles/operations.py` | 4 | 0 |
+| `glow_ordering_proof/composed_code.py` | 2 | 1 |
+| **Total** | **42** | **24** |
+
+### The proof
+
+- **C6.** The journey keeps each token's reference as the store gives it out, since the sign-outs discard them. Once the queue is empty it reads the transport's whole record since its start: exactly two pushes, both accepted, one under each message's own event and the recipient's own installation, each on that member's phone.
+- **C7.** `every_statement_watched` begins before the worker does, so the worker's one connection is watched for the whole run, the members' arrival included. Each statement the database ends is counted by its code and by whose it was. The locks' short waits, and the time, still begin with the clients. In the control the worker's first retention sweep sends `SELECT 1/0`, which must be counted as the worker's.
+- **C8.** A new case: an answer for a later and for an earlier revision, by the event and by the sweep.
+- **C9.** `hold_accounts` adds each account's identifier, with its dashes and without, after each case. `watch_answers` adds what every answer of the stand-in says of its account, as it is given.
+- **B2.** The job's scan refuses a clean line that held or read nothing, by any of its four counts, and a run with no results file. A suite whose cases failed still shows its log.
+- **R1.** The run goes on after 45 seconds until each kind has its least number, to 180. Each member begins with two approved photos. The rules are judged first, a lock's time limit by its name (`55P03`), and the least numbers last: "no rule was broken, but the run ended short after …". No least number changed.
+  - **One thing more was needed.** In a reversal's run on a loaded machine the longer run reached its limit with 35 sends of 40: the kinds already full had gone on, 111 blocks among them, and a pair matches once, so no send had a match left. Since then, after the 45 seconds, a full kind that ends a match or takes a pair, a photo or a member out of the run is left out, and every other kind goes on.
+
+**What the new watching found: nothing.** No statement of the worker's was ended in any run of the main search, and no identifier or thrown-away answer was in a log record, a write, a header, a process's output or the results. In one local run of the control the deadlock's victim was the worker's own statement, which C2's watch would not have counted.
+
+### Tests and cases
+
+The composed suite goes from 46 cases to 50, the API's tests from 1002 to 1005, the proof's from 495 to 505.
+
+| Case or test | What it shows |
+|---|---|
+| `lanes.neither_failed_nor_new_wakes_hold_the_other` | BC1 on the real queue: a healthy wake behind eighty that fail; an older one among five new ones a pass, after its minute and not before |
+| `lanes.a_steps_lost_session_ends_the_pass` | BC2, the session ended by PostgreSQL inside the chart's reading transaction, its accepting one and a photo's: the pass ends, the wake is pending, nothing is committed; in the next pass the later lanes run and the wake waits; after its minute it settles |
+| `chart.another_revisions_answer_is_not_accepted` | C8: no mapping, nothing shown, the input `pending`, and the sweep asks again under the same key. And C9: what the answer said, and the account's identifier, are held |
+| `chart.a_birth_text_the_port_reads_as_blank_is_refused` | C1 over HTTP: each of the four, alone and between spaces, in each of the three texts, 24 in all: `invalid_request`, and no row of any kind. One inside a text is accepted, and resolves |
+| API `test_neither_the_failed_wakes_nor_the_new_ones_hold_the_other` | BC1 with a clock of its own, for wakes that raise and for wakes that lose their session |
+| API `test_a_wake_that_always_raises_is_tried_once_a_minute` | Five of them for 180 s: 15 tries. An entry whose event was settled after all is dropped |
+| API `test_a_steps_lost_session_ends_the_pass_though_it_answered_error` | BC2 for a wake and for the state sweep's page; an error on the same session is the step's own, and settles |
+| Proof, `CodeTests` | C5: a bare address that is not ASCII, with the port open and closed; nothing on standard error |
+| Proof, `StormTests`, four new | R1's loop, its limit and what is left out; a short run told from a broken rule; the watch and the planted error; their order |
+| Proof, `HeldTests` | C9: a planted identifier, and each value of a thrown-away answer, found in a log record, in a write and in the results |
+| Proof, `ScanTests`, four new | B2, and a result line that is not recognized |
+
+**Earlier tests changed.** All are on the prompt's list:
+
+| Test | Change |
+|---|---|
+| `lanes.a_failed_wake_leaves_the_later_ones_their_turn` | The worker's clock moves a minute in the three places DM-116 names. The three assertions are the same; one is added before the first, that none is tried again at once |
+| `test_a_failed_wake_is_one_events_and_a_lost_session_the_passs` | The order in which failed wakes come back, on a clock of the test's |
+| `test_a_photo_step_that_answers_foreign_database_ends_the_run` | The stand-in for the queue only |
+| `ScanTests` | "0 log records" is 41 in its clean log, and in what is built from it |
+| `test_each_wrong_call_is_one_fixed_code` | Two addresses more, and nothing on standard error. The one with a trailing blank stays |
+| The pinned names and count | 50 |
+| `journey.two_members_to_a_match` | C6's assertions added, none taken away |
+| The two of `storm.` | C7 and R1. The two assertions about least numbers are asked last, with other words and the same numbers |
+
+Beside the list, `test_every_kind_has_its_operation` has two assertions more. The docstrings of `test_profiles_offline.py` and one comment of `test_chart_step.py` have new words. **No other earlier assertion changed.**
+
+### The guides' words
+
+- **DM-116's pairs 2, 3 and 4,** by script from its own section 7, each old passage found once.
+- `configuration.md`: how long an unchecked photo stays shown. `observability-and-workers.md`: a caller's own correlation value is logged, and the three routes are the served runtime's.
+- `data-model.md` and `production-contracts.md`: while ID validation is set aside, an approval or a revocation of ID completes or demotes no profile. The data model's list of what `visible` needs had identity verification and no photo; it now has the photo.
+- **What the two members see after a dead letter** (M2): in `production-contracts.md`, under `ConversationMessage`, with a link each way.
+- **The proof's README:** the counts, who writes a chart, what the storm's waits follow, and the wrappers that replace a statement. The review names one such case; the chat suite has more, so the words name both.
+- **In the code:** C11 in `worker.py`; `composed_scan.py`, where a scan with a line that is not recognized is "not clean".
+
+### Reversals
+
+Each in a copy: 27 offline, all caught, and 18 on the local database, all caught but one, which is named below and is caught offline. The offline ones of C7 and R1 were run again after R1's last change.
+
+| Taken out or changed | What failed |
+|---|---|
+| BC1: no minute | "each tried once, in order"; "and not before its minute"; "the wake waits its minute" |
+| BC1: no kept place | "an older wake among new ones that fail" |
+| BC1: the failed wakes in front | "a healthy wake behind eighty that fail" |
+| Entries taken out as the page is built | The API's test, a healthy wake behind eighty that lose their session: "held" |
+| The page's order not turned | The same test, an older wake among new ones that lose theirs: "held" |
+| An entry no longer pending kept | `test_a_wake_that_always_raises_is_tried_once_a_minute` |
+| BC2 out; BC2 asking the session after the step | "the chart's reading transaction: a lost session did not end the pass", each; offline, "the pass went on" |
+| BC2: `_wakes` asks the new session too | "the pass went on" |
+| BC2 without the wake's minute | "the chart's reading transaction: the wake waits its minute" |
+| C1 out; a list of the four alone | "U+001C as the place_label: answers 400", each |
+| C1: the place alone tested | "U+001C as the timezone_name: answers 400" |
+| C5 out | `UnicodeEncodeError` with the port open, `server_unreachable` with it closed |
+| C5: the check made after the port was asked | The same test |
+| C6: both pushes under one key | "two pushes, each accepted" |
+| C6: each push made twice | "one push, to the other member's phone alone" |
+| C7: the watch where C2 had it | "the worker's own statements were watched"; in the control, "the worker's planted error was counted" |
+| C7: the worker's connection not watched | `test_the_watch_sees_a_connection_opened_after_it_and_tells_whose_it_is` |
+| C7: the watch written after the worker | `test_the_watch_begins_before_the_worker_and_the_time_with_the_clients`. **The database case does not catch this one:** the worker's connection opens a moment after its thread starts, so a watch placed there still sees it |
+| C8: the revision not compared | "a later revision's, its event: the input stays pending" |
+| C9: no account held; no answer held; the suite holds no account | `HeldTests`, each |
+| C9: an account's identifier in a log line | Every case passes, and the verdict is FAIL: "a text value … in the log records" |
+| C9: a thrown-away answer written out | The same, "in the process's writes" |
+| B2: an empty suite accepted | One failure for each of the four counts |
+| B2: a missing results file accepted; failed cases withheld | `ScanTests`, one test each |
+| An unrecognized line called clean | `test_a_line_that_is_not_recognized_is_not_called_clean` |
+| R1: an end at 45 s; no upper limit; a full run that goes on | `test_the_run_goes_on_until_each_kind_has_its_least_number`, each |
+| R1: what the short kinds need used up | The same test |
+| R1: a lock's time limit not named; a short run not told apart | `test_a_run_that_ends_short_is_told_apart_from_a_broken_rule`, each |
+| The control without its turned order | "the planted order was found" |
+
+### Checks
+
+- **The trusted classifier** (`9c96de1`'s `scripts/change_scope.py`, outside the checkout, `python3 -I`, full SHAs, `--merge-base`): `"full": true`, `behavior-or-empty`. **The diff** from the prompt's commit: 17 paths, each an owned one. `git diff --check`: clean.
+- **The API,** from `requirements-dev.lock`, `GLOW_ENV=test`: `manage.py check`, no issues; 1005 tests passed; `makemigrations --check --dry-run`, no changes; Ruff, its format check (248 files) and mypy (150) clean. **The proof,** from its own lock: 505 offline tests passed; Ruff, its format check and mypy (89 files) clean. **The contracts' Python tests:** 55. `pip check`, both: clean.
+- **Local database runs, iteration and not evidence** (P06.DB's D4): throwaway clusters of the sandbox's own PostgreSQL 16 binary, on 127.0.0.1 and a private socket, with generated values, removed after each run; none is left. Migrations reached them only through the proof's own settings.
+  - **The composed suite, whole:** 50 of 50 in 349.9 s, both scans clean, before R1's last change. Its main search took 57.5 s.
+  - **After that change,** the main search alone, three at once on this one machine: 59.4, 60.8 and 69.9 s, each with every least number.
+
+### The run of record
+
+Run [51463582082](https://github.com/amthorn78/glow-dating-app/actions/runs/51463582082) on `cd5d221`, a push, first attempt: **thirteen of thirteen jobs passed, and the gate printed "Application checks passed".** No rerun and no dispatch.
+
+| Job | Seconds | What it ran |
+|---|---|---|
+| Change scope | 6 | Full |
+| API checks | 129 | 1005 tests; contracts 55 |
+| API artifact checks | 20 | |
+| API mobile smoke | 98 | |
+| Mobile checks | 422 | Rendered 104 of 104; the Chromium retry was skipped |
+| Stream proof checks | 68 | 648 |
+| Database, ordering | 562 | 56, 108 and 66 |
+| Database, identity | 121 | 55 of 55 |
+| Database, profile | 177 | 77 of 77 |
+| Database, discovery | 257 | 70 of 70 |
+| Database, chat | 272 | 80 of 80 |
+| Database, composed | 339 | 50 of 50; its phase 228 s. 1405 secrets and 1796 member values held, 0 found in 4548 log records, 5321 writes, the server processes' output and the results |
+| Foundation gate | 3 | |
+
+Each database suite's verdict is PASS, and each database job ran the proof's 505 offline tests. Python 3.12.14, PostgreSQL 17.11.
+
+**The deadlock run there:** 45.2 seconds, full at 45, so it did not go on. 711 writes of all 21 kinds carried through, 250 refused, 17 pushes. **Deadlocks: 0 by PostgreSQL's count and 0 by the statements' ends.** 71,627 statements watched, **14,824 of them the worker's own, and none of either was ended by the database.** No answer of 500 or more, no push twice or to anyone else.
+
+| Kind | Writes | Kind | Writes | Kind | Writes |
+|---|---|---|---|---|---|
+| send | 55 | rotate | 41 | preference | 51 |
+| a like that matches | 26 | revoke | 32 | area | 52 |
+| unmatch | 19 | settings | 41 | birth input | 25 |
+| block | 65 | pause | 27 | photo grant | 26 |
+| unblock | 51 | resume | 24 | photo reorder | 16 |
+| register | 55 | sign-out | 21 | photo removal | 17 |
+| field | 51 | staff restrict a photo | 11 | staff restrict a profile | 5 |
+
+**Its control:** five deadlocks by both counts, after 6.9 seconds and 71 writes; 8,962 statements of the worker's watched, and its one planted error counted as its own.
+
+### Limits
+
+- **Many wakes that lose their session, and the later lanes.** A step's lost session ends the pass (BC2), and a failed wake is due again each minute. With an idle second between passes, 30 such wakes in one lane end half the passes, and from 60 no lane after theirs runs, for as long as they fail: for the chart's, the policy's, the settlement, the registry, the state sweeps and the retention. The form in DM-116 is the same (the model above: one such wake, 1,770 of 1,800 passes reach the later lanes; 5, 1,650; 30, 900; 60, none). It takes a step that ends its own session every time, for 60 inputs at once. Whether a lane that ended a pass should sit out the next one is open.
+- **An entry whose event was settled elsewhere** takes the lane's kept place for one pass before it is dropped.
+- **C8, C1 and BC2's drops are shown in the suite's process,** with the case calling the loop's passes; the clock the cases move is the worker's alone.
+- **The run is still a search, not a proof,** and after its 45 seconds it no longer has every kind at once.
+- **The suite's own verdict** still asks only that it read a log record. A suite that held nothing is refused by the job's scan.
+- **Local PostgreSQL was 16, and CI's is 17.11;** the evidence is CI's.
+- **Not done here:** C4, C10 and C12; the four other suites' scans (BC10); the chat provider's other answers (BC9); the brief's acceptance words (pair 1) and the other pairs, which are the manager's; any deployment, provider, HDE call or stored credential; any change to Notion.

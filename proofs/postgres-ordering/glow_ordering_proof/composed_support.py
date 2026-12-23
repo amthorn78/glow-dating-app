@@ -23,6 +23,10 @@ this process's backend read another request timeout, for the connections opened 
 **The worker beside the server** (SV5 C2). ``the_worker`` runs the worker's own loop in a thread of
 the suite's process for a block.
 
+**What the scans hold** (SV5 C2-C1; DM-116, C9). ``hold_accounts`` and ``watch_answers`` add each
+account's identifier and every answer of the chart stand-in, those thrown away too, to the values
+that may be in no output.
+
 **Many writers at once** (SV5 C2; D14, DM-106). ``Crowd`` makes every kind of write of the slices on
 a few members, from several clients. ``LoopbackServer`` answers one request at a time, so one alone
 could never show a deadlock between two requests: each client has a server of its own, on its own
@@ -218,7 +222,7 @@ def the_worker(pause: Callable[[float], object] | None = None) -> Iterator[None]
         except BaseException as exc:  # noqa: BLE001 - recorded by type only
             ended.append(type(exc).__name__)
 
-    thread = threading.Thread(target=loop, name="composed-worker")
+    thread = threading.Thread(target=loop, name=WORKER_THREAD)
     thread.start()
     try:
         yield
@@ -341,6 +345,44 @@ def logging_to_the_capture(records: list[str]) -> Iterator[None]:
         for handler, stream in moved:
             if stream is not None:
                 handler.setStream(stream)
+
+
+# -- what the scans hold beside the members' own values (SV5 C2-C1; C9) ----------------------------
+
+
+def hold_accounts(values: Any) -> None:
+    """Every account's identifier the database has, as Python prints one, with its dashes and
+    without. Asked after each case, so that an account a later one removed is held too."""
+    from glow_persistence.models import AppAccount
+
+    for account_id in AppAccount.objects.values_list("id", flat=True):
+        values.add(str(account_id))
+        values.add(account_id.hex)
+
+
+def answer_values(answer: Any) -> list[str]:
+    """What an answer of the chart port says of its account: the engine's reference, the mapping's
+    version and the two engine versions, each the account's own. The fixture set's version and the
+    adapter's are one fixed word each, the same for everyone."""
+    provenance, mapping = answer.provenance, answer.mapping
+    found = [provenance.simulated_engine_version, provenance.simulated_engine_contract_version]
+    if mapping is not None:
+        found += [mapping.engine_reference.value, mapping.mapping_version]
+    return found
+
+
+def watch_answers(resolver: Any, values: Any) -> None:
+    """Every answer the resolver gives joins the values as it is given, whatever the step does with
+    it: one refused under the locks, or replaced by a case, is in no row. Once per run."""
+    answered = resolver.resolve
+
+    def resolve(*asked: Any) -> Any:
+        answer = answered(*asked)
+        for value in answer_values(answer):
+            values.add(value)
+        return answer
+
+    resolver.resolve = resolve
 
 
 # -- the server as a real process ------------------------------------------------------------------
@@ -552,7 +594,23 @@ KINDS: dict[str, int] = {
 }
 # The kinds that lock both accounts of a pair: every second choice is one of these.
 OF_A_PAIR = ("send", "a like that matches", "unmatch", "block", "unblock")
+# The kinds that end a match, or take a pair, a photo or a member out of the run. A pair matches
+# once, so in a long run these would leave a send, or a reorder, nothing to be made on.
+USES_UP = (
+    "unmatch",
+    "block",
+    "photo removal",
+    "staff restrict a photo",
+    "staff restrict a profile",
+)
 DEADLOCK = "40P01"
+# A wait for a lock that reached its time limit: a broken rule of the run, by its own name (R1).
+LOCK_TIMEOUT = "55P03"
+# The worker's thread (``the_worker``): whose statements the watch tells from the clients'.
+WORKER_THREAD = "composed-worker"
+# The worker's own planted error in the control: PostgreSQL's code for a division by zero.
+PLANTED = "SELECT 1/0"
+PLANTED_CODE = "22012"
 
 
 class NothingToDo(Exception):
@@ -578,13 +636,21 @@ class Tally:
     refused: Counter[str] = field(default_factory=Counter)
     # An answer of 500 or more, by operation, status and code.
     failed: Counter[str] = field(default_factory=Counter)
-    # Every statement the database ended, by its code and the statement's own first words.
+    # Every statement the database ended, by its code, whose it was and its own first words.
     ended: Counter[str] = field(default_factory=Counter)
+    # The statements the watch saw, of the worker's own connection and of the others.
+    watched: Counter[str] = field(default_factory=Counter)
+    # While the clients run, a statement that locks a row is followed by a short wait.
+    slowed: bool = False
     errors: Counter[str] = field(default_factory=Counter)
     seconds: float = 0.0
     deadlocks: int = 0
     # The events the worker had not finished well after the run.
     left: int = 0
+
+    def short(self) -> dict[str, int]:
+        """Each kind that has not reached its least number yet, and what it has."""
+        return {kind: self.done[kind] for kind, least in KINDS.items() if self.done[kind] < least}
 
 
 def deadlocks_counted() -> int:
@@ -601,40 +667,83 @@ def deadlocks_counted() -> int:
 
 
 @contextmanager
-def locks_held_a_little_longer(tally: Tally, rng: random.Random) -> Iterator[None]:
-    """Every connection of the block's threads but this one's waits up to 5 ms after a statement
-    that locks a row, inside its transaction, so that two transactions overlap far more often than
-    this machine's speed would have them; and a statement the database ends is counted by its
-    code. It changes no statement and no order. The threads also take turns ten times as often as
-    Python's own setting has them, or most of the run would be waiting for a turn."""
-    import sys
-
+def every_statement_watched(tally: Tally, rng: random.Random) -> Iterator[None]:
+    """Every connection that opens within the block, on any thread but this one: a statement the
+    database ends is counted by its code and by whose it was. **The block begins before the worker
+    does** (C7): its one connection lives for the whole run, and one that was open already would
+    never be watched. While ``tally.slowed``, a statement that locks a row is followed by a wait
+    (``locks_held_a_little_longer``). It changes no statement and no order."""
     from django.db.backends.signals import connection_created
 
-    own, turns = threading.get_ident(), sys.getswitchinterval()
+    own, counting = threading.get_ident(), threading.Lock()
 
-    def hold(execute: Any, sql: str, params: Any, many: bool, context: Any) -> Any:
+    def watch(execute: Any, sql: str, params: Any, many: bool, context: Any) -> Any:
+        worker = threading.current_thread().name == WORKER_THREAD
+        whose = "the worker" if worker else "a request"
+        with counting:
+            tally.watched[whose] += 1
         try:
             found = execute(sql, params, many, context)
         except Exception as exc:
             code = getattr(exc.__cause__, "sqlstate", None) or type(exc).__name__
-            tally.ended[f"{code}: {' '.join(sql.split())[:120]}"] += 1
+            with counting:
+                tally.ended[f"{code}: {whose}: {' '.join(sql.split())[:120]}"] += 1
             raise
-        if " FOR UPDATE" in sql or " FOR NO KEY UPDATE" in sql or " FOR SHARE" in sql:
+        if tally.slowed and any(f" FOR {mode}" in sql for mode in ("UPDATE", "NO KEY", "SHARE")):
             time.sleep(rng.random() * 0.005)
         return found
 
     def connected(sender: Any, connection: Any, **kwargs: Any) -> None:
-        if threading.get_ident() != own and hold not in connection.execute_wrappers:
-            connection.execute_wrappers.append(hold)
+        if threading.get_ident() != own and watch not in connection.execute_wrappers:
+            connection.execute_wrappers.append(watch)
 
     connection_created.connect(connected)
+    try:
+        yield
+    finally:
+        connection_created.disconnect(connected)
+
+
+@contextmanager
+def locks_held_a_little_longer(tally: Tally) -> Iterator[None]:
+    """Each watched connection waits up to 5 ms after a statement that locks a row, inside its
+    transaction, so that two transactions overlap far more often than this machine's speed would
+    have them. The threads also take turns ten times as often as Python's own setting has them, or
+    most of the run would be waiting for a turn."""
+    import sys
+
+    turns = sys.getswitchinterval()
+    tally.slowed = True
     sys.setswitchinterval(turns / 10)
     try:
         yield
     finally:
         sys.setswitchinterval(turns)
-        connection_created.disconnect(connected)
+        tally.slowed = False
+
+
+@contextmanager
+def one_error_of_the_workers() -> Iterator[list[int]]:
+    """The control of the watch itself, in the proof only (C7): the worker's first retention sweep
+    sends one statement that PostgreSQL ends, on the worker's own connection. The lane fails alone,
+    and says so. Yields the count of errors planted."""
+    from unittest import mock
+
+    from django.db import connection
+    from glow_server import worker
+
+    planted: list[int] = []
+    sweep = worker.run_retention
+
+    def broken(**given: Any) -> Any:
+        if not planted:
+            planted.append(1)
+            with connection.cursor() as cursor:
+                cursor.execute(PLANTED)
+        return sweep(**given)
+
+    with mock.patch.object(worker, "run_retention", broken):
+        yield planted
 
 
 class Crowd:
@@ -643,10 +752,10 @@ class Crowd:
     of a pair and of both sides of a pair meet. A refusal is an answer like another here: a version
     another command moved, a match that has ended. What the run looks for is in ``Tally``."""
 
-    def __init__(self, discovery: Any, chat: Any, people: list[Person]) -> None:
+    def __init__(self, discovery: Any, chat: Any, people: list[Person], tally: Tally) -> None:
         self.discovery, self.chat, self.people = discovery, chat, people
         self.profiles = discovery.profiles
-        self.tally = Tally()
+        self.tally = tally
         self._lock = threading.Lock()
         # Each pair's match, once it has one; a pair whose match ended has ``None``.
         self.matches: dict[frozenset[int], str | None] = {}
@@ -988,22 +1097,43 @@ class Crowd:
     # -- the run -----------------------------------------------------------------------------------
 
     def run(
-        self, *, seed: int, servers: list[LoopbackServer], seconds: float, until_deadlock: bool
+        self,
+        *,
+        seed: int,
+        servers: list[LoopbackServer],
+        seconds: float,
+        limit: float,
+        until_deadlock: bool,
     ) -> Tally:
-        """Every client in a thread of its own, on a server of its own, for ``seconds``: each time
-        one of the kinds furthest from its least number. With ``until_deadlock`` the first deadlock
-        ends it sooner."""
+        """Every client in a thread of its own, on a server of its own, for ``seconds``, and then
+        on until each kind has its least number, to ``limit`` at most (R1; DM-116, BC6): each time
+        one of the kinds furthest from its least number. Once ``seconds`` are over, a kind of
+        ``USES_UP`` that has its own is left out, and every other one goes on beside the short ones,
+        so that what these need is still there and they still meet the others. With
+        ``until_deadlock`` the first deadlock ends it sooner."""
         from django.db import connection
 
-        tally, deadline = self.tally, time.monotonic() + seconds
+        tally, began = self.tally, time.monotonic()
         over = threading.Event()
+
+        def kinds(rng: random.Random) -> tuple[str, ...]:
+            among = OF_A_PAIR if rng.random() < 0.5 else tuple(KINDS)
+            if time.monotonic() - began < seconds:
+                return among
+            short = tally.short()
+            return tuple(kind for kind in among if kind in short or kind not in USES_UP)
+
+        def goes_on() -> bool:
+            spent = time.monotonic() - began
+            return not over.is_set() and (
+                spent < seconds or (spent < limit and bool(tally.short()))
+            )
 
         def client(number: int, server: LoopbackServer) -> None:
             rng, own = random.Random(f"{seed}:{number}"), _Watched(server.port, tally)
             try:
-                while time.monotonic() < deadline and not over.is_set():
-                    among = OF_A_PAIR if rng.random() < 0.5 else tuple(KINDS)
-                    ranked = sorted(among, key=lambda kind: tally.done[kind] / KINDS[kind])
+                while goes_on():
+                    ranked = sorted(kinds(rng), key=lambda kind: tally.done[kind] / KINDS[kind])
                     kind = own.kind = rng.choice(ranked[: max(3, len(ranked) // 3)])
                     try:
                         self.act(kind, rng, own)
@@ -1019,7 +1149,6 @@ class Crowd:
             finally:
                 connection.close()
 
-        began = time.monotonic()
         threads = [
             threading.Thread(target=client, args=item, name=f"composed-client-{item[0]}")
             for item in enumerate(servers)
@@ -1027,7 +1156,7 @@ class Crowd:
         for thread in threads:
             thread.start()
         for thread in threads:
-            thread.join(timeout=seconds + 60)
+            thread.join(timeout=limit + 60)
         expect(not any(thread.is_alive() for thread in threads), "every client ended")
         tally.seconds = time.monotonic() - began
         return tally

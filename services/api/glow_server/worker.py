@@ -5,14 +5,14 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import timedelta
 from functools import partial
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.db import DatabaseError, InterfaceError, OperationalError, connection
-from django.db.models import F, Q
+from django.db.models import F
 from django.db.models.functions import Now
 from django.utils import timezone
 from django.utils.module_loading import import_string
@@ -32,6 +32,7 @@ from glow_server.retention import run_retention
 # get a smaller budget per step. Give an event a minute to run before state recovery.
 SETTLEMENTS = 100
 PHOTO_EVENTS = 5
+WAKE_SECONDS = 60
 PHOTO_PAGE = 5
 PHOTO_AGE = timedelta(minutes=1)
 PHOTO_SECONDS = 60
@@ -79,8 +80,8 @@ type Stop = threading.Event | StopFlag
 
 
 class SessionLost(OperationalError):  # type: ignore[misc]
-    """A wake failed and its connection no longer answers: the pass ends (DM-114, R7). The next
-    one takes a new connection, and the lock, first."""
+    """A step or a settlement lost its session, whether it raised or answered ``error``: the pass
+    ends (DM-114, R7; DM-116). The next one takes a new connection, and the lock, first."""
 
 
 class Worker:
@@ -97,10 +98,12 @@ class Worker:
         self.charts = "compatibility" in on
         self.unknown = False
         self.recheck_due = False
-        # Where each lane's next page begins: behind a photo's key, or behind the last failed
-        # wake's place in the queue. Only this process's memory: a restart begins at the first.
+        # Only this process's memory, so a restart begins again: where each state sweep's next page
+        # begins; each lane's failed wakes, with the time of the next try; and the lanes whose next
+        # page begins with those, since a wake that loses its session ends the page.
         self.after: dict[str, UUID | None] = {}
-        self.passed: dict[str, tuple[datetime, int]] = {}
+        self.failed: dict[str, dict[UUID, float]] = {}
+        self.turned: set[str] = set()
         if "chat" in on:
             provider = import_string(settings.GLOW_CHAT_TEXT_READER)()
             if provider.name != settings.GLOW_IDENTITY_CHAT_PROVIDER:
@@ -190,6 +193,7 @@ class Worker:
 
     def _step(self, lane: str, key: UUID) -> bool:
         connections.usable_connection()
+        session = connection.connection
         result = chart.resolve_chart(key) if lane == "chart" else PHOTO_STEPS[lane](key)
         if result.reason in (media.NO_MEDIA_PORTS, chart.NO_CHART_RESOLVER):
             diagnostics.warning("provider_missing", lane=lane)
@@ -197,20 +201,24 @@ class Worker:
         if result.reason == "ForeignDatabase":
             raise ForeignDatabase()
         if result.outcome == "error":
+            # Django has already opened a new session where a transaction lost its own.
+            if connection.connection is not session or not connection.is_usable():
+                raise SessionLost
             diagnostics.warning("step_failed", lane=lane)
         return True
 
     def _page(self, lane: str, pending: Any) -> list[Any]:
-        """The lane's next wakes: once behind the last one that failed, so that wakes which fail
-        each time cannot fill the page for good, and then from the first again."""
-        place = self.passed.pop(lane, None)
-        if place is not None:
-            at, sequence = place
-            behind = Q(available_at__gt=at) | Q(available_at=at, sequence__gt=sequence)
-            page = list(pending.filter(behind)[:PHOTO_EVENTS])
-            if page:
-                return page
-        return list(pending[:PHOTO_EVENTS])
+        """The lane's next wakes: those that have not failed and, in at least one of the places,
+        those whose minute is over, the earliest failure first. Neither kind holds the other."""
+        failed, now = self.failed.setdefault(lane, {}), time.monotonic()
+        page = list(pending.exclude(pk__in=failed)[:PHOTO_EVENTS])
+        due = [key for key, at in failed.items() if at <= now]
+        due = due[: max(1, PHOTO_EVENTS - len(page))]
+        again = list(pending.filter(pk__in=due))
+        for key in set(due) - {event.id for event in again}:
+            del failed[key]  # No longer pending: its settlement was committed after all.
+        page = page[: PHOTO_EVENTS - len(again)]
+        return again + page if lane in self.turned else page + again
 
     def _wake(self, lane: str, event: Any) -> bool:
         """One wake's step and its settlement, or ``False`` where the lane has no adapter."""
@@ -225,29 +233,34 @@ class Worker:
         return True
 
     def _wakes(self, lane: str) -> bool:
-        """A page of wakes, each failing alone (DM-114, R7): one whose step or settlement raises
-        stays pending, and the later ones have their turn."""
+        """A page of wakes, each failing alone (DM-114, R7): one whose step or settlement raises is
+        left out for a minute, and the later ones have their turn. The warning does not say whether
+        anything was committed: a settlement can commit and its answer be lost (DM-116)."""
         pending = self._pending(lane)
         if lane == "policy" and (not self.media or media.media_ports() is None):
             # Publications unrelated to photos need no adapter. A toggle waits for its own.
             other = SettingVersion.objects.exclude(name=ps.PHOTO_CHECK).values("id")
             pending = pending.filter(payload_ref__in=other)
-        events = self._page(lane, pending)
+        events, failed = self._page(lane, pending), self.failed[lane]
         done = 0
         for event in events:
             if self.stop.is_set():
                 return False
+            # Taken out as it is tried, not before, and so put back behind every earlier failure.
+            failed.pop(event.id, None)
             try:
                 if not self._wake(lane, event):
                     return False
                 done += 1
             except ForeignDatabase:
                 raise
-            except Exception:
+            except Exception as error:
                 diagnostics.warning("step_failed", lane=lane)
-                self.passed[lane] = (event.available_at, event.sequence)
+                failed[event.id] = time.monotonic() + WAKE_SECONDS
                 # A statement that failed belongs to its wake. A session that ended does not.
-                if connection.connection is None or not connection.is_usable():
+                lost = isinstance(error, SessionLost) or connection.connection is None
+                if lost or not connection.is_usable():
+                    self.turned ^= {lane}
                     raise SessionLost from None
         # Work done asks for another pass at once. A page of failures alone keeps the pause.
         return bool(done) and len(events) == PHOTO_EVENTS

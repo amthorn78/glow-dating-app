@@ -8,8 +8,10 @@ the concurrency run's parts, and the job's scan of what its first commands print
 - **Each command refuses** every settings module but the composed suite's, with a fixed code.
 - **The journey** calls no step, no deliverer and no sweep, and seeds nothing.
 - **The run** has an operation for each of its kinds, and its planted control changes one lock
-  order in the proof and puts it back.
+  order in the proof and puts it back. It watches the worker's own statements, goes on for a kind
+  that is short, and tells a run that ended short from a broken rule (C2-C1).
 - **The suite's clocks** print nothing that can equal a value it holds.
+- **Its scans** hold each account's identifier and every answer of the chart stand-in (C2-C1).
 """
 
 from __future__ import annotations
@@ -185,13 +187,15 @@ class CodeTests(unittest.TestCase):
         for address, port, code in (
             ("two words", self.port, "address_invalid"),
             ("a@example.invalid\ncode b", self.port, "address_invalid"),
+            ("é@example.invalid", self.port, "address_invalid"),
+            ("é@example.invalid", closed, "address_invalid"),
             ("é@example.invalid" + " ", self.port, "address_invalid"),
             ("x" * 255, self.port, "address_invalid"),
             ("a@example.invalid", closed, "server_unreachable"),
         ):
             with self.subTest(code=code):
-                status, printed, _ = self.command(address, port)
-                self.assertEqual(status, 78)
+                status, printed, errors = self.command(address, port)
+                self.assertEqual((status, errors), (78, ""))
                 self.assertEqual(json.loads(printed), {"event": "proof_refused", "code": code})
 
     def test_no_browsers_request_is_answered(self) -> None:
@@ -310,6 +314,8 @@ class StormTests(unittest.TestCase):
         self.assertEqual(made, held)
         self.assertEqual(len(kinds), 21)
         self.assertLess(set(composed_support.OF_A_PAIR), set(kinds))
+        self.assertLess(set(composed_support.USES_UP), set(kinds))
+        self.assertFalse({"send", "a like that matches"} & set(composed_support.USES_UP))
         self.assertTrue(all(least >= 2 for least in kinds.values()))
 
     def test_the_planted_control_turns_one_order_and_puts_it_back(self) -> None:
@@ -347,6 +353,220 @@ assert seen==[high,low]
             secrets.environ(),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def under(self, code: str) -> None:
+        secrets = Secrets()
+        self.addCleanup(secrets.close)
+        result = run("import django\ndjango.setup()\n" + code, secrets.environ())
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_the_run_goes_on_until_each_kind_has_its_least_number(self) -> None:
+        # DM-116, BC6. The run's own loop, whose operation is a count: full in time, it ends there;
+        # short, it goes on until it is full; never full, it ends at the limit.
+        self.under("""
+import time
+from collections import Counter
+from types import SimpleNamespace
+from glow_ordering_proof import composed_cases as cases
+from glow_ordering_proof.composed_support import KINDS,USES_UP,Crowd,NothingToDo,Tally
+
+late=set()
+def ran(ready,until_deadlock=False):
+    crowd=object.__new__(Crowd)
+    crowd.tally=Tally(done=Counter(KINDS))
+    crowd.tally.done["photo removal"]=0
+    began=time.monotonic()
+    def act(kind,rng,own):
+        time.sleep(0.005)
+        if time.monotonic()-began>0.35:
+            late.add(kind)
+        if kind=="photo removal" and time.monotonic()-began<ready:
+            raise NothingToDo
+        if until_deadlock:
+            crowd.tally.ended["40P01: a request: x"]+=1
+    crowd.act=act
+    servers=[SimpleNamespace(port=1)]*2
+    got=crowd.run(seed=1,servers=servers,seconds=0.3,limit=1.2,until_deadlock=until_deadlock)
+    return got.seconds,got.short()
+seconds,short=ran(0)
+assert 0.3<=seconds<0.6 and not short,seconds
+seconds,short=ran(0.6)
+assert 0.6<=seconds<1.0 and not short,seconds
+seconds,short=ran(9)
+assert 1.2<=seconds<1.6 and short=={"photo removal":0},seconds
+# Past its time, a full kind that uses up what the short ones need is left out, and no other.
+assert late&set(USES_UP)=={"photo removal"} and {"send","register"}<=late,late
+assert ran(9,until_deadlock=True)[0]<0.3
+assert (cases.STORM_SECONDS,cases.STORM_LIMIT)==(45.0,180.0)
+""")
+
+    def test_a_run_that_ends_short_is_told_apart_from_a_broken_rule(self) -> None:
+        self.under("""
+from collections import Counter
+from glow_ordering_proof import composed_cases as cases
+from glow_ordering_proof.composed_support import KINDS,Tally
+
+def said(tally,pushes=8):
+    for check in (lambda:cases._rules_held(tally),lambda:cases._enough(tally,pushes)):
+        try:
+            check()
+        except cases.CaseFailed as failed:
+            return str(failed)
+    return ""
+full=dict(done=Counter(KINDS))
+assert said(Tally(**full))==""
+short=said(Tally(seconds=180.0))
+assert "no rule was broken, but the run ended short after 180 s" in short
+assert "ended short" in said(Tally(**full),pushes=7)
+# A broken rule is named first, whatever else the run was short of.
+lock=Counter({"55P03: the worker: SELECT 1":1})
+for done in (full,{}):
+    waited=said(Tally(ended=lock,**done))
+    assert "a lock reached its time limit (55P03: 1)" in waited and "short" not in waited
+for broken in (dict(deadlocks=1),dict(ended=Counter({"40P01: a request: x":1})),
+               dict(ended=Counter({"57014: a request: x":1})),dict(failed=Counter(x=1)),
+               dict(errors=Counter(x=1)),dict(left=1)):
+    text=said(Tally(**broken))
+    assert text and "short" not in text and "55P03" not in text,broken
+""")
+
+    def test_the_watch_sees_a_connection_opened_after_it_and_tells_whose_it_is(self) -> None:
+        # DM-116, C7. The planted error is counted as the worker's; a connection that was open
+        # already is not watched, which is why the watch comes first.
+        self.under("""
+import random,threading
+from django.db.backends.signals import connection_created
+from glow_ordering_proof import composed_support as support
+
+class Ended(Exception):
+    sqlstate="22012"
+class Connection:
+    def __init__(self):
+        self.execute_wrappers=[]
+    def opens(self):
+        connection_created.send(sender=None,connection=self)
+    def sends(self,sql):
+        def execute(sql,params,many,context):
+            if sql==support.PLANTED:
+                raise ValueError from Ended()
+        for wrapper in self.execute_wrappers:
+            wrapper(execute,sql,None,False,{})
+            return
+        execute(sql,None,False,{})
+def on(name,work):
+    def run():
+        try:
+            work()
+        except ValueError:
+            pass
+    thread=threading.Thread(target=run,name=name)
+    thread.start()
+    thread.join()
+tally=support.Tally()
+early,late,request=Connection(),Connection(),Connection()
+on(support.WORKER_THREAD,early.opens)
+with support.every_statement_watched(tally,random.Random(1)):
+    on(support.WORKER_THREAD,late.opens)
+    on("a server",request.opens)
+    for sql in ("SELECT 1",support.PLANTED):
+        on(support.WORKER_THREAD,lambda:early.sends(sql))
+        on(support.WORKER_THREAD,lambda:late.sends(sql))
+    on("a server",lambda:request.sends("SELECT 1"))
+assert tally.watched=={"the worker":2,"a request":1},tally.watched
+assert tally.ended=={f"{support.PLANTED_CODE}: the worker: {support.PLANTED}":1},tally.ended
+after=Connection()
+after.opens()
+assert not after.execute_wrappers
+""")
+
+    def test_the_watch_begins_before_the_worker_and_the_time_with_the_clients(self) -> None:
+        tree = ast.parse(CASES.read_text(encoding="utf-8"))
+        storm = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_storm")
+        text = ast.unparse(storm)
+        order = ["every_statement_watched(tally", "the_worker(quickly)", "crowd.run("]
+        places = [text.index(part) for part in order]
+        self.assertEqual(places, sorted(places))
+        self.assertLess(text.index("deadlocks_counted())"), places[0])
+
+
+class HeldTests(unittest.TestCase):
+    """DM-116, C9: the scans hold each account's identifier and every answer of the stand-in, one
+    that was thrown away too, and find a planted one in each text they read."""
+
+    def test_a_planted_identifier_or_discarded_answer_is_found_everywhere(self) -> None:
+        import logging
+        from uuid import uuid4
+
+        from glow_domain.chart_fixtures import FixtureSyntheticChartResolver
+
+        from glow_ordering_proof.composed_suite import ComposedReport
+        from glow_ordering_proof.identity_scan import results_text
+        from glow_ordering_proof.identity_support import OutputCapture
+        from glow_ordering_proof.profile_suite import CaseRecord
+        from glow_ordering_proof.profile_support import ValueLedger
+
+        values, account = ValueLedger(), uuid4()
+        with mock.patch.dict(os.environ, {"GLOW_ENV": "test"}):
+            resolver = FixtureSyntheticChartResolver("test")
+            composed_support.watch_answers(resolver, values)
+            # Asked, and thrown away: no row will ever hold it.
+            discarded = resolver.resolve(birth_input(str(account)), "1", "a-key")
+        rows = mock.Mock()
+        rows.objects.values_list.return_value = [account]
+        with mock.patch.dict(sys.modules, {"glow_persistence.models": mock.Mock(AppAccount=rows)}):
+            composed_support.hold_accounts(values)
+        planted = [str(account), account.hex, *composed_support.answer_values(discarded)]
+        self.assertEqual(len(set(planted)), 6)
+        self.assertEqual(values.count(), 6)
+
+        def scanned(record: str = "", write: str = "", detail: str = "") -> tuple[int, int]:
+            capture = OutputCapture()
+            with redirect_stdout(io.StringIO()):
+                capture.install()
+                try:
+                    logging.getLogger("glow.planted").warning("a record %s", record)
+                    print("a write", write)
+                finally:
+                    capture.uninstall()
+            case = CaseRecord("a.case", ["C9"], True, 0.0, detail)
+            body = results_text(ComposedReport({}, [], [case]).to_json())
+            return values.found_in(capture.text()), values.found_in(body)
+
+        self.assertEqual(scanned(), (0, 0))
+        for value in planted:
+            with self.subTest(place=planted.index(value)):
+                self.assertEqual(scanned(record=value), (1, 0))
+                self.assertEqual(scanned(write=value), (1, 0))
+                self.assertEqual(scanned(detail=value), (0, 1))
+
+    def test_the_suite_holds_both_for_every_case(self) -> None:
+        text = (PROOF_ROOT / "glow_ordering_proof" / "composed_suite.py").read_text("utf-8")
+        watched = text.index("watch_answers(samples.chart_resolver(), values)")
+        loop = text.index("for entry in composed_cases.CASES:")
+        held = text.index("hold_accounts(values)")
+        self.assertLess(watched, loop)
+        self.assertLess(loop, held)
+        self.assertLess(held, text.index("report.values_found = values.found_in("))
+
+
+def birth_input(account: str) -> Any:
+    from datetime import date, time
+
+    from glow_domain.identity import AccountId
+    from glow_domain.provider_contracts import BirthInput, TimePrecision
+
+    return BirthInput(
+        account_id=AccountId(account),
+        input_version="1",
+        birth_date=date(1990, 2, 3),
+        local_time=time(4, 13, 27),
+        time_precision=TimePrecision.KNOWN,
+        place_label="Synthetic Place",
+        timezone_name=None,
+        timezone_provenance=None,
+        consent_version="consent.onboarding.v1",
+        consent_granted=True,
+    )
 
 
 class ClockTests(unittest.TestCase):
