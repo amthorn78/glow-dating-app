@@ -2345,3 +2345,21 @@ Each database suite's verdict is PASS, and each database job ran the proof's 505
 - **The suite's own verdict** still asks only that it read a log record. A suite that held nothing is refused by the job's scan.
 - **Local PostgreSQL was 16, and CI's is 17.11;** the evidence is CI's.
 - **Not done here:** C4, C10 and C12; the four other suites' scans (BC10); the chat provider's other answers (BC9); the brief's acceptance words (pair 1) and the other pairs, which are the manager's; any deployment, provider, HDE call or stored credential; any change to Notion.
+
+### Manager verification of C2-C1 (23 December 2026)
+
+App Manager 16, at the code head `cd5d221` and the records head `575b468`:
+
+- **The branch:** one code commit on the prompt's; the records head changes this record only. 17 paths, each an owned one. The trusted classifier: `"full": true`. `composed_serve.py`, the workflow, `glow_chat/`, the migrations and the contracts are unchanged. No key, token or connection string is in the added lines.
+- **The count:** 66 non-test lines, as the session says. Above 60, so a full review follows (BC7).
+- **The run of record,** 51463582082, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 1005 API tests, 505 proof tests, 55 contract tests, every suite's verdict PASS (ordering 56, 108 and 66, identity 55, profile 77, discovery 70, chat 80, composed 50), "Application checks passed". The deadlock run's numbers are as the record gives them.
+- **The manager's own run** on a clean export: the same counts, lint, format, types, and no migration to make.
+- **DM-116's pairs 2, 3 and 4** are in the guides exactly. The manager applied 1, 7, 9 and 11 with this batch, by script, each old passage found once.
+- **BC1 as built:** 400 random mixes of wakes that raise, that lose their session, that fail now and then and that succeed, with up to five new ones a pass, through the worker's own `_page` and `_wakes` over a queue in memory. In each, the healthy wake or the older failed one settled; the slowest took 418 seconds behind 90 others at 3 seconds a step.
+- **Fifteen reversals of the manager's own,** offline, in forms the session does not list. Twelve fail a test. One was badly made and was replaced by another, which fails. Two pass:
+  - **An entry updated in its place, not taken out and put back,** fails no test. The order "the earliest failure first" rests on it: with it gone, a wake that has recovered behind ninety that still fail had not settled after 3,000 seconds; as built it settles after 108. The behaviour is right and has no test.
+  - **A least number halved** fails none: nothing pins the numbers of `KINDS`.
+
+**Where the session left its prompt.** The prompt says to stop when the work needs another form. The session found that DM-116's form of the page could still hold a wake once failing ones also lose their session, and that more time alone does not fill the deadlock run on a loaded machine. It built a different form of each, and said so first in its report. The manager's probes agree with the first. BC1's rule and BC6's limit are kept, no number changed, and the Dev Manager called its own form "a trial, not code to copy". So the manager did not send it back; the review judges both, and DM-117 confirms them.
+
+**The open question, for DM-117:** from 60 wakes of one lane that each lose their session at every try, the lanes after it never run. **The manager's recommendation: a stated limit, with its home in the P11 plan,** since it takes a step that ends its own session every time, for 60 inputs at once, and no such step is known. The review judges it first.

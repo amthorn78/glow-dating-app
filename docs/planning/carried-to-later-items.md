@@ -193,7 +193,7 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 ## Carried to P11B (from SV4; with "Carried from B2's post-merge exact-head review")
 
 - **From SV5 C1's record** (`134aadc`; with N9 of B's exact-head review): **a hard deadline on every real call,** the chat provider's, the push transport's and the token store's, each below what is left of the event's lease (30 seconds). The worker checks the time before a call and cannot end one, so a call that hangs holds every lane and a clean stop. Before the first real push.
-- **From SV5 C2's record** (`220acca`): **the chart resolver's call needs the same deadline,** before the first real call: it has no lease, and one that hangs holds every lane too. With it, how often an event whose step always raises is tried (the SV5 record, "Manager verification of C2").
+- **From SV5 C2's record** (`220acca`): **the chart resolver's call needs the same deadline,** before the first real call: it has no lease, and one that hangs holds every lane too. With it, the pace of a wake whose step always raises: a minute apart at the soonest since C2-C1, with no bound for an hour (DM-116).
 - **From B2's record:** the ledger key, `<event id>:<installation id>`, is the transport's idempotency key (D22), so a real provider would receive the installation identifier, which D19 and AM7 treat as a capability. Derive an opaque key, or bind the provider's idempotency to the ledger row;
 - **From B1's exact-head review:** **B1R-8:** every register costs the store's `put` before any check inside the locks (`glow_notifications/persistence.py`, `device()`), and after B1-C1 (DM-102) a refused, replayed or conflicting one discards the reference the store gave it at once, never one another holder holds, so only one whose commit outcome is unknown, or whose handle's re-read failed (DM-103), leaves a token and a pending row for B2's sweep, within its bound; rate limits on F12's routes go to P11B;
 
@@ -226,6 +226,11 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
   - **`configuration.md`:** lines 228 and 229 say each file is read once for a load, but the launcher and Django each load; lines 413 to 417 do not tell a failed step from rows that failed.
   - **`glow_server/retention.py`** (lines 203 to 219) overstates how each step fails alone, for an error that is not the database's; **`retention_sweeps.py`** (lines 6 to 8) implies a scheduled command; **`notification_sweeps.py`** (lines 1 to 11) gives several outcomes one database code.
   - **`glow_notifications/logout.py`** (lines 1 to 4), **`services/api/README.md`** (lines 74 to 78) and the proof's README (lines 23 to 25 and 222): words that say only the proof runs what the composed server and worker now run.
+- **From SV5 C2's exact-head review and DM-116** (23 December 2026; the lines are as at `220acca`):
+  - **`chat_scan.py`, `discovery_scan.py`, `profile_scan.py` and `identity_scan.py`** (the proof): each passes a suite that reports 0 held and 0 read, and a missing results file, as `composed_scan.py` did before C2-C1 (B2; DM-116, BC10). `identity_scan.py` also accepts its clean words anywhere in the log, not only as a line of their own. Each takes the same change.
+  - **`services/api/glow_chat/delivery.py`** (line 4) says that each due event becomes exactly one provider call. Some need none (B4).
+  - **The proof's `__main__.py`** (lines 47 to 54) says that only two commands accept the composed settings. `composed-serve` and `composed-code` do too.
+  - **`.github/workflows/foundation.yml`** (lines 124 to 126): the comment says that the leftover `apt-get` holds the lock, so the same command could never pass after a time limit. It can hold it, as the CI policy now says.
 
 ## Carried to the next change to the proof's row-lock record (SV3's D14; B-C6's short review)
 

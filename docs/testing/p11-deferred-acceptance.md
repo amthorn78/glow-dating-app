@@ -324,8 +324,12 @@ From SV5 C1's exact-head review (its [report](evidence/2026-12-23-sv5-c1-review.
 From SV5 C2 (its [record](evidence/2026-12-22-sv5-composed-server-worker.md), "C2" and "Manager verification of C2"). For the real chart adapter, with A01:
 
 - **What leaves, and when.** The chart step checks the account, the revision and the onboarding consent, then calls. A consent withdrawn between the check and the call stops the answer from being kept, not the question. Which birth data HDE may be sent, and how a member is named to it, are the integration's (OD-80): the port's input carries Glow's account identifier today.
-- **Its pace.** The sweep asks for at most five inputs a minute, chosen for a provider whose limits are not known. The wakes ask for up to five a pass, and one whose step raises is tried again at each pass. The adapter declares each of its failures (`ExpectedProviderFailure`), has a deadline of its own, and both numbers are set from A01's limits.
+- **Its pace.** The sweep asks for at most five inputs a minute, chosen for a provider whose limits are not known. The wakes ask for up to five a pass, with no bound for an hour, and one whose step raises is tried again a minute later at the soonest (DM-116). So one input can be asked about twice a minute, by its wake and by the sweep. The list of failed wakes is in the worker's memory, with no bound on its length. The adapter declares each of its failures (`ExpectedProviderFailure`), has a deadline of its own, and both numbers are set from A01's limits.
 - **`unavailable` is written by no code:** F03 lets only the member leave it, so an outage leaves the input `pending`.
+
+For the worker, before it is deployed (SV5 C2-C1; open until DM-117):
+
+- **A step that ends its own session every time.** Its lost session ends the pass, and the wake is tried again each minute. From 60 such wakes in one lane, no lane after it runs while that lasts: the policy, the settlement, the state sweeps and the retention, for the chart's. No such step is known. One form: a lane that ended a pass sits out the next one.
 
 For the real chat provider, before it is first used (DM-116, BC9):
 
