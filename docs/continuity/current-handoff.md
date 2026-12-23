@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (23 December 2026; SV5 B merged; session C's prompt next)
+# Current handoff — App Manager 16 (23 December 2026; SV5 B merged; SV5 C1's prompt with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| Nobody | | The next step is App Manager 16's own: session C's cut in the brief, then C1's prompt | |
+| App Manager 16 | Nathan, then SV5 C1's session | SV5 C1's report (`docs/ephemeral/2026-12-23-sv5-c1-worker-prompt.md`), given 23 December | Ask Nathan; look for its branch and run |
 
 ## Next actions
 
-1. **SV5:** [its brief](../planning/sv5-composed-server-worker.md), revision 3. A1, A2 and **B** are merged (B's receipt is in the SV5 record). **Now C,** cut in two as DM-113 advises, the cut written into the brief (approved in advance; on C1's pre-merge read's list). **C1:** the worker, the registry, the lanes for what exists today, D13's retries and dead letters, the sweep's steps failing alone (D11; "Carried to SV5 C", with AZ3's two traps), and the real processes' cases. **C2, before AC1:** the chart step, the journey with the worker alone, AC1's two commands and the concurrency run. **Binding:** nothing schedules the notification sweep before its four steps fail alone (DM-112); no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV5:** [its brief](../planning/sv5-composed-server-worker.md), revision 4. A1, A2 and B are merged (B's receipt is in the SV5 record). Session C is cut in two, as DM-113 advised. **C1, the worker,** is with Nathan. **With its report:** verify; a draft PR, its run and Codex; the exact-head review; the pre-merge read (DM-114 on, with revision 4's cut, PF02 1.10 and what the prompt marks "(this prompt)"); the merge. **Then C2, before AC1:** the chart step, the journey with the worker alone, AC1's two commands and the concurrency run. **Binding:** nothing schedules the notification sweep before its four steps fail alone (DM-112); no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10; 1.9 was read in DM-112, 1.10 waits for the Dev Manager's next read, before its pull request merges. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
