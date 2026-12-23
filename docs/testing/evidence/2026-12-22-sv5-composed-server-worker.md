@@ -1451,6 +1451,17 @@ The existing slice limits stay with the slices.
 | Expiry, registration, ledger or discard step fails | Count the failed step as unknown, continue on a usable connection and report an incomplete one-shot run. A failed logout transaction retains the earlier custody. After commit, a failed discard leaves the reference with the existing recovery path. Unknown outcomes stay unknown. |
 | Retention step fails or finds unlisted events | The affected step emits `step_failed`. Command output includes `steps_unknown` and `failed_step_count_unknown` on failure. Zero in a failed field gives no removal count. An unlisted count emits `unlisted`. |
 
+**Dated note, 23 December 2026 (C1-C1; DM-114).** Since C1's review and its correction, read the two tables above, and "What runs", with these words:
+
+- **A lapsed lease in chat** is taken again not when it ends but when its attempt's wait is over: 30, 60, 120 or 240 seconds from that attempt's start, and never less than the lease. After the fifth attempt it ends the event at the lease's end (R1). At `134aadc` it was taken again at once.
+- **The 450 seconds** are counted by the database's clock at both ends (R2). They protect a message that had spent no attempt before the outage, and only an outage of the chat provider.
+- **Five failed attempts** end an event only when its end can be recorded. `record_failed` that repeats for one event has no end of its own, and an operator ends it (R9).
+- **A foreign identity** met inside the expiry step ends the run there (R3). At `134aadc` it was counted as a failed session, and the run could go on.
+- **SIGTERM** sets a plain flag, not an event, and an idle worker stops within about a second (R4).
+- **After a lost connection** the worker asks its connection before each further push and each discard of a retired token, and makes neither if another worker has the lock (R5). A photo's step finishes the calls inside its transaction.
+- **"Retain deduplication across any repeated provider call"**, and a token's custody, hold for one process's samples, from its start to its end (R10).
+- **An approved photo's recheck** still needs a row at least 60 seconds old. Repeated reorders can keep one out of the periodic pages until C2 (R6).
+
 ### Carried work and review limits
 
 - N5, N11 and R2 are covered above. `retention.py` counts primary rows separately from dependent ledger rows. N9 remains a transport limit. Synchronous sample calls cannot be interrupted. A hanging store could hold a sweep and delay graceful stop. P11B must bound the real store and transport calls before use, including each push below its remaining lease.
@@ -1647,3 +1658,148 @@ App Manager 16, at the code head `134aadc` and the records head `eaf3d6d`:
 | M3, older than C1 | A store that repeats a reference, with a failed handle write, loses another holder's token | Confirmed; the P11 plan has the rule ("SV5 B carryforward") | Stays there; the real adapter's conformance tests prove it |
 
 **The correction's size:** a rough form of the first six is 55 non-test lines on a copy, with every offline suite passing and no earlier test changed; the Dev Manager's is 65, with the same results. **C1-C1** takes the six in 60 lines or fewer, or five of them; its prompt is `docs/ephemeral/2026-12-23-sv5-c1-c1-prompt.md`.
+
+## C1-C1
+
+Implementation session, 23 December 2026, for DM-114's correction. [Prompt revision 1](https://github.com/amthorn78/glow-dating-app/blob/604c7a99056d86339ab4599a30cc7a9cb98feeee/docs/ephemeral/2026-12-23-sv5-c1-c1-prompt.md) at `604c7a99056d86339ab4599a30cc7a9cb98feeee`. Branch `claude/relaxed-keller-fhm6ps`, the session's own. Code `10457d0fc55099a9404fca0deae2e99172d95e1d`, one commit on the prompt's.
+
+**Five of the six, in 57 lines.** R1 to R5 are in. **R6 is not:** with it the code came to 70 lines, so it goes to C2 with its test and its guide words (BA4). `glow_profiles/media.py` and `composed_cases.py` are unchanged.
+
+### The environment check and the start gate
+
+- **Where it ran:** a Claude Code cloud session. `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY` were absent, and so was every name with the prefix `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Token names present (OD-76), names only: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `GH_TOKEN`, `GITHUB_TOKEN`, `CLOUDSDK_AUTH_ACCESS_TOKEN`, `CLAUDE_CODE_MESSAGING_TOKEN` and `CLAUDE_SESSION_INGRESS_TOKEN_FILE`.
+- **How each command was started:** `env -i PATH="$HOME/.local/bin:/usr/bin:/bin" HOME="$HOME" LANG=C.UTF-8`, plus the command's own variables. Installs, fetches, the push, the image's pull and reads of GitHub also had the proxy and CA variables, by name; the reads had `GH_TOKEN`, by name. Read-only shell commands (`cat`, `grep`, `sed`, one `git remote` and a few `git diff` and `git log`) ran in the session's own shell, where none of the refused names was present.
+- **Versions:** Python 3.12.14, Docker 29.10.1. Node was not needed.
+- **The gate:** the clone was shallow, and was completed first. `HEAD` was the prompt's commit and is on the live manager branch; the code was the reviewed code; the live branch had changed none of the listed paths; the live record had no `C1-C1` heading. The same held just before the push.
+
+### Each fix, what changed and why
+
+| Fix | Change | Lines |
+|---|---|---|
+| R1 | `OutboxDelivery._ready`: for the worker, a lapsed lease is due at the later of its end and its attempt's start (`lease_expires_at` less the lease's length) plus that attempt's wait. After the fifth attempt it is due at the lease's end. `available_at` does not move. A manual drain passes no wait and behaves as before. | 9 |
+| R2 | `_settle`'s retry writes the row by an `update()`, with `updated_at` the `clock_timestamp()` its transaction read. `save()` would write the process's clock. | 10 |
+| R3 | `_expired_sessions`: a `RevocationError` whose text is exactly `error:ForeignDatabase` raises `ForeignDatabase`. Any other is still one failed session. | 4 |
+| R4 | `StopFlag`, a plain class beside `Worker`: `set` writes an attribute, `wait` is `time.sleep`, nothing takes a lock. The command uses it. `Worker` takes `threading.Event \| StopFlag`, a union and no `Protocol`, so C2's thread keeps its `Event`. | 23 |
+| R5 | `_call_and_receipt`: before each push the connection is asked, then the time left, then the push is sent. `_discard_retired`: the connection is asked before each discard. `ForeignDatabase` and `WorkerBusy` pass through; any other failure of the question makes no call, and is a failed push or a discard that waits. | 11 |
+
+**The count,** added and removed, by `git diff --numstat` from the prompt's commit to the code head:
+
+| File | Added | Removed |
+|---|---|---|
+| `glow_chat/delivery.py` | 11 | 8 |
+| `glow_notifications/delivery.py` | 8 | 0 |
+| `glow_notifications/sweeps.py` | 6 | 1 |
+| `glow_profiles/media.py` | 0 | 0 |
+| `glow_server/worker.py` | 19 | 1 |
+| `glow_server/management/commands/run_worker.py` | 1 | 2 |
+| **Total** | **45** | **12** |
+
+**Left out for it: R6.** Its form here was 13 lines more: the page's call in `_photos`, and the `before` argument taken out of `awaiting_recheck`. The unchecked photo that is reordered again and again stays out of the periodic pages until C2.
+
+### The tests, and what each shows
+
+Three cases in the chat suite, which goes from 76 to 79; the composed suite stays at 36.
+
+| Case | What it shows |
+|---|---|
+| `sv5c1.a_lapsed_lease_waits_as_a_recorded_retry_does` | R1. A worker lost inside its call, at each of the four gaps; then losses second and fourth, and first and third, among recorded retries. Each time nothing is due 8 seconds early, `available_at` is where it was, and the later message has spent no attempt. The fifth attempt delivers, then the later message. |
+| `sv5c1.the_fifth_lapsed_lease_ends_in_both_lanes` | The last guard, and R1's end: a worker lost in the fifth attempt, in chat and in push. A dead letter at the lease's end, five attempts, no sixth call. |
+| `sv5c1.the_wait_is_the_databases_whatever_the_processs_clock` | R2. The process's clock an hour slow, then an hour fast: `updated_at` is the database's time, and all four waits are unchanged. |
+
+Ten tests in `services/api/tests/test_server_worker.py`, each in a process of its own:
+
+| Test | What it shows |
+|---|---|
+| `test_a_wrong_database_at_one_session_ends_the_run` | R3. Three expired sessions through the real `expire_found` and `glow_chat`'s real transaction: the first meets an ordinary error and is one failure, the second the wrong database, with the next connection right. The third is never tried and no later step runs: in the worker, in `notification_sweeps` (`identity_mismatch`) and in `run_worker` (`identity_mismatch`, 78). |
+| `test_an_idle_worker_stops_wherever_the_signal_lands` | R4. The real command as a process, its passes empty: a real SIGTERM from outside; one at each line of the pause; and one at each line of the handler's own `set`, as a second signal can come. Status 0 each time. |
+| `test_no_push_follows_a_lost_connection_or_a_spent_margin` | R5. After the first push: another worker has the lock, or the database is another: one push, and the pass ends. No connection for one device: no call for it. The connection's answer comes at 29.5 of 30 seconds: no push after it. |
+| `test_no_discard_follows_a_lost_connection` | R5. After a failed first discard: one store call, and the pass ends. No connection for the second: it waits, and the third has its turn. |
+| `test_a_busy_lock_inside_a_slices_transaction_ends_the_pass` | Guard 1. A busy lock on the reconnect inside chat's, the push's, SV2's and the contact writer's own transaction goes through each. In the loop: no call, no warning, no later lane, one pause. |
+| `test_the_threads_ownership_is_put_back_after_the_loop` | Guard 2. After a normal end and after an exception, the thread's next connection does not ask for the lock. |
+| `test_a_photo_step_that_answers_foreign_database_ends_the_run` | Guard 3. SV2's real `run` turns it into an answer; the run ends, with nothing settled and no later lane. |
+| `test_a_foreign_database_in_a_pushs_transaction_is_raised` | Guard 4. At its begin, in its body and at its end, where a database error is an outcome. |
+| `test_the_retention_command_names_a_foreign_database` | Guard 5. `identity_mismatch`, apart from `database_unavailable`, with a status other than 0. |
+| `test_a_failed_retention_step_is_said_and_the_later_ones_run` | Guard 6. Each of the five steps failing in turn: `step_failed` with its lane, and the other four run. |
+
+**Earlier tests changed:** the pinned names and the count of the chat suite only (`tests/test_chat_offline.py`, `CASE_COUNT`), 76 to 79. No other earlier assertion changed.
+
+### The guides' words
+
+- `configuration.md`, "The composed worker": the wait after a lapsed lease; the stop when idle; the connection asked before each push and discard, and a photo step's calls; an end only when it can be recorded, and a repeating `record_failed`; the four doors, and Django's own factory, which is not one; how long an unchecked photo stays shown; the samples' promises for one process.
+- **Not changed there, because R6 is out:** the row that says "at least 60 seconds old" for every photo state. The paragraph on unchecked photos says that repeated reorders can keep one out, until C2.
+- `observability-and-workers.md` and `data-model.md`: the wait and its clock, the fifth lapsed lease, and a `record_failed` that repeats. `production-contracts.md`: custody and no repeated push, for one process's samples. `local-development.md`: a fresh database for a worker that runs by itself.
+- `proofs/postgres-ordering/README.md`: 79 chat cases, twice, and what the three show. This record: the dated note under C1's table.
+
+### The reversals
+
+22, each in a copy of its own, each caught. The offline ones print the child process's own last line in the copy only.
+
+| Change | Failing output |
+|---|---|
+| R1 out: a lapsed lease due at its end | `FAILED: 2: nothing is due 8 s before its 60 s` |
+| R1: the fifth waits as the others do | `FAILED: ended at the lease's end` |
+| R2 out: the release through `save()` | `FAILED: the database's own time` |
+| R3 out | `AssertionError: the worker went on` |
+| R3 with the error counted as a row | `AssertionError: the worker went on` |
+| R4 out: `threading.Event` in the handler | `the worker hung on its stop signal`, in the pause and in the handler |
+| R4: `threading.Event` with a plain sleep | The same two. The handler's is the lock. The pause's is a limit of the test: `time.sleep` called directly has no Python line to signal at |
+| R5 out: no question before a push | `test_no_push_follows_a_lost_connection_or_a_spent_margin`, its first assertion |
+| R5 in the other order, the time before the question | The same test, its slow answer's assertion |
+| R5: a foreign database counted as a failed push | The same test, its second assertion |
+| R5 out: no question before a discard | `test_no_discard_follows_a_lost_connection`, its first assertion |
+| R5: a foreign database counted as a discard that waits | The same test, its second assertion |
+| Guard 1: `WorkerBusy` an ordinary exception | `AssertionError: chat` |
+| Guard 2: ownership not put back | `test_the_threads_ownership_is_put_back_after_the_loop` |
+| Guard 2: put back after a normal end only | The same test |
+| Guard 3: the photo's foreign database passed over | `AssertionError: the run went on` |
+| Guard 4: the push's an outcome | `AssertionError: begin` |
+| Guard 5: not named | `ForeignDatabase` left the command |
+| Guard 5: named as an outage | `test_the_retention_command_names_a_foreign_database` |
+| Guard 6: the failed step unsaid | `test_a_failed_retention_step_is_said_and_the_later_ones_run` |
+| Guard 7: no bound in chat | `FAILED: after five attempts` |
+| Guard 7: no bound in push | `FAILED: after five attempts` |
+
+**One test was wrong at first.** Its first form sent the second signal from inside a trace callback, where Python traces nothing, so the handler's own `set` was never signalled, and "`Event` with a plain sleep" was caught by accident. The three places are separate now.
+
+### The checks
+
+- **The trusted classifier** from `main` (`78c8f18366f430d2dee822bf55b9e5808ceb1594`), extracted outside the checkout, `python3 -I`, full SHAs, `--merge-base`: `"full": true`, `behavior-or-empty`. The diff from the prompt's commit: 14 paths, each an owned one. `git diff --check`: clean.
+- **The API,** from `requirements-dev.lock`, `GLOW_ENV=test`: `manage.py check`, no issues; `manage.py test`, 992 passed (982 and ten), run as three sets of modules at once; `makemigrations --check --dry-run`, no changes; Ruff, passed, 245 files formatted; mypy, 148 files.
+- **The proof,** from its own lock: 475 passed; Ruff, passed, 86 files formatted; mypy, 86 files. **The contracts' Python tests:** 55 passed.
+
+### Local database runs
+
+Iteration, not evidence. Docker ran in the session's own sandbox, and each run had a new container of the workflow's image (PostgreSQL 17.11, `sha256:d74eeac9…`), listening on 127.0.0.1 only, with generated passwords, marker or identity and keys, and was removed with its files at its end. Migrations reached it only through the proof's own settings. No other database was opened.
+
+- **The chat suite, whole:** 79 of 79 in 383.0 s, both scans clean, row locks passed.
+- **The composed suite, whole:** 36 of 36 in 112.5 s, the same.
+- Both ran on the committed code and tests; only words in the guides changed after they started. The three new cases and the database reversals also ran by themselves.
+
+### The run of record
+
+[Foundation 51343104888](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888), the push of [the code commit](https://github.com/amthorn78/glow-dating-app/commit/10457d0fc55099a9404fca0deae2e99172d95e1d), first attempt: thirteen of thirteen jobs, and the gate printed "Application checks passed". Each duration is the job's own start to its end, as GitHub gives them.
+
+| Job | Duration | Result |
+|---|---|---|
+| [Change scope](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619157142) | 8 s | Pass |
+| [API checks](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275094) | 141 s | Pass |
+| [API mobile smoke](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275128) | 73 s | Pass |
+| [Stream proof checks](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275200) | 75 s | Pass |
+| [API artifact checks](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275236) | 19 s | Pass |
+| [Database proof checks (profile)](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275251) | 218 s | Pass |
+| [Database proof checks (chat)](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275253) | 318 s | Pass |
+| [Database proof checks (identity)](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275256) | 144 s | Pass |
+| [Database proof checks (composed)](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275258) | 198 s | Pass |
+| [Database proof checks (ordering)](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275266) | 597 s | Pass |
+| [Mobile checks](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275268) | 701 s | Pass |
+| [Database proof checks (discovery)](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158619275382) | 258 s | Pass |
+| [Foundation gate](https://github.com/amthorn78/glow-dating-app/actions/runs/51343104888/job/158627334784) | 3 s | Pass |
+
+From the logs: chat 79 of 79 and composed 36 of 36; unchanged, ordering 56, 108 and 66, identity 55, profile 77 and discovery 70. 992 API tests, 55 contract tests, 475 of the proof in each database job and 648 of the Stream proof. Python 3.12.14, PostgreSQL 17.11. No rerun and no dispatch. The records commit adds only this section and the dated note.
+
+### Limits
+
+- R3's, R5's and the first six guards' tests use doubles for the connection and the transactions, not a real drop. R1's, R2's and the fifth lapse's run on PostgreSQL, with their times moved as test data.
+- R4's process runs with its passes empty and no database. The composed suite's `worker.process_stop_kill_and_takeover` still stops a real worker on its database.
+- What DM-114 accepts or states stays: a lost worker can now hold chat for up to 240 seconds; a push or a discard already under way is not stopped by a lost connection; a photo's step finishes the calls inside its transaction; a hung call has no bound before P11B; a signal before the command's handler is in place ends the process by the signal.
+- A question that fails at each device tries a new connection at each one, so a pass without a database can take longer to end than before, up to 10 seconds for each of at most ten devices.
