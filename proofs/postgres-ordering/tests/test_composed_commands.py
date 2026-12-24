@@ -313,7 +313,8 @@ class StormTests(unittest.TestCase):
         made = {f"do_{kind.replace(' ', '_').replace('-', '_')}" for kind in kinds}
         held = {name for name in vars(composed_support.Crowd) if name.startswith("do_")}
         self.assertEqual(made, held)
-        self.assertEqual(len(kinds), 21)
+        # SV2's to SV4's 21, and SV3-P's one: a save of the discovery priorities.
+        self.assertEqual(len(kinds), 22)
         self.assertLess(set(composed_support.OF_A_PAIR), set(kinds))
         self.assertLess(set(composed_support.USES_UP), set(kinds))
         self.assertFalse({"send", "a like that matches"} & set(composed_support.USES_UP))

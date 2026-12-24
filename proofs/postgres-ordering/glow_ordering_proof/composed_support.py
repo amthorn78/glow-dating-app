@@ -584,6 +584,8 @@ KINDS: dict[str, int] = {
     "sign-out": 5,
     "field": 10,
     "preference": 10,
+    # SV3-P (its brief's acceptance check 11).
+    "priorities": 10,
     "area": 10,
     "birth input": 5,
     "photo grant": 5,
@@ -1001,6 +1003,19 @@ class Crowd:
         member = self.as_member(self.able(rng)[0], client)
         wanted = rng.choice((["all"], ["woman"], ["woman", "man"]))
         self.ok(self.profiles.sets(member, {"gender": wanted}))
+
+    def do_priorities(self, rng: random.Random, client: HttpClient) -> None:
+        """A new set, or one time in three a clearing, which a day's limit never holds, so that the
+        run always finds one to carry through. Each set has a category at 0, so that every like and
+        page meets the zero rule, and none that is anyone's number one, so that it hides no pair the
+        run's likes need."""
+        from glow_ordering_proof.profile_support import a_set
+
+        member = self.as_member(self.able(rng)[0], client)
+        standing = self.version("Preferences", account_id=member.account_id)
+        first = None if rng.random() < 1 / 3 else rng.choice(("heat", "harmony", "drive"))
+        chosen = None if first is None else a_set(balance=(0, None), heat=(50, rng.choice((1, 95))))
+        self.ok(self.profiles.prioritize(member, first, chosen, expected=standing))
 
     def do_area(self, rng: random.Random, client: HttpClient) -> None:
         from glow_ordering_proof.profile_support import LOS_ANGELES, NEW_YORK

@@ -13,8 +13,9 @@ mail's codes, and Django's test client. Then:
   either contains, and, where the bytes are printable ASCII (the fixture's synthetic variant),
   their whole text (``add_bytes``; ``ObservedObjects``; ``ProfileContext.hold_media``; SV2-R's
   correction C1, the carried entry N-c); and, since SV2-L, each digest of a value a member left
-  (``ProfileContext.hold_digests``). It holds them only to show that none is ever logged,
-  printed or written; it never prints one.
+  (``ProfileContext.hold_digests``); and, since SV3-P, what a member's priorities, a band and a
+  number one look like where code prints them (``ProfileContext.hold_priorities``). It holds them
+  only to show that none is ever logged, printed or written; it never prints one.
 - ``ProfileContext``: the member routes, each served body checked against its DTO with the
   contract's own schema (``schema_check.check_body``), so an extra field fails; and helpers that
   drive a member to each state through the routes.
@@ -68,6 +69,7 @@ AREA = "/api/v1/profile/area"
 NEAREST = "/api/v1/profile/area/nearest"
 CATALOG = "/api/v1/profile/catalog"
 LIMITS = "/api/v1/profile/change-limits"
+PRIORITIES = "/api/v1/profile/priorities"
 CONSENT = "/api/v1/consent"
 SENSITIVE = "/api/v1/consent/sensitive"
 ADULT = "/api/v1/eligibility/adult"
@@ -81,6 +83,28 @@ ORIENTATION_VALUES = ("fixture-orientation-a", "fixture-orientation-b", "fixture
 RELATIONSHIP_VALUE = "fixture-relationship-z"
 NEW_YORK = "35620"
 LOS_ANGELES = "31080"
+# SV3-P: the ten categories, as the contract names them (its schema is the check of these).
+CATEGORIES = (
+    "harmony",
+    "heat",
+    "communication",
+    "alignment",
+    "comfort",
+    "consistency",
+    "expansion",
+    "creativity",
+    "drive",
+    "balance",
+)
+Set = dict[str, dict[str, int | None]]
+
+
+def a_set(**given: tuple[int, int | None]) -> Set:
+    """A whole set of priorities (SV3-P): each category at 50 with no level, but as given, each as
+    its importance and its level."""
+    held = {category: given.get(category, (50, None)) for category in CATEGORIES}
+    return {name: {"importance": own[0], "level": own[1]} for name, own in held.items()}
+
 
 __all__ = ["CaseFailed", "expect"]
 
@@ -415,6 +439,10 @@ class ProfileContext:
         """What the member has left of each change limit (SV2-L's D4)."""
         return self.get(member, LIMITS, "own_change_limits")
 
+    def own_priorities(self, member: Member) -> dict[str, Any]:
+        """The member's own discovery priorities (SV3-P's D7)."""
+        return self.get(member, PRIORITIES, "own_priorities")
+
     # -- commands through the routes --------------------------------------------------------
 
     def command(self, member: Member, path: str, body: dict[str, Any]) -> Reply:
@@ -692,6 +720,65 @@ class ProfileContext:
         rows = ProfileChange.objects.filter(left_digest__isnull=False)
         for digest in rows.values_list("left_digest", flat=True):
             self.values.add(digest)
+
+    def hold_priorities(self, number_one: str | None, chosen: Set | None) -> None:
+        """SV3-P: each form the code could print a set in that ordinary text cannot hold: a
+        category with its two numbers as JSON, as Python prints the request's dictionary, the
+        domain's own type and the row the selection brings; the number one beside its name; and a
+        band. A bare number, a category's name alone and a fit cannot be told from other text."""
+        from glow_domain.priorities import Band, Priority
+
+        for band in Band:
+            self.values.add(repr(band))
+        for text in (json.dumps({"number_one": number_one}), repr({"number_one": number_one})):
+            if number_one is not None:
+                self.values.add(text[1:-1])
+        for category, own in (chosen or {}).items():
+            first = category == number_one
+            held = Priority(own["importance"] or 0, own["level"], first)
+            row = [held.importance, held.level, first]
+            for text in (
+                json.dumps({category: own}),
+                json.dumps({category: own}, separators=(",", ":")),
+                repr({category: own}),
+                repr({category: held}),
+                json.dumps({category: row}),
+                repr({category: row}),
+            ):
+                self.values.add(text[1:-1])
+
+    def priorities_body(
+        self,
+        member: Member,
+        number_one: str | None,
+        chosen: Set | None = None,
+        *,
+        expected: int | None = None,
+    ) -> dict[str, Any]:
+        """SV3-P's command, with a new key; what it holds goes to the ledger. A number one alone
+        gives a whole set with it, and ``None`` clears."""
+        if number_one is not None and chosen is None:
+            chosen = a_set()
+        self.hold_priorities(number_one, chosen)
+        if expected is None:
+            expected = int(self.own_priorities(member)["version"])
+        return {
+            "operation": "priorities",
+            "meta": self.meta(expected),
+            "number_one": number_one,
+            "priorities": chosen,
+        }
+
+    def prioritize(
+        self,
+        member: Member,
+        number_one: str | None,
+        chosen: Set | None = None,
+        *,
+        expected: int | None = None,
+    ) -> Reply:
+        body = self.priorities_body(member, number_one, chosen, expected=expected)
+        return self.command(member, PRIORITIES, body)
 
     def media(self, member: Member) -> dict[str, Any]:
         return self.get(member, MEDIA, "media_collection")

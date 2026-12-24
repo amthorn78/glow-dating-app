@@ -1935,7 +1935,39 @@ def _wrote(seen: list[Any], thread: int | None) -> list[str]:
     return [word for word in words if word in ("INSERT", "UPDATE", "DELETE")]
 
 
-@case("journey.two_members_to_a_match", "D14")
+def _their_order(ctx: ComposedContext, viewer: Member, among: list[Member]) -> None:
+    """SV3-P's acceptance check 11: the member's priorities, set over the route, and the people
+    ``among`` in the order of their fit on the member's next page, best first. The bands are the
+    sample adapter's, made up, so the category is one in which these people differ; with the level
+    at its other end, the order of the fits turns round."""
+    from glow_ordering_proof.priority_cases import _expected, _order
+    from glow_ordering_proof.profile_support import CATEGORIES, a_set, db_today
+
+    discovery = ctx.discovery
+
+    def fits(category: str, level: int) -> list[int]:
+        chosen = a_set(**{category: (80, level)})
+        return _expected(discovery, viewer, among, category, chosen)[1]
+
+    differing = next((c for c in CATEGORIES if len(set(fits(c, 100))) > 1), None)
+    expect(differing is not None, "the made-up bands differ in some category")
+    assert differing is not None
+    for level in (100, 1):
+        chosen = a_set(**{differing: (80, level)})
+        saved = ctx.profiles.data(
+            ctx.profiles.prioritize(viewer, differing, chosen), "own_priorities", "the priorities"
+        )
+        expect(saved["number_one"] == differing, "the member's number one")
+        for _ in range(2):
+            day = db_today()
+            shown = _order(discovery, viewer, among)
+            if db_today() == day:
+                break
+        order, _ = _expected(discovery, viewer, among, differing, chosen, day=day)
+        expect(shown == order, "the next page has them in the order of the member's fit")
+
+
+@case("journey.two_members_to_a_match", "D14", "SV3-P 11")
 def journey(ctx: ComposedContext) -> str:
     """The whole journey, with the worker alone (D14): two members sign up, verify, consent, give
     their birth details, complete their profiles and photos, discover and like each other, match,
@@ -1944,7 +1976,9 @@ def journey(ctx: ComposedContext) -> str:
     thread of this process and makes every provider step, the chart's included. The case calls no
     step, no deliverer and no sweep, and writes no row: it waits for a state it can read. It plays
     the mailbox, the phone's upload and the store's event, and reads the phone's notifications from
-    the sample transport."""
+    the sample transport. **Since SV3-P** the first member also says what matters to them, over the
+    route, and their next page has the second member and two more, who arrived the same way before
+    the journey began, in the order of their fit; and then of the opposite one."""
     from unittest.mock import patch
 
     from glow_domain.notifications import TokenReference
@@ -1972,6 +2006,9 @@ def journey(ctx: ComposedContext) -> str:
         "the server's photo ports are over this process's one store",
     )
     with the_worker():
+        # SV3-P: two more people for the first member's page to put in order. They arrive as the
+        # journey's own two do.
+        others = [_arrive(ctx)[0] for _ in range(2)]
         _until(lambda: _undone() == 0, "what earlier cases left is done")
     mailed, matches, pushed = len(mail.outbox()), Match.objects.count(), len(transport.recorded)
     mark = len(ctx.capture.written)
@@ -1982,13 +2019,14 @@ def journey(ctx: ComposedContext) -> str:
     ):
         (first, _), (second, _) = _arrive(ctx), _arrive(ctx)
         discovery.hold_area(NEW_YORK)
-        for member in (first, second):
+        for member in (first, second, *others):
             discovery.areas[str(member.account_id)] = NEW_YORK
         for viewer, shown in ((first, second), (second, first)):
             expect(
                 discovery.profile_id(shown) in discovery.sees(viewer),
                 "each member is on the other's page",
             )
+        _their_order(ctx, first, [second, *others])
         # Likes, through the route; the second like makes the match.
         match = interaction_cases._matched(discovery, first, second)
         expect(match.state == "active", "the match is active")
@@ -2103,8 +2141,9 @@ def journey(ctx: ComposedContext) -> str:
     profiles.hold_media()
     expect(len(mail.outbox()) - mailed == 3, "one verification code was mailed for each sign-up")
     return (
-        "two members from sign-up to sign-out, all over HTTP: charts, photos, the channel, two"
-        " messages, two pushes, the removal and the logouts by the worker's loop alone; the queue"
+        "two members from sign-up to sign-out, all over HTTP: charts, photos, one's priorities and"
+        " the next page in their order, the channel, two messages, two pushes, the removal and the"
+        " logouts by the worker's loop alone; the queue"
         " empty at the end; the case played the mailbox, the upload and the store's event"
     )
 
@@ -4787,7 +4826,7 @@ def _enough(tally: Any, pushes: int) -> None:
     )
 
 
-@case("storm.every_writer_at_once_and_no_deadlock", "D14")
+@case("storm.every_writer_at_once_and_no_deadlock", "D14", "SV3-P 11")
 def storm(ctx: ComposedContext) -> str:
     """DM-106's search, on the composed server and the worker. For 45 seconds, and on to 180 at most
     until each kind has its least number and the pushes theirs, eight clients, each with a server of

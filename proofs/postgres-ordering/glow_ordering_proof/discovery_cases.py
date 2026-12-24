@@ -40,6 +40,7 @@ from glow_ordering_proof.identity_support import CaseFailed, Member, expect
 from glow_ordering_proof.profile_support import (
     ORIENTATION_VALUES,
     RecordingHold,
+    a_set,
     db_today,
     test_ports,
     years_ago,
@@ -58,8 +59,9 @@ CASES: list[Case] = []
 # any case runs, and the offline tests. Stage A's 40, Stage B's 19 (``interaction_cases``,
 # registered after the rest: D14's reach, its item 2, and 18 interaction cases), correction
 # B-C1's 7 (``interaction_cases``' ``own_versions.*``, after Stage B's; DM-74), and SV4 A1's 4
-# (``interaction_cases``' ``sv4.a1.*``, after B-C1's: D3's two, D4's and D6's).
-CASE_COUNT = 70
+# (``interaction_cases``' ``sv4.a1.*``, after B-C1's: D3's two, D4's and D6's), and SV3-P's 6
+# (``priority_cases``, after them all).
+CASE_COUNT = 76
 
 
 def case(
@@ -932,16 +934,18 @@ def recommended_then_broader(ctx: DiscoveryContext) -> str:
     return "recommended first; broader serves the eligible not in the current recommendations"
 
 
-@case("pages.random_stable_order", "5", "D6", "DM-61")
+@case("pages.random_stable_order", "5", "D6", "DM-61", "SV3-P 4")
 def random_stable_order(ctx: DiscoveryContext) -> str:
-    """The random tie-break (D6; DM-61 K2; check 5, K4): the order is stable within a batch, across
-    its pages, as the entries' positions keep it; two batches over the same 12 candidates in one
-    band are ordered differently; neither is an order computable from the batch's and the
-    profiles' IDs; and no executed statement or parameter, nor any statement's text as the
-    client-side binding cursor sends it, carries a value derived from ``SECRET_KEY`` (Codex's CX2).
-    """
+    """The order within a batch, for each collection over the same 12 candidates. It is stable
+    across the batch's pages, as the entries' positions keep it, and is no order computable from the
+    batch's and the profiles' IDs. **Broader discovery** has the random tie-break (D6; DM-61 K2;
+    check 5, K4): two batches are ordered differently. **Recommendations,** in one fit, have since
+    SV3-P (its brief's D5) one keyed order for the day: two batches have the same. No executed
+    statement or parameter, nor any statement's text as the client-side binding cursor sends it,
+    carries a value derived from ``SECRET_KEY`` (Codex's CX2): the derived keys, the cursors' MACs,
+    and the digests of these people's places."""
     from django.conf import settings
-    from glow_discovery import predicates
+    from glow_discovery import keys, predicates
     from glow_persistence.models import RecommendationEntry
 
     from glow_ordering_proof.discovery_support import derived_from_secret_key, record_statements
@@ -958,41 +962,70 @@ def random_stable_order(ctx: DiscoveryContext) -> str:
             .values_list("candidate__profile__id", flat=True)
         ]
 
-    # Each batch's positions are read before the next batch replaces it (one per collection).
-    with record_statements() as sent:
-        batches = [ctx.pages_of(viewer, limit=3)]
+    def digests(day: date) -> dict[str, str]:
+        """Each of these people's places on ``day``, for a viewer who has set nothing."""
+        return {
+            ctx.profile_id(m): keys.order(viewer.account_id, day, {}, m.account_id) for m in members
+        }
+
+    def two_batches(collection: str) -> tuple[list[list[str]], list[str]]:
+        # Each batch's positions are read before the next batch replaces it (one per collection).
+        batches = [ctx.pages_of(viewer, collection, limit=3)]
         kept = [positions(batches[0][0]["batch_id"])]
-        again = ctx.page(viewer, "recommendations", batches[0][0]["next_cursor"], 3)
-        batches.append(ctx.pages_of(viewer, limit=3))
+        again = ctx.page(viewer, collection, batches[0][0]["next_cursor"], 3)
+        batches.append(ctx.pages_of(viewer, collection, limit=3))
         kept.append(positions(batches[1][0]["batch_id"]))
-    orders: list[list[str]] = []
-    issued: list[str] = []
-    for pages, stored_order in zip(batches, kept, strict=True):
-        served = ctx.all_ids(pages)
-        expect(len(served) == 12 and set(served) == everyone, "every candidate once, in one band")
-        batch = pages[0]["batch_id"]
-        expect(served == stored_order, "stable within a batch: the pages follow the positions")
-        expect(served != sorted(served), "not the profile IDs' order")
-        unkeyed = sorted(served, key=lambda p: hashlib.sha256(f"{batch}:{p}".encode()).digest())
-        expect(served != unkeyed, "not an order computable from the batch's and profiles' IDs")
-        orders.append(served)
-        issued += [str(page["next_cursor"]) for page in pages if page["next_cursor"]]
-    expect(ctx.ids(again) == ctx.ids(batches[0][1]), "the same cursor gives the same page")
-    expect(batches[0][0]["batch_id"] != batches[1][0]["batch_id"], "a new batch")
-    expect(orders[0] != orders[1], "two batches over the same candidates are ordered differently")
+        orders: list[list[str]] = []
+        issued: list[str] = []
+        for pages, stored_order in zip(batches, kept, strict=True):
+            served = ctx.all_ids(pages)
+            expect(
+                len(served) == 12 and set(served) == everyone, "every candidate once, in one band"
+            )
+            batch = pages[0]["batch_id"]
+            expect(served == stored_order, "stable within a batch: the pages follow the positions")
+            expect(served != sorted(served), "not the profile IDs' order")
+            unkeyed = sorted(served, key=lambda p: hashlib.sha256(f"{batch}:{p}".encode()).digest())
+            expect(served != unkeyed, "not an order computable from the batch's and profiles' IDs")
+            orders.append(served)
+            issued += [str(page["next_cursor"]) for page in pages if page["next_cursor"]]
+        expect(ctx.ids(again) == ctx.ids(batches[0][1]), "the same cursor gives the same page")
+        expect(batches[0][0]["batch_id"] != batches[1][0]["batch_id"], "a new batch")
+        return orders, issued
+
+    days = [db_today()]
+    with record_statements() as sent:
+        # Broader first, while the viewer has no recommendations for it to leave out.
+        orders, issued = two_batches("discovery")
+        expect(
+            orders[0] != orders[1], "two batches over the same candidates are ordered differently"
+        )
+        days.append(db_today())
+        orders, more = two_batches("recommendations")
+    days.append(db_today())
+    issued += more
+    if days[1] == days[2]:
+        # The UTC day did not turn between the two, so each has that day's one order.
+        places = digests(days[1])
+        expect(orders[0] == orders[1], "recommendations: two batches have one order in a day")
+        expect(orders[0] == sorted(everyone, key=lambda p: places[p]), "the keyed one, in one fit")
     stored = [f.name for f in RecommendationEntry._meta.get_fields() if "tie" in f.name]
     expect(stored == [], "the tie-break is stored nowhere")
     ledger = [str(settings.SECRET_KEY), *derived_from_secret_key()]
     ledger += [cursor.split(".")[2] for cursor in issued]
+    ledger += [digest for day in sorted(set(days)) for digest in digests(day).values()]
+    for value in ledger:
+        ctx.profiles.ledger.add(value)
     expect(sent.client_side and sent.as_sent > 0, "the statements were read as they were sent")
     expect(predicates.TIE_BREAK + " AS tie_break" in "\n".join(sent.texts), "the draw was sent")
     expect(
         sent.holds(ledger) == 0, "no statement or parameter carries a value derived from the key"
     )
     return (
-        f"12 candidates in one band: stable within each of two batches, ordered differently; no"
-        f" value derived from SECRET_KEY in {sent.statements} statements ({sent.as_sent} read as"
-        f" sent, client-side binding)"
+        f"12 candidates in one band: stable within each of four batches; broader's two ordered"
+        f" differently, recommendations' two alike; none of {len(ledger)} values derived from"
+        f" SECRET_KEY in {sent.statements} statements ({sent.as_sent} read as sent, client-side"
+        f" binding)"
     )
 
 
@@ -2295,6 +2328,13 @@ def plans_population_and_bounds(ctx: DiscoveryContext) -> str:
             requirements.missing(account_id, profile, label) == [], "a seeded member is complete"
         )
     viewer = ctx.visible()
+    # SV3-P: the viewer holds priorities too, a number one and a 0 among them, so each plan meets
+    # the zero rule both ways.
+    ctx.profiles.data(
+        ctx.profiles.prioritize(viewer, "heat", a_set(heat=(80, 95), drive=(0, None))),
+        "own_priorities",
+        "the viewer's priorities",
+    )
     counts: dict[str, int] = {}
     with ctx.count_statements() as counted:
         first = ctx.page(viewer, limit=50)
@@ -2330,6 +2370,11 @@ def plans_population_and_bounds(ctx: DiscoveryContext) -> str:
     pair.update(candidate=seeded[0])
     ctx.plans["pair (the trusted adapter)"] = explain(predicates.PAIR, pair)
     ctx.plans["viewer"] = explain(predicates.VIEWER, parameters(selection, viewer.account_id))
+    # SV3-P: how each plan that applies the zero rule reads its table.
+    for name, found in ctx.plans.items():
+        reads = [line.strip() for line in found["plan"] if "discoverypriority" in line]
+        expect(bool(reads) == (name != "viewer"), f"{name}: the plan reads the priorities, or not")
+        found["priorities"] = reads
     return (
         f"1,000 seeded complete members; batches of 100, pages of 50; statements per page "
         f"{sorted(counts.values())}; {len(ctx.plans)} plans recorded"

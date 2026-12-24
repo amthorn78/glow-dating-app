@@ -39,6 +39,7 @@ from glow_ordering_proof.profile_support import (
     NEW_YORK,
     ORIENTATION_VALUES,
     PREFERENCES,
+    PRIORITIES,
     PROFILE,
     RELATIONSHIP_VALUE,
     SENSITIVE,
@@ -51,6 +52,7 @@ from glow_ordering_proof.profile_support import (
     RecordingDetector,
     RecordingHold,
     RecordingProcessing,
+    a_set,
     db_today,
     expect,
     grant_key,
@@ -73,8 +75,9 @@ CASES: list[Case] = []
 # The suite's case count, pinned (C2, finding 15): a case lost or added without this changing
 # fails the run before any case runs, and the offline tests. SV2 Stage B's correction C2 adds
 # two (a hold stopping the check's approval; migration 0008's constraints), SV2-R eight, its own
-# ``sv2r.`` cases (OD-68; DM-93 ZZ4), and SV2-L fourteen, its own ``sv2l.`` cases (OD-64).
-CASE_COUNT = 91
+# ``sv2r.`` cases (OD-68; DM-93 ZZ4), SV2-L fourteen, its own ``sv2l.`` cases (OD-64), and SV3-P
+# seven, its own ``sv3p.`` cases (OD-87, OD-102).
+CASE_COUNT = 98
 
 
 def case(
@@ -1586,6 +1589,8 @@ EXPECTED_PROFILE_ROUTES = frozenset(
         "api/v1/media/<uuid:asset_id>",
         # SV2-L (its D4): what the member has left of each change limit.
         "api/v1/profile/change-limits",
+        # SV3-P (its D7): the discovery priorities, the command and the read.
+        "api/v1/profile/priorities",
     }
 )
 
@@ -4073,6 +4078,14 @@ def pointers_order(ctx: ProfileContext) -> str:
             == [tuple(sorted([*ps.CATALOG_SETTINGS, ps.CHANGE_LIMITS]))],
             "the change limits' read takes theirs with the catalog's, in one call",
         )
+        # SV3-P's D7: the priorities' command and their read, each taking the setting's pointer
+        # alone.
+        mark = len(calls)
+        ctx.data(ctx.prioritize(member, "heat"), "own_priorities", "set_priorities")
+        expect(
+            [names for _, names in calls[mark:]] == [(ps.PRIORITIES,)] * 2,
+            "the priorities' read and their command each take their one pointer once",
+        )
         current = settings_store.read_unlocked(ps.HISTORY).content
         expect(ctx.publish(ps.HISTORY, current).outcome == "applied", "a history publication")
     transactions: dict[int, list[tuple[str, ...]]] = {}
@@ -6359,6 +6372,558 @@ def sv2l_constraints(ctx: ProfileContext) -> str:
     )
 
 
+# =============================================================================================
+# SV3-P (its brief's D1, D4 and D7; OD-87, OD-102; DM-122): the discovery priorities' command, read,
+# limit, table and setting. SV3-P's own cases, naming its acceptance checks as "SV3-P <n>". What the
+# priorities do in discovery is the discovery suite's.
+# =============================================================================================
+
+
+def _priority_rows(account_id: UUID) -> list[tuple[str, int, int | None, bool]]:
+    from glow_persistence.models import DiscoveryPriority
+
+    rows = DiscoveryPriority.objects.filter(account_id=account_id).order_by("category")
+    return list(rows.values_list("category", "importance", "level", "number_one"))
+
+
+def _counted_today(account_id: UUID) -> tuple[Any, int]:
+    from glow_persistence.models import Preferences
+
+    row = Preferences.objects.get(account_id=account_id)
+    return row.priority_day, int(row.priority_changes)
+
+
+def _priorities_snapshot(account_id: UUID) -> tuple[Any, ...]:
+    """Every column of every row a save of priorities could write for one account, and the numbers
+    of events and of audit rows."""
+    from glow_persistence.models import (
+        AppAccount,
+        DiscoveryPriority,
+        IdempotencyRecord,
+        OutboxEvent,
+        Preferences,
+        StaffAudit,
+    )
+
+    return (
+        AppAccount.objects.filter(pk=account_id).values_list().get(),
+        list(DiscoveryPriority.objects.filter(account_id=account_id).order_by("pk").values()),
+        list(Preferences.objects.filter(account_id=account_id).values()),
+        list(IdempotencyRecord.objects.filter(actor_id=account_id).order_by("pk").values()),
+        OutboxEvent.objects.count(),
+        StaffAudit.objects.count(),
+    )
+
+
+def _within_one_utc_day(
+    run: Callable[[ProfileContext], str],
+) -> Callable[[ProfileContext], str]:
+    """A case that counts a UTC day's changes. If the database's day turned while it ran, whatever
+    it found, it runs once more with members of its own, all within the new day. It never waits."""
+
+    def within(ctx: ProfileContext) -> str:
+        began = db_today()
+        try:
+            found = run(ctx)
+        except CaseFailed:
+            if db_today() == began:
+                raise
+        else:
+            if db_today() == began:
+                return found
+        return run(ctx)
+
+    within.__name__ = run.__name__
+    return within
+
+
+@case("sv3p.a_whole_set_is_saved_read_and_cleared", "SV3-P 5", "SV3-P 6", "SV3-P 7", "D1", "D7")
+def sv3p_saved_and_cleared(ctx: ProfileContext) -> str:
+    from glow_persistence.models import OutboxEvent, Preferences
+
+    newcomer = ctx.member()
+    ctx.refused(ctx.call(newcomer, "GET", PRIORITIES), 404, "not_found", "the read needs a profile")
+    ctx.refused(
+        ctx.command(newcomer, PRIORITIES, ctx.priorities_body(newcomer, "heat", expected=0)),
+        404,
+        "not_found",
+        "and so does the command",
+    )
+    member, other = ctx.ready_member(), ctx.ready_member()
+    account = member.account_id
+    start = {category: {"importance": 50, "level": None} for category in a_set()}
+
+    def nothing_set(own: dict[str, Any]) -> bool:
+        return (
+            own["number_one"] is None
+            and own["priorities"] == start
+            and own["ranking"] is True
+            and own["zero_rule"] is True
+            and _priority_rows(account) == []
+        )
+
+    before = ctx.own_priorities(member)
+    expect(nothing_set(before), "nothing set: no number one, each at 50 with no level, no row")
+    versions = _account(account)
+    events = OutboxEvent.objects.filter(event_type="preferences_changed").count()
+    chosen = a_set(heat=(97, 91), harmony=(97, 1), drive=(0, None), balance=(0, 66))
+    saved = ctx.data(ctx.prioritize(member, "heat", chosen), "own_priorities", "a first set")
+    expect(
+        (saved["number_one"], saved["priorities"], saved["version"])
+        == ("heat", chosen, before["version"] + 1),
+        "the answer is the set as saved, at the next version",
+    )
+    expect(ctx.own_priorities(member) == saved, "and the read says the same")
+    rows = _priority_rows(account)
+    expect(
+        len(rows) == 10 and [row[0] for row in rows if row[3]] == ["heat"], "ten rows, one first"
+    )
+    account_row = _account(account)
+    expect(
+        account_row.preferences_version == versions.preferences_version + 1
+        and account_row.eligibility_version == versions.eligibility_version,
+        "it raises the account's preferences_version, and no other",
+    )
+    emitted = OutboxEvent.objects.filter(event_type="preferences_changed")
+    expect(emitted.count() == events + 1, "one preferences_changed event")
+    preferences = Preferences.objects.get(account_id=account)
+    last = emitted.order_by("-sequence").first()
+    assert last is not None
+    expect(
+        (last.aggregate_id, last.payload_ref) == (preferences.id, preferences.id),
+        "which names the row and holds no value",
+    )
+    # The same set again: no version, no event and no change used.
+    kept = (_priority_rows(account), _account(account).preferences_version, emitted.count())
+    again = ctx.data(ctx.prioritize(member, "heat", chosen), "own_priorities", "the same set")
+    expect(again == saved, "the same set again answers the same")
+    expect(
+        (_priority_rows(account), _account(account).preferences_version, emitted.count()) == kept,
+        "and changes nothing",
+    )
+    # The version is the preferences' own: a save here makes an open form of the filters stale, and
+    # the other way round.
+    filters = ctx.get(member, FILTERS, "own_filters")
+    expect(filters["version"] == saved["version"], "one version for the forms of one row")
+    body = {
+        "operation": "filters",
+        "meta": ctx.meta(filters["version"]),
+        "policy_version": ctx.catalog(member)["policy_version"],
+        "minimum_age": 19,
+        "maximum_age": None,
+        "distance_choice": "anywhere",
+    }
+    open_form = ctx.priorities_body(member, "drive")
+    ctx.data(ctx.command(member, FILTERS, body), "own_filters", "the filters saved")
+    ctx.refused(ctx.command(member, PRIORITIES, open_form), 409, "stale_version", "an open form")
+    expect(ctx.own_priorities(member)["number_one"] == "heat", "the filters leave the set alone")
+    # The owner's alone: each of two members reads and holds their own.
+    expect(ctx.own_priorities(other)["number_one"] is None, "another member's is still not set")
+    different = a_set(drive=(60, 40), heat=(0, None))
+    theirs = ctx.data(ctx.prioritize(other, "drive", different), "own_priorities", "another's set")
+    expect(theirs["priorities"] == different, "the other member's answer is their own set")
+    expect(ctx.own_priorities(other) == theirs, "and so is their read")
+    expect(
+        ctx.own_priorities(member)["priorities"] == chosen, "and the first member's is as it was"
+    )
+    # Cleared: no row, and the member is again one who never set any.
+    cleared = ctx.data(ctx.prioritize(member, None), "own_priorities", "cleared")
+    expect(nothing_set(cleared) and nothing_set(ctx.own_priorities(member)), "nothing set again")
+    expect(cleared["changes"] == saved["changes"], "clearing uses no change and gives none back")
+    expect(ctx.own_priorities(other) == theirs, "another member's set stays")
+    ctx.refused(
+        ctx.call(member, "GET", PRIORITIES, bearer=None), 401, "unauthenticated", "no bearer"
+    )
+    reply = ctx.call(member, "GET", f"{PRIORITIES}?account={other.account_id}")
+    ctx.refused(reply, 400, "invalid_request", "no query names another member")
+    return "saved, read, repeated and cleared, for its owner alone; one version with the filters"
+
+
+@case("sv3p.each_malformed_set_is_refused_with_nothing_written", "SV3-P 6", "D1", "D7")
+def sv3p_refusals(ctx: ProfileContext) -> str:
+    member = ctx.ready_member()
+    first = ctx.priorities_body(member, "heat", a_set(heat=(80, 95)))
+    saved = ctx.data(ctx.command(member, PRIORITIES, first), "own_priorities", "a first set")
+    before = _priorities_snapshot(member.account_id)
+    without = a_set()
+    del without["balance"]
+    broken: list[tuple[str | None, Any]] = [
+        # What the contract refuses: a missing category, an unknown one, an importance and a level
+        # out of range each way, a number one that is no category, and one of the two alone.
+        ("heat", without),
+        ("heat", {**a_set(), "chemistry": {"importance": 1, "level": None}}),
+        ("heat", a_set(heat=(101, None))),
+        ("heat", a_set(drive=(-1, None))),
+        ("heat", a_set(heat=(80, 0))),
+        ("heat", a_set(heat=(80, 101))),
+        ("chemistry", a_set()),
+        (None, a_set()),
+        ("heat", None),
+        # And what the writer does: a number one at 0, one below another, and all ten at 0.
+        ("heat", a_set(heat=(0, None))),
+        ("heat", a_set(drive=(51, None))),
+        ("heat", dict.fromkeys(a_set(), {"importance": 0, "level": None})),
+    ]
+    for number_one, chosen in broken:
+        body = {
+            "operation": "priorities",
+            "meta": ctx.meta(saved["version"]),
+            "number_one": number_one,
+            "priorities": chosen,
+        }
+        ctx.refused(ctx.command(member, PRIORITIES, body), 400, "invalid_request", "a broken set")
+        expect(_priorities_snapshot(member.account_id) == before, "a broken set writes nothing")
+    stale = ctx.priorities_body(member, "drive", expected=saved["version"] - 1)
+    ctx.refused(ctx.command(member, PRIORITIES, stale), 409, "stale_version", "a stale version")
+    reused = {**ctx.priorities_body(member, "drive"), "meta": first["meta"]}
+    ctx.refused(
+        ctx.command(member, PRIORITIES, reused), 409, "idempotency_conflict", "a key used again"
+    )
+    expect(_priorities_snapshot(member.account_id) == before, "neither writes anything")
+    replayed = ctx.data(ctx.command(member, PRIORITIES, first), "own_priorities", "its repeat")
+    expect(replayed == saved, "a repeat of one save answers as it did")
+    expect(_priorities_snapshot(member.account_id) == before, "and writes nothing")
+    return (
+        f"{len(broken)} malformed sets, a stale version and a reused key refused; a repeat replays"
+    )
+
+
+@case("sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing", "SV3-P 6", "SV3-P 10", "D7")
+@_within_one_utc_day
+def sv3p_limit(ctx: ProfileContext) -> str:
+    from datetime import UTC, datetime, time, timedelta
+
+    from glow_persistence.models import Preferences
+
+    member = ctx.ready_member()
+    account = member.account_id
+    today = db_today()
+    midnight = datetime.combine(today + timedelta(days=1), time(), tzinfo=UTC)
+    none_left = {
+        "changes_left": 0,
+        "next_change_at": midnight.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    first = list(a_set())
+    replayed = ctx.priorities_body(member, first[0])
+    for number in range(10):
+        expect(
+            ctx.own_priorities(member)["changes"]
+            == {"changes_left": 10 - number, "next_change_at": None},
+            "the read says how many are left",
+        )
+        body = replayed if number == 0 else ctx.priorities_body(member, first[number])
+        ctx.data(ctx.command(member, PRIORITIES, body), "own_priorities", "a change")
+    expect(_counted_today(account) == (today, 10), "ten are counted on the preferences row")
+    expect(ctx.own_priorities(member)["changes"] == none_left, "none is left until midnight, UTC")
+
+    def refused() -> bool:
+        before = _priorities_snapshot(account)
+        reply = ctx.prioritize(member, "heat")
+        ctx.refused(reply, 429, "rate_limited", "the save after the last")
+        return (
+            (reply.body or {}).get("retryable") is False
+            and "retry-after" not in ctx.headers[-1].lower()
+            and _priorities_snapshot(account) == before
+        )
+
+    expect(refused(), "it is refused for good, with no time to retry and nothing written")
+    # What the limit never holds: a repeat, the same set, and a clearing.
+    before = _counted_today(account)
+    ctx.data(ctx.command(member, PRIORITIES, replayed), "own_priorities", "a repeat, none left")
+    ctx.data(ctx.prioritize(member, first[9]), "own_priorities", "the same set, none left")
+    ctx.data(ctx.prioritize(member, None), "own_priorities", "a clearing, none left")
+    expect(_priority_rows(account) == [], "it leaves no row")
+    expect(_counted_today(account) == before, "and none of the three uses a change")
+    expect(refused(), "clearing gives no change back: a set after it is refused")
+    # The next UTC day. HARNESS WRITE: the row's own day, moved back by one, as no case waits.
+    Preferences.objects.filter(account_id=account).update(priority_day=today - timedelta(days=1))
+    own = ctx.own_priorities(member)["changes"]
+    expect(own == {"changes_left": 10, "next_change_at": None}, "the next day has ten again")
+    ctx.data(ctx.prioritize(member, "heat"), "own_priorities", "and a save passes")
+    expect(_counted_today(account) == (today, 1), "the count starts again")
+    return "ten changes in a UTC day, the eleventh refused until the next; a clearing always passes"
+
+
+@case("sv3p.two_saves_at_once_take_the_last_change", "SV3-P 10", "D7")
+@_within_one_utc_day
+def sv3p_two_saves(ctx: ProfileContext) -> str:
+    from glow_domain.chat import TransactionProbe
+    from glow_persistence.models import Preferences
+    from glow_profiles import operations
+
+    from glow_ordering_proof.concurrency import Hold, PidSlot, Worker
+    from glow_ordering_proof.observe import observe_lock_wait
+
+    member = ctx.ready_member()
+    ctx.data(ctx.prioritize(member, "heat"), "own_priorities", "a first set")
+    # HARNESS WRITE: nine changes counted today, so one is left.
+    Preferences.objects.filter(account_id=member.account_id).update(priority_changes=9)
+    version = ctx.own_priorities(member)["version"]
+    # Each expects the version it would meet if the other had gone first, so that nothing but the
+    # limit can refuse the second.
+    bodies = [
+        ctx.priorities_body(member, number_one, expected=version + ahead)
+        for ahead, number_one in enumerate(("drive", "balance"))
+    ]
+    hold, slot = Hold(), PidSlot()
+    holder, arriver = Worker("sv3p-first"), Worker("sv3p-second")
+    try:
+        probe = TransactionProbe(on_begin=slot.set, before_commit=hold.point)
+        one = holder.submit(
+            lambda: operations.set_priorities(member.account_id, bodies[0], probe=probe)
+        )
+        expect(hold.wait_held(), "the first save holds the account row")
+        arriver_pid = arriver.run(_backend_pid)
+        other = arriver.submit(lambda: operations.set_priorities(member.account_id, bodies[1]))
+        wait = observe_lock_wait(arriver_pid, holder_pid=slot.wait(), finished=other.done)
+        hold.release.set()
+        first, second = one.result(timeout=30), other.result(timeout=30)
+    finally:
+        hold.release.set()
+        holder.close()
+        arriver.close()
+    ctx.remember(member.account_id, bodies[0])
+    expect(wait.observed, "the second save waited on the first's account row lock")
+    expect(first.outcome == "applied", "the first takes the last change")
+    expect(
+        (second.outcome, second.code, second.reason)
+        == ("refused", "rate_limited", "change_limit:priorities"),
+        "the second is refused by the limit",
+    )
+    expect(_counted_today(member.account_id)[1] == 10, "ten are counted, not eleven")
+    expect(ctx.own_priorities(member)["number_one"] == "drive", "the first's set is held")
+    return f"one of the two passes; {wait.summary()}"
+
+
+@case("sv3p.the_settings_reversal_is_refused_once_a_later_version_exists", "SV3-P 10", "D4")
+def sv3p_reversal(ctx: ProfileContext) -> str:
+    """Migration 0018's reversal, on the real tables, with the suite's own version 1: whole while no
+    later version exists (rolled back by the case); refused by its second look when a publication
+    commits while the pointer's delete waits for it (DM-121, BH1); and refused by its first look
+    after that, before it changes anything. Each refusal leaves every row as it was."""
+    import importlib
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection, transaction
+    from django.db.migrations.exceptions import IrreversibleError
+    from glow_domain import profile_settings as ps
+    from glow_domain.chat import TransactionProbe
+    from glow_persistence.models import SettingVersion, StaffAudit
+    from glow_profiles import settings_store
+    from glow_profiles.tx import Refused
+
+    from glow_ordering_proof.concurrency import Hold, PidSlot, Worker
+    from glow_ordering_proof.observe import observe_lock_wait
+
+    seed = importlib.import_module("glow_persistence.migrations.0018_priorities_seed")
+
+    def current() -> Any:
+        """What the setting's pointer names, read as the app reads it; the store's reason where it
+        has none."""
+        try:
+            return settings_store.read_unlocked(ps.PRIORITIES)
+        except Refused as refused:
+            return refused.reason
+
+    def held() -> tuple[Any, ...]:
+        versions = SettingVersion.objects.filter(name=ps.PRIORITIES).order_by("number")
+        return (
+            list(versions.values()),
+            current(),
+            list(StaffAudit.objects.filter(object_id__in=versions.values("id")).values()),
+            _counts(),
+        )
+
+    def reverse() -> str:
+        """As ``migrate`` runs it, in one transaction."""
+        try:
+            with transaction.atomic():
+                seed.remove_priorities(apps, SimpleNamespace(connection=connection))
+                left = held()[:2]
+                transaction.set_rollback(True)
+        except IrreversibleError:
+            return "refused"
+        return "reversed" if left == ([], "setting_unresolved") else "reversed in part"
+
+    start = held()
+    expect([row["number"] for row in start[0]] == [1], "version 1 alone, as 0018 seeded it")
+    expect(start[0][0]["content"] == ps.LAUNCH_DEFAULTS[ps.PRIORITIES], "with the launch values")
+    expect(reverse() == "reversed", "with no later version, the whole seed goes")
+    expect(held() == start, "the case rolls that back")
+
+    content = {**ps.LAUNCH_DEFAULTS[ps.PRIORITIES], "changes_a_day": 11}
+    hold, slot = Hold(), PidSlot()
+    publisher, reverser = Worker("sv3p-publication"), Worker("sv3p-reversal")
+    try:
+        probe = TransactionProbe(on_begin=slot.set, before_commit=hold.point)
+        published = publisher.submit(
+            lambda: settings_store.publish(
+                ps.PRIORITIES,
+                content,
+                staff_subject=STAFF,
+                reason="SV3-P-proof",
+                request_id=uuid4(),
+                probe=probe,
+            )
+        )
+        expect(hold.wait_held(), "a publication holds the setting's pointer at its commit")
+        reverser_pid = reverser.run(_backend_pid)
+        reversal = reverser.submit(reverse)
+        wait = observe_lock_wait(reverser_pid, holder_pid=slot.wait(), finished=reversal.done)
+        hold.release.set()
+        expect(published.result(timeout=30).outcome == "applied", "the publication commits")
+        outcome = reversal.result(timeout=30)
+    finally:
+        hold.release.set()
+        publisher.close()
+        reverser.close()
+    expect(wait.observed, "the reversal's delete waited for the publication")
+    expect(outcome == "refused", "the second look refuses it")
+    after = held()
+    expect([row["number"] for row in after[0]] == [1, 2], "both versions are held")
+    expect(after[0][0] == start[0][0], "version 1 is as it was")
+    expect(after[1].policy_version == f"{ps.PRIORITIES}.v2", "the pointer names version 2")
+    expect(all(row in after[2] for row in start[2]), "the seed's audit row is still there")
+    expect(reverse() == "refused", "the first look refuses it from then on")
+    expect(held() == after, "with nothing changed")
+    restored = ctx.publish(ps.PRIORITIES, ps.LAUNCH_DEFAULTS[ps.PRIORITIES])
+    expect(restored.outcome == "applied", "the launch values are published again")
+    return f"whole at version 1 alone; refused twice once a later one exists; {wait.summary()}"
+
+
+@case("sv3p.a_publication_applies_at_once_within_the_fixed_limits", "SV3-P 6", "SV3-P 10", "D4")
+@_within_one_utc_day
+def sv3p_setting(ctx: ProfileContext) -> str:
+    from glow_domain import profile_settings as ps
+    from glow_profiles import settings_store
+
+    launch = settings_store.read_unlocked(ps.PRIORITIES).content
+    expect(launch == ps.LAUNCH_DEFAULTS[ps.PRIORITIES], "the launch values are in force")
+    member = ctx.ready_member()
+    catalog = ctx.catalog(member)["policy_version"]
+    before = _counts()
+    for change, named in (
+        ({"starting_importance": 0}, "priorities_starting_importance_1_to_100"),
+        ({"starting_importance": 101}, "priorities_starting_importance_1_to_100"),
+        ({"changes_a_day": 2}, "priorities_changes_a_day_3_to_50"),
+        ({"changes_a_day": 51}, "priorities_changes_a_day_3_to_50"),
+        ({"ranking": "on"}, "schema"),
+        ({"direction": "viewer_only"}, "schema"),
+    ):
+        result = ctx.publish(ps.PRIORITIES, {**launch, **change})
+        expect(
+            (result.outcome, result.reason) == ("refused", f"refused:{named}"),
+            "a publication past a limit is refused by the limit's name",
+        )
+    expect(_counts() == before, "and writes nothing")
+    try:
+        for ranking, zero_rule in ((False, True), (True, False)):
+            content = {**launch, "ranking": ranking, "zero_rule": zero_rule}
+            expect(ctx.publish(ps.PRIORITIES, content).outcome == "applied", "one switch off")
+            own = ctx.own_priorities(member)
+            expect(
+                (own["ranking"], own["zero_rule"]) == (ranking, zero_rule),
+                "the owner's read says which of the two is off",
+            )
+        content = {**launch, "starting_importance": 20, "changes_a_day": 3}
+        expect(ctx.publish(ps.PRIORITIES, content).outcome == "applied", "other numbers")
+        own = ctx.own_priorities(member)
+        expect(
+            {held["importance"] for held in own["priorities"].values()} == {20}
+            and own["changes"]["changes_left"] == 3,
+            "each applies to the next read",
+        )
+        for number_one in ("heat", "drive", "balance"):
+            ctx.data(ctx.prioritize(member, number_one), "own_priorities", "one of three changes")
+        reply = ctx.prioritize(member, "comfort")
+        ctx.refused(reply, 429, "rate_limited", "a fourth under a limit of three")
+    finally:
+        restored = ctx.publish(ps.PRIORITIES, launch)
+    expect(restored.outcome == "applied", "the launch values again")
+    own = ctx.own_priorities(member)
+    expect(own["changes"]["changes_left"] == 7, "three of the ten are counted")
+    expect(ctx.catalog(member)["policy_version"] == catalog, "no publication makes a catalog stale")
+    return "six publications refused by name; the switches and the numbers each apply at once"
+
+
+@case("sv3p.malformed_direct_writes_are_refused", "SV3-P 10", "D1", "DB04")
+def sv3p_constraints(ctx: ProfileContext) -> str:
+    """A direct write no SV3-P writer makes, against each constraint migration 0017 declares, is
+    refused by PostgreSQL itself, naming that constraint, and leaves nothing behind. Harness writes
+    only; the error's text is read for the constraint's name and never kept."""
+    import importlib
+
+    from django.db import IntegrityError, transaction
+    from django.db.migrations.operations.models import AddConstraint
+    from glow_persistence.models import DiscoveryPriority, Preferences
+
+    member = ctx.ready_member()
+    account = member.account_id
+    held = DiscoveryPriority.objects.create(
+        account_id=account, category="heat", importance=80, level=None, number_one=True
+    )
+
+    def written(category: str = "drive", **more: Any) -> Any:
+        given = {"account_id": account, "importance": 50, **more}
+        return DiscoveryPriority.objects.create(category=category, **given)
+
+    def counted(**more: Any) -> Any:
+        return Preferences.objects.filter(account_id=account).update(**more)
+
+    today = db_today()
+    writes: list[tuple[str, Callable[[], Any]]] = [
+        ("glow_persistence_discoverypriority_version", lambda: written(version=0)),
+        ("discovery_priority_category", lambda: written("heat")),
+        ("discovery_priority_name", lambda: written("chemistry")),
+        ("discovery_priority_name", lambda: written("Heat")),
+        ("discovery_priority_importance", lambda: written(importance=101)),
+        ("discovery_priority_importance", lambda: written(importance=-1)),
+        ("discovery_priority_level", lambda: written(level=0)),
+        ("discovery_priority_level", lambda: written(level=101)),
+        ("discovery_priority_one_first", lambda: written(number_one=True)),
+        (
+            "discovery_priority_first_counts",
+            lambda: DiscoveryPriority.objects.filter(pk=held.pk).update(importance=0),
+        ),
+        ("preferences_priority_count", lambda: counted(priority_changes=1)),
+        ("preferences_priority_count", lambda: counted(priority_day=today)),
+        ("violates foreign key constraint", lambda: written(account_id=uuid4())),
+    ]
+    schema = importlib.import_module("glow_persistence.migrations.0017_discovery_priority")
+    declared = {
+        operation.constraint.name
+        for operation in schema.Migration.operations
+        if isinstance(operation, AddConstraint)
+    }
+    covered = {constraint for constraint, _ in writes}
+    expect(len(declared) == 8 and declared <= covered, "a write for every constraint it declares")
+    before = _priorities_snapshot(account)
+    for constraint, write in writes:
+        named = False
+        try:
+            with transaction.atomic():
+                write()
+                # The foreign key is checked at the commit, so ask for it here.
+                _check_constraints_now()
+        except IntegrityError as error:
+            named = constraint in str(error)
+        expect(named, f"PostgreSQL refuses the write by {constraint}")
+    expect(_priorities_snapshot(account) == before, "the refused writes leave nothing behind")
+    held.delete()
+    return (
+        f"{len(writes)} malformed direct writes refused by PostgreSQL, each by its constraint: all"
+        f" {len(declared)} that migration 0017 declares, and the foreign key"
+    )
+
+
+def _check_constraints_now() -> None:
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
 # Every kind of SV2 command that stores an idempotency record (a field's operation by its root).
 COMMAND_OPERATIONS = {
     "profile",
@@ -6373,6 +6938,8 @@ COMMAND_OPERATIONS = {
     "visibility",
     # SV2 Stage B: the member's photo commands (MediaIntent).
     "media",
+    # SV3-P: the discovery priorities (PrioritiesIntent).
+    "priorities",
 }
 
 
