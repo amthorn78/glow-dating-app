@@ -12,7 +12,8 @@ Each command is one transaction (``tx.run``) that:
 4. checks the expected version, then the request against the current settings, then writes, bumps
    the account's counters, emits its outbox events and stores its keyed idempotency record (D17).
    A change of gender, orientation, relationship status or the birth date is held to its limit
-   between the checks and the first write (``change_limits``; OD-64).
+   between the checks and the first write (``change_limits``; OD-64), and so is a new set of
+   discovery priorities (``set_priorities``; SV3-P's D7).
 
 ``glow_chat``'s reviewed writers (onboarding consent's accept and withdraw; pause and resume) nest
 inside as savepoints; any result of theirs but ``applied`` or ``no_change`` rolls the whole
@@ -30,7 +31,7 @@ logs a value (a coordinate, a date or time, own words or a field's value).
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -39,6 +40,7 @@ from django.db.models import F
 from django.db.models.functions import Now
 
 from glow_chat.contact import OrmContactPersistence
+from glow_domain import priorities
 from glow_domain import profile_fields as pf
 from glow_domain import profile_settings as ps
 from glow_domain.chat import ONBOARDING_CONSENT_PURPOSE, ContactResult, TransactionProbe
@@ -57,6 +59,7 @@ from glow_persistence.models import (
     Area,
     BirthInput,
     ConsentDecision,
+    DiscoveryPriority,
     EngineIdentity,
     IdempotencyRecord,
     Preferences,
@@ -81,6 +84,7 @@ from glow_profiles.tx import (
     INVALID_REQUEST,
     NOT_FOUND,
     PROVIDER_UNAVAILABLE,
+    RATE_LIMITED,
     STALE_VERSION,
     STATE_CONFLICT,
     Refused,
@@ -236,6 +240,45 @@ def _limits_projection(
     return contract.own_change_limits(left, change_limits.corrections_left(account_id, age, limits))
 
 
+def _held_priorities(account_id: UUID) -> dict[str, priorities.Priority]:
+    """The member's ten, or nothing where they set none (SV3-P's D1)."""
+    rows = DiscoveryPriority.objects.filter(account_id=account_id)
+    return {
+        category: priorities.Priority(importance, level, number_one)
+        for category, importance, level, number_one in rows.values_list(
+            "category", "importance", "level", "number_one"
+        )
+    }
+
+
+def _changes_today(preferences: Any, now: datetime) -> int:
+    """How many changes of the priorities count on the UTC day of ``now`` (SV3-P's D7)."""
+    return int(preferences.priority_changes) if preferences.priority_day == utc_date(now) else 0
+
+
+def _priority_changes_left(
+    preferences: Any, setting: dict[str, Any], now: datetime
+) -> change_limits.Left:
+    """What the writer would allow the member now and, with none left, the start of the next UTC
+    day."""
+    left = int(setting["changes_a_day"]) - _changes_today(preferences, now)
+    if left > 0:
+        return change_limits.Left(left)
+    tomorrow = utc_date(now) + timedelta(days=1)
+    return change_limits.Left(0, datetime.combine(tomorrow, time(), tzinfo=UTC))
+
+
+def _priorities_projection(
+    account_id: UUID, preferences: Any, setting: dict[str, Any], now: datetime
+) -> dict[str, Any]:
+    return contract.own_priorities(
+        preferences.version,
+        _held_priorities(account_id),
+        setting,
+        _priority_changes_left(preferences, setting, now),
+    )
+
+
 def _birth_projection(row: Any, account_id: UUID) -> dict[str, Any]:
     mapping = EngineIdentity.objects.filter(account_id=account_id).first()
     return contract.own_birth_input(row, mapping)
@@ -302,6 +345,15 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
             if what == "preferences":
                 return Result("read", data=contract.own_preferences(preferences, _sets(account_id)))
             return Result("read", data=contract.own_filters(preferences))
+        if what == "priorities":
+            # SV3-P's D7 (D19): the setting's pointer alone, then the owner's own rows.
+            setting = settings_store.read_shared(tx, [ps.PRIORITIES])[ps.PRIORITIES].content
+            preferences = Preferences.objects.filter(account_id=account_id).first()
+            if profile is None or preferences is None:
+                raise Refused(NOT_FOUND, "profile_missing")
+            return Result(
+                "read", data=_priorities_projection(account_id, preferences, setting, clock(tx))
+            )
         if what == "area":
             if profile is None:
                 raise Refused(NOT_FOUND, "profile_missing")
@@ -677,6 +729,104 @@ def set_filters(
             now=now,
         )
         return Result("applied", data=contract.own_filters(preferences))
+
+    return run(body, probe)
+
+
+# -- the discovery priorities (SV3-P; OD-87, OD-102) ---------------------------------------------
+
+# D7's refusal: one constant code, as each change limit's is.
+PRIORITIES_LIMIT = "change_limit:priorities"
+
+
+def set_priorities(
+    account_id: UUID, intent: dict[str, Any], *, probe: TransactionProbe | None = None
+) -> Result:
+    """What each of the ten categories matters to the member, and their number one, as one whole
+    set; or null for both, which clears it, so that the member is again one who has set nothing.
+
+    **The checks, in this order** (D7): a repeat of the key; the version, which is the preferences'
+    own, shared with the "show me" sets and the filters; the set's own rules
+    (``priorities.set_refusal``); the same set again, which ends it with nothing written but the
+    key's record; and the day's limit last, so that a refusal for the limit never hides another.
+
+    **The limit** counts, on the preferences row and by the database's UTC day, each save that gives
+    a set, first or changed. Clearing is no such save: it uses no change, is never refused for the
+    limit, and leaves the count as it is, so clearing and setting again gives no change back."""
+    operation = "priorities"
+    digest = idempotency.digest(operation, intent)
+
+    def body(tx: Tx) -> Result:
+        lock_account(tx, account_id)
+        setting = settings_store.read_shared(tx, [ps.PRIORITIES])[ps.PRIORITIES].content
+        preferences = Preferences.objects.select_for_update().filter(account_id=account_id).first()
+        signal(tx.probe, "after_locks")
+        now = clock(tx)
+        record = idempotency.decide(account_id, operation, _key(intent), digest, now)
+        if preferences is None:
+            raise Refused(NOT_FOUND, "profile_missing")
+        if record is not idempotency.NEW:
+            return Result(
+                "replayed", data=_priorities_projection(account_id, preferences, setting, now)
+            )
+        if _expected(intent) != int(preferences.version):
+            raise Refused(STALE_VERSION, "stale_version")
+        chosen = {
+            category: priorities.Priority(
+                given["importance"], given["level"], category == intent["number_one"]
+            )
+            for category, given in (intent["priorities"] or {}).items()
+        }
+        clears = not chosen
+        refusal = None if clears else priorities.set_refusal(chosen)
+        if refusal:
+            raise Refused(INVALID_REQUEST, f"priorities:{refusal}")
+        unchanged = chosen == _held_priorities(account_id)
+        if not unchanged:
+            if not clears:
+                if _priority_changes_left(preferences, setting, now).changes == 0:
+                    raise Refused(RATE_LIMITED, PRIORITIES_LIMIT)
+                preferences.priority_changes = _changes_today(preferences, now) + 1
+                preferences.priority_day = utc_date(now)
+            DiscoveryPriority.objects.filter(account_id=account_id).delete()
+            DiscoveryPriority.objects.bulk_create(
+                [
+                    DiscoveryPriority(
+                        account_id=account_id,
+                        category=category,
+                        importance=own.importance,
+                        level=own.level,
+                        number_one=own.number_one,
+                    )
+                    for category, own in chosen.items()
+                ]
+            )
+            preferences.version += 1
+            preferences.save(
+                update_fields=["priority_day", "priority_changes", "version", "updated_at"]
+            )
+            _bump_preferences(account_id)
+            events.emit(
+                tx,
+                events.PREFERENCES_CHANGED,
+                aggregate_id=preferences.id,
+                aggregate_version=int(preferences.version),
+                payload_ref=preferences.id,
+                now=now,
+            )
+        idempotency.store(
+            account_id,
+            operation,
+            _key(intent),
+            digest,
+            result_ref=preferences.id,
+            result_version=int(preferences.version),
+            now=now,
+        )
+        return Result(
+            "no_change" if unchanged else "applied",
+            data=_priorities_projection(account_id, preferences, setting, now),
+        )
 
     return run(body, probe)
 

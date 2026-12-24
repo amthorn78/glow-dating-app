@@ -46,7 +46,8 @@ IDEMPOTENCY_CONFLICT = "idempotency_conflict"
 POLICY_UNRESOLVED = "policy_unresolved"
 PROVIDER_UNAVAILABLE = "provider_unavailable"
 # SV2-L (OD-64): a change limit reached. Never retryable, and with no ``Retry-After``: the app reads
-# ``OwnChangeLimits`` for what is left, and when.
+# what is left, and when, in ``OwnChangeLimits`` or, for the discovery priorities (SV3-P), in
+# ``OwnPriorities``.
 RATE_LIMITED = "rate_limited"
 STATUS: dict[str, int] = {
     INVALID_REQUEST: 400,

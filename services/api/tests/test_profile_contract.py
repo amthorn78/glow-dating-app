@@ -18,6 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from glow_domain import priorities
 from glow_domain import profile_fields as pf
 from glow_domain import profile_settings as ps
 from glow_profiles import contract
@@ -207,6 +208,8 @@ class RequestParityTests(unittest.TestCase):
                 "AdultCheckIntent",
                 # SV2 Stage B: F05's owner command, an existing DTO.
                 "MediaIntent",
+                # SV3-P: the discovery priorities' whole set, or null for both to clear it.
+                "PrioritiesIntent",
             },
         )
 
@@ -385,6 +388,49 @@ class ProjectionTests(unittest.TestCase):
                     validator.valid(
                         "production", "OwnChangeLimits", contract.own_change_limits(wrong, 0)
                     )
+                )
+
+    def test_the_priorities_read_as_the_owner_holds_them_or_as_they_start(self) -> None:
+        # SV3-P (its brief's D1, D4 and D7). A member with no row has no number one, and each
+        # category reads at the setting's starting importance with no level.
+        setting = {**ps.LAUNCH_DEFAULTS[ps.PRIORITIES], "starting_importance": 35}
+        nothing = contract.own_priorities(3, {}, setting, _row(changes=10, next_at=None))
+        self.valid("OwnPriorities", nothing)
+        self.assertEqual(
+            nothing,
+            {
+                "kind": "own_priorities",
+                "version": 3,
+                "number_one": None,
+                "priorities": {
+                    category: {"importance": 35, "level": None}
+                    for category in priorities.CATEGORIES
+                },
+                "changes": {"changes_left": 10, "next_change_at": None},
+                "ranking": True,
+                "zero_rule": True,
+            },
+        )
+        held = {
+            category: priorities.Priority(n) for n, category in enumerate(priorities.CATEGORIES)
+        }
+        held["balance"] = priorities.Priority(100, 91, True)
+        # Each switch as the setting has it, and not the other's.
+        for ranking, zero_rule in ((True, False), (False, True), (False, False)):
+            with self.subTest(ranking=ranking, zero_rule=zero_rule):
+                own = contract.own_priorities(
+                    4,
+                    held,
+                    {**setting, "ranking": ranking, "zero_rule": zero_rule},
+                    _row(changes=0, next_at=datetime(2027, 1, 24, tzinfo=UTC)),
+                )
+                self.valid("OwnPriorities", own)
+                self.assertEqual((own["ranking"], own["zero_rule"]), (ranking, zero_rule))
+                self.assertEqual(own["number_one"], "balance")
+                self.assertEqual(own["priorities"]["harmony"], {"importance": 0, "level": None})
+                self.assertEqual(own["priorities"]["balance"], {"importance": 100, "level": 91})
+                self.assertEqual(
+                    own["changes"], {"changes_left": 0, "next_change_at": "2027-01-24T00:00:00Z"}
                 )
 
     def test_the_catalog_returns_no_distance_radius_and_no_coordinate(self) -> None:

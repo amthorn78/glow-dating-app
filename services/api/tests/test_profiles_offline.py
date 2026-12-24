@@ -46,6 +46,8 @@ PROFILE_ROUTES = {
     "api/v1/media/<uuid:asset_id>",
     # SV2-L (its brief's D4): what the member has left of each change limit.
     "api/v1/profile/change-limits",
+    # SV3-P (its brief's D7): the discovery priorities, the command and the read.
+    "api/v1/profile/priorities",
 }
 
 # The member operations (commands take the account row lock; reads take it shared) and the staff
@@ -55,6 +57,8 @@ COMMANDS = {
     "set_field",
     "set_preferences",
     "set_filters",
+    # SV3-P (its brief's D7): the discovery priorities.
+    "set_priorities",
     "set_area",
     "decide_onboarding_consent",
     "decide_sensitive_consent",

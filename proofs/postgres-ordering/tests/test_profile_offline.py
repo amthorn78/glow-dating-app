@@ -745,12 +745,13 @@ class ProfilePlanTests(unittest.TestCase):
         # C2 (finding 15): 47 cases after C1, and C2's six; SV2 Stage B's eleven (DM-57 section 5:
         # the count changes with Stage B's cases); Stage B's correction C1's three (DM-58 item 9);
         # Stage B's correction C2's two (the exact-head review's F1 and F5). Re-pinned by SV2-R
-        # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; and by SV2-L: its
-        # fourteen, named below too, the last in the plan.
-        self.assertEqual(profile_cases.CASE_COUNT, 91)
+        # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; by SV2-L: its fourteen,
+        # named below too; and by SV3-P: its seven, named below, the last in the plan.
+        self.assertEqual(profile_cases.CASE_COUNT, 98)
         self.assertEqual(len(profile_cases.plan()), profile_cases.CASE_COUNT)
         self.assertEqual(profile_cases.plan()[69:77], SV2R_CASES)
-        self.assertEqual(profile_cases.plan()[77:], SV2L_CASES)
+        self.assertEqual(profile_cases.plan()[77:91], SV2L_CASES)
+        self.assertEqual(profile_cases.plan()[91:], SV3P_CASES)
 
     def test_sv2rs_own_cases_name_its_checks(self) -> None:
         # SV2-R (its brief, "Earlier tests"; DM-93 ZZ4, as SV3's correction B-C1's B_C1_CASES):
@@ -804,6 +805,60 @@ class ProfilePlanTests(unittest.TestCase):
             SV2L_CASES,
         )
 
+    def test_sv3ps_own_cases_name_its_checks(self) -> None:
+        # SV3-P's own cases, by name, each under its own prefix, naming at least one of its brief's
+        # acceptance checks as "SV3-P <n>" and none of SV2's; and each check that this suite holds,
+        # 5 to 7 and 10, named by a case. The rest are the discovery and the composed suites'.
+        entries = {entry.case_id: entry for entry in profile_cases.CASES}
+        named: set[str] = set()
+        for case_id in SV3P_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("sv3p."))
+                checks = {check for check in entries[case_id].checks if check.startswith("SV3-P ")}
+                self.assertTrue(checks, "names at least one of SV3-P's checks")
+                named |= checks
+                self.assertFalse(
+                    {check for check in entries[case_id].checks if check.isdigit()},
+                    "no SV2 check number",
+                )
+        self.assertEqual(named, {"SV3-P 5", "SV3-P 6", "SV3-P 7", "SV3-P 10"})
+        self.assertEqual(
+            tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv3p.")),
+            SV3P_CASES,
+        )
+
+    def test_a_set_of_priorities_is_seen_in_each_form_the_code_could_print(self) -> None:
+        # SV3-P: what the value scans hold of a set (``ProfileContext.hold_priorities``) meets each
+        # print of it, and of a band, and not the words and numbers of ordinary text.
+        chosen = profile_support.a_set(heat=(80, 95))
+        context = profile_support.ProfileContext(mock.Mock(), profile_support.ValueLedger())
+        with mock.patch.object(sys, "path", [str(API_ROOT), *sys.path]):
+            from glow_domain.priorities import CATEGORIES, Band, Priority
+
+            context.hold_priorities("heat", chosen)
+        held = {name: Priority(50, None, False) for name in CATEGORIES}
+        held["heat"] = Priority(80, 95, True)
+        row = {"heat": [80, 95, True]}
+        for text in (
+            json.dumps({"number_one": "heat", "priorities": None}),
+            repr({"number_one": "heat"}),
+            json.dumps(chosen),
+            json.dumps(chosen, separators=(",", ":")),
+            repr(chosen),
+            repr(held),
+            json.dumps(row),
+            repr(row),
+            repr((("harmony", Band.GLOW),)),
+        ):
+            with self.subTest(text=text[:24]):
+                self.assertGreater(context.values.found_in(f"a log line: {text}"), 0)
+        for ordinary in (
+            "profile route refused: priorities:number_one_below_another",
+            "Members put heat first; the balance of 80 and 95 is harmony, and the drive goes on.",
+        ):
+            with self.subTest(text=ordinary[:24]):
+                self.assertEqual(context.values.found_in(ordinary), 0)
+
     def test_the_expected_routes_are_the_api_routes(self) -> None:
         # Read from services/api's URL configuration as text, without importing it.
         tree = ast.parse((API_ROOT / "glow_profiles" / "urls.py").read_text(encoding="utf-8"))
@@ -849,6 +904,16 @@ SV2L_CASES = (
     "sv2l.malformed_direct_writes_are_refused",
 )
 SV2L_CHECKS = frozenset(f"SV2-L {number}" for number in (*range(1, 10), 12))
+# SV3-P's own cases in this suite, in the plan's order.
+SV3P_CASES = (
+    "sv3p.a_whole_set_is_saved_read_and_cleared",
+    "sv3p.each_malformed_set_is_refused_with_nothing_written",
+    "sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing",
+    "sv3p.two_saves_at_once_take_the_last_change",
+    "sv3p.the_settings_reversal_is_refused_once_a_later_version_exists",
+    "sv3p.a_publication_applies_at_once_within_the_fixed_limits",
+    "sv3p.malformed_direct_writes_are_refused",
+)
 
 
 # C3 (finding 3): the names a check's label may interpolate. Each holds a code, a route, a setting,

@@ -95,12 +95,20 @@ class LaunchDefaultTests(unittest.TestCase):
         self.assertEqual(ps.LAUNCH_DEFAULTS[ps.PHOTO_CHECK], {"enabled": False})
         # SV2-L (OD-64): the change limits are seeded with the reason OD-64.
         self.assertEqual(ps.LAUNCH_REASONS[ps.CHANGE_LIMITS], "OD-64")
+        # SV3-P (OD-87): the discovery priorities are seeded with the reason OD-87.
+        self.assertEqual(ps.LAUNCH_REASONS[ps.PRIORITIES], "OD-87")
         self.assertEqual(
             {
                 ps.LAUNCH_REASONS[name]
                 for name in ps.ALL_SETTINGS
                 if name
-                not in (ps.STAFF_APPROVAL, ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS)
+                not in (
+                    ps.STAFF_APPROVAL,
+                    ps.MEDIA_POLICY,
+                    ps.PHOTO_CHECK,
+                    ps.CHANGE_LIMITS,
+                    ps.PRIORITIES,
+                )
             },
             {"OD-60"},
         )
@@ -416,6 +424,77 @@ class FixedLimitTests(unittest.TestCase):
         )
         self.assertLess(ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS)
         self.assertLess(ps.SENSITIVE_CONSENT, ps.CHANGE_LIMITS)
+
+    def test_the_priorities_launch_values_are_od87s_and_od102s(self) -> None:
+        # SV3-P (its brief's D4): the order and the zero rule are on, each category starts at 50,
+        # and a member has ten changes in a UTC day.
+        self.assertEqual(
+            ps.LAUNCH_DEFAULTS[ps.PRIORITIES],
+            {"ranking": True, "zero_rule": True, "starting_importance": 50, "changes_a_day": 10},
+        )
+
+    def test_each_number_of_the_priorities_stays_in_its_range_by_name(self) -> None:
+        # SV3-P (its brief's D4): each number at both ends of its range publishes; a whole one
+        # beyond either end is refused by the limit's own name alone.
+        for key, limit, low, high in (
+            ("starting_importance", "priorities_starting_importance_1_to_100", 1, 100),
+            ("changes_a_day", "priorities_changes_a_day_3_to_50", 3, 50),
+        ):
+            self.assertIn(limit, ps.FIXED_LIMITS)
+            for number, refused in (
+                (low, ()),
+                (high, ()),
+                (low - 1, (limit,)),
+                (high + 1, (limit,)),
+                (-1, (limit,)),
+                (10**12, (limit,)),
+            ):
+                with self.subTest(limit=limit, number=number):
+                    self.assertEqual(
+                        crossing(ps.PRIORITIES, lambda c, k=key, n=number: c.update({k: n})),
+                        refused,
+                    )
+        # Both at once name both limits.
+        self.assertEqual(
+            crossing(ps.PRIORITIES, lambda c: c.update(starting_importance=0, changes_a_day=51)),
+            ("priorities_starting_importance_1_to_100", "priorities_changes_a_day_3_to_50"),
+        )
+
+    def test_the_priorities_have_a_closed_schema(self) -> None:
+        # SV3-P: two switches, each on or off, and two whole numbers. The categories, the cut and
+        # the zero rule's two directions are code, so no key of theirs is taken.
+        for change in (
+            *(
+                lambda c, k=key: c.pop(k)
+                for key in ("ranking", "zero_rule", "starting_importance", "changes_a_day")
+            ),
+            *(
+                lambda c, k=key, v=value: c.update({k: v})
+                for key in ("ranking", "zero_rule")
+                for value in (None, 1, 0, "on")
+            ),
+            *(
+                lambda c, k=key, v=value: c.update({k: v})
+                for key in ("starting_importance", "changes_a_day")
+                for value in (None, True, "10", 10.0)
+            ),
+            lambda c: c.update(direction="viewer_only"),
+            lambda c: c.update(categories=["harmony"]),
+            lambda c: c.update(cut=[30, 65, 90, 100]),
+        ):
+            with self.subTest():
+                self.assertEqual(crossing(ps.PRIORITIES, change), (ps.SCHEMA,))
+        for content in (None, True, [], {"ranking": True}):
+            with self.subTest(content=content):
+                self.assertEqual(ps.publication_refusals(ps.PRIORITIES, content), (ps.SCHEMA,))
+
+    def test_the_priorities_pointer_sorts_after_the_consent_and_before_resurfacing(self) -> None:
+        # SV3-P (its brief's D4; D19): the selection takes it in its one call, in name order. It is
+        # not one of the catalog's, so a publication makes no member's catalog stale.
+        self.assertLess(ps.ONBOARDING_CONSENT, ps.PRIORITIES)
+        self.assertLess(ps.PRIORITIES, ps.RESURFACING)
+        self.assertNotIn(ps.PRIORITIES, ps.CATALOG_SETTINGS)
+        self.assertNotIn(ps.PRIORITIES, ps.SEEDED_BY_0007)
 
     def test_closed_schemas_refuse_unknown_keys_and_types(self) -> None:
         for name in ps.ALL_SETTINGS:

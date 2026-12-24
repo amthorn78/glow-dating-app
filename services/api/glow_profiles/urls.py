@@ -18,6 +18,7 @@ urlpatterns = [
     ),
     path("api/v1/profile/preferences", views.PreferencesView.as_view(), name="glow_preferences"),
     path("api/v1/profile/filters", views.FiltersView.as_view(), name="glow_filters"),
+    path("api/v1/profile/priorities", views.PrioritiesView.as_view(), name="glow_priorities"),
     path("api/v1/profile/area", views.AreaView.as_view(), name="glow_area"),
     path("api/v1/profile/area/nearest", views.NearestAreaView.as_view(), name="glow_area_nearest"),
     path("api/v1/profile/catalog", views.CatalogView.as_view(), name="glow_catalog"),

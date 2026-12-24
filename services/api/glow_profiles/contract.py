@@ -25,6 +25,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, date, timedelta
 from typing import Any
 
+from glow_domain import priorities
 from glow_domain import profile_fields as pf
 from glow_domain import profile_settings as ps
 
@@ -260,6 +261,35 @@ def _media_intent(value: Any, at: str) -> None:
         raise Invalid(f"{at}.ordered_asset_ids")
 
 
+# SV3-P (D7): the ten, keyed by name, each with its importance and its level or null.
+_CATEGORY_PRIORITIES = closed(
+    {
+        category: closed(
+            {
+                "importance": integer(*priorities.IMPORTANCE),
+                "level": nullable(integer(*priorities.LEVEL)),
+            }
+        )
+        for category in priorities.CATEGORIES
+    }
+)
+
+
+def _priorities_intent(value: Any, at: str) -> None:
+    """The number one and all ten, or null for both, which clears them (SV3-P's D7). That the number
+    one is not at 0 nor below another is the writer's to refuse, since the schema cannot show it."""
+    closed(
+        {
+            "operation": const("priorities"),
+            "meta": COMMAND_META,
+            "number_one": nullable(enum(*priorities.CATEGORIES)),
+            "priorities": nullable(_CATEGORY_PRIORITIES),
+        }
+    )(value, at)
+    if (value["number_one"] is None) != (value["priorities"] is None):
+        raise Invalid(f"{at}.priorities")
+
+
 REQUESTS: dict[str, Checker] = {
     "ProfileIntent": closed(
         {
@@ -310,6 +340,7 @@ REQUESTS: dict[str, Checker] = {
         {"operation": const("adult_check"), "meta": COMMAND_META, "birth_date": date_text}
     ),
     "MediaIntent": _media_intent,
+    "PrioritiesIntent": _priorities_intent,
 }
 
 
@@ -528,22 +559,47 @@ def own_age_state(row: Any) -> dict[str, Any]:
     }
 
 
+def _own_change_limit(left: Any) -> dict[str, Any]:
+    """``OwnChangeLimit``: how many changes are left and, with none, when the next is possible
+    (``change_limits.Left``)."""
+    return {
+        "changes_left": left.changes,
+        "next_change_at": None if left.next_at is None else instant_reached(left.next_at),
+    }
+
+
 def own_change_limits(left: Mapping[str, Any], corrections_left: int) -> dict[str, Any]:
     """SV2-L's D4: for each limited field how many changes are left and, with none, when the next
     is possible (``change_limits.Left``); and the birth date's corrections. Never a value, a
     change already made or a mark of the review's."""
     return {
         "kind": "own_change_limits",
-        **{
-            field: {
-                "changes_left": left[field].changes,
-                "next_change_at": (
-                    None if left[field].next_at is None else instant_reached(left[field].next_at)
-                ),
-            }
-            for field in ps.LIMITED_FIELDS
-        },
+        **{field: _own_change_limit(left[field]) for field in ps.LIMITED_FIELDS},
         "birth_date": {"corrections_left": corrections_left},
+    }
+
+
+def own_priorities(
+    version: int,
+    held: Mapping[str, priorities.Priority],
+    setting: Mapping[str, Any],
+    left: Any,
+) -> dict[str, Any]:
+    """SV3-P's D7: the owner's own set, or the starting importance and no level for each category
+    where ``held`` is empty; what is left of today's changes; and whether the order and the zero
+    rule are on. Never a band, a fit or anything of another person's."""
+    start = priorities.Priority(int(setting["starting_importance"]))
+    shown = {category: held.get(category, start) for category in priorities.CATEGORIES}
+    return {
+        "kind": "own_priorities",
+        "version": int(version),
+        "number_one": next((name for name, own in shown.items() if own.number_one), None),
+        "priorities": {
+            name: {"importance": own.importance, "level": own.level} for name, own in shown.items()
+        },
+        "changes": _own_change_limit(left),
+        "ranking": setting["ranking"],
+        "zero_rule": setting["zero_rule"],
     }
 
 

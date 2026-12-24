@@ -423,3 +423,43 @@ production catalog's paths map stays empty, and the sealed server route is
   generated validators.
 - **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`;
   `gapp-dev-v1.ts` is unchanged, and a second `npm run generate` changes nothing.
+
+## SV3-P: the discovery priorities
+
+SV3-P ([brief](../../docs/planning/sv3-p-discovery-priorities.md), revision 3, D7; OD-87; OD-102;
+DM-122) adds two closed payloads to the unpublished design catalog, a command and the owner's read of
+what matters to a member in discovery. The only touches to existing definitions are two union
+additions, each appended at the end: **`PrioritiesIntent` joins `AppIntent`** and **`OwnPriorities`
+joins `AppResponse.data`'s `oneOf`**, so older validators reject both. Every other existing DTO is
+unchanged; `OwnPreferences` and `OwnFilters`, whose version the priorities share, gain nothing. No
+route is activated: the production catalog's paths map stays empty, and the sealed server route is
+`services/api/glow_profiles`' `api/v1/profile/priorities` (`contract.py`'s `_priorities_intent` and
+`own_priorities`).
+
+- **`PrioritiesIntent`** (`operation: priorities`): `meta`, `number_one` and `priorities`. The last two
+  are both given or both null, which clears the set; one `if`/`then`/`else` ties them, and the
+  generated types do not show that rule. **What the schema cannot show, the server refuses** as
+  `invalid_request`: a number one at 0, or below another category. The corpus holds one such set as
+  valid, so no one takes the validator's word for it.
+- **`OwnPriorities`** (`kind: own_priorities`): the preferences' `version`, `number_one` or null, the
+  ten, `changes`, which is SV2-L's `OwnChangeLimit` by reference, and `ranking` and `zero_rule`, whether
+  the order and the hiding are on. The ten are always there, at the setting's starting importance for a
+  member who has set nothing.
+- **Three definitions both use:** `CategoryPriorities`, the ten keyed by name, each required, so they
+  have no order to get wrong; `CategoryPriority`, an `importance` of 0 to 100 and a `level` of 1 to 100
+  or null; and `DiscoveryCategory`, the ten names in HDE's order. The names are the contract's, never
+  the words a member reads.
+- **Nothing of anyone else, and nothing of the order:** no band, no fit, no reason. Each DTO is closed,
+  and the corpus rejects each such field.
+- **The registry** (`flows-v1.json`): F04 gains `PrioritiesIntent` and `OwnPriorities`, projected to its
+  `owner` only, each after its existing ones; no transition changes. `tests/test_transition_contract.py`'s
+  `SV3PContractTests` gives the allowed example and the forbidden ones, and pins the lists, the rule
+  above and the closed definitions.
+- **The shared corpus** gains 115 cases (27 valid, 88 invalid): each DTO's valid forms, a clearing among
+  them; each field and each of the ten missing, one too many, an array in place of the ten; each number
+  past either end of its range, fractional, a string, a boolean or null; one of the two without the
+  other; a time with changes left, and none left with no time; every private field; both unions; and
+  `OwnFilters` and `OwnPreferences` with a priority, each still invalid; through Python and the
+  generated validators.
+- **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`; `gapp-dev-v1.ts` is
+  unchanged, and a second `npm run generate` changes nothing.

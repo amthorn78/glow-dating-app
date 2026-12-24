@@ -25672,6 +25672,5244 @@
         "corrections_left": 1
       },
       "valid": false
+    },
+    {
+      "name": "valid-a-whole-set-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-starting-importances-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "balance",
+        "priorities": {
+          "harmony": {
+            "importance": 50,
+            "level": null
+          },
+          "heat": {
+            "importance": 50,
+            "level": null
+          },
+          "communication": {
+            "importance": 50,
+            "level": null
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 50,
+            "level": null
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 50,
+            "level": null
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-null-for-both-clears-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": null,
+        "priorities": null
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-shape-number-one-below-another-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "harmony",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-missing-operation-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-meta-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-number-one-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-priorities-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-alone-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": null
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-priorities-with-no-number-one-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": null,
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-unknown-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "chemistry",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-title-case-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "Heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-empty-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-number-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": 1,
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-boolean-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": true,
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-newline-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat\n",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-harmony-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-heat-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-communication-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-alignment-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-comfort-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-consistency-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-expansion-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-creativity-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-drive-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-balance-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-an-eleventh-category-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          },
+          "chemistry": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-an-array-of-the-ten-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": [
+          {
+            "id": "harmony",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "heat",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "communication",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "alignment",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "comfort",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "consistency",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "expansion",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "creativity",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "drive",
+            "importance": 50,
+            "level": null
+          },
+          {
+            "id": "balance",
+            "importance": 50,
+            "level": null
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-no-category-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-importance-negative-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": -1,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-importance-over-100-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 101,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-importance-fractional-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 50.5,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-importance-string-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": "50",
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-importance-boolean-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": true,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-importance-null-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": null,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-level-zero-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 0
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-level-negative-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": -1
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-level-over-100-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 101
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-level-fractional-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 30.5
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-level-string-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": "30"
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-level-boolean-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": false
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-importance-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-level-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-category-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": null,
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-one-in-its-category-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91,
+            "number_one": true
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-operation-filters-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "filters",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-idempotency-key-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-policy_version-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "policy_version": "catalog.1"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-account_id-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "account_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-band-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "band": "warm"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-fit-PrioritiesIntent",
+      "scope": "production",
+      "definition": "PrioritiesIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "fit": 120
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-a-whole-set-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-nothing-set-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": null,
+        "priorities": {
+          "harmony": {
+            "importance": 50,
+            "level": null
+          },
+          "heat": {
+            "importance": 50,
+            "level": null
+          },
+          "communication": {
+            "importance": 50,
+            "level": null
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 50,
+            "level": null
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 50,
+            "level": null
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 10,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-no-change-left-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-24T00:00:00Z"
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-both-switches-off-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": false,
+        "zero_rule": false
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-loosest-setting-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": null,
+        "priorities": {
+          "harmony": {
+            "importance": 50,
+            "level": null
+          },
+          "heat": {
+            "importance": 50,
+            "level": null
+          },
+          "communication": {
+            "importance": 50,
+            "level": null
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 50,
+            "level": null
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 50,
+            "level": null
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 50,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-missing-kind-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-version-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-number-one-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-priorities-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-changes-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-ranking-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-zero-rule-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-kind-own_filters-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_filters",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-version-zero-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 0,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-priorities-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": null,
+        "priorities": null,
+        "changes": {
+          "changes_left": 10,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-category-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-none-left-and-no-time-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 0,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-nine-left-and-a-time-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": "2027-01-24T00:00:00Z"
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-ranking-null-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": null,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-ranking-string-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": "on",
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-ranking-number-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": 1,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-zero-rule-null-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": null
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-zero-rule-string-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": "on"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-zero-rule-number-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "private-bands-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "bands": {
+          "harmony": "open",
+          "heat": "open",
+          "communication": "open",
+          "alignment": "open",
+          "comfort": "open",
+          "consistency": "open",
+          "expansion": "open",
+          "creativity": "open",
+          "drive": "open",
+          "balance": "open"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-fit-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "fit": 120
+      },
+      "valid": false
+    },
+    {
+      "name": "private-account_id-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "account_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-profile_id-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "profile_id": "00000000-0000-4000-8000-000000000002"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-priority_day-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "priority_day": "2027-01-23"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-starting_importance-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "starting_importance": 50
+      },
+      "valid": false
+    },
+    {
+      "name": "private-changes_a_day-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "changes_a_day": 10
+      },
+      "valid": false
+    },
+    {
+      "name": "private-policy_version-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "policy_version": "discovery.priorities.v1"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-reason-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "reason": "hidden"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-band-in-a-category-OwnPriorities",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91,
+            "band": "glow"
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-CategoryPriorities",
+      "scope": "production",
+      "definition": "CategoryPriorities",
+      "value": {
+        "harmony": {
+          "importance": 50,
+          "level": null
+        },
+        "heat": {
+          "importance": 50,
+          "level": null
+        },
+        "communication": {
+          "importance": 50,
+          "level": null
+        },
+        "alignment": {
+          "importance": 50,
+          "level": null
+        },
+        "comfort": {
+          "importance": 50,
+          "level": null
+        },
+        "consistency": {
+          "importance": 50,
+          "level": null
+        },
+        "expansion": {
+          "importance": 50,
+          "level": null
+        },
+        "creativity": {
+          "importance": 50,
+          "level": null
+        },
+        "drive": {
+          "importance": 50,
+          "level": null
+        },
+        "balance": {
+          "importance": 50,
+          "level": null
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-nine-CategoryPriorities",
+      "scope": "production",
+      "definition": "CategoryPriorities",
+      "value": {
+        "harmony": {
+          "importance": 50,
+          "level": null
+        },
+        "communication": {
+          "importance": 50,
+          "level": null
+        },
+        "alignment": {
+          "importance": 50,
+          "level": null
+        },
+        "comfort": {
+          "importance": 50,
+          "level": null
+        },
+        "consistency": {
+          "importance": 50,
+          "level": null
+        },
+        "expansion": {
+          "importance": 50,
+          "level": null
+        },
+        "creativity": {
+          "importance": 50,
+          "level": null
+        },
+        "drive": {
+          "importance": 50,
+          "level": null
+        },
+        "balance": {
+          "importance": 50,
+          "level": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-no-level-CategoryPriority",
+      "scope": "production",
+      "definition": "CategoryPriority",
+      "value": {
+        "importance": 0,
+        "level": null
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-lowest-level-CategoryPriority",
+      "scope": "production",
+      "definition": "CategoryPriority",
+      "value": {
+        "importance": 100,
+        "level": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-highest-level-CategoryPriority",
+      "scope": "production",
+      "definition": "CategoryPriority",
+      "value": {
+        "importance": 1,
+        "level": 100
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-level-zero-CategoryPriority",
+      "scope": "production",
+      "definition": "CategoryPriority",
+      "value": {
+        "importance": 1,
+        "level": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "private-band-CategoryPriority",
+      "scope": "production",
+      "definition": "CategoryPriority",
+      "value": {
+        "importance": 1,
+        "level": 1,
+        "band": "cool"
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-harmony-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "harmony",
+      "valid": true
+    },
+    {
+      "name": "valid-heat-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "heat",
+      "valid": true
+    },
+    {
+      "name": "valid-communication-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "communication",
+      "valid": true
+    },
+    {
+      "name": "valid-alignment-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "alignment",
+      "valid": true
+    },
+    {
+      "name": "valid-comfort-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "comfort",
+      "valid": true
+    },
+    {
+      "name": "valid-consistency-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "consistency",
+      "valid": true
+    },
+    {
+      "name": "valid-expansion-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "expansion",
+      "valid": true
+    },
+    {
+      "name": "valid-creativity-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "creativity",
+      "valid": true
+    },
+    {
+      "name": "valid-drive-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "drive",
+      "valid": true
+    },
+    {
+      "name": "valid-balance-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "balance",
+      "valid": true
+    },
+    {
+      "name": "invalid-chemistry-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "chemistry",
+      "valid": false
+    },
+    {
+      "name": "invalid-title-case-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": "Harmony",
+      "valid": false
+    },
+    {
+      "name": "invalid-number-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": 0,
+      "valid": false
+    },
+    {
+      "name": "invalid-null-DiscoveryCategory",
+      "scope": "production",
+      "definition": "DiscoveryCategory",
+      "value": null,
+      "valid": false
+    },
+    {
+      "name": "valid-AppIntent-PrioritiesIntent",
+      "scope": "production",
+      "definition": "AppIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-AppIntent-PrioritiesIntent-clears",
+      "scope": "production",
+      "definition": "AppIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": null,
+        "priorities": null
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-AppIntent-PrioritiesIntent-number-one-alone",
+      "scope": "production",
+      "definition": "AppIntent",
+      "value": {
+        "operation": "priorities",
+        "meta": {
+          "idempotency_key": "fixture-priorities-1",
+          "expected_version": 3
+        },
+        "number_one": "heat",
+        "priorities": null
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-AppResponse-OwnPriorities",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_priorities",
+          "version": 4,
+          "number_one": "heat",
+          "priorities": {
+            "harmony": {
+              "importance": 0,
+              "level": null
+            },
+            "heat": {
+              "importance": 100,
+              "level": 91
+            },
+            "communication": {
+              "importance": 80,
+              "level": 66
+            },
+            "alignment": {
+              "importance": 50,
+              "level": null
+            },
+            "comfort": {
+              "importance": 100,
+              "level": 1
+            },
+            "consistency": {
+              "importance": 50,
+              "level": null
+            },
+            "expansion": {
+              "importance": 50,
+              "level": null
+            },
+            "creativity": {
+              "importance": 50,
+              "level": null
+            },
+            "drive": {
+              "importance": 0,
+              "level": 100
+            },
+            "balance": {
+              "importance": 50,
+              "level": null
+            }
+          },
+          "changes": {
+            "changes_left": 9,
+            "next_change_at": null
+          },
+          "ranking": true,
+          "zero_rule": true
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-AppResponse-OwnPriorities-nothing-set",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_priorities",
+          "version": 4,
+          "number_one": null,
+          "priorities": {
+            "harmony": {
+              "importance": 50,
+              "level": null
+            },
+            "heat": {
+              "importance": 50,
+              "level": null
+            },
+            "communication": {
+              "importance": 50,
+              "level": null
+            },
+            "alignment": {
+              "importance": 50,
+              "level": null
+            },
+            "comfort": {
+              "importance": 50,
+              "level": null
+            },
+            "consistency": {
+              "importance": 50,
+              "level": null
+            },
+            "expansion": {
+              "importance": 50,
+              "level": null
+            },
+            "creativity": {
+              "importance": 50,
+              "level": null
+            },
+            "drive": {
+              "importance": 50,
+              "level": null
+            },
+            "balance": {
+              "importance": 50,
+              "level": null
+            }
+          },
+          "changes": {
+            "changes_left": 10,
+            "next_change_at": null
+          },
+          "ranking": true,
+          "zero_rule": true
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-AppResponse-OwnPriorities-none-left-and-no-time",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_priorities",
+          "version": 4,
+          "number_one": "heat",
+          "priorities": {
+            "harmony": {
+              "importance": 0,
+              "level": null
+            },
+            "heat": {
+              "importance": 100,
+              "level": 91
+            },
+            "communication": {
+              "importance": 80,
+              "level": 66
+            },
+            "alignment": {
+              "importance": 50,
+              "level": null
+            },
+            "comfort": {
+              "importance": 100,
+              "level": 1
+            },
+            "consistency": {
+              "importance": 50,
+              "level": null
+            },
+            "expansion": {
+              "importance": 50,
+              "level": null
+            },
+            "creativity": {
+              "importance": 50,
+              "level": null
+            },
+            "drive": {
+              "importance": 0,
+              "level": 100
+            },
+            "balance": {
+              "importance": 50,
+              "level": null
+            }
+          },
+          "changes": {
+            "changes_left": 0,
+            "next_change_at": null
+          },
+          "ranking": true,
+          "zero_rule": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-AppResponse-OwnPriorities-fit",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_priorities",
+          "version": 4,
+          "number_one": "heat",
+          "priorities": {
+            "harmony": {
+              "importance": 0,
+              "level": null
+            },
+            "heat": {
+              "importance": 100,
+              "level": 91
+            },
+            "communication": {
+              "importance": 80,
+              "level": 66
+            },
+            "alignment": {
+              "importance": 50,
+              "level": null
+            },
+            "comfort": {
+              "importance": 100,
+              "level": 1
+            },
+            "consistency": {
+              "importance": 50,
+              "level": null
+            },
+            "expansion": {
+              "importance": 50,
+              "level": null
+            },
+            "creativity": {
+              "importance": 50,
+              "level": null
+            },
+            "drive": {
+              "importance": 0,
+              "level": 100
+            },
+            "balance": {
+              "importance": 50,
+              "level": null
+            }
+          },
+          "changes": {
+            "changes_left": 9,
+            "next_change_at": null
+          },
+          "ranking": true,
+          "zero_rule": true,
+          "fit": 120
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-OwnFilters-number_one",
+      "scope": "production",
+      "definition": "OwnFilters",
+      "value": {
+        "kind": "own_filters",
+        "version": 1,
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "minimum_age": 18,
+        "maximum_age": null,
+        "distance_choice": "anywhere",
+        "number_one": "heat"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-OwnPreferences-priorities",
+      "scope": "production",
+      "definition": "OwnPreferences",
+      "value": {
+        "kind": "own_preferences",
+        "version": 1,
+        "policy_version": "test",
+        "selections": [],
+        "priorities": {
+          "harmony": {
+            "importance": 50,
+            "level": null
+          },
+          "heat": {
+            "importance": 50,
+            "level": null
+          },
+          "communication": {
+            "importance": 50,
+            "level": null
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 50,
+            "level": null
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 50,
+            "level": null
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
     }
   ]
 }

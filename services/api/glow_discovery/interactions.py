@@ -26,9 +26,9 @@ for like, pass and undo, the match for unmatch, and the directional block for bl
 
 **Like and pass** (D9; F08) name a batch: the target must be in the actor's named batch at that
 version, fresh (``ready``, unexpired, the actor's versions and the policy version current), and
-the pair must pass D3 to D5 (``glow_domain.trusted_eligibility``'s service over the trusted
-adapter's one-statement pair read, ``OrmPairActionTransaction``) and D7's consumption
-(``predicates.UNCONSUMED``), all under the locks; otherwise the generic stale response
+the pair must pass D3 to D5, SV3-P's zero rule among them (``glow_domain.trusted_eligibility``'s
+service over the trusted adapter's one-statement pair read, ``OrmPairActionTransaction``), and D7's
+consumption (``predicates.UNCONSUMED``), all under the locks; otherwise the generic stale response
 (``stale_version``, the same whatever the cause, D8) and nothing is written. A pass over the
 actor's own like is ``state_conflict`` (F08 has no such entry). A committed like or pass consumes
 its batch (F07's ``invalidate``: ``stale``, its version advanced). Neither changes anything of the
