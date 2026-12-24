@@ -405,7 +405,8 @@ class RouteTests(ServerCase):
             {
                 # allauth's 17 and Glow's two: the account's access, and the reset route's own.
                 "glow_identity.urls": 19,
-                "glow_profiles.urls": 17,
+                # Since SV2-L: what a member has left of each change limit.
+                "glow_profiles.urls": 18,
                 "glow_discovery.urls": 1,
                 "glow_discovery.interaction_urls": 7,
                 "glow_chat.urls": 4,

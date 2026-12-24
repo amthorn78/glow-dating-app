@@ -21,8 +21,8 @@ import json
 import math
 import re
 import uuid
-from collections.abc import Callable
-from datetime import UTC, date
+from collections.abc import Callable, Mapping
+from datetime import UTC, date, timedelta
 from typing import Any
 
 from glow_domain import profile_fields as pf
@@ -528,6 +528,25 @@ def own_age_state(row: Any) -> dict[str, Any]:
     }
 
 
+def own_change_limits(left: Mapping[str, Any], corrections_left: int) -> dict[str, Any]:
+    """SV2-L's D4: for each limited field how many changes are left and, with none, when the next
+    is possible (``change_limits.Left``); and the birth date's corrections. Never a value, a
+    change already made or a mark of the review's."""
+    return {
+        "kind": "own_change_limits",
+        **{
+            field: {
+                "changes_left": left[field].changes,
+                "next_change_at": (
+                    None if left[field].next_at is None else instant_reached(left[field].next_at)
+                ),
+            }
+            for field in ps.LIMITED_FIELDS
+        },
+        "birth_date": {"corrections_left": corrections_left},
+    }
+
+
 def own_birth_input(row: Any, mapping: Any) -> dict[str, Any]:
     mapped = (
         mapping is not None and mapping.birth_input_id == row.id and mapping.state == "resolved"
@@ -556,6 +575,12 @@ def instant(value: Any) -> str:
     """The contract's ``Instant``: UTC, whole seconds (a fraction is dropped, never rounded up,
     so a grant's stated expiry is never later than Glow's own record)."""
     return str(value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def instant_reached(value: Any) -> str:
+    """The first whole second at or after ``value``, as an ``Instant``: when something becomes
+    possible, ``instant`` would say so up to a second early."""
+    return instant(value + timedelta(microseconds=999_999))
 
 
 def media_lifecycle(asset: Any) -> dict[str, Any]:

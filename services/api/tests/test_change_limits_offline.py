@@ -780,6 +780,112 @@ print(json.dumps({
                 self.assertIs(seen[differs], False)
 
 
+class ReadTests(unittest.TestCase):
+    """D4 and acceptance check 12: what the read says is what the next command meets."""
+
+    def test_the_read_and_the_writer_agree_at_every_step(self) -> None:
+        # 400 saves of one field at random times, by six members, under settings and lists that
+        # change between them. Before each, the read says how many are left; the save of another
+        # set then passes exactly when that is not 0. Refused, it passes at the time the read gave
+        # and not a moment before.
+        seen = last_json(
+            under_profile_settings(
+                TABLE
+                + """
+import random
+rng = random.Random(20261224)
+moment = timedelta(microseconds=1)
+members = [uuid4() for _ in range(6)]
+at, tally, wrong = START, {"passed": 0, "refused": 0, "forced": 0, "one left": 0}, []
+for step in range(400):
+    at += timedelta(seconds=rng.randrange(1, 4 * 86400))
+    who = rng.choice(members)
+    limits = {**LIMITS, "fields": {**LIMITS["fields"], "gender": {
+        "changes": rng.choice((1, 2, 2, 2, 5)), "days": rng.choice((30, 30, 45, 365))}}}
+    now = held.get((who, "gender"))
+    gone = now if now and rng.random() < 0.15 else []
+    listed = current("gender", *(v for v in "abcd" if v not in gone), retired=tuple(gone))
+    other = [rng.choice([v for v in "abcd" if [v] != now and v not in gone])]
+    said = cl.field_left(who, "gender", now, listed, limits, at)
+    if (said.changes == 0) is (said.next_at is None):
+        wrong.append([step, "a time exactly when none is left"])
+    rows = len(table.rows)
+    ended = choose(who, "gender", other, at, listed=listed, limits=limits)
+    if (ended == "saved") is (said.changes == 0):
+        wrong.append([step, "the save met something else"])
+    added = len(table.rows) - rows
+    if added != (0 if ended != "saved" or now is None or gone else 1):
+        wrong.append([step, "the rows"])
+    if ended == "saved":
+        tally["passed"] += 1
+        tally["forced"] += bool(gone)
+        tally["one left"] += said.changes == 1 and not gone
+        continue
+    tally["refused"] += 1
+    early = cl.field_left(who, "gender", now, listed, limits, said.next_at - moment)
+    then = cl.field_left(who, "gender", now, listed, limits, said.next_at)
+    if early.changes != 0 or then.changes < 1:
+        wrong.append([step, "the time given"])
+print(json.dumps({"wrong": wrong, "tally": tally}))
+"""
+            )
+        )
+        self.assertEqual(seen["wrong"], [])
+        # Every branch was met, so the agreement is about something.
+        self.assertGreater(min(seen["tally"].values()), 20, seen["tally"])
+
+    def test_the_read_asks_the_writers_function_for_its_own_account_alone(self) -> None:
+        operations = modules()["operations.py"]
+        functions = {n.name: n for n in operations.body if isinstance(n, ast.FunctionDef)}
+        projection = functions["_limits_projection"]
+        asked = [
+            ast.unparse(node)
+            for node in ast.walk(projection)
+            if isinstance(node, ast.Call) and "change_limits." in ast.unparse(node.func)
+        ]
+        (field,) = [text for text in asked if text.startswith("change_limits.field_left(")]
+        self.assertTrue(field.startswith("change_limits.field_left(account_id, field, "), field)
+        self.assertEqual(
+            set(asked) - {field}, {"change_limits.corrections_left(account_id, limits)"}
+        )
+        counting = next(
+            node
+            for node in modules()["change_limits.py"].body
+            if isinstance(node, ast.FunctionDef) and node.name == "count_change"
+        )
+        self.assertIn(
+            "field_left(account_id, field, held, current, limits, now)", ast.unparse(counting)
+        )
+        # The account is the actor's, which the route takes from the sign-in, and the read has no
+        # object of another's to name: the view gives no ID.
+        read = ast.unparse(functions["read"])
+        self.assertIn("_limits_projection(account_id, catalog, limits, clock(tx))", read)
+        view = next(
+            node
+            for node in modules()["views.py"].body
+            if isinstance(node, ast.ClassDef) and node.name == "ChangeLimitsView"
+        )
+        self.assertEqual([ast.unparse(node) for node in view.body[1:]], ["reads = 'change_limits'"])
+
+    def test_the_reads_pointers_are_taken_in_one_call(self) -> None:
+        # D3: with the catalog's, in a call of its own; no other read takes the limits' pointer.
+        read = next(
+            node
+            for node in modules()["operations.py"].body
+            if isinstance(node, ast.FunctionDef) and node.name == "read"
+        )
+        calls = [
+            ast.unparse(node)
+            for node in ast.walk(read)
+            if isinstance(node, ast.Call)
+            and "CHANGE_LIMITS" in ast.unparse(node)
+            and ast.unparse(node.func) == "settings_store.read_shared"
+        ]
+        self.assertEqual(
+            calls, ["settings_store.read_shared(tx, [*ps.CATALOG_SETTINGS, ps.CHANGE_LIMITS])"]
+        )
+
+
 # -- the writers (D3, D5): where each asks, and what it holds -----------------------------------
 
 # Each writer, with its call of the limit.

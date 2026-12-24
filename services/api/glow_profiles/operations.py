@@ -214,6 +214,25 @@ def _onboarding_projection(account_id: UUID, profile: Any, current_label: str) -
     return contract.onboarding_eligibility(latest, needed)
 
 
+def _limits_projection(
+    account_id: UUID, catalog: catalogs.Catalog, limits: dict[str, Any], now: datetime
+) -> dict[str, Any]:
+    """What the writers would allow the member now, by the function they ask (SV2-L's D4)."""
+    rows = _field_rows(account_id)
+    left = {
+        field: change_limits.field_left(
+            account_id,
+            field,
+            list(rows[field].value_ids) if field in rows else None,
+            catalog.lists[field],
+            limits,
+            now,
+        )
+        for field in ps.LIMITED_FIELDS
+    }
+    return contract.own_change_limits(left, change_limits.corrections_left(account_id, limits))
+
+
 def _birth_projection(row: Any, account_id: UUID) -> dict[str, Any]:
     mapping = EngineIdentity.objects.filter(account_id=account_id).first()
     return contract.own_birth_input(row, mapping)
@@ -266,6 +285,13 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
                     },
                 ),
             )
+        if what == "change_limits":
+            # SV2-L's D4 (D19): the limits' pointer with the catalog's, in one call, in name order.
+            # It answers before a profile exists, since the birth date comes first.
+            found = settings_store.read_shared(tx, [*ps.CATALOG_SETTINGS, ps.CHANGE_LIMITS])
+            catalog = catalogs.build({name: found[name] for name in ps.CATALOG_SETTINGS})
+            limits = found[ps.CHANGE_LIMITS].content
+            return Result("read", data=_limits_projection(account_id, catalog, limits, clock(tx)))
         if what in ("preferences", "filters"):
             preferences = Preferences.objects.filter(account_id=account_id).first()
             if profile is None or preferences is None:

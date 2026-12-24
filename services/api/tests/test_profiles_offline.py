@@ -44,6 +44,8 @@ PROFILE_ROUTES = {
     # SV2 Stage B: F05's member routes (D10, D11), with its existing DTOs.
     "api/v1/media",
     "api/v1/media/<uuid:asset_id>",
+    # SV2-L (its brief's D4): what the member has left of each change limit.
+    "api/v1/profile/change-limits",
 }
 
 # The member operations (commands take the account row lock; reads take it shared) and the staff
