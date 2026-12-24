@@ -2338,7 +2338,7 @@ Each database suite's verdict is PASS, and each database job ran the proof's 505
 
 ### Limits
 
-- **Many wakes that lose their session, and the later lanes.** A step's lost session ends the pass (BC2), and a failed wake is due again each minute. With an idle second between passes, 30 such wakes in one lane end half the passes, and from 60 no lane after theirs runs, for as long as they fail: for the chart's, the policy's, the settlement, the registry, the state sweeps and the retention. The form in DM-116 is the same (the model above: one such wake, 1,770 of 1,800 passes reach the later lanes; 5, 1,650; 30, 900; 60, none). It takes a step that ends its own session every time, for 60 inputs at once. Whether a lane that ended a pass should sit out the next one is open.
+- **Many wakes that lose their session, and the later lanes.** A step's lost session ends the pass (BC2), and a failed wake is due again each minute. With an idle second between passes, 30 such wakes in one lane end half the passes, and from 60 no lane after theirs runs, for as long as they fail: for the chart's, the policy's, the settlement, the registry, the state sweeps and the retention. The form in DM-116 is the same (the model above: one such wake, 1,770 of 1,800 passes reach the later lanes; 5, 1,650; 30, 900; 60, none). It takes a step that ends its own session every time, for 60 inputs at once. Whether a lane that ended a pass should sit out the next one is open. **[Corrected on 24 December 2026: with calls that outlast 30 seconds it takes three inputs, and the photo steps are such steps; "Exact-head review of C2-C1", F2.]**
 - **An entry whose event was settled elsewhere** takes the lane's kept place for one pass before it is dropped.
 - **C8, C1 and BC2's drops are shown in the suite's process,** with the case calling the loop's passes; the clock the cases move is the worker's alone.
 - **The run is still a search, not a proof,** and after its 45 seconds it no longer has every kind at once.
@@ -2362,4 +2362,34 @@ App Manager 16, at the code head `cd5d221` and the records head `575b468`:
 
 **Where the session left its prompt.** The prompt says to stop when the work needs another form. The session found that DM-116's form of the page could still hold a wake once failing ones also lose their session, and that more time alone does not fill the deadlock run on a loaded machine. It built a different form of each, and said so first in its report. The manager's probes agree with the first. BC1's rule and BC6's limit are kept, no number changed, and the Dev Manager called its own form "a trial, not code to copy". So the manager did not send it back; the review judges both, and DM-117 confirms them.
 
-**The open question, for DM-117:** from 60 wakes of one lane that each lose their session at every try, the lanes after it never run. **The manager's recommendation: a stated limit, with its home in the P11 plan,** since it takes a step that ends its own session every time, for 60 inputs at once, and no such step is known. The review judges it first.
+**The open question, for DM-117:** from 60 wakes of one lane that each lose their session at every try, the lanes after it never run. **The manager's recommendation: a stated limit, with its home in the P11 plan,** since it takes a step that ends its own session every time, for 60 inputs at once, and no such step is known. The review judges it first. **[Wrong on both points, and withdrawn on 24 December 2026: "Exact-head review of C2-C1", F2; AM16-14.]**
+
+### Exact-head review of C2-C1 (24 December 2026)
+
+**Changes requested, none blocking.** [The report](2026-12-24-sv5-c2-c1-review.md) is the session's final message as Nathan relayed it, unchanged. It covers the code head `cd5d221`, under revision 1 of the prompt at `da4310a`. It found nothing new on `main`, so it has no private part.
+
+**How it ran.** Its shell held none of the refused names. It ran the API's 1005 tests and the proof's 505 with lint and types, 27 offline reversals and seven on the database, and the composed suite on a throwaway PostgreSQL 17.11: 49 of 50, where the deadlock run fell short of its pushes (F3). CI's runs stay the evidence. Codex refused `da4310a` on its usage limits (OD-100), so this is the only independent reading of the code.
+
+**The manager checked each finding.** The dispositions are proposed: the Dev Manager settles them in DM-117.
+
+| Finding | What | The manager's check | Proposed |
+|---|---|---|---|
+| F1, should fix; application behaviour | A wake that has recovered never has its turn behind older ones that keep losing their sessions: the due wakes are picked by the earliest failure and tried in the queue's order | Confirmed on the worker's own `_page` and `_wakes`, in memory. Behind ninety at a second each it had not settled in 3,000 seconds; with the fix, 485 | C2-C2 |
+| F2, should fix; application behaviour, and a false claim of this record | Three photos whose provider takes more than 30 seconds stop every later lane. The photo steps call their ports inside their own transaction, and the worker's own setting ends a session left idle in one for 30 seconds | Confirmed in memory: three photos at 31 seconds a call, and no pass of 226 reached its end in two hours. The calls inside the transaction were read (`media.py:603`, `:680`, `:828`, `:896`); the chart's call is outside one. That PostgreSQL ends the session there is the review's own run | C2-C2, in the form below |
+| F3, should fix; in no class | After its 45 seconds the deadlock run does not wait for its eight pushes | Read. On GitHub it has had 17 to 33 in its last six runs | C2-C2, since a run of record that failed by chance could not be run again |
+| The manager's point 1, in a class | F1's order has no test | Confirmed again | C2-C2, one test for both |
+| The manager's point 2, in a class | The lanes behind | It is F2 | C2-C2 |
+| The manager's point 3 | The two forms that differ from DM-116's | The review finds both needed, and right but for F1 and F3 | DM-117 confirms |
+| N1 | The planted control may search for 180 seconds | Read. On GitHub it found its deadlock within 7 seconds in each of the last six runs | C2-C2 |
+| N2 | No test for a step's `error` on a session that no longer answers | Confirmed: with that check out, the worker's 25 tests pass | C2-C2 |
+| N3, N5 | Words of the proof's README and of a comment | Read | C2-C2 |
+| N4 | A wake whose session is lost while another worker takes the lock is not kept as failed | Read: `WorkerBusy` is not an `Exception`, so nothing puts the entry back | A stated limit |
+| N6 | Nothing pins the numbers of `KINDS` | The manager's own finding | A stated limit |
+
+**Two things the manager adds to F2,** from the same probes:
+- **The state sweeps do it too, for as long as slow photos are left.** With such photos in three sweeps the later lanes wait up to 481 seconds for five in each, and 1,921 for twenty.
+- **The rule has to tell a lane's wakes from its state sweep,** since both run under one name. If the whole lane sits out, its own sweep never runs while its wakes lose their sessions.
+
+**The manager's trial of the correction,** on a copy of the whole tree: 21 non-test lines, all in `worker.py`. A turn that ended a pass sits out until a pass has reached its end; the due wakes are tried in the order they failed; the deadlock run goes on for its pushes too, and its control ends at 45 seconds. API 1007, proof 505 and contracts 55 pass, with lint, format and types. Seven reversals, each caught. In 700 random mixes no wake, sweep or later lane was held. Three worker tests and one composed case need another set-up, with no assertion changed. No database case was run.
+
+**A false claim of the manager's,** in "Manager verification of C2-C1", in the P11 plan and in the review's prompt: that the later lanes stop only behind 60 inputs at once, and that no step that loses its session every time is known. The P11 plan's own entry "The ports' calls" says that a photo's calls are made inside its step's transaction (AM16-14). And the 400 mixes of that verification followed a healthy wake and an older failed one, never a wake that had recovered among others that keep losing their sessions, which is F1.

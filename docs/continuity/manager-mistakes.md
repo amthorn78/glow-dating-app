@@ -311,6 +311,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-11 | 23 Dec 2026 | accuracy | The text sent to the scorer for C2's review prompt says 16 files of application code. There are 13. It also says ten focus questions, and the prompt has eleven. The command that counts them ran beside the scorer's, not before it. The other figures were right. Whether the reading would differ was not tested: one text gets one reading, so it was not sent again, and the prompt's header says so of the files. Breaks PF02-R53, a repeat | App Manager 16, reading the count beside the reading |
 | AM16-12 | 23 Dec 2026 | accuracy | The manager's sentence in the CI policy said that the composed job masks each line of the signing key. The command leaves out the key's first and last line, which are fixed words. The manager had read the command. Corrected before the Dev Manager's read of that text. Breaks PF02-R51, a repeat | C2's exact-head review |
 | AM16-13 | 23 Dec 2026 | design | DM-116 proposed two forms for C2-C1 that would not have worked. The wait for a failed wake let a healthy one starve once more than about sixty fail; the manager had tried twelve and wrote "whatever arrives". The check for a lost session asked the connection after the step, when Django had already opened a new one; the manager had not tried it, and said only that no database case was run. No effect: both were changed before the prompt. Breaks PF02-R14 (the mechanism named without reading what Django does on the way out of a transaction), a repeat | Dev Manager 9, in DM-116 |
+| AM16-14 | 23 Dec 2026 | accuracy | Wrote that no step that loses its session at every try is known, and that later lanes stop only behind 60 inputs at once, and recommended a stated limit on that ground. The photo steps are such steps, and three are enough. The P11 plan already said that their calls are made inside the step's transaction. Breaks PF02-R51, a repeat, which gains two words | C2-C1's exact-head review |
+
+## App Manager 16
+
+### AM16-14 — "No such step is known", with no search (accuracy)
+
+- **What happened:** C2-C1's session reported that from 60 wakes that each lose their session at every try, no later lane runs. The manager's verification took the number as it stood, added "no such step is known", and recommended a stated limit. It wrote the same into the P11 plan and the review's prompt, with another form ("sits out the next one") that it had not tried. It had not read what a photo step waits for inside its transaction, nor the worker's own limit of 30 seconds idle in one. The P11 plan's entry "The ports' calls" (DM-58, item 4), in the same file, names those calls. With calls that outlast 30 seconds, three photos are enough; and the untried form fails when two lanes lose their sessions.
+- **Caught by:** C2-C1's exact-head review, F2.
+- **Effect:** none on code. The review's prompt asked for a judgement of the limit, so the claim was tested before the Dev Manager read it. The P11 plan was wrong from `da4310a` until the correction.
+- **Correction:** the P11 plan's entry is rewritten, the two passages of the SV5 record are marked, and DM-117 withdraws the recommendation.
+- **Prevention:** PF02-R51's own sentence, which now names "none is known" beside "no record names this" and "new": each is said only after a search of the repository, code and plans, for the thing itself.
 
 ## App Manager 2
 
