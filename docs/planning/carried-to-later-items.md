@@ -141,7 +141,7 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 SV5 closed with PR69's merge at `23c7429`. Its four sections (from SV4, and to A2, B and C) are [as they stood at that commit](https://github.com/amthorn78/glow-dating-app/blob/23c7429873942eb14198b57681911e30126f69d2/docs/planning/carried-to-later-items.md). App Manager 16 checked each entry against the sessions' "carried entries" lists in the SV5 record, and the ones below against the code. Everything else in them was taken by an SV5 session.
 
 **Open, with the next change to each file** (the lines are as at `23c7429`):
-- **Docstrings that say only the proof's settings name an adapter, and other loose sentences** (ER-15): `glow_server/views.py`, `reset.py`, `answers.py`; `glow_chat/views.py`; `glow_discovery/conf.py` and `policy.py`; `glow_notifications/conf.py` and `contract.py`.
+- **Docstrings that say only the proof's settings name an adapter, and other loose sentences** (ER-15): `glow_server/views.py`, `reset.py`, `answers.py`; `glow_chat/views.py`; `glow_discovery/conf.py` and `policy.py` (**`policy.py`'s taken by SV3-P, `bc9abfa`**); `glow_notifications/conf.py` and `contract.py`.
 - **Docstrings on how a run is started** (SV5 A1's review, R7): `proofs/postgres-ordering/glow_ordering_proof/settings.py`, "Run with"; `proofs/stream-chat/checks/run_plan.py`, its usage.
 - **Tests' reach:** the `.strip()` and the `or ""` in `glow_identity/adapter.py` have no test (N4); no test says that a `RevocationError` ended by a final error, such as `error:IntegrityError…`, stays final (`test_server_answers.py`); the lock tests read the canonical layout only (ER-16); `test_notifications_sealed_runtime.py` does not catch a `glow_notifications` module imported at request time from outside `glow_api/*.py` (B1's review).
 
@@ -383,6 +383,7 @@ From the delta review of SV2-R's correction C1 (its [record](../testing/evidence
 
 - **[Taken by SV5 C2, `220acca`.]** **The composed job** (SV5 A2's review, ER-14; DM-110): four of its commands print unscanned (the two readiness checks, `migrate` and `makemigrations --check`), and the signing key's lines are not masked.
 - **One comment** (SV3-P; DM-122): the discovery job's says that `SECRET_KEY` keys "the discovery's cursors, D7, not its tie-break, D6". Since SV3-P it keys the order of recommendations too.
+- **One docstring** (SV3-P's record; the line is as at `bc9abfa`): `services/api/glow_server/settings.py` (line 26) lists what `SECRET_KEY` keys, and leaves out the order of recommendations (`glow_discovery/keys.py`).
 
 ## Carried to the next change to the Stream proof's reversal script (from SV5 A1)
 

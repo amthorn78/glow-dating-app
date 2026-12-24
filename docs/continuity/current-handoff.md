@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (24 December 2026; DM-122 answered: SV3-P's prompt is with Nathan)
+# Current handoff — App Manager 16 (24 December 2026; SV3-P is built and verified; its exact-head review is next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,16 +19,16 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Nathan, who starts SV3-P's session and relays its report | The implementation of SV3-P, from [the prompt](../ephemeral/2026-12-24-sv3-p-prompt.md), in either environment (DM-120, BG8) | Asks Nathan; starts nothing itself |
+| App Manager 16 | The pull request's run on this commit, and Codex, asked once; then Nathan, who starts the review and relays its report | SV3-P's exact-head review, from [its prompt](../ephemeral/2026-12-24-sv3-p-review-prompt.md), in either environment (DM-120, BG8) | Diagnoses a failed run (OD-21); asks Nathan for the report |
 
 ## Next actions
 
-1. **SV3-P, the discovery priorities of OD-87 and OD-102** (PF01 §8, "Server slices"): [its brief](../planning/sv3-p-discovery-priorities.md), revision 3, holds DM-122's words (`4a85885`, BI1 to BI8). [The prompt](../ephemeral/2026-12-24-sv3-p-prompt.md) is ready. **Next:** the session's report; the manager's verification; a draft pull request; a full exact-head review; the Dev Manager's pre-merge read ("Deferred conditions"). **SV2-L is closed** ([the receipt](../testing/evidence/2026-12-24-sv2-l-change-limits.md), "The merge: SV2-L is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV3-P, the discovery priorities of OD-87 and OD-102** (PF01 §8, "Server slices"): [its brief](../planning/sv3-p-discovery-priorities.md), revision 3, holds DM-122's words (`4a85885`, BI1 to BI8). It is built, verified and on the manager branch (code `bc9abfa`; [the record](../testing/evidence/2026-12-24-sv3-p-discovery-priorities.md)). **Next:** the full exact-head review; DM-123, with the session's question on the order's key ("Deferred conditions"); any correction; the merge. **SV2-L is closed** ([the receipt](../testing/evidence/2026-12-24-sv2-l-change-limits.md), "The merge: SV2-L is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs (24 December 2026)
 
-- **Open PRs:** none. The manager branch is ahead of `main` with Markdown alone; its next draft opens with SV3-P's work.
-- **Remote branches, six:** `main` (`0e3c077`); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`4a85885`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), these four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Open PRs:** one, a draft, from the manager branch: SV3-P. It opens on the commit that holds this line.
+- **Remote branches, seven:** `main` (`0e3c077`); `claude/awesome-thompson-wm2tut` (`085dbae`, SV3-P's session, merged here; the cleanup takes it); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`4a85885`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

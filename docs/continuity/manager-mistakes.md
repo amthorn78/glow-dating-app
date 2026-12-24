@@ -323,8 +323,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-23 | 24 Dec 2026 | follow-through | DM-122's header, pushed at `c039373`, still said that the brief's revision 2 applies the answer, after the brief had itself become revision 2. Mended to revision 3 before the message went to Nathan. No effect. Breaks PF02-R02, a repeat | App Manager 16 |
 | AM16-24 | 24 Dec 2026 | accuracy | SV3-P's brief, revision 2, made three claims stronger than its design. D5 said that one order for a day tells less than new draws; to someone who keeps changing their priorities it tells more. D8 said that the limit on changes slows what the zero rule tells; four saves give it. And "no other control leaves people out", in the brief and in PF01 1.23, forgets the "show me" sets, the age range and the distance. No effect: corrected before the prompt. Breaks PF02-R51, a repeat | Dev Manager 10, in DM-122 (BI1, BI4, BI8) |
 | AM16-25 | 24 Dec 2026 | completeness | The same brief left out three things. The P11 plan's "Recommendations from a random 100" asks for the opposite of D2, and was not named. The manager's own trial refused a save without a number one, and the brief did not say so. And a member could not take back what they had set. No effect: corrected before the prompt. Breaks PF02-R30, a repeat | Dev Manager 10, in DM-122 (BI2, BI5) |
+| AM16-26 | 24 Dec 2026 | completeness | SV3-P's prompt put the new command into the profile suite's `pointers.one_order_in_every_transaction`, and did not see that a later case, on stored digests, holds the whole list of commands (`COMMAND_OPERATIONS`). The session had to extend a list on how a request is kept, which the prompt told it to stop at, and asked. The search was for the settings, the routes and the kinds of write, not for the commands. No effect: the check is wider. Breaks PF02-R25, a repeat | The implementation session |
 
 ## App Manager 16
+
+### AM16-26 — A list of commands that the prompt's own addition had to extend (completeness)
+
+- **What happened:** the prompt asked for the new command in `pointers.one_order_in_every_transaction`, a case that runs early and leaves the command's stored record. `digests.keyed_and_not_reproducible_without_the_key` runs later, and compares the kinds of command it finds with `COMMAND_OPERATIONS`. The prompt's sweep searched for the settings, the routes, the tie-break and the kinds of write, and not for the operation's name beside the others'. It also told the session to stop at any assertion on custody or privacy, and this list is near one.
+- **Caught by:** the implementation session, which extended the list, left the assertion as it was, and put it first in its report.
+- **Effect:** none. One more kind of digest is held to be keyed.
+- **Correction:** confirmed in the record, "Manager verification of SV3-P".
+- **Prevention:** PF02-R25 as it stands. Its search for a new command takes an existing command's own name (`filters`, here) through the suites, since each list that names one is a list the new one may join.
 
 ### AM16-25 — A plan's entry that asks for the opposite, and a rule kept in the trial only (completeness)
 

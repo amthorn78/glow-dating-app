@@ -320,3 +320,27 @@ Each in a copy of the tree, one change at a time. **All 48 are seen,** 47 of the
 - **Two docstrings outside the owned paths are incomplete.** `glow_server/settings.py` lists what `SECRET_KEY` keys, and since this item leaves the order out. `glow_discovery/conf.py` still says that only the proof's discovery settings select an adapter, as it did before (ER-15).
 - **The local databases were PostgreSQL 16,** not the workflow's 17.11, since no container could run here.
 - **No review has read this.** The Dev Manager has not seen the prompt's additions, marked "(this prompt)" there.
+
+## Manager verification of SV3-P (24 December 2026)
+
+App Manager 16 read the application's diff whole at its code head, `bc9abfa`, with the contract, the guides' changes and this record, and the new database cases, against the brief's revision 3 and the prompt. **The manager finds each of the brief's decisions in the code, in the owned paths, and no earlier assertion weakened.** The branch is merged into the manager branch.
+
+- **The run of record,** 51684346034: a push of `bc9abfa`, first attempt, thirteen of thirteen jobs, "Application checks passed". The counts, read from the jobs' logs, are the record's: 1084, 514, 60 and 648 tests; ordering 56, 108 and 66, identity 55, profile 98, discovery 76, chat 80, composed 54; the concurrency run with 801 writes of 22 kinds and no deadlock.
+- **The trusted classifier:** `"full": true`. **The diff:** 56 files, each an owned path; `gapp-api-v1.schema.json` 211 lines added and none removed.
+- **Run again by the manager,** on an export of `bc9abfa`, with no database: the API's 1084 tests and the proof's 514, lint, format and types on both. All pass.
+- **The manager's own reversals,** fourteen, offline, none of them in the record's 48: twelve fail a test. They are: the order's key without the number-one mark, and without the level; the own ten read for everyone; a save that leaves the batches fresh; the limit off by one; a clearing that gives the day's changes back; one of the command's two parts without the other; the sample bands not alike both ways, and in the result's printed form; the setting read after the preferences row; recommendations ordered by the draw; and a refusal's code that names a category.
+- **Two pass every offline test.** The own ten not `MATERIALIZED`: it changes the time alone. The zero rule's switch read the wrong way round in `policy.py`: the record says that the database suite sees that one.
+
+**What the session addresses to the manager:**
+
+| Point | The manager's answer |
+|---|---|
+| `COMMAND_OPERATIONS` gains `priorities`, in a case on how a stored request is kept | **Confirmed.** The assertion is the same, and one more kind of digest is now held to be keyed. The prompt caused it, by putting the command in an earlier case, and did not name it (AM16-26) |
+| Should the order's key hold the `ranking` switch? | **The manager recommends that it does.** On 300 made-up crowds of its own, the switch left out shows every edge in all 300, and put in, in none. D5's words on the key are the Dev Manager's, so it goes to DM-123, after the exact-head review has judged it. It is one more item in the message, and no decision of Nathan's |
+| `glow_server/settings.py` lists what `SECRET_KEY` keys, and leaves out this order | A carried entry, for that file's next change |
+| `glow_discovery/conf.py`'s docstring | Carried already (ER-15) |
+
+**A point of the manager's, for the review:** two cases expect a set over made-up bands to give more than one fit. By chance all could fit alike: about 1 run in 4,000 for the third set of `priorities.a_page_follows_the_fit`, by the manager's count.
+
+**Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](../../ephemeral/2026-12-24-sv3-p-review-prompt.md), with its threat model.
+
