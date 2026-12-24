@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (24 December 2026; SV5 closed; SV2-L's brief with the Dev Manager)
+# Current handoff — App Manager 16 (24 December 2026; SV2-L's implementation prompt with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Dev Manager 10, by Nathan's relay | DM-119, its first read of SV2-L's brief (D-07) | Asks Nathan; no SV2-L prompt is written before it |
+| App Manager 16 | Nathan | He starts the SV2-L session and relays its report | Its branch on GitHub, then asks Nathan |
 
 ## Next actions
 
-1. **SV2-L, the change limits of OD-64** (PF01 §8, "Server slices"): [its brief](../planning/sv2-l-change-limits.md), revision 1, is with Dev Manager 10 as DM-119 (D-07's first read); its answer makes revision 2, then the prompt. **SV5 is closed** ([the receipt](../testing/evidence/2026-12-22-sv5-composed-server-worker.md), "C2's merge: SV5 is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV2-L, the change limits of OD-64** (PF01 §8, "Server slices"): [its brief](../planning/sv2-l-change-limits.md), revision 2, holds DM-119's words (`ec79ae5`). [The implementation prompt](../ephemeral/2026-12-24-sv2-l-prompt.md) is with Nathan, for one session in `Glow App - No Stream`. Then: the manager's verification, a draft pull request, one exact-head review, the Dev Manager's pre-merge read, the merge. **SV5 is closed** ([the receipt](../testing/evidence/2026-12-22-sv5-composed-server-worker.md), "C2's merge: SV5 is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (24 December 2026)
 
 - **Open PRs:** none (PR69 merged on 24 December).
-- **Remote branches, six:** `main` (`23c7429`); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`ab2ed77`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four but `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, six:** `main` (`23c7429`); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`ec79ae5`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four but `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
