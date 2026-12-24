@@ -36,10 +36,8 @@ from typing import Any
 from glow_domain import profile_fields as pf
 from glow_domain import profile_settings as ps
 from glow_domain.compatibility import (
-    CompatibilityStatus,
     FixtureCase,
     FixtureCompatibilityProvider,
-    FixtureCompatibilityResult,
     FixtureProvenance,
 )
 from glow_domain.sample_environment import SampleRefused, sample_environment
@@ -167,15 +165,3 @@ def compatibility_port() -> FixtureCompatibilityProvider | None:
     if case is None:
         return None
     return FixtureCompatibilityProvider(sample_environment(), FixtureCase(case), PROVENANCE)
-
-
-# The port's permitted output is a band, never a score (PF01 section 5). The fixture's result
-# carries none of its own, so every ready pair is in one band and the random tie-break orders it.
-FIXTURE_BAND = 0
-
-
-def band(result: FixtureCompatibilityResult) -> int | None:
-    """A ready pair's band, or ``None`` for a pair the port does not rank."""
-    if result.status is CompatibilityStatus.READY:
-        return FIXTURE_BAND
-    return None

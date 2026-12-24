@@ -53,7 +53,7 @@ Each predicate is written for a member alias (``v``, the viewer; ``c``, the cand
 
 Every predicate fails closed: a missing row reads as NULL or as no row, and a NULL is not a pass
 (``IS TRUE``). No statement selects a birth date, a coordinate, an area ID or a distance, nor
-anyone's priorities.
+anyone's priorities but the viewer's own (``OWN_PRIORITIES``).
 """
 
 from __future__ import annotations
@@ -257,6 +257,13 @@ CHART_COLUMNS = "{name}.state, {name}.engine_reference, {name}.version, {name}.b
 # whose keyed order Python works out (``keys.order``).
 TIE_BREAK = "gen_random_uuid()"
 
+# The viewer's own ten (SV3-P's D5), for the fit and the order's key: each row's importance, level
+# and number-one mark by its category, in one row, NULL where they set nothing.
+OWN_PRIORITIES = """
+SELECT jsonb_object_agg(p.category, jsonb_build_array(p.importance, p.level, p.number_one)) AS ten
+FROM glow_persistence_discoverypriority p WHERE p.account_id = %(viewer)s
+"""
+
 # -- the statements --------------------------------------------------------------------------
 
 VIEWER = f"""
@@ -268,12 +275,16 @@ FROM v {CHART.format(alias="v", name="chart")}
 
 # The batch's selection (D2, D6, D7): one statement, so one snapshot, holding every predicate and
 # consumption, ordered by the random tie-break and bounded by the batch's limit. For broader
-# discovery it also leaves out the viewer's current recommendations batch's candidates.
+# discovery it also leaves out the viewer's current recommendations batch's candidates. Each row
+# also brings the viewer's own ten, by which Python then orders recommendations (SV3-P): read here,
+# under the viewer's account lock, they are of the snapshot that applied the zero rule.
 SELECTION = f"""
 WITH v AS ({MEMBER} WHERE a.id = %(viewer)s),
-     c AS ({MEMBER} WHERE p.state = 'visible' AND a.state = 'active')
-SELECT {CARD}, {CHART_COLUMNS.format(name="chart")}, {TIE_BREAK} AS tie_break
-FROM v CROSS JOIN c {CHART.format(alias="c", name="chart")}
+     c AS ({MEMBER} WHERE p.state = 'visible' AND a.state = 'active'),
+     own AS ({OWN_PRIORITIES})
+SELECT {CARD}, {CHART_COLUMNS.format(name="chart")}, {TIE_BREAK} AS tie_break,
+       own.ten AS own_priorities
+FROM v CROSS JOIN c CROSS JOIN own {CHART.format(alias="c", name="chart")}
 WHERE {eligible()} AND {unconsumed()}
   AND (%(exclude_batch)s::uuid IS NULL OR NOT EXISTS (
     SELECT 1 FROM glow_persistence_recommendationentry x
