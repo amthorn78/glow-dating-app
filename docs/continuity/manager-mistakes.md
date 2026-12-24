@@ -321,8 +321,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-21 | 24 Dec 2026 | completeness | Recorded C1's review's N2, two guides that leave out an earlier lift, as "Done here: both guides name it", without searching for the claim's own words. `staff.py`'s docstring has it too. No effect: the third home is in the carried entry. Breaks PF02-R03, a repeat | Dev Manager 10, in DM-121 (BH4) |
 | AM16-22 | 24 Dec 2026 | accuracy | SV3-P's brief, revision 1, DM-122 and the message to Nathan said that the brand's concept hides people at a weight of 0, and that this contradicts OD-87. The concept hides only "people who put that category first". The manager had read the sentence, and left its condition out. Glow Story, which states the same rule, was not read. No effect on code: Nathan answered at once, and DM-122 was replaced before it was read. Breaks PF02-R59, a repeat | Nathan |
 | AM16-23 | 24 Dec 2026 | follow-through | DM-122's header, pushed at `c039373`, still said that the brief's revision 2 applies the answer, after the brief had itself become revision 2. Mended to revision 3 before the message went to Nathan. No effect. Breaks PF02-R02, a repeat | App Manager 16 |
+| AM16-24 | 24 Dec 2026 | accuracy | SV3-P's brief, revision 2, made three claims stronger than its design. D5 said that one order for a day tells less than new draws; to someone who keeps changing their priorities it tells more. D8 said that the limit on changes slows what the zero rule tells; four saves give it. And "no other control leaves people out", in the brief and in PF01 1.23, forgets the "show me" sets, the age range and the distance. No effect: corrected before the prompt. Breaks PF02-R51, a repeat | Dev Manager 10, in DM-122 (BI1, BI4, BI8) |
+| AM16-25 | 24 Dec 2026 | completeness | The same brief left out three things. The P11 plan's "Recommendations from a random 100" asks for the opposite of D2, and was not named. The manager's own trial refused a save without a number one, and the brief did not say so. And a member could not take back what they had set. No effect: corrected before the prompt. Breaks PF02-R30, a repeat | Dev Manager 10, in DM-122 (BI2, BI5) |
 
 ## App Manager 16
+
+### AM16-25 — A plan's entry that asks for the opposite, and a rule kept in the trial only (completeness)
+
+- **What happened:** the brief's D2 sorts 100 people drawn at random. The P11 plan's entry on the same 100 asks P11 to show that "the selection takes the best bands first". The manager had searched the carried entries by each owned file and by "SV3-P", and not the P11 plan by the design's own words. Also, the trial's code refused a save with no number one, and the brief's text did not carry that rule. And it gave no way to clear a set, in a closed payload that a later change would have to reopen.
+- **Caught by:** Dev Manager 10, in DM-122 (BI2, BI5).
+- **Effect:** none. Without BI2, a member with no number one could have hidden everyone who has one and never been hidden.
+- **Correction:** its words, by script.
+- **Prevention:** PF02-R30, which gains a sentence: the search for due entries also uses the design's own words, for an entry that the design answers or contradicts. And a rule that the trial's code enforces is written in the brief (R14 as it stands).
+
+### AM16-24 — Three claims stronger than the design (accuracy)
+
+- **What happened:** D5 argued that a fixed order tells less than new draws. The manager had pictured someone who asks again and changes nothing. Someone who changes their priorities learns every band's edge from one page for each category. D8 called the limit on changes something that slows the zero rule's disclosure, and gave the case of nine zeros in one save without following it: four saves give everyone's number one. "No other control leaves people out" was written of the priorities and reads as a claim about the app.
+- **Caught by:** Dev Manager 10, in DM-122, by trying the first two on made-up crowds.
+- **Effect:** none. As written, the order would have shown more than the draw it replaced, once bands are real.
+- **Correction:** its words, by script; the order's key covers the member's own ten.
+- **Prevention:** PF02-R51 as it stands. For a claim about what a design tells someone, the path to trace is that of a person who changes what they can change, and compares.
 
 ### AM16-22 — A rule given without its condition (accuracy)
 
