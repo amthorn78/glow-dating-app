@@ -24,7 +24,7 @@
 | `policy_unresolved` | 409 | No permissive default; operation remains unavailable |
 | `unsupported_contract` | 409 | Require supported client/server contract mapping, no guessed downgrade |
 | `provider_unavailable` | 503 | Typed temporary failure; retry only where documented and still authorized |
-| `rate_limited` | 429 | Bounded retry; actual time budget provided through transport metadata |
+| `rate_limited` | 429 | Bounded retry; actual time budget provided through transport metadata. A change limit of OD-64 (SV2-L) is the exception: not retryable, with no `Retry-After`; `OwnChangeLimits` says what is left and when |
 
 Messages shown to users come from controlled client copy keyed by code; the error DTO carries no stack trace, request body, provider details or raw validation errors. `retryable` does not authorize an automatic mutation retry without the same idempotency identity and fresh access check. Public unauthenticated support/deletion acknowledgments always use `PublicRequestReceipt`, never account existence or job IDs. Public deletion is only a request to verify identity, not a deletion command. This does not implement or certify enumeration resistance.
 
@@ -74,9 +74,9 @@ The following index is generated from the committed flow registry. Detailed proj
 | Flow | Domain / data owner | Request → response definitions | Acceptance |
 |---|---|---|---|
 | F01 | identity / App account metadata; maintained allauth credentials/session | allauth-headless → AccountAccess | Expired/replayed credential rejected by maintained auth; fixture contract rejects ordinary user verification and revoked-session access |
-| F02 | identity/consent / App | ConsentIntent, SensitiveConsentIntent, AdultCheckIntent → OnboardingEligibility, OwnSensitiveConsent, OwnAgeState | Unverified/underage/withdrawn/suspended cannot use discovery; old consent version rejected; a newer version accepted from `accepted` (`accept`, `accept_sensitive`; SV2 C2) |
+| F02 | identity/consent / App | ConsentIntent, SensitiveConsentIntent, AdultCheckIntent → OnboardingEligibility, OwnSensitiveConsent, OwnAgeState, OwnChangeLimits | Unverified/underage/withdrawn/suspended cannot use discovery; old consent version rejected; a newer version accepted from `accepted` (`accept`, `accept_sensitive`; SV2 C2) |
 | F03 | birth/engine mapping / App private input/mapping; HDE charts | BirthInputIntent → OwnBirthInput | Unknown time remains unknown; changed input invalidates old mapping; engine identifiers never invented |
-| F04 | profiles/preferences / App | ProfileIntent, PreferencesIntent, OwnedObjectRequest, ProfileFieldIntent, FiltersIntent, AreaIntent, AreaQuery → OwnProfile, OwnPreferences, OwnProfileFields, OwnFilters, OwnArea, NearestArea, ProfileCatalog, OwnCompletion | Wrong owner edit/read rejected; unknown dimension/option policy rejected; public birth leakage rejected |
+| F04 | profiles/preferences / App | ProfileIntent, PreferencesIntent, OwnedObjectRequest, ProfileFieldIntent, FiltersIntent, AreaIntent, AreaQuery → OwnProfile, OwnPreferences, OwnProfileFields, OwnFilters, OwnArea, NearestArea, ProfileCatalog, OwnCompletion, OwnChangeLimits | Wrong owner edit/read rejected; unknown dimension/option policy rejected; public birth leakage rejected |
 | F05 | profiles/media / App status; provider bytes | MediaIntent, OwnedObjectRequest → MediaLifecycle, MediaUploadGrant, MediaCollection | Upload cannot skip quarantine/review; wrong owner reorder/remove fails; provider purge completion separate; `approve` and `reject` are the automated check's (`system`; SV2 Stage B, OD-61), and `restrict_media` stays the moderator's |
 | F06 | profiles/eligibility / App | VisibilityIntent → OwnProfile | Pause invalidates queues; resume rechecks current visibility eligibility; unknown pause/contact policy denies contact |
 | F07 | eligibility/discovery / App bounded queue; HDE permitted output | PageRequest → CandidatePage, CandidateCardPage | Wrong-viewer/stale cursor rejected; no eligible candidates returns empty and no provider call |

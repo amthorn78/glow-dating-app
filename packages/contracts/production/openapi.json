@@ -298,6 +298,12 @@
       },
       "MatchList": {
         "$ref": "./gapp-api-v1.schema.json#/$defs/MatchList"
+      },
+      "OwnChangeLimit": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/OwnChangeLimit"
+      },
+      "OwnChangeLimits": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/OwnChangeLimits"
       }
     }
   },

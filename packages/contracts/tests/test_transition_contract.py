@@ -1043,3 +1043,106 @@ class SV4StageATwoContractTests(unittest.TestCase):
             {"$ref": "#/$defs/MatchList"},
             schema["$defs"]["AppResponse"]["properties"]["data"]["oneOf"],
         )
+
+
+class SV2LContractTests(unittest.TestCase):
+    """SV2-L (its brief's D4; OD-64; DM-119's BF4): the change limits' own read,
+    ``OwnChangeLimits``, joins F02's and F04's responses, projected to the owner only. The two
+    answers that hold a field's value and the birth date stay closed, so neither gains a count.
+    No request contract and no transition is added."""
+
+    def test_the_change_limits_are_the_owners_own_and_additive(self):
+        for flow_id in ("F02", "F04"):
+            self.assertEqual(
+                read_projection(flow_id, "OwnChangeLimits", OWNER), "allowed", flow_id
+            )
+            for context in (
+                replace(OWNER, actor_id="other-member"),
+                replace(OWNER, session_state="revoked"),
+                PARTICIPANT,
+                STAFF,
+                SYSTEM,
+                Context(None, "provider", None),
+                Context(None, "public", None),
+            ):
+                with self.subTest(flow=flow_id, context=context):
+                    self.assertEqual(
+                        read_projection(flow_id, "OwnChangeLimits", context), "not_found"
+                    )
+        flows = {flow["id"]: flow for flow in FLOWS_JSON["flows"]}
+        # Appended: each flow's earlier responses are as they were, in their order.
+        self.assertEqual(
+            {
+                flow_id: flow["response_contracts"]
+                for flow_id, flow in flows.items()
+                if "OwnChangeLimits" in flow["response_contracts"]
+            },
+            {
+                "F02": [
+                    "OnboardingEligibility",
+                    "OwnSensitiveConsent",
+                    "OwnAgeState",
+                    "OwnChangeLimits",
+                ],
+                "F04": [
+                    "OwnProfile",
+                    "OwnPreferences",
+                    "OwnProfileFields",
+                    "OwnFilters",
+                    "OwnArea",
+                    "NearestArea",
+                    "ProfileCatalog",
+                    "OwnCompletion",
+                    "OwnChangeLimits",
+                ],
+            },
+        )
+        for flow in flows.values():
+            with self.subTest(flow=flow["id"]):
+                self.assertNotIn("OwnChangeLimits", flow["request_contracts"])
+                for rule in flow["transitions"]:
+                    self.assertNotIn("limit", rule["event"])
+
+    def test_a_time_is_given_exactly_when_none_is_left(self):
+        definitions = json.loads((ROOT / "production/gapp-api-v1.schema.json").read_text())["$defs"]
+        field, limits = definitions["OwnChangeLimit"], definitions["OwnChangeLimits"]
+        self.assertEqual(
+            field["allOf"],
+            [
+                {
+                    "if": {
+                        "properties": {"changes_left": {"const": 0}},
+                        "required": ["changes_left"],
+                    },
+                    "then": {"properties": {"next_change_at": {"$ref": "#/$defs/Instant"}}},
+                    "else": {"properties": {"next_change_at": {"type": "null"}}},
+                }
+            ],
+        )
+        self.assertEqual(sorted(field["properties"]), ["changes_left", "next_change_at"])
+        # The three limited fields and the birth date's corrections, and nothing else: no
+        # "looking for", no value, and no change made.
+        self.assertEqual(
+            limits["required"],
+            ["kind", "gender", "orientation", "relationship_status", "birth_date"],
+        )
+        self.assertEqual(sorted(limits["properties"]), sorted(limits["required"]))
+        self.assertEqual(
+            limits["properties"]["birth_date"]["required"], ["corrections_left"]
+        )
+        for definition in (field, limits, limits["properties"]["birth_date"]):
+            self.assertFalse(definition["additionalProperties"])
+        # The ceilings are the transport's: above the largest limit the console can publish.
+        self.assertEqual(field["properties"]["changes_left"]["maximum"], 100)
+        self.assertEqual(
+            limits["properties"]["birth_date"]["properties"]["corrections_left"]["maximum"], 100
+        )
+        # The two closed answers a count was not added to (DM-119, BF4).
+        self.assertEqual(
+            sorted(definitions["OwnFieldValue"]["properties"]),
+            ["choose_again", "own_words", "shown", "value_ids", "version"],
+        )
+        self.assertEqual(
+            sorted(definitions["OwnAgeState"]["properties"]),
+            ["birth_date", "kind", "state", "version"],
+        )
