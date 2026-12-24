@@ -312,8 +312,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-12 | 23 Dec 2026 | accuracy | The manager's sentence in the CI policy said that the composed job masks each line of the signing key. The command leaves out the key's first and last line, which are fixed words. The manager had read the command. Corrected before the Dev Manager's read of that text. Breaks PF02-R51, a repeat | C2's exact-head review |
 | AM16-13 | 23 Dec 2026 | design | DM-116 proposed two forms for C2-C1 that would not have worked. The wait for a failed wake let a healthy one starve once more than about sixty fail; the manager had tried twelve and wrote "whatever arrives". The check for a lost session asked the connection after the step, when Django had already opened a new one; the manager had not tried it, and said only that no database case was run. No effect: both were changed before the prompt. Breaks PF02-R14 (the mechanism named without reading what Django does on the way out of a transaction), a repeat | Dev Manager 9, in DM-116 |
 | AM16-14 | 23 Dec 2026 | accuracy | Wrote that no step that loses its session at every try is known, and that later lanes stop only behind 60 inputs at once, and recommended a stated limit on that ground. The photo steps are such steps, and three are enough. The P11 plan already said that their calls are made inside the step's transaction. Breaks PF02-R51, a repeat, which gains two words | C2-C1's exact-head review |
+| AM16-15 | 24 Dec 2026 | accuracy | Correcting the P11 plan's count of the calls that can stand between two of chat's turns, wrote "The entry says all of it". It did not: the push lane also ends sessions, and each end discards up to ten tokens with no lease to bound it. The manager had read the sweep's calls, and taken the push lane's from the review. Breaks PF02-R51 (*every* only after tracing each path), a repeat | Dev Manager 9, in DM-118 |
 
 ## App Manager 16
+
+### AM16-15 — "The entry says all of it", with one lane not traced (accuracy)
+
+- **What happened:** C2-C2's delta review found that the P11 plan's count of provider steps between two of chat's turns was too low as a ceiling, and named the push lane's ten deliveries and the sweep's calls. The manager counted the sweep's, 1,000, and wrote in the SV5 record that the entry now said all of it. It took the push lane's bound, "its lease of about 30 seconds", from the review without reading what else that lane does. For the end of a session, `_logout` discards the token of each of its devices after its commit, up to ten calls, and nothing checks the time.
+- **Caught by:** Dev Manager 9, in DM-118 (BE1).
+- **Effect:** none on code. The entry stood short from `82840d4` until this correction; it is for P11, which has not begun.
+- **Correction:** DM-118's pair 1. The manager then followed each lane between two of chat's turns to its calls, and found no other.
+- **Prevention:** PF02-R51 as it stands: *all*, like *every*, only after each path is traced by the one who writes it. A reviewer's list is a start, not the trace.
 
 ### AM16-14 — "No such step is known", with no search (accuracy)
 

@@ -330,11 +330,11 @@ From SV5 C2 (its [record](evidence/2026-12-22-sv5-composed-server-worker.md), "C
 For the worker, before it is deployed (SV5 C2-C1's review, F2; DM-117):
 
 - **How long chat waits behind slow calls.** A lost session ends its lane's turn and no more, so no lane is left out. But chat has one turn in a pass, and much can stand between two of its turns:
-  - up to ten notification deliveries, each able to use its lease of about 30 seconds;
+  - up to ten events of the push lane. A notification can use its lease of about 30 seconds. The end of a session discards the token of each of its devices, up to ten calls to the token store, and no lease bounds those;
   - once a minute, the notification sweep, with up to 1,000 calls to the token store: 500 in each of two of its steps;
   - up to 45 photo and chart steps: five in each of the four wake-up lanes that ask a provider, and five in each of the five state sweeps. A photo step can wait twice, and the deadline above, in "The ports' calls", holds for each wait.
 
-  With 35 failing photo calls a pass, in a model, chat waited 1,015 seconds at 29 seconds a call, 350 at 10 and 70 at 2. So each of these deadlines is set from the wait chat may have and from how many calls can stand in it, and not only from the session's or the lease's 30 seconds; or the slow calls leave the loop that delivers chat.
+  With 35 failing photo calls a pass, in a model, chat waited 1,015 seconds at 29 seconds a call, 350 at 10 and 70 at 2. So each of these deadlines is set from the wait chat may have and from how many calls can stand in it, and not only from the session's or the lease's 30 seconds; or the slow calls leave the loop that delivers chat. These counts are as at `75b6c65`: before P11 sets a deadline, it counts the calls again in the code (DM-118).
 
 For the real chat provider, before it is first used (DM-116, BC9):
 
