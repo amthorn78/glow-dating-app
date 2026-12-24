@@ -181,12 +181,12 @@ SV5 closed with PR69's merge at `23c7429`. Its four sections (from SV4, and to A
 Seven points on `main` before SV2-L ([the report](../testing/evidence/2026-12-24-sv2-l-review.md), B1 to B7). The homes below are settled (DM-120). None is open to anyone today: nothing is deployed, and no real member exists.
 
 - **B1, for P07, before its console publishes a list:** the console can retire every live value of gender or "looking for" (`glow_domain/profile_settings.py`, `_list_refusals`), and then no member can save that field until another publication. A fixed limit: a mandatory field's list keeps at least one live value.
-- **B2, for SV2-L's correction C1** (DM-120): with the onboarding consent's setting missing or broken, a date under 18 does not reset the state, since the reset ends with the recompute, which reads that setting (`glow_profiles/operations.py`, `_reset_failing_date`; `recompute.py`). Only a damaged database gets there. It is no part of G-01's question, which is who may bring such an account back.
+- **[Taken by SV2-L C1, `253704a`]** **B2** (DM-120): with the onboarding consent's setting missing or broken, a date under 18 does not reset the state, since the reset ends with the recompute, which reads that setting (`glow_profiles/operations.py`, `_reset_failing_date`; `recompute.py`). Only a damaged database gets there. It is no part of G-01's question, which is who may bring such an account back.
 - **B3, for the next change to `glow_profiles/idempotency.py`:** a request's digest does not name its account, so the same command from two accounts leaves the same digest for 24 hours. Someone who reads the database can read the values themselves, so it tells them little; the salt names the account when the file next changes.
 - **B4:** known, "Carried to P10" (A2R-4). It holds for the new route too.
 - **B5, for P11:** known, the P11 plan's entries on the database's server log; the digest of a value left joins them (F3).
 - **B6, for P11's migration plan:** migrations 0007, 0009 and 0012 cannot be reversed and applied again once a setting has a second version: the next publication fails. An applied seed does not change, so the plan says that they are not reversed after a publication.
-- **B7, for SV2-L's correction C1** (DM-120), the next change to `profile_support.py`: `years_ago` gives an age one year short on a 29 February. In a common year it takes 28 February.
+- **[Taken by SV2-L C1, `253704a`]** **B7** (DM-120): `years_ago` gives an age one year short on a 29 February. In a common year it takes 28 February.
 
 **From its findings on SV2-L, for P07:** a birth date's lift takes a free reason, so staff can type a date into it, which the audit then keeps; and a lift that finds nothing to free (`no_change`) keeps no request ID, so the same request sent again later can lift a new change.
 
@@ -230,12 +230,12 @@ Seven points on `main` before SV2-L ([the report](../testing/evidence/2026-12-24
   - **[SV2-L, `eb75c57`, took `profile_scan.py`'s; the other three are open.]** **`chat_scan.py`, `discovery_scan.py`, `profile_scan.py` and `identity_scan.py`** (the proof): each passes a suite that reports 0 held and 0 read, and a missing results file, as `composed_scan.py` did before C2-C1 (B2; DM-116, BC10). `identity_scan.py` also accepts its clean words anywhere in the log, not only as a line of their own. Each takes the same change.
   - **`services/api/glow_chat/delivery.py`** (line 4) says that each due event becomes exactly one provider call. Some need none (B4).
   - **`services/api/glow_server/worker.py`** (line 139 at `75b6c65`): taking out `_lane`'s renewal of the connection after a failure fails no test. It does no harm, since the next lane renews first (C2-C2's delta review, 3).
-  - **[Taken by SV2-L, `eb75c57`, but for the test's first injection, which its correction C1 takes]** **`services/api/tests/test_server_worker.py`:** `test_neither_the_failed_wakes_nor_the_new_ones_hold_the_other` still swallows a `SessionLost` from `_lane`, which no longer raises one. Four other tests would notice the old rule (the same review, 4).
+  - **[Taken by SV2-L, `eb75c57`, and for the test's first injection by its correction C1, `253704a`]** **`services/api/tests/test_server_worker.py`:** `test_neither_the_failed_wakes_nor_the_new_ones_hold_the_other` still swallows a `SessionLost` from `_lane`, which no longer raises one. Four other tests would notice the old rule (the same review, 4).
   - **The proof's `__main__.py`** (lines 47 to 54) says that only two commands accept the composed settings. `composed-serve` and `composed-code` do too.
   - **`.github/workflows/foundation.yml`** (lines 124 to 126): the comment says that the leftover `apt-get` holds the lock, so the same command could never pass after a time limit. It can hold it, as the CI policy now says.
 - **From SV2-L's record** (24 December 2026; the lines are as at `eb75c57`), two docstrings outside its paths:
   - **`services/api/glow_profiles/__init__.py`** (lines 9 to 11) says that each staff operation takes a reason, and lists neither `change_limits` nor the staff read.
-  - **`services/api/glow_profiles/settings_store.py`,** `read_unlocked`: "for a read that writes nothing". The retention sweep reads through it before it writes. **Closes when C1 lands** (DM-120): the sweep then takes the setting with `read_shared`.
+  - **[Closed by SV2-L C1, `253704a`]** **`services/api/glow_profiles/settings_store.py`,** `read_unlocked`: "for a read that writes nothing". The retention sweep read through it before it wrote; since C1 it takes the setting with `read_shared` (DM-120).
 
 ## Carried to the next change to the proof's row-lock record (SV3's D14; B-C6's short review)
 

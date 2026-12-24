@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (24 December 2026; SV2-L's correction, C1, with Nathan)
+# Current handoff — App Manager 16 (24 December 2026; SV2-L C1 built and verified; its exact-head review next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Nathan | SV2-L C1's session, from [its prompt](../ephemeral/2026-12-24-sv2-l-c1-prompt.md), and its report | Asks Nathan; nothing else starts (one item at a time) |
+| App Manager 16 | PR70's run and Codex, then Nathan | C1's exact-head review, from [its prompt](../ephemeral/2026-12-24-sv2-l-c1-review-prompt.md), and its report | Asks Nathan; nothing else starts (one item at a time) |
 
 ## Next actions
 
-1. **SV2-L, the change limits of OD-64** (PF01 §8, "Server slices"): [its brief](../planning/sv2-l-change-limits.md), revision 3, holds DM-119's and DM-120's words. It is built, verified and on the manager branch (code `eb75c57`; [the record](../testing/evidence/2026-12-24-sv2-l-change-limits.md)). [Its exact-head review](../testing/evidence/2026-12-24-sv2-l-review.md) asks for changes, two of them blocking. DM-120 (`8019121`) settled the correction. **Next:** C1; the manager's verification; PR70's run and Codex; a full exact-head review; the Dev Manager's pre-merge read, DM-121; the merge. **SV5 is closed** ([the receipt](../testing/evidence/2026-12-22-sv5-composed-server-worker.md), "C2's merge: SV5 is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV2-L, the change limits of OD-64** (PF01 §8, "Server slices"): [its brief](../planning/sv2-l-change-limits.md), revision 3, holds DM-119's and DM-120's words. It is built, verified and on the manager branch (code `eb75c57`; [the record](../testing/evidence/2026-12-24-sv2-l-change-limits.md)). [Its exact-head review](../testing/evidence/2026-12-24-sv2-l-review.md) asks for changes, two of them blocking. DM-120 (`8019121`) settled the correction, C1, which is built, verified and on the manager branch (code `253704a`). **Next:** PR70's run and Codex; C1's full exact-head review; the Dev Manager's pre-merge read, DM-121; the merge. **SV5 is closed** ([the receipt](../testing/evidence/2026-12-22-sv5-composed-server-worker.md), "C2's merge: SV5 is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (24 December 2026)
 
 - **Open PRs:** PR70 (SV2-L), a draft, from the manager branch.
-- **Remote branches, eight:** `main` (`23c7429`); `docs/sv2-l-review` (`4035756`, the review, merged here; the cleanup takes it); `claude/keen-cray-sn76tl` (`5da2758`, SV2-L's session, merged here; the cleanup takes it); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`8019121`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, nine:** `main` (`23c7429`); `claude/brave-johnson-ihnapk` (`2a69cc8`, SV2-L C1's session, merged here; the cleanup takes it); `docs/sv2-l-review` (`4035756`, the review, merged here; the cleanup takes it); `claude/keen-cray-sn76tl` (`5da2758`, SV2-L's session, merged here; the cleanup takes it); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`8019121`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

@@ -323,7 +323,7 @@ fixture are made at each use.
 it, so every session stops verifying: every pending sign-up, verification and
 reset ends, and every signed-in member signs in again. Every discovery cursor
 issued before stops being accepted. The count of every limit that the shared cache
-holds, which are allauth's sign-in limits, starts again, because the cache stores
+holds, which are allauth's (sign-in, sign-up and the rest), starts again, because the cache stores
 each key as a digest keyed with it (below). The change limits' counts are rows of
 their own and stay (`ProfileChange`; SV2-L). Passwords
 are not affected. The digests of the values members left, in the same table,
@@ -342,7 +342,7 @@ creates a database for the app sets that comment (`COMMENT ON DATABASE … IS
 'glow-app:…'`). The refusal names no value. `dbshell` is refused, since it would
 start `psql` outside that check. Transactions are READ COMMITTED.
 
-**The shared cache** (D7). allauth counts its sign-in limits in Django's cache;
+**The shared cache** (D7). allauth counts its limits, sign-in's and sign-up's among them, in Django's cache;
 the composed server's is Django's database cache, in one table made by a reviewed
 migration (`glow_server` 0001), so that every server process counts in the same
 place. Each stored key is an HMAC-SHA256 of allauth's key under `SECRET_KEY`, so

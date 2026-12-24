@@ -614,3 +614,18 @@ On throwaway PostgreSQL 17.11 servers under P06.DB's D4: the workflow's image by
 - **A 29 February is shown by a stand-in for the database's date,** never by a run on that day.
 - **The two orders are shown for one publication and one step.** A run of many is the concurrency run's, whose worker sweeps while no setting of the limits is published.
 - **For the manager:** the carried entry on `settings_store.read_unlocked`'s docstring closes with this (DM-120, BG6), since the sweep no longer reads through it.
+
+## Manager verification of C1 (24 December 2026)
+
+App Manager 16 read the correction whole at its code head, `253704a`, with this record's section "C1", against DM-120's section 2 and the brief's revision 3. **It is what DM-120 settled, in the owned paths, with nothing weakened that the manager can find.** The branch is merged into the manager branch.
+
+- **The run of record,** 51643159591: a push of `253704a`, first attempt, thirteen of thirteen jobs. The counts, read from the jobs' logs, are the record's: 1052, 510, 57 and 648 tests; ordering 56, 108 and 66, identity 55, discovery 70, chat 80, profile 91, composed 54. The new composed case took 5.5 seconds, and its log shows each wait with the process that held the lock. The concurrency run: 870 writes, 23 pushes, no deadlock.
+- **The trusted classifier:** `"full": true`. **The diff:** 22 files, each an owned path; `settings_store.py` and `staff.py` unchanged. 112 lines added and 41 removed in eight application files, docstrings included. The trial's 87 lines were before docstrings.
+- **Run again by the manager,** on an export of `253704a`, with no database: the API's 1052 tests and the proof's 510, lint, format and types on both, and the models' static check. All pass.
+- **The manager's own reversals,** ten, offline: nine fail a test. They are: the date's rule from two corrections counted; the read asked with another account's age state; 0016's refusal from version 3, and by any setting's version; a marked row's 180 days left out; the content not checked; the setting read with nothing held; the reset without its keyword; and the digests not held before a withdrawal.
+- **One passes every test:** `corrections_left` answers 0 for an account with no age state too, and taking that half out changes nothing a test sees. It is on the safe side, and no account should reach it, since sign-up writes the row. The review is asked to judge it.
+- **Each earlier test changed** is in the prompt's table, or is the profile case that counts the table's constraints, whose fifth is the prompt's own.
+- **The limit it states on 0016** is accepted, for the review and DM-121 to judge: the reversal looks, then deletes, with no lock held. DM-120's form has none, and a reversal is an operator's act.
+- **One wording mended here:** `configuration.md` called the limits in the shared cache allauth's sign-in limits, in two places. They are sign-up's and others' too.
+
+**What its report addresses to the manager, and where each goes:** the carried entry on `read_unlocked`'s docstring, closed; the branch's move while it worked, merged with no conflict; no open question; no new defect on `main`. **Next:** PR70's run and Codex on the commit that holds [the review prompt](../../ephemeral/2026-12-24-sv2-l-c1-review-prompt.md); a full exact-head review; DM-121.
