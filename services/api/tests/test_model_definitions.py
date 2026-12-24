@@ -941,7 +941,9 @@ assert {c.name for c in row.constraints} == {'glow_persistence_discoverypriority
     'discovery_priority_category', 'discovery_priority_name', 'discovery_priority_importance',
     'discovery_priority_level', 'discovery_priority_one_first', 'discovery_priority_first_counts'}
 assert not [r for r in row.related_objects]
-assert [value for value, _ in row.get_field('category').choices] == list(m.DISCOVERY_CATEGORIES)
+from glow_domain import priorities
+assert m.DISCOVERY_CATEGORIES == priorities.CATEGORIES
+assert [value for value, _ in row.get_field('category').choices] == list(priorities.CATEGORIES)
 own = m.Preferences._meta
 assert own.get_field('priority_day').null and own.get_field('priority_changes').default == 0
 assert 'preferences_priority_count' in {c.name for c in own.constraints}
