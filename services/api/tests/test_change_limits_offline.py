@@ -1157,7 +1157,7 @@ print(json.dumps({"found": found, "records": records}))
         )
 
     def test_the_one_code_is_the_profile_slices_limit_alone(self) -> None:
-        # No other refusal of the profile operations uses it.
+        # No other refusal of the profile operations uses it but SV3-P's limit of its own.
         raising: dict[str, Any] = {}
         for name, tree in modules().items():
             codes = {
@@ -1177,7 +1177,10 @@ print(json.dumps({"found": found, "records": records}))
                     "ORIENTATION_LIMIT",
                     "RELATIONSHIP_STATUS_LIMIT",
                     "BIRTH_DATE_LIMIT",
-                ]
+                ],
+                # SV3-P (its brief's D7): the day's limit on the discovery priorities, the one
+                # other refusal of this code.
+                "operations.py": ["PRIORITIES_LIMIT"],
             },
         )
 

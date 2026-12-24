@@ -1094,6 +1094,8 @@ class SV2LContractTests(unittest.TestCase):
                     "ProfileCatalog",
                     "OwnCompletion",
                     "OwnChangeLimits",
+                    # SV3-P: appended after it.
+                    "OwnPriorities",
                 ],
             },
         )
@@ -1146,3 +1148,110 @@ class SV2LContractTests(unittest.TestCase):
             sorted(definitions["OwnAgeState"]["properties"]),
             ["birth_date", "kind", "state", "version"],
         )
+
+
+class SV3PContractTests(unittest.TestCase):
+    """SV3-P (its brief's D7; OD-87, OD-102; DM-122): the discovery priorities' command and the
+    owner's read, ``PrioritiesIntent`` and ``OwnPriorities``, each joining its union and F04 at the
+    end. Nothing existing changes, and no transition is added."""
+
+    CATEGORIES = [
+        "harmony",
+        "heat",
+        "communication",
+        "alignment",
+        "comfort",
+        "consistency",
+        "expansion",
+        "creativity",
+        "drive",
+        "balance",
+    ]
+
+    def setUp(self):
+        path = ROOT / "production/gapp-api-v1.schema.json"
+        self.definitions = json.loads(path.read_text(encoding="utf-8"))["$defs"]
+
+    def test_the_priorities_are_the_owners_own_and_join_f04_at_its_end(self):
+        self.assertEqual(read_projection("F04", "OwnPriorities", OWNER), "allowed")
+        for context in (
+            replace(OWNER, actor_id="other-member"),
+            replace(OWNER, session_state="revoked"),
+            PARTICIPANT,
+            STAFF,
+            SYSTEM,
+            Context(None, "provider", None),
+            Context(None, "public", None),
+        ):
+            with self.subTest(context=context):
+                self.assertEqual(read_projection("F04", "OwnPriorities", context), "not_found")
+        for flow in FLOWS_JSON["flows"]:
+            with self.subTest(flow=flow["id"]):
+                own = flow["id"] == "F04"
+                self.assertEqual("OwnPriorities" in flow["response_contracts"], own)
+                self.assertEqual("PrioritiesIntent" in flow["request_contracts"], own)
+                for rule in flow["transitions"]:
+                    self.assertNotIn("priorit", rule["event"])
+        flow = next(flow for flow in FLOWS_JSON["flows"] if flow["id"] == "F04")
+        # Appended: F04's earlier requests are as they were, in their order.
+        self.assertEqual(
+            flow["request_contracts"],
+            [
+                "ProfileIntent",
+                "PreferencesIntent",
+                "OwnedObjectRequest",
+                "ProfileFieldIntent",
+                "FiltersIntent",
+                "AreaIntent",
+                "AreaQuery",
+                "PrioritiesIntent",
+            ],
+        )
+        self.assertEqual(flow["response_contracts"][-1], "OwnPriorities")
+        self.assertEqual(flow["projection_roles"]["OwnPriorities"], ["owner"])
+        intents = self.definitions["AppIntent"]["oneOf"]
+        answers = self.definitions["AppResponse"]["properties"]["data"]["oneOf"]
+        self.assertEqual(intents[-1], {"$ref": "#/$defs/PrioritiesIntent"})
+        self.assertEqual(answers[-1], {"$ref": "#/$defs/OwnPriorities"})
+
+    def test_the_command_names_both_or_neither_and_all_ten_by_name(self):
+        intent, ten = self.definitions["PrioritiesIntent"], self.definitions["CategoryPriorities"]
+        self.assertEqual(self.definitions["DiscoveryCategory"]["enum"], self.CATEGORIES)
+        self.assertEqual(ten["required"], self.CATEGORIES)
+        self.assertEqual(list(ten["properties"]), self.CATEGORIES)
+        self.assertEqual(
+            {json.dumps(each) for each in ten["properties"].values()},
+            {json.dumps({"$ref": "#/$defs/CategoryPriority"})},
+        )
+        self.assertEqual(intent["required"], ["operation", "meta", "number_one", "priorities"])
+        self.assertEqual(
+            intent["allOf"],
+            [
+                {
+                    "if": {
+                        "properties": {"number_one": {"type": "null"}},
+                        "required": ["number_one"],
+                    },
+                    "then": {"properties": {"priorities": {"type": "null"}}},
+                    "else": {"properties": {"priorities": {"$ref": "#/$defs/CategoryPriorities"}}},
+                }
+            ],
+        )
+
+    def test_the_answer_holds_the_owners_set_and_what_the_server_does_and_no_more(self):
+        answer, one = self.definitions["OwnPriorities"], self.definitions["CategoryPriority"]
+        self.assertEqual(
+            answer["required"],
+            ["kind", "version", "number_one", "priorities", "changes", "ranking", "zero_rule"],
+        )
+        self.assertEqual(sorted(answer["properties"]), sorted(answer["required"]))
+        # What is left, and when, is the existing DTO, by reference.
+        self.assertEqual(answer["properties"]["changes"], {"$ref": "#/$defs/OwnChangeLimit"})
+        self.assertEqual(sorted(one["properties"]), ["importance", "level"])
+        self.assertEqual(sorted(one["required"]), ["importance", "level"])
+        names = ("PrioritiesIntent", "OwnPriorities", "CategoryPriorities", "CategoryPriority")
+        for name in names:
+            with self.subTest(definition=name):
+                self.assertFalse(self.definitions[name]["additionalProperties"])
+                self.assertNotIn("band", self.definitions[name]["properties"])
+                self.assertNotIn("fit", self.definitions[name]["properties"])

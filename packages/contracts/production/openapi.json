@@ -304,6 +304,21 @@
       },
       "OwnChangeLimits": {
         "$ref": "./gapp-api-v1.schema.json#/$defs/OwnChangeLimits"
+      },
+      "DiscoveryCategory": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/DiscoveryCategory"
+      },
+      "CategoryPriority": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/CategoryPriority"
+      },
+      "CategoryPriorities": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/CategoryPriorities"
+      },
+      "PrioritiesIntent": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/PrioritiesIntent"
+      },
+      "OwnPriorities": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/OwnPriorities"
       }
     }
   },
