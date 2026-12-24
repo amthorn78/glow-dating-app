@@ -317,8 +317,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-17 | 24 Dec 2026 | accuracy | SV2-L's prompt said that the profile suite's `pointers.one_order_in_every_transaction` "today runs none of the three" writers and reads it was to gain. It ran two of them, inside `ready_member`, the helper it calls. The manager had searched the case's own lines and not followed the helper. No effect: the session saw it and names each. Breaks PF02-R51 (*none* only after tracing), a repeat | SV2-L's implementation session |
 | AM16-18 | 24 Dec 2026 | accuracy | The text SV2-L's review prompt was scored on says that the reviewer can run three proof suites on a local database; the prompt asks for two. The file and line counts were taken by command before the text was written, and this one was not. The reading may have moved by it; it stands, with the note in its row. Breaks PF02-R53, a repeat of AM16-11 | App Manager 16, on creating the reading's row |
 | AM16-19 | 24 Dec 2026 | accuracy | Wrote in SV2-L's verification that the code follows D1 to D8 "as written". It could not: D1 says that nothing in the item brings back an account that entered a date under 18 with no correction left, and D2 applies a raised number of corrections to everyone at once. The manager had put both passages into the brief by script, without reading one against the other, and in the verification read each decision against the code and not against the next. It also missed that the sweep reads its setting with nothing held. Breaks PF02-R51 and R18, repeats | SV2-L's exact-head review, F1 and F2 |
+| AM16-20 | 24 Dec 2026 | accuracy | B6's entry, for P11's migration plan, had two faults. It said that an applied seed does not change, though the project's migration plan lets a migration be amended until its first application to a database that lasts, and none has had one. And when C1's review added reversing 0015 and 0016 while version 1 is the only one, the manager put that under the entry's old rule, "not reversed after a publication", which does not cover it. No effect: corrected before the merge. Breaks PF02-R14 (the rule's text not read), a repeat | Dev Manager 10, in DM-121 (BH1) |
+| AM16-21 | 24 Dec 2026 | completeness | Recorded C1's review's N2, two guides that leave out an earlier lift, as "Done here: both guides name it", without searching for the claim's own words. `staff.py`'s docstring has it too. No effect: the third home is in the carried entry. Breaks PF02-R03, a repeat | Dev Manager 10, in DM-121 (BH4) |
 
 ## App Manager 16
+
+### AM16-21 — A claim corrected in two homes, with a third not searched for (completeness)
+
+- **What happened:** C1's review named two guides that say an account comes back "once at most" and leave out a lift given earlier. The manager mended both and wrote "Done here". It did not search for the claim's words, so `glow_profiles/staff.py`, line 28, "a lift never brings back an account that entered a date under 18", stayed unnamed.
+- **Caught by:** Dev Manager 10, in DM-121 (BH4).
+- **Effect:** none. It is a docstring, and P07 opens the file.
+- **Correction:** the carried entry names it. A search of the code, the contract, the guides, the brief and the plans for the claim's words finds no fourth home.
+- **Prevention:** PF02-R03 as it stands: for a claim found false, its own words are searched in every docstring and document before any place is treated as the last.
+
+### AM16-20 — A rule for P11 with a wrong ground, and a case it does not cover (accuracy)
+
+- **What happened:** the manager wrote B6's entry from the first review's words: migrations 0007, 0009 and 0012 are not reversed after a publication, since "an applied seed does not change". It had not read `docs/operations/migration-plan.md`, "Amending an unapplied migration". Then it added C1's review's N3 to the entry with "It says so of 0015 and 0016 too". N3 happens before any second publication, so the rule named does not stop it.
+- **Caught by:** Dev Manager 10, in DM-121 (BH1). It had approved the first half in DM-120, and says so.
+- **Effect:** none: P11 has not begun.
+- **Correction:** BH1's words, by script.
+- **Prevention:** PF02-R14 as it stands: before a consultation or an entry rests on a rule, the rule's own text is read. And a case added to a rule is tried against the rule's words.
 
 ### AM16-19 — "D1 to D8 as written", where two of them conflict (accuracy)
 

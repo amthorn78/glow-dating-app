@@ -637,7 +637,7 @@ App Manager 16 read the correction whole at its code head, `253704a`, with this 
 - **What it read on GitHub:** 51643159591, and PR70's run 51645726533 on `d54ce00`: first attempt, thirteen of thirteen jobs. **Codex refused `d54ce00`** on the account's usage limits (18:40 UTC), so this review is the only independent reading of C1 (OD-100).
 - **Nothing withheld:** its one point on `main`, M1, is a docstring's word on a wait that has a bound, and tells no one anything of use.
 
-| Finding | What | The manager's check | Disposition (App Manager 16; for DM-121 to confirm) |
+| Finding | What | The manager's check | Disposition (App Manager 16; confirmed in DM-121, with the changes below) |
 |---|---|---|---|
 | M1, nit, on `main` | `retention.py`'s docstring says a held row is "never waited for". The events step skips a held event, and its delete waits for a held ledger row, up to the lock timeout; then that step fails alone | **Right,** by the statement: only the events are locked with `SKIP LOCKED` | Carried to the file's next change |
 | N1, nit | C1 repeats it: "The one wait is the last step's" | **Right** | The same entry |
@@ -650,4 +650,7 @@ App Manager 16 read the correction whole at its code head, `253704a`, with this 
 - **N5's line, for "what each suite's scan reads":** none looks for the digest of a value just chosen, which the app works out only to compare and stores nowhere.
 - **What it read more narrowly than asked** is listed in its report. The manager read C1's whole diff, with the guides and the README. The generated contract files are the first review's, unchanged since.
 
-**Next:** DM-121, the Dev Manager's pre-merge read.
+**DM-121** (Dev Manager 10, 24 December 2026; [report](../../continuity/dev-manager/reviews/2026-12-24-dm-121-sv2-l-pre-merge-read.md), `f43a9cf`): the pre-merge read. **PR70 may merge on it, under BH5; no code changes.** It read C1's whole diff and what the first session left, and ran its own checks. The dispositions above stand, with these changes:
+- **N3 and N4** (BH1): B6's entry had a wrong ground and a rule that did not cover N3. In its new words P11 chooses, before its first application to a database that lasts, between reversals that refuse and a plan that forbids them for all five files.
+- **N2** (BH4): a third home, `staff.py`'s docstring, joins the carried entry.
+- **A mark** (BH3) is a return *at or past* the pattern, as the code has it. The brief and `data-model.md` now say so.
