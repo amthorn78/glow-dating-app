@@ -80,8 +80,8 @@ type Stop = threading.Event | StopFlag
 
 
 class SessionLost(OperationalError):  # type: ignore[misc]
-    """A step or a settlement lost its session, whether it raised or answered ``error``: the pass
-    ends (DM-114, R7; DM-116). The next one takes a new connection, and the lock, first."""
+    """A step or a settlement lost its session, whether it raised or answered ``error``: its lane's
+    turn ends, not the pass (DM-117). The later lanes take a new connection, and the lock, first."""
 
 
 class Worker:
@@ -131,7 +131,7 @@ class Worker:
         connections.usable_connection()
         try:
             return work()
-        except (ForeignDatabase, SessionLost):
+        except ForeignDatabase:
             raise
         except Exception:
             diagnostics.warning("lane_failed", lane=name)
@@ -214,9 +214,9 @@ class Worker:
         page = list(pending.exclude(pk__in=failed)[:PHOTO_EVENTS])
         due = [key for key, at in failed.items() if at <= now]
         due = due[: max(1, PHOTO_EVENTS - len(page))]
-        again = list(pending.filter(pk__in=due))
+        again = sorted(pending.filter(pk__in=due), key=lambda event: due.index(event.id))
         for key in set(due) - {event.id for event in again}:
-            del failed[key]  # No longer pending: its settlement was committed after all.
+            del failed[key]  # Settled after all, or its lane's adapter is missing.
         page = page[: PHOTO_EVENTS - len(again)]
         return again + page if lane in self.turned else page + again
 

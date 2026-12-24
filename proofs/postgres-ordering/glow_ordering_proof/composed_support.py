@@ -1104,13 +1104,15 @@ class Crowd:
         seconds: float,
         limit: float,
         until_deadlock: bool,
+        enough: Callable[[], bool],
     ) -> Tally:
         """Every client in a thread of its own, on a server of its own, for ``seconds``, and then
-        on until each kind has its least number, to ``limit`` at most (R1; DM-116, BC6): each time
-        one of the kinds furthest from its least number. Once ``seconds`` are over, a kind of
-        ``USES_UP`` that has its own is left out, and every other one goes on beside the short ones,
-        so that what these need is still there and they still meet the others. With
-        ``until_deadlock`` the first deadlock ends it sooner."""
+        on until each kind has its least number and ``enough`` says that the pushes have theirs, to
+        ``limit`` at most (R1; DM-116, BC6; DM-117, F3): each time one of the kinds furthest from
+        its least number. Once ``seconds`` are over, a kind of ``USES_UP`` that has its own is left
+        out, and every other one goes on beside the short ones, so that what these need is still
+        there and they still meet the others. With ``until_deadlock`` the first deadlock ends it
+        sooner."""
         from django.db import connection
 
         tally, began = self.tally, time.monotonic()
@@ -1126,7 +1128,7 @@ class Crowd:
         def goes_on() -> bool:
             spent = time.monotonic() - began
             return not over.is_set() and (
-                spent < seconds or (spent < limit and bool(tally.short()))
+                spent < seconds or (spent < limit and (bool(tally.short()) or not enough()))
             )
 
         def client(number: int, server: LoopbackServer) -> None:

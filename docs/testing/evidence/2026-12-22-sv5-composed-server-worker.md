@@ -2397,3 +2397,147 @@ App Manager 16, at the code head `cd5d221` and the records head `575b468`:
 **The manager's check of that form,** on a copy of the whole tree with F3 and N1 too: 10 non-test lines; API 1007, proof 505 and contracts 55 pass, with lint, format and types; six reversals, each caught. In the same model every pass reached its end, in 400 random mixes nothing was held, and the later lanes waited 94 seconds at most behind slow photos in three sweeps, however many. No database case was run.
 
 **A false claim of the manager's,** in "Manager verification of C2-C1", in the P11 plan and in the review's prompt: that the later lanes stop only behind 60 inputs at once, and that no step that loses its session every time is known. The P11 plan's own entry "The ports' calls" says that a photo's calls are made inside its step's transaction (AM16-14). And the 400 mixes of that verification followed a healthy wake and an older failed one, never a wake that had recovered among others that keep losing their sessions, which is F1.
+
+## C2-C2
+
+Implementation session, 24 December 2026, for DM-117's correction. [Prompt revision 1](https://github.com/amthorn78/glow-dating-app/blob/6769b72f8747f6a6790ba6745b6d2e6251964fa8/docs/ephemeral/2026-12-24-sv5-c2-c2-prompt.md) at `6769b72f8747f6a6790ba6745b6d2e6251964fa8`. Branch `claude/amazing-lovelace-qcfg4w`, the session's own. Code `75b6c65cc4a515942f8485b52486b822e4a91dfd`, one commit on the prompt's.
+
+**The four changes are in, in 10 non-test lines, 5 added and 5 removed, all in `worker.py`.** That is the Dev Manager's form (BD6). Nothing else was needed, and no other rule was built.
+
+### The environment check and the start gate
+
+- **Where it ran:** a Claude Code cloud session. `DATABASE_URL`, `HD_API_KEY` and `GEO_API_KEY` were absent, and so was every name with the prefix `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. AWS and GitHub names present (OD-76), names only: `AWS_ACCESS_KEY_ID`, `AWS_CA_BUNDLE`, `AWS_SECRET_ACCESS_KEY`, `GH_NO_UPDATE_NOTIFIER`, `GH_TOKEN`, `GITHUB_TOKEN`.
+- **How each command was started:** the installs, the tests, the suites, the type checks, the classifier, the commit and the push ran under `env -i` with `PATH`, `HOME`, `LANG` and the command's own variables. The installs, the fetches, the push and the Docker daemon also had the proxy and CA variables, by name. **Not so:** reading and searching files, a few read-only `git diff` commands, most of the Ruff runs, the `docker` client and the `GET` reads of GitHub ran in the session's own shell, where the refused names were absent. The names checks were made in that shell at the start, and again by the database runs' own script; they were not repeated before each command.
+- **Versions:** Python 3.12.14, Docker 29.10.2. Node was not used.
+- **The gate:** the clone was shallow, and was completed first. `HEAD` was the prompt's commit, which was also the live manager branch's head; the code was the reviewed code; the listed paths had not changed; the live record had no `C2-C2` heading.
+
+### The changes
+
+| Change | What | Why |
+|---|---|---|
+| BD1 (F2), `_lane` | `except (ForeignDatabase, SessionLost):` is `except ForeignDatabase:` | A step's lost session ended the whole pass, so three slow photos could leave the later lanes out for good. Now it ends its lane's turn: `step_failed` for a wake, then `lane_failed`; the connection is renewed, with the database checked and the lock taken; the later lanes run |
+| BD2 (F1), `_page` | The due wakes are sorted by their place in `due` | They were chosen by the earliest failure and tried in the queue's order, so a recovered wake could wait for good |
+| `SessionLost`'s docstring | Its lane's turn ends, not the pass | BD1 |
+| N5, a comment in `_page` | "Settled after all, or its lane's adapter is missing." | The old one named the first cause only |
+
+`_lane` compared with `main`'s (`9c96de1`): no difference.
+
+**The count,** `git diff --numstat` from the prompt's commit to the code head:
+
+| File | Added | Removed |
+|---|---|---|
+| `services/api/glow_server/worker.py` | 5 | 5 |
+| **Non-test total** | **5** | **5** |
+
+The rest is tests, the proof's case and support modules, and the guides.
+
+**The proof:**
+
+- **F3.** `Crowd.run` takes one more question, `enough`, and goes on after its 45 seconds while a kind is short **or** `enough` says no, to the same 180. `_storm` asks it of the transport's own record since the run's start: accepted pushes, counted as the case counts them at the end. The 8 has a name now, `STORM_PUSHES`, used in both places. No number changed.
+- **N1.** The control's limit is `STORM_SECONDS`, so it ends at 45 seconds at most. The log's line says so.
+
+### Tests and cases
+
+The API's tests go from 1005 to 1007, the composed suite from 50 cases to 51. The proof's stay 505, with more in one of them.
+
+| Test or case | What it shows |
+|---|---|
+| New, API: `test_a_recovered_wake_has_its_turn_behind_ninety_that_still_fail` | F1. Ninety-one wakes fail; then the last would no longer. It settles, tried twice in all: after 108 s where the others raise, after 183 s where they lose their sessions, a second for each step and each pause |
+| New, API: `test_three_photos_that_always_lose_their_session_hold_no_later_lane` | F2, on 120 whole passes of `pass_once`, 31 s a call. Each pass reaches the registry's lane, 63 s after the last at most; the photos' own sweep ran 60 times, 95 s apart at most; every call said `lane_failed`; nothing was settled |
+| New, composed: `lanes.slow_photo_calls_leave_the_later_lanes_their_turn` | F2 on PostgreSQL. The real `media.review`, a sample whose call takes 2 s, and the worker's idle limit at 1 s for this case. In one pass a wake and then the sweep's photo lose their sessions, the sweep was asked and found the three photos, and the settlement's event is delivered. The limit is put back, a new session is seen to have it, and all three photos pass |
+| Changed, composed: `lanes.a_steps_lost_session_ends_its_lanes_turn`, the lock | A rival takes the lock while a photo's call has lost its session. `WorkerBusy` ends the pass, the refused connection is closed, the later lane's event and the wake are pending, nothing is committed. With the lock back, both have their turn |
+| Changed, API: `test_a_steps_lost_session_ends_its_lanes_turn_though_it_answered_error`, N2 | The same session object, which no longer answers, counts as lost, for a wake and for the sweep |
+| Changed, proof: `test_the_run_goes_on_until_each_kind_has_its_least_number`, F3 and N1 | Every kind full and the pushes short: on until they are there, and to the limit if they never are. With the control's limit, no longer than the first seconds |
+
+### Earlier assertions changed
+
+All are in the prompt's list (BD3), and change because the rule does.
+
+| Test or case | Old | New |
+|---|---|---|
+| API `test_a_failed_wake_is_one_events_and_a_lost_session_the_passs`, now `…_its_lanes_turn` | At the lost session `_lane` raises `SessionLost`: `("lost", [5])`; the log has `step_failed` alone | `_lane` answers `False`: `(False, [5])`; `lane_failed` follows `step_failed`. That only the one wake was tried stays |
+| API `test_a_steps_lost_session_ends_the_pass_though_it_answered_error`, now `…_ends_its_lanes_turn_…` | `_lane` raises, or "the pass went on"; the log has `step_failed` for the wake and nothing for the sweep | `_lane` answers `False`; `lane_failed` follows in both. Every other assertion stays |
+| `lanes.a_failed_wake_leaves_the_later_ones_their_turn` | A lost session, a foreign database and a busy lock each end the pass | The last two do; at a lost session the pass goes on. "No later wake was tried" stays for all three |
+| `lanes.a_steps_lost_session_ends_the_pass`, now `…_ends_its_lanes_turn` | "a lost session did not end the pass"; the later lane's event is `pending` after that pass and `delivered` after the next | "a lost session ended the pass"; the event is `delivered` in the same pass. The wake pending, nothing committed, the minute and the settlement stay |
+| `test_the_plan_is_the_pinned_cases_and_names_each_decision` | 50, the old name | 51, the new name, and the new case's |
+
+`test_the_run_goes_on_…` has more; its earlier assertions stay, and its call of `run` names the new question. **No other earlier assertion changed.** Of `test_neither_the_failed_wakes_nor_the_new_ones_hold_the_other` only the comment's words changed.
+
+### The guides' words
+
+By script, each old passage found once: DM-117's pairs 2, 3 and 5, read from its own section 6; and the prompt's three for the proof's README. Pairs 1 and 4 are the manager's.
+
+**One thing to read in pair 3, applied as given:** in the table's cell, the sentence "If it raised, the event is tried again a minute later" now follows the new one about the lane, so "it" is one sentence further from the step it means.
+
+### Reversals
+
+Each in a copy of the tree.
+
+| Taken out or changed | Offline | On PostgreSQL |
+|---|---|---|
+| `SessionLost` put back beside `ForeignDatabase` | Four tests, each with `SessionLost` out of the lane | "a slow photo's lost session ended the pass"; "the chart's reading transaction: a lost session ended the pass"; and `lanes.a_failed_wake_…` |
+| The due wakes in the queue's order | F1's test: `(True, 'held')`, where they lose their sessions | |
+| An entry kept in its place | F1's test: `(False, 'held')`, where they raise | |
+| The session not asked whether it answers | `test_a_steps_lost_session_ends_its_lanes_turn_…`. No test failed before | |
+| No comparison of the session | The same test, and F2's | "the chart's reading transaction: the wake is pending"; "one call by a wake, and one by the photos' own sweep" |
+| The page not turned | `test_neither_…`: `(True, 5, 'held')` | |
+| The lock not taken on a renewed connection | | "another worker's lock ended the pass" |
+| F3: `run` does not ask for the pushes | `test_the_run_goes_on_…`: it ended after 0.30 s | |
+| F3: `_storm` does not pass its question on | The same test | |
+| N1: the control's limit at 180 | The same test | |
+| The control without its turned order | | "the planted order was found", failed after 45.5 s with no deadlock, which shows N1's end too |
+
+### Checks
+
+- **The trusted classifier** (`9c96de1`'s `scripts/change_scope.py`, outside the checkout, `python3 -I`, full SHAs, `--merge-base`): `"full": true`, `behavior-or-empty`, from the prompt's commit and from `main`. **The diff** from the prompt's commit: nine paths, each an owned one. `git diff --check`: clean.
+- **The API,** from `requirements-dev.lock`, `GLOW_ENV=test`: `manage.py check`, no issues; 1007 tests passed; `makemigrations --check --dry-run`, no changes; Ruff, its format check (248 files) and mypy (150) clean. **The proof,** from its own lock: 505 offline tests passed; Ruff, its format check and mypy (89 files) clean. **The contracts' Python tests:** 55. `pip check`: clean.
+- **Local database runs, iteration and not evidence** (P06.DB's D4): each on a container of its own of the pinned image, PostgreSQL 17.11 (`sha256:d74eeac9…`), on 127.0.0.1, with generated values, removed after the run. Migrations reached them only under the proof's own settings.
+  - **The composed suite, whole:** 51 of 51 in 351.5 s, both scans clean. Its deadlock run was short of a kind at 45 seconds, and went on to 48.9: 320 writes, 19 pushes, no deadlock. Its control found five after 8.8 s.
+  - **One failure message** of `lanes.a_failed_wake_…` was reworded after that run. The case passed again on the committed tree, and the run of record has the whole.
+  - The daemon and every database, credential and container the session started are gone.
+
+### The run of record
+
+Run [51546805965](https://github.com/amthorn78/glow-dating-app/actions/runs/51546805965) on `75b6c65`, a push, first attempt: **thirteen of thirteen jobs passed, and the gate printed "Application checks passed".** No rerun and no dispatch.
+
+| Job | Seconds | What it ran |
+|---|---|---|
+| Change scope | 11 | Full: a new branch has no commit before it to compare with, so the workflow's own classification fell to its safe side ("missing-or-invalid-comparison") |
+| API checks | 168 | 1007 tests, 2 of them skipped, as in a checkout with no history; contracts 55 |
+| API artifact checks | 18 | |
+| API mobile smoke | 84 | |
+| Mobile checks | 493 | Rendered 104 of 104; the Chromium retry was skipped |
+| Stream proof checks | 66 | 648 |
+| Database, ordering | 480 | 56, 108 and 66 |
+| Database, identity | 160 | 55 of 55 |
+| Database, profile | 148 | 77 of 77 |
+| Database, discovery | 268 | 70 of 70 |
+| Database, chat | 404 | 80 of 80 |
+| Database, composed | 382 | 51 of 51; its phase 259 s. 1403 secrets and 1728 member values held, 0 found in 4465 log records, 5265 writes, the server processes' output and the results |
+| Foundation gate | 3 | |
+
+Each database suite's verdict is PASS, and each database job ran the proof's 505 offline tests.
+
+**The deadlock run there:** 45.4 seconds, full at 45, so it did not go on. 550 writes of all 21 kinds carried through, 258 refused, **51 pushes**. **Deadlocks: 0 by PostgreSQL's count and 0 by the statements' ends.** 63,939 statements watched, **14,017 of them the worker's own, and none of either was ended by the database.** No answer of 500 or more, no push twice or to anyone else.
+
+| Kind | Writes | Kind | Writes | Kind | Writes |
+|---|---|---|---|---|---|
+| send | 59 | rotate | 31 | preference | 39 |
+| a like that matches | 22 | revoke | 23 | area | 38 |
+| unmatch | 14 | settings | 31 | birth input | 19 |
+| block | 47 | pause | 19 | photo grant | 19 |
+| unblock | 37 | resume | 18 | photo reorder | 12 |
+| register | 39 | sign-out | 20 | photo removal | 12 |
+| field | 38 | staff restrict a photo | 8 | staff restrict a profile | 5 |
+
+**Its control:** one deadlock, by both counts, after **12.1 seconds** of its 45 and 84 writes; 9,507 statements of the worker's watched, and its one planted error counted as its own.
+
+### Limits
+
+- **Chat waits behind slow photo calls** (DM-117, section 1). No lane is left out, but a lost session no longer ends the pass, so more slow calls can stand between two of chat's turns. What bounds that is the photo ports' deadline (pair 4, the manager's). Nothing here measures it.
+- **The control has less room than before.** It found its deadlock after 12.1 seconds in this run and 8.8 locally; the seven runs DM-117 read had it within 7. It has 45. If it ever finds none in that time, the suite fails, and the run cannot be repeated (OD-58).
+- **F3 taken up late is shown offline only.** No database run was short of its pushes at 45 seconds, so none went on for them.
+- **The new case's limit is 1 second and its call 2,** not 30 and 31. The rule PostgreSQL applies is the same; the length is not shown.
+- **N4 and N6** stay as recorded.
+- **The run is still a search, not a proof.**
+- **Not done here:** pairs 1 and 4, the brief, the handoff and the P11 plan, which are the manager's; any deployment, provider, HDE call or stored credential; any change to Notion; any pull request or comment.

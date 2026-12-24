@@ -1,5 +1,5 @@
 """The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10;
-SV5 C1, C2 and C2-C1, its D11 to D14).
+SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -18,7 +18,8 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
 - **The worker** (SV5 C1, C2): its connection, its lanes and its real process; one failed wake, the
   recheck a reorder put off, and the chart step. Since C2-C1 (DM-116), many failed wakes and new
   ones, a session lost inside a step's own transaction, an answer for another revision, and a birth
-  text the chart port would read as blank.
+  text the chart port would read as blank. Since C2-C2 (DM-117), a lost session ends its lane's turn
+  and not the pass: slow photo calls leave the later lanes theirs, and a rival's lock still ends it.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -84,7 +85,7 @@ PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 50
+CASE_COUNT = 51
 
 
 @dataclass
@@ -2844,7 +2845,8 @@ def failed_wakes(ctx: ComposedContext) -> str:
     one. Six wakes wait in a photo's lane and in the policy's, five of them failing each time and
     in front, so the sixth is out of the first page's reach. A failed one is tried again a minute
     later, on the worker's own clock, which the case moves (DM-116). A page of failures alone is not
-    work done, and a lost session, a foreign database or a busy lock still ends the pass."""
+    work done. A lost session ends the lane's turn (DM-117), and a foreign database or a busy lock
+    the pass."""
     from functools import partial
     from unittest.mock import patch
 
@@ -2953,7 +2955,7 @@ def failed_wakes(ctx: ComposedContext) -> str:
         two_visits(rows, "policy", "a policy's lookup")
         clear(rows)
 
-        # What ends the pass: nothing after the wake is tried in it.
+        # What ends the lane's turn, and what ends the pass: no later wake is tried in either.
         rows = photo_wakes()
 
         def lose_the_session(asset: UUID) -> Any:
@@ -2961,7 +2963,7 @@ def failed_wakes(ctx: ComposedContext) -> str:
             return OutboxEvent.objects.count()
 
         for what, broken, ending in (
-            ("a lost session", lose_the_session, worker.SessionLost),
+            ("a lost session", lose_the_session, None),
             ("a foreign database", identity.ForeignDatabase, identity.ForeignDatabase),
             ("a busy lock", connections.WorkerBusy, connections.WorkerBusy),
         ):
@@ -2973,13 +2975,17 @@ def failed_wakes(ctx: ComposedContext) -> str:
                     raise how()
                 return how(asset)
 
+            ended: Any = None
             with patch.dict(worker.PHOTO_STEPS, {"review": ends}):
                 try:
                     loop.pass_once()
-                except ending:
-                    pass
-                else:
-                    raise CaseFailed(f"{what} did not end the pass")
+                except (
+                    worker.SessionLost,
+                    identity.ForeignDatabase,
+                    connections.WorkerBusy,
+                ) as raised:
+                    ended = type(raised)
+            expect(ended is ending, f"{what}: {'ends the pass' if ending else 'the pass goes on'}")
             expect(len(begun) == 1, f"{what}: no later wake was tried")
         expect(states(rows) == waiting, "and every wake is still pending")
         later(worker.WAKE_SECONDS)
@@ -2987,7 +2993,10 @@ def failed_wakes(ctx: ComposedContext) -> str:
         expect(states(rows) == ["delivered"] * 6, "the next passes take them all")
         clear(rows)
         _drain(loop)
-    return "five failing steps, settlements and lookups, a sixth wake served; three pass endings"
+    return (
+        "five failing steps, settlements and lookups, a sixth wake served; a lost session ended its"
+        " lane's turn, a foreign database and a busy lock the pass"
+    )
 
 
 @case("lanes.neither_failed_nor_new_wakes_hold_the_other", "D12")
@@ -3058,16 +3067,21 @@ def wakes_share_a_lane(ctx: ComposedContext) -> str:
     )
 
 
-@case("lanes.a_steps_lost_session_ends_the_pass", "D11", "D12")
+@case("lanes.a_steps_lost_session_ends_its_lanes_turn", "D11", "D12")
 def session_lost_in_a_step(ctx: ComposedContext) -> str:
-    """DM-116, BC2: PostgreSQL really ends the session inside a step's own transaction, so the step
-    answers ``error`` and Django has a new session by then. The wake is pending and the pass has
-    ended; in the next pass the later lanes run, and the wake still waits; after its minute it
-    settles, its step done once."""
-    from glow_persistence.models import BirthInput, MediaAsset, OutboxEvent
-    from glow_server import connections, registry, worker
+    """DM-116, BC2, and DM-117, BD1: PostgreSQL really ends the session inside a step's own
+    transaction, so the step answers ``error`` and Django has a new session by then. The wake is
+    pending, and the later lanes run in the same pass; in the next one the wake still waits; after
+    its minute it settles, its step done once. **The lock:** where another worker takes it as a
+    photo's step loses its session, the pass ends, and no later lane runs."""
+    from unittest.mock import patch
 
-    from glow_ordering_proof.chat_support import connection_dropped_at
+    from django.db import connection
+    from glow_persistence.models import BirthInput, MediaAsset, OutboxEvent
+    from glow_server import connections, registry, samples, worker
+
+    from glow_ordering_proof.chat_support import connection_dropped_at, drop_connection
+    from glow_ordering_proof.discovery_cases import _Worker
 
     _clear_limits()
     profiles = ctx.profiles
@@ -3106,15 +3120,12 @@ def session_lost_in_a_step(ctx: ComposedContext) -> str:
                 try:
                     loop.pass_once()
                 except worker.SessionLost:
-                    pass
-                else:
-                    raise CaseFailed(f"{what} transaction: a lost session did not end the pass")
+                    raise CaseFailed(f"{what} transaction: a lost session ended the pass") from None
             expect(dropped == [1], f"{what} transaction lost its session")
             expect(state_of(wake) == "pending", f"{what} transaction: the wake is pending")
             expect(state() == before, f"{what} transaction: nothing was committed")
-            expect(state_of(behind) == "pending", f"{what} transaction: no later lane ran")
+            expect(state_of(behind) == "delivered", f"{what} transaction: a later lane ran")
             loop.pass_once()
-            expect(state_of(behind) == "delivered", f"{what} transaction: they run in the next")
             expect(state_of(wake) == "pending", f"{what} transaction: the wake waits its minute")
             later(worker.WAKE_SECONDS)
             _drain(loop)
@@ -3122,8 +3133,148 @@ def session_lost_in_a_step(ctx: ComposedContext) -> str:
                 (state_of(wake), state()) == ("delivered", after),
                 f"{what} transaction: then its step runs, and it settles",
             )
+
+        # Another worker takes the lock as a photo's step loses its session, in the provider's call.
+        asset, state = photo()
+        wake = OutboxEvent.objects.get(event_type="media_uploaded", aggregate_id=asset)
+        behind = _wake(*unread)
+        acquired, finish = threading.Event(), threading.Event()
+
+        def takeover() -> bool:
+            with connections.single_worker():
+                connections.confirm_worker()
+                acquired.set()
+                finish.wait(15)
+                return True
+
+        rival, processing = _Worker(takeover), samples.media_ports().processing
+        process = processing.process
+
+        def taken(*given: Any) -> Any:
+            drop_connection()
+            rival.start()
+            acquired.wait(10)
+            return process(*given)
+
+        ended = False
+        try:
+            with patch.object(processing, "process", side_effect=taken) as called:
+                try:
+                    loop.pass_once()
+                except connections.WorkerBusy:
+                    ended = True
+                    expect(connection.connection is None, "the refused replacement is closed")
+            # Read by a thread of its own: this one's connections would ask for the lock.
+            reader = _Worker(lambda: (state_of(wake), state_of(behind), state())).start()
+            expect(reader.done(10), "the rows are read while the rival has the lock")
+        finally:
+            finish.set()
+        expect(called.call_count == 1 and acquired.is_set(), "the rival took the lock in the call")
+        expect(rival.done(10) and rival.result is True, "and had it until the pass was over")
+        expect(ended, "another worker's lock ended the pass")
+        expect(
+            reader.result == ("pending", "pending", "quarantined"),
+            "the wake is pending, no later lane ran, and nothing was committed",
+        )
+        later(worker.WAKE_SECONDS)
+        _drain(loop)
+        expect(
+            (state_of(wake), state_of(behind), state()) == ("delivered", "delivered", "approved"),
+            "with the lock again, each has its turn",
+        )
     profiles.hold_media()
-    return "a session ended in the chart's two transactions and in a photo's; each wake tried again"
+    return (
+        "a session ended in the chart's two transactions and in a photo's; the later lanes ran, and"
+        " each wake was tried again; with the lock taken by another worker, none did"
+    )
+
+
+@case("lanes.slow_photo_calls_leave_the_later_lanes_their_turn", "D11", "D12")
+def slow_photo_calls(ctx: ComposedContext) -> str:
+    """DM-117, BD1 (F2): three photos whose provider takes longer than a session may stay idle in a
+    transaction, so PostgreSQL ends the worker's own session in each real ``media.review``. The
+    limit is a second for this case alone, and a call takes two. In one pass a photo's wake and
+    then a photo of its state sweep lose their sessions, and a later lane's event is settled."""
+    import dataclasses
+    import time
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+    from glow_persistence.models import MediaAsset, OutboxEvent
+    from glow_profiles import media
+    from glow_server import connections, registry, samples, worker
+
+    _clear_limits()
+    profiles = ctx.profiles
+    ordinary = connections.WORKER
+    with connections.single_worker():
+        _drain(worker.Worker(threading.Event()))
+    owner = profiles.member()
+    profiles.accept_onboarding(owner)
+    keys = {str(profiles.uploaded_photo(owner)) for _ in range(3)}
+    # Old enough for the state sweep, as test data.
+    MediaAsset.objects.filter(pk__in=keys).update(updated_at=timezone.now() - timedelta(minutes=2))
+    unread = next(key for key, lane in registry.OWNERS.items() if lane == "settle")
+    behind = _wake(*unread)
+
+    def wakes() -> list[str]:
+        rows = OutboxEvent.objects.filter(aggregate_id__in=keys, event_type="media_uploaded")
+        return list(rows.values_list("state", flat=True))
+
+    def photos() -> set[str]:
+        return set(MediaAsset.objects.filter(pk__in=keys).values_list("state", flat=True))
+
+    processing, awaiting = samples.media_ports().processing, media.awaiting_step
+    process = processing.process
+    swept: list[set[str]] = []
+
+    def slowly(*given: Any) -> Any:
+        time.sleep(2)
+        return process(*given)
+
+    def asked(lane: str, **given: Any) -> list[str]:
+        page: list[str] = awaiting(lane, **given)
+        if lane == "review":
+            swept.append(set(page))
+        return page
+
+    short = dataclasses.replace(ordinary, idle_in_transaction_ms=1_000)
+    with patch.object(connections, "WORKER", short), connections.single_worker():
+        loop = worker.Worker(threading.Event())
+        expect(_timeouts()[2] == 1_000, "the worker's session has the case's limit")
+        with (
+            patch.object(processing, "process", side_effect=slowly) as called,
+            patch.object(media, "awaiting_step", asked),
+            patch.object(
+                worker.diagnostics, "warning", side_effect=worker.diagnostics.warning
+            ) as said,
+        ):
+            try:
+                loop.pass_once()
+            except worker.SessionLost:
+                raise CaseFailed("a slow photo's lost session ended the pass") from None
+        expect(called.call_count == 2, "one call by a wake, and one by the photos' own sweep")
+        expect(swept == [keys], "the photos' own sweep was asked, once, and found the three")
+        expect(
+            [(call.args[0], call.kwargs["lane"]) for call in said.call_args_list]
+            == [("step_failed", "review"), *[("lane_failed", "review")] * 2],
+            "each call lost its session, which ended that turn alone",
+        )
+        expect(photos() == {"quarantined"}, "nothing of the slow steps was committed")
+        expect(wakes() == ["pending"] * 3, "each photo's wake is still pending")
+        behind.refresh_from_db()
+        expect(behind.state == "delivered", "a later lane's event was settled in the same pass")
+    expect(connections.WORKER is ordinary, "the limit is put back")
+    with connections.single_worker():
+        expect(_timeouts()[2] == ordinary.idle_in_transaction_ms, "for the next session too")
+        _drain(worker.Worker(threading.Event()))
+    expect(
+        photos() == {"approved"} and wakes() == ["delivered"] * 3,
+        "once the calls are quick again, all three pass",
+    )
+    profiles.hold_media()
+    return "two real reviews lost their sessions in one pass, and the settlement had its turn in it"
 
 
 @case("lanes.a_reordered_photo_is_still_asked_about", "D12")
@@ -3922,22 +4073,25 @@ STORM_SEED = 20261223
 STORM_CLIENTS = 8
 STORM_MEMBERS = 14
 STORM_SECONDS = 45.0
-# How long the run may go on for a kind that is still short of its least number (R1; DM-116, BC6).
+# How long the run may go on for a kind that is still short of its least number (R1; DM-116, BC6),
+# or for its pushes (DM-117, F3). The control ends at ``STORM_SECONDS`` at most (N1).
 STORM_LIMIT = 180.0
+# The least number of accepted pushes.
+STORM_PUSHES = 8
 
 
 def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
     """One run on members of its own, each with two approved photos, and what it did. ``turned``:
-    with the planted control's lock order, and only until its first deadlock; there the worker also
-    sends one statement that fails. Every statement is watched from before the worker's connection
-    opens (C7), and the time is measured from the clients' start."""
+    with the planted control's lock order, and only until its first deadlock, 45 seconds at most;
+    there the worker also sends one statement that fails. The statements are watched from before the
+    worker's connection opens (C7), and the time is measured from the clients' start."""
     import random
     from concurrent.futures import ThreadPoolExecutor
     from contextlib import nullcontext
     from unittest.mock import patch
 
     from django.db import connection
-    from glow_server import worker
+    from glow_server import samples, worker
 
     from glow_ordering_proof.composed_support import (
         Crowd,
@@ -3951,6 +4105,11 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
     )
 
     profiles, chat = ctx.profiles, _chat(ctx)
+    transport = samples.push_transport()
+    pushed = len(transport.recorded)
+
+    def enough() -> bool:
+        return len(_accepted(transport.recorded[pushed:])) >= STORM_PUSHES
 
     def quickly(seconds: float) -> None:
         threading.Event().wait(0.02)
@@ -4002,8 +4161,9 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
                     seed=seed,
                     servers=servers,
                     seconds=STORM_SECONDS,
-                    limit=STORM_LIMIT,
+                    limit=STORM_SECONDS if turned else STORM_LIMIT,
                     until_deadlock=turned,
+                    enough=enough,
                 )
                 if not turned:
                     # A deadlock puts an event off for half a minute, so the case says that first.
@@ -4023,13 +4183,18 @@ def _storm(ctx: ComposedContext, seed: int, *, turned: bool) -> tuple[Any, Any]:
     return crowd, tally
 
 
-def _told(what: str, tally: Any) -> None:
+def _accepted(pushes: Any) -> list[str]:
+    """The key of each push the transport accepted."""
+    return [push.idempotency_key for push in pushes if push.outcome == "accepted"]
+
+
+def _told(what: str, tally: Any, limit: float) -> None:
     """The run's record, for the log: counts and codes, never a value."""
     from glow_ordering_proof.composed_support import KINDS
 
     for line in (
         f"{what}, {STORM_CLIENTS} clients, each on a server and a thread of its own,"
-        f" {tally.seconds:.1f} s of {STORM_SECONDS:.0f}, and to {STORM_LIMIT:.0f} at most",
+        f" {tally.seconds:.1f} s of {STORM_SECONDS:.0f}, and to {limit:.0f} at most",
         "carried through: " + ", ".join(f"{kind} {tally.done[kind]}" for kind in KINDS),
         f"refused: {sum(tally.refused.values())}, {dict(sorted(tally.refused.items()))}",
         f"statements watched: {dict(sorted(tally.watched.items()))}; ended by the database:"
@@ -4061,17 +4226,19 @@ def _enough(tally: Any, pushes: int) -> None:
     apart from one that broke a rule (R1)."""
     ended = f"no rule was broken, but the run ended short after {tally.seconds:.0f} s"
     expect(not tally.short(), f"enough of each kind was carried through; {ended}: {tally.short()}")
-    expect(pushes >= 8, f"and enough were sent to mean something; {ended}: {pushes} pushes")
+    expect(
+        pushes >= STORM_PUSHES, f"and enough were sent to mean something; {ended}: {pushes} pushes"
+    )
 
 
 @case("storm.every_writer_at_once_and_no_deadlock", "D14")
 def storm(ctx: ComposedContext) -> str:
     """DM-106's search, on the composed server and the worker. For 45 seconds, and on to 180 at most
-    until each kind has its least number, eight clients, each with a server of its own, make every
-    kind of write of ``KINDS`` on the same few members, while the worker delivers, steps and
-    sweeps. No deadlock, by PostgreSQL's own count and by the end of every statement watched, the
-    worker's own among them; no answer of 500 or more; no push accepted twice, nor sent to anyone
-    but its recipient."""
+    until each kind has its least number and the pushes theirs, eight clients, each with a server of
+    its own, make every kind of write of ``KINDS`` on the same few members, while the worker
+    delivers, steps and sweeps. No deadlock, by PostgreSQL's own count and by the end of every
+    statement watched, the worker's own among them; no answer of 500 or more; no push accepted
+    twice, nor sent to anyone but its recipient."""
     from glow_persistence.models import DeviceRegistration, NotificationLedgerEntry, OutboxEvent
     from glow_server import samples
 
@@ -4091,11 +4258,11 @@ def storm(ctx: ComposedContext) -> str:
 
     with patch.object(store, "put", side_effect=keeping):
         crowd, tally = _storm(ctx, STORM_SEED, turned=False)
-    _told(f"seed {STORM_SEED}, {len(crowd.people)} members", tally)
+    _told(f"seed {STORM_SEED}, {len(crowd.people)} members", tally, STORM_LIMIT)
     expect(tally.watched["the worker"] > 0, "the worker's own statements were watched")
     _rules_held(tally)
     pushes = transport.recorded[pushed:]
-    accepted = [push.idempotency_key for push in pushes if push.outcome == "accepted"]
+    accepted = _accepted(pushes)
     expect(len(accepted) == len(set(accepted)), "no push was accepted twice")
     expect(len(accepted) == len(pushes), "nor made twice: no call of the run failed")
     events = {
@@ -4127,13 +4294,14 @@ def storm(ctx: ComposedContext) -> str:
 
 @case("storm.one_lock_order_turned_round_is_found", "D14")
 def storm_control(ctx: ComposedContext) -> str:
-    """The planted control: the same run with one lock order turned round, in the proof only. It
-    must find at least one deadlock, by both counts, or the run above shows nothing. And the one
-    statement of the worker's own that is made to fail must be counted, as the worker's (C7)."""
+    """The planted control: the same run with one lock order turned round, in the proof only, for 45
+    seconds at most. It must find at least one deadlock, by both counts, or the run above shows
+    nothing. And the one statement of the worker's own that is made to fail must be counted, as the
+    worker's (C7)."""
     from glow_ordering_proof.composed_support import PLANTED, PLANTED_CODE
 
     _, tally = _storm(ctx, STORM_SEED + 1, turned=True)
-    _told(f"control, seed {STORM_SEED + 1}, one lock order turned round", tally)
+    _told(f"control, seed {STORM_SEED + 1}, one lock order turned round", tally, STORM_SECONDS)
     own = f"{PLANTED_CODE}: the worker: {PLANTED}"
     expect(tally.ended[own] == 1, "the worker's planted error was counted")
     expect(tally.deadlocks >= 1 and _of(tally, "40P01") >= 1, "the planted order was found")

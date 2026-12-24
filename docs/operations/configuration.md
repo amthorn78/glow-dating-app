@@ -423,8 +423,10 @@ All limits are provisional. The scheduler is in `glow_server/worker.py`.
 left out of its lane's page for a minute, and the later ones have their turn. Then it has a place in
 the page again, whatever else waits. The list is in the worker's memory: a restart tries each of
 them once more at once. A page of failures alone is not work done, so the worker still pauses. A
-step's lost session ends the pass, whether the step raised or answered `error`, and so does a
-foreign database or a lock another worker has. The warning does not say whether anything was
+step's lost session ends its lane's turn, whether the step raised or answered `error`. The later
+lanes go on, on a new connection that has checked the database and taken the lock (DM-117). A
+foreign database, a lock another worker has or a connection that cannot be renewed ends the pass.
+Failed wake-ups come back in the order they failed. The warning does not say whether anything was
 committed: a settlement can commit and its answer be lost. The event's row says it.
 
 **An event ends after five attempts only when its end can be recorded.** One whose own transaction

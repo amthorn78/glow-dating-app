@@ -9,7 +9,8 @@ the concurrency run's parts, and the job's scan of what its first commands print
 - **The journey** calls no step, no deliverer and no sweep, and seeds nothing.
 - **The run** has an operation for each of its kinds, and its planted control changes one lock
   order in the proof and puts it back. It watches the worker's own statements, goes on for a kind
-  that is short, and tells a run that ended short from a broken rule (C2-C1).
+  that is short, and tells a run that ended short from a broken rule (C2-C1). It goes on for its
+  pushes too, and its control does not go on (C2-C2).
 - **The suite's clocks** print nothing that can equal a value it holds.
 - **Its scans** hold each account's identifier and every answer of the chart stand-in (C2-C1).
 """
@@ -362,16 +363,17 @@ assert seen==[high,low]
 
     def test_the_run_goes_on_until_each_kind_has_its_least_number(self) -> None:
         # DM-116, BC6. The run's own loop, whose operation is a count: full in time, it ends there;
-        # short, it goes on until it is full; never full, it ends at the limit.
+        # short, it goes on until it is full; never full, it ends at the limit. DM-117 (F3, N1):
+        # alike for its pushes, with every kind full; and the control ends with the 45 seconds.
         self.under("""
-import time
+import inspect,time
 from collections import Counter
 from types import SimpleNamespace
 from glow_ordering_proof import composed_cases as cases
 from glow_ordering_proof.composed_support import KINDS,USES_UP,Crowd,NothingToDo,Tally
 
 late=set()
-def ran(ready,until_deadlock=False):
+def ran(ready,until_deadlock=False,pushed=0,limit=1.2):
     crowd=object.__new__(Crowd)
     crowd.tally=Tally(done=Counter(KINDS))
     crowd.tally.done["photo removal"]=0
@@ -386,7 +388,8 @@ def ran(ready,until_deadlock=False):
             crowd.tally.ended["40P01: a request: x"]+=1
     crowd.act=act
     servers=[SimpleNamespace(port=1)]*2
-    got=crowd.run(seed=1,servers=servers,seconds=0.3,limit=1.2,until_deadlock=until_deadlock)
+    got=crowd.run(seed=1,servers=servers,seconds=0.3,limit=limit,until_deadlock=until_deadlock,
+                  enough=lambda:time.monotonic()-began>=pushed)
     return got.seconds,got.short()
 seconds,short=ran(0)
 assert 0.3<=seconds<0.6 and not short,seconds
@@ -398,6 +401,18 @@ assert 1.2<=seconds<1.6 and short=={"photo removal":0},seconds
 assert late&set(USES_UP)=={"photo removal"} and {"send","register"}<=late,late
 assert ran(9,until_deadlock=True)[0]<0.3
 assert (cases.STORM_SECONDS,cases.STORM_LIMIT)==(45.0,180.0)
+# Every kind full and the pushes short: on until they are there, or to the limit.
+seconds,short=ran(0,pushed=0.6)
+assert 0.6<=seconds<1.0 and not short,seconds
+seconds,short=ran(0,pushed=9)
+assert 1.2<=seconds<1.6 and not short,seconds
+# The run asks for the pushes ``_enough`` asks for, counted alike; the control has no more time.
+seconds,short=ran(9,pushed=9,limit=0.3)
+assert 0.3<=seconds<0.6,seconds
+storm,last=inspect.getsource(cases._storm),inspect.getsource(cases._enough)
+assert cases.STORM_PUSHES==8 and "pushes >= STORM_PUSHES" in last
+assert "len(_accepted(transport.recorded[pushed:])) >= STORM_PUSHES" in storm
+assert "enough=enough" in storm and "limit=STORM_SECONDS if turned else STORM_LIMIT" in storm
 """)
 
     def test_a_run_that_ends_short_is_told_apart_from_a_broken_rule(self) -> None:
