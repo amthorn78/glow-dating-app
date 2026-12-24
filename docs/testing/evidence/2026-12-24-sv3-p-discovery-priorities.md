@@ -1,0 +1,322 @@
+# SV3-P: the discovery priorities (evidence)
+
+- **Work item:** SV3-P ([brief](../../planning/sv3-p-discovery-priorities.md), revision 3; [DM-122](../../continuity/dev-manager/reviews/2026-12-24-dm-122-sv3-p-brief.md); OD-87; OD-102).
+- **What it does:** on the server, a member can say for each of ten categories how much it matters, how much of it they would like, and which one is their number one. Recommendations then put the people who fit best first. Two people are hidden from each other when one of them has set to 0 the category that is the other's number one.
+- **Nothing here is served to a member before P11.** The routes run only under the proof's settings and in the composed server, which runs in development and test alone. Every band is made up. No provider, no HDE call, no stored credential.
+- **The evidence of record** is the CI run on the code head, below. Every local database run is iteration.
+
+## The session
+
+- **The prompt:** SV3-P's implementation prompt, revision 1, from `0add63b5350752f211eb227b2e703f992c0cfb1e` of `claude/practical-maxwell-nw906f`, started by Nathan.
+- **The branch:** `claude/awesome-thompson-wm2tut`, this session's own, in place of the prompt's `claude/sv3-p`, as the prompt allows. Its name matches `claude/**`, so the Foundation workflow runs on its pushes.
+- **The code head:** `bc9abfa8f6e6972cd052faba3b72b01d15e92721`. The records commit (this file alone) follows the run of record.
+
+| Commit | What |
+|---|---|
+| `96700d1c` | Part 1: the priorities' table, their setting and its seed |
+| `355bb0b7` | Part 2: the ten bands, the cut and the fit |
+| `b03e5a5f` | Part 3: the command, the owner's read and the contract |
+| `f2620597` | Part 4: the zero rule, both ways |
+| `a763b660` | Part 5: recommendations in the order of the member's fit |
+| `e6b12936` | Part 5: the member's own ten are read once for a selection, not once a candidate |
+| `ab677769` | Part 6: the profile, discovery and composed suites' cases |
+| `1165b080` | Part 6: the guides |
+| `bc9abfa8` | Part 6: the discovery suite's words name the order's key |
+
+## Where it ran
+
+- **The environment, names only.** None of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` was present, and no name beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN` and `GH_NO_UPDATE_NOTIFIER`. No value was read, printed or passed on, but for the GitHub client's own use of its token.
+- **Every repository command** ran in an environment that began empty (`env -i`), with only its own variables. An install also had the proxy and CA variables, by name.
+- **Versions:** Python 3.12.14, Node 24.19.0, npm 11.9.0.
+- **The start gate:** the checkout was shallow and was unshallowed. `HEAD` was `0add63b`; that commit was on the live manager branch; PR70's merge was present; no path but Markdown differed from `main` at `0e3c077`; no owned path had moved on the live branch; and no SV3-P record existed.
+
+## What was built, and why
+
+### Part 1. The table, the setting and their migrations (D1, D4)
+
+- **`DiscoveryPriority`** (`glow_persistence/models.py`, migration 0017): one row for each account and category, deleted with the account. PostgreSQL holds the ten names, the ranges, one row a category, at most one number one an account, and that a number one is never at 0.
+- **Two columns on the preferences row,** `priority_day` and `priority_changes`. A constraint holds that both are set or neither is.
+- **`discovery.priorities`** (`glow_domain/profile_settings.py`): a closed schema, its launch default, its reason `OD-87`, and two fixed limits, each refused under a name of its own. It is not one of the catalog's settings.
+- **The seed** (migration 0018): a literal copy of the default, held equal to it by a test. **Its reversal looks twice:** before it changes anything, and again after the pointer's delete, which waits for a publication that holds the pointer.
+- Both migrations are pinned by their SHA-256 (`9fb1b709…` and `2a1d515e…`).
+
+### Part 2. The ten bands and the fit (D2, D6)
+
+- **`glow_domain/priorities.py`** is pure: the names, the bands, the cut, the fit, and the rule of a whole set. A test holds that it reads no storage, no setting and no clock.
+- **The port's type** refuses a ready result without exactly the ten, and any other result with a band. **Given the ten in another order, it does not refuse: it holds them in HDE's order.** Each band carries its name, so the order it came in says nothing.
+- **The sample bands** are a hash of the pair's two references, the same both ways. Over 20,000 pairs the mix was Cool 30.1, Open 34.8, Warm 25.2 and Glow 10.0 in 100. They exist only on a result whose source is `fixture`, and that result's printed form leaves them out.
+
+### Part 3. The command, the read and the contract (D7)
+
+- **`set_priorities`** follows `set_filters`: the account row, the setting's pointer, the preferences row. It checks a repeat of the key, the version, the set's own rules, the same set, and the limit last. Clearing skips the limit alone.
+- **`OwnPriorities`** asks the writer's own function what is left, so the read and the command cannot differ.
+- **The contract changed in one commit:** two payloads and the three definitions they share, both unions at their ends, F04, `openapi.json`, 115 corpus cases, the tests, the README and the generated files. The schema's diff is additions only.
+
+### Part 4. The zero rule (D3)
+
+- **`predicates.spares(x, y)`** is the only text of the rule, in one direction. `viewer_accepts` asks it one way and `candidate_accepts` the other, so the selection, the recheck and the like share it. A test counts it in every statement, and another holds that no other module reads anyone's priorities but their owner's.
+- **A change and a like at the same moment:** the like locks both accounts and the command locks its own. The concurrency case holds each member's save at its commit, sees the like wait for it, and sees the like refused.
+
+### Part 5. The order (D5)
+
+- **`keys.order`**: an HMAC under `SECRET_KEY`, with a salt of its own, over one JSON list of the viewer, the day, the ten as held and the candidate. JSON marks where each part ends, so no two inputs give one message.
+- **The ten come in the selection's own statement,** under the account lock that `pages.create` holds from its first statement. So the zero rule, the order and the batch's `preferences_version` are of one moment.
+- **They are read once a selection** (`MATERIALIZED`). PostgreSQL had folded the small query into the join and run it again for each candidate, about 26 ms of 116 on the plans' population.
+- **`ranking` off** gives each ready pair one fit. Every pair is still asked for.
+- `policy.band` is gone, and so are the words that said recommendations' order has no key.
+
+### Part 6. The proof and the guides
+
+- **The profile suite** gains seven cases (`sv3p.`), **the discovery suite** six (`priority_cases.py`: `zero_rule.` and `priorities.`), and **the composed suite** none of its own: its journey sets priorities over HTTP and follows their order, and its concurrency run gains a 22nd kind of write.
+- **The discovery cases read the brief's cut and fit a second time,** apart from the app's own functions, and hold the pages to that reading.
+- **Time:** no case waits. The limit's case moves the row's own day in the disposable database, and says so. The order's case gives the page another day.
+- **The guides:** `data-model.md`, `production-contracts.md`, `configuration.md`, `discovery-fixtures.md` and the two READMEs.
+
+## Each number, and its reason
+
+| Number | Value | The console's range | Reason |
+|---|---|---|---|
+| The cut | 30, 65, 90 | in code | HDE's mix, 30/35/25/10. It holds only while HDE keeps it, so staff can switch the ranking off (D2, D4) |
+| Bands apart | 0 to 3 | in code | Cool 0, Open 1, Warm 2, Glow 3 (D2). The largest fit is 10 × 100 × 3 = 3,000 |
+| Importance | 0 to 100 | in code | OD-87's percentile scale. 0 is OD-102's |
+| Level | 1 to 100, or none | in code | The same scale. "No level" is a state of its own (D1) |
+| Where each importance starts | 50 | 1 to 100 | D4. Never 0, which would hide people from a member who chose nothing |
+| Changes in a UTC day | 10 | 3 to 50 | D4 and D7. It bounds haste and a share of the cost, not what the zero rule tells (D8) |
+| `changes_left`'s ceiling in the contract | 100 | in the schema | `OwnChangeLimit`'s own, by reference, above any setting |
+| Candidates a batch | 100 | in code | Unchanged (SV3's D7) |
+
+## Each acceptance check
+
+| Check | On the database | Offline |
+|---|---|---|
+| 1. The fit at every edge, and a page in its order | `priorities.a_page_follows_the_fit` | `FitTests`; `RankingTests` |
+| 2. D5's order alone | `priorities.a_page_follows_the_fit` (no level, a level at 0, nothing set, `ranking` off) | `FitTests`; `RankingTests` |
+| 3. The zero rule, each way round | `zero_rule.hides_both_ways_in_both_collections`, `zero_rule.at_the_recheck_and_at_the_like`, `concurrency.changes_during_a_like_are_seen` | `ZeroRuleTests` |
+| 4. One order a day for one set | `priorities.one_order_a_day_for_one_set`, `pages.random_stable_order` | `OrderKeyTests` |
+| 5. What makes a batch stale | `priorities.a_save_makes_both_batches_stale`, `sv3p.a_whole_set_is_saved_read_and_cleared` | `CommandTests` |
+| 6. Each refusal, a clearing, and the read | `sv3p.each_malformed_set_is_refused_with_nothing_written`, `sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing`, `sv3p.a_publication_applies_at_once_within_the_fixed_limits` | `WholeSetTests`; `CommandTests`; `LimitTests` |
+| 7. The owner alone | `sv3p.a_whole_set_is_saved_read_and_cleared`; the four suites' value scans | `SampleBandTests`; `test_no_log_line_carries_a_value`; the contract's `SV3PContractTests` |
+| 8. Exactly the ten, and none stored | `priorities.a_page_follows_the_fit` | `ReadyResultTests` |
+| 9. The only change to who may see whom | `zero_rule.is_the_only_change_to_who_may_see_whom`: 42 ordered pairs, with the rule on, off, and before anyone set anything | none: it needs a database |
+| 10. The table, the writer, the limit and the reversal | `sv3p.malformed_direct_writes_are_refused`, `sv3p.two_saves_at_once_take_the_last_change`, `sv3p.the_settings_reversal_is_refused_once_a_later_version_exists` | `test_model_definitions.py`, its three `sv3p` tests |
+| 11. The composed journey and the concurrency run | `journey.two_members_to_a_match`, `storm.every_writer_at_once_and_no_deadlock` | `test_composed_commands.py` |
+| 12. Every other suite | The run of record, below | The run of record |
+
+The offline classes are in `services/api/tests/`: `test_priorities.py`, `test_priorities_offline.py` and `test_discovery_offline.py`.
+
+**What the scans cannot tell from ordinary text (check 7).** The scans look for a member's set in each form the code could print that ordinary text cannot hold: a category with its numbers, as the command's and the answer's JSON, as the row the selection brings and as Python prints them; the number one beside its name; and a band as Python prints it. They look for each digest and for the order's derived key too. **They cannot tell** a band's bare number (0 to 3), a fit, an importance or a level alone, or a category's name alone. For those the evidence is by reading: `test_no_log_line_carries_a_value` allows a log line in `glow_discovery` only a reason code, `glow_profiles` logs only a refusal's code (`views.py`), and the new codes name no category and no number.
+
+## What the change touches: this session's search, and each earlier test changed
+
+**The search.** Every reader of `SELECTION_SETTINGS`, `ALL_SETTINGS`, `TIE_BREAK`, `policy.band` and `FixtureCompatibilityResult`; every statement built from `viewer_accepts` and `candidate_accepts`; every caller of the account's lock; every test that lists the settings, the routes, the models, the migrations, the reason codes or the kinds of command; every place that keys something with `SECRET_KEY`; every scan's list of values; and every guide that counts the settings, the kinds or the cases. It found nothing outside the owned paths that had to change, and two docstrings there that are incomplete ("Limits and deviations").
+
+**One earlier list changed that neither the brief's table nor the prompt's names:**
+
+- **`COMMAND_OPERATIONS`** (`profile_cases.py`), which `digests.keyed_and_not_reproducible_without_the_key` compares with the kinds of command it found: it gains `priorities`, the brief's own word for the operation. The prompt puts the new command into `pointers.one_order_in_every_transaction`, which runs before it and leaves such a record. **The check is wider, not weaker:** the new command's stored digest is now held to be keyed too. The assertion itself did not change. It is about how a member's request is kept, so the manager should look at this one.
+
+**The brief's sixteen,** each for the brief's reason, and no other offline test but the pinned counts below:
+
+| Test | What changed |
+|---|---|
+| `test_discovery_offline.py` (API), three | The ranking test follows the ten bands, the fit and D5's order; one more setting; one more parameter, the zero rule's switch |
+| `test_change_limits_offline.py`, one | One more constant refusal, `change_limit:priorities` |
+| `test_model_definitions.py`, two | One more model, two migrations, and a setting that 0007 does not hold |
+| `test_profile_settings.py`, one | The new setting |
+| `test_profiles_offline.py`, two | One command and one route, in the lists that the tests read |
+| `test_server_settings.py`, one | 18 profile routes become 19 |
+| `test_profile_recompute.py`, one | Its line numbers |
+| `test_profile_contract.py`, one | One more request |
+| `test_profile_offline.py` (proof), one | One route, in the list that the test reads |
+| `test_discovery_offline.py` (proof), two | One more caller of the account's lock |
+| `test_transition_contract.py`, one | F04's answers gain one at the end |
+
+**The prompt's own table:** the three pinned plans (91 to 98, 70 to 76, and the composed suite's 54, whose list of named checks gains `SV3-P 11`) and the concurrency run's 21 kinds, now 22. `test_the_server_decides_every_corpus_case_as_the_contract_does` did not change.
+
+**In the database suites,** each named by the brief or the prompt:
+
+- **`pages.random_stable_order`:** each collection now makes two batches. For broader discovery the old assertion stands, word for word. For recommendations two batches have one order, the keyed one. Every other check is made for both. The list of values to look for gains the order's derived key and the digests of the case's own people.
+- **`concurrency.changes_during_a_like_are_seen`:** two saves of priorities, one by each member.
+- **`pointers.one_order_in_every_transaction`:** the new command and the new read.
+- **The plans' case:** two in three of its 1,000 members hold priorities, each with a number one and two categories at 0, and so does the viewer.
+- **`journey.two_members_to_a_match`:** two more members arrive, so that there is an order to see.
+- **`constraints.batch_writes_are_refused`:** the label on its harness row gains a number, as the real one did.
+
+## Carried entries
+
+- **Taken:** `glow_discovery/policy.py`'s part of ER-15, the docstring that said only the proof's settings name an adapter.
+- **Left:** `discovery_scan.py`'s, on a suite that reports 0 held and 0 read, since that file did not change. `glow_discovery/conf.py`'s part of ER-15, since that file is outside the owned paths.
+
+## The zero rule on PostgreSQL
+
+**It worked as D3 says at its first run** (local, PostgreSQL 16.16), with no change to its text since. The plans' case then ran it over 1,000 members, two in three holding ten rows each. In the run of record (PostgreSQL 17.11):
+
+| Statement | Time | The number one's index, times read | The other's row by category, times read |
+|---|---|---|---|
+| Selection, recommendations | 39.7 ms | 1,000 and 866 | 1,000 and 532 |
+| Selection, broader | 35.8 ms | 900 and 766 | 900 and 465 |
+| Recheck, a page of 50 | 2.9 ms | 51 and 51 | 51 and 31 |
+| The like's pair read | 0.2 ms | 1 and 1 | 1 and none |
+| The viewer's own read | 0.06 ms | none | none |
+
+Each pair of numbers is the two directions.
+
+- **What the plans show of the new condition.** For each pair and direction it is two index scans of `glow_persistence_discoverypriority`, one row at most each: `discovery_priority_one_first` finds the one member's number one, and then, only where there is one, `discovery_priority_category` finds the other's row of that category. Neither reads the whole table, so 0017 has no other index.
+- **The viewer's own ten** are read once a selection, by the account's index.
+- These are measurements of one disposable setup, and no claim of capacity.
+
+## The reversals
+
+Each in a copy of the tree, one change at a time. **All 48 are seen,** 47 of them at the first try. The offline tests named are the API's, but for the order's key left off the list, which is the proof's. The database column is a local run of the named cases. They ran before the last commit, which changes only words and a label.
+
+**The one that was not:** "the read answers for another member". The case's other member had set nothing, and was read after the first had cleared their set, so a read of everyone's rows looked the same. The case now has two members who hold different sets at the same time, and fails on that change.
+
+| Reversal | Offline | On the database |
+|---|---|---|
+| Cut 30 off by one | `test_a_level_falls_in_its_band_at_every_edge_of_the_cut` `test_the_fit_is_importance_times_the_bands_apart_in_each_category` ('COOL' != 'OPEN') | — |
+| Cut 65 off by one | `test_a_level_falls_in_its_band_at_every_edge_of_the_cut` `test_the_fit_is_importance_times_the_bands_apart_in_each_category` ('WARM' != 'OPEN') | — |
+| Cut 90 off by one | `test_a_level_falls_in_its_band_at_every_edge_of_the_cut` `test_the_fit_is_importance_times_the_bands_apart_in_each_category` ('GLOW' != 'WARM') | `priorities.a_page_follows_the_fit`: the best fit first, over every page |
+| Fit without the importance | `test_importance_0_and_no_level_each_add_nothing` (3 != 0) | `priorities.a_page_follows_the_fit`: the best fit first, over every page |
+| No level taken as a level | `test_importance_0_and_no_level_each_add_nothing` (100 != 0) | `priorities.a_page_follows_the_fit`: the best fit first, over every page |
+| The higher fit first | `test_the_ports_states_and_the_bands_order_recommendations` (False is not true) | `priorities.a_page_follows_the_fit`: the best fit first, over every page |
+| A ready result with nine bands | `test_a_ready_result_has_exactly_the_ten` (ValueError not raised) | — |
+| An unsupported result with ten | `test_no_other_result_carries_a_band` (ValueError not raised) | — |
+| Zero rule: viewer direction left out | `test_the_rule_is_one_function_asked_once_in_each_direction` (Lists differ: [0, 0] != [1, 0]) | `zero_rule.hides_both_ways_in_both_collections`: a 0 on the other's number one hides both ways |
+| Zero rule: candidate direction left out | `test_the_rule_is_one_function_asked_once_in_each_direction` (Lists differ: [0, 0] != [1, 0]) | `zero_rule.hides_both_ways_in_both_collections`: a 0 on the other's number one hides both ways |
+| Zero rule left out of the selection | `test_the_rule_is_one_function_asked_once_in_each_direction` ({'SELECTION': [0, 0], 'RECHECK': [1, 1], 'PAIR': [1, 1],[35 chars], 0]} != {'SELECTION'...) | `zero_rule.hides_both_ways_in_both_collections`: the page and the trusted adapter agree |
+| Zero rule left out of the recheck | `test_the_rule_is_one_function_asked_once_in_each_direction` ({'SEL[24 chars]K': [0, 0], 'PAIR': [1, 1], 'VIEWER': [0, 0], [16 chars], 0]} != {'SEL[2...) | `zero_rule.at_the_recheck_and_at_the_like`: recommendations: the next pages leave out each of the two, and no one else |
+| Zero rule left out of the like's read | `test_the_rule_is_one_function_asked_once_in_each_direction` ({'SEL[28 chars][1, 1], 'PAIR': [0, 0], 'VIEWER': [0, 0], 'UNCONSUMED': [0, 0]} != {'SEL...) | `concurrency.changes_during_a_like_are_seen`: the target's number one, at 0 for the actor: the like sees it and is refused, stale_version (applied); `zero_rule.at_the_recheck_and_at_the_like`: a like of a pair no longer eligible: answers 409 |
+| Zero rule at an importance of 1 | `test_the_rule_is_one_function_asked_once_in_each_direction` ('(NOT[195 chars]er_one AND z.account_id = x.account_id AND z.importance <= 1))' != '(NO...) | `zero_rule.hides_both_ways_in_both_collections`: an importance of 1 hides nobody |
+| Zero rule on the highest category | `test_nothing_outside_the_predicates_reads_the_priorities_of_another` `test_the_rule_is_one_function_asked_once_in_each_direction` ({'glow_discovery/predicates.py': 4, 'glow_profiles/operations.py': 5} != {'glow_discove...) | `zero_rule.hides_both_ways_in_both_collections`: a category only as high as the number one hides nobody |
+| Zero rule: its switch turned round | — | `zero_rule.hides_both_ways_in_both_collections`: a 0 on the other's number one hides both ways |
+| A save with no number one | `test_each_broken_set_is_refused_by_a_code_that_names_no_value` `test_the_server_decides_every_case_one_change_away_as_the_contract_does` (None != 'no_number_one') | `sv3p.each_malformed_set_is_refused_with_nothing_written`: a broken set: answers 400 |
+| A number one at 0 | `test_each_broken_set_is_refused_by_a_code_that_names_no_value` ('number_one_below_another' != 'number_one_at_zero') | `sv3p.each_malformed_set_is_refused_with_nothing_written`: a broken set: answers 400 |
+| A number one below another | `test_each_broken_set_is_refused_by_a_code_that_names_no_value` (None != 'number_one_below_another') | `sv3p.each_malformed_set_is_refused_with_nothing_written`: a broken set: answers 400 |
+| The limit judged before the version | `test_each_refusal_writes_nothing_and_comes_in_its_order` (Lists differ: [['refused', 'change_limit:priorities'], []] != [['no_change', ''], ['rec...) | — |
+| The limit judged before the same set | `test_each_refusal_writes_nothing_and_comes_in_its_order` (Lists differ: [['refused', 'change_limit:priorities'], []] != [['no_change', ''], ['rec...) | `sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing`: the same set, none left: answers 200 |
+| A repeat uses a change | `test_each_refusal_writes_nothing_and_comes_in_its_order` (Lists differ: [['replayed', ''], ['save']] != [['replayed', ''], []]) | `sv3p.each_malformed_set_is_refused_with_nothing_written`: a repeat of one save answers as it did |
+| A clearing uses a change | `test_clearing_uses_no_change_is_never_refused_for_the_limit_and_leaves_no_row` (Lists differ: [['ap[30 chars]e', 'save', 'bump', 'event', 'record'], {}, 5, '2026-12-24...) | `sv3p.a_whole_set_is_saved_read_and_cleared`: clearing uses no change and gives none back; `sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing`: and none of the three uses a change |
+| A clearing refused for the limit | `test_clearing_uses_no_change_is_never_refused_for_the_limit_and_leaves_no_row` (Lists differ: [['refused', 'change_limit:priorities'], [],[328 chars]', 3] != [['applie...) | `sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing`: a clearing, none left: answers 200 |
+| A clearing leaves a row | `test_a_set_is_written_whole_with_its_version_event_and_record` `test_each_refusal_writes_nothing_and_comes_in_its_order` `test_the_same_set_again_writes_nothing_but_the_keys_record` | `sv3p.a_whole_set_is_saved_read_and_cleared`: nothing set again |
+| The count kept from one day to the next | `test_ten_changes_pass_in_a_day_and_the_next_waits_for_the_next_utc_day` `test_the_read_says_what_the_next_command_meets` (Lists differ: [['refused', 'change_limit:priorities'], ['2026-12-24', 10]] != [['applie...) | `sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing`: the next day has ten again |
+| The count read before the account's lock | `test_every_operation_takes_the_account_row_first` ('early = Preferences.objects.filter(account_id=account_id).first()' != 'lock_account(tx...) | `sv3p.two_saves_at_once_take_the_last_change`: the second is refused by the limit |
+| The next change's time a day early | `test_the_read_says_what_the_next_command_meets` (Lists differ: [{'ch[85 chars] {'changes_left': 0, 'next_change_at': '2026-12-24T00:00:0...) | `sv3p.the_limit_counts_a_utc_day_and_never_holds_a_clearing`: none is left until midnight, UTC |
+| The read answers for another member | — | `sv3p.a_whole_set_is_saved_read_and_cleared`: another member's is still not set |
+| Ranking read the wrong way round | `test_the_priorities_read_as_the_owner_holds_them_or_as_they_start` ({'kin[574 chars], 'next_change_at': None}, 'ranking': False, 'zero_rule': True} != {'ki...) | `sv3p.a_publication_applies_at_once_within_the_fixed_limits`: the owner's read says which of the two is off |
+| `zero_rule` read the wrong way round | `test_the_priorities_read_as_the_owner_holds_them_or_as_they_start` ({'kin[574 chars], 'next_change_at': None}, 'ranking': True, 'zero_rule': False} != {'ki...) | `sv3p.a_publication_applies_at_once_within_the_fixed_limits`: the owner's read says which of the two is off |
+| Ranking switched the wrong way round | `test_the_ports_states_and_the_bands_order_recommendations` (False is not true) | `priorities.a_page_follows_the_fit`: the best fit first, over every page |
+| The order without the day | `test_the_place_is_a_mac_over_exactly_what_the_brief_names` `test_the_ports_states_and_the_bands_order_recommendations` (False is not true) | `priorities.one_order_a_day_for_one_set`: each of the four differs |
+| The order without the viewer | `test_the_place_is_a_mac_over_exactly_what_the_brief_names` `test_the_ports_states_and_the_bands_order_recommendations` (False is not true) | `priorities.one_order_a_day_for_one_set`: each of the four differs |
+| The order without the member's ten | `test_the_place_is_a_mac_over_exactly_what_the_brief_names` `test_the_ports_states_and_the_bands_order_recommendations` (1 != 31) | `priorities.one_order_a_day_for_one_set`: each of the four differs |
+| The ten read outside the lock | `test_each_page_transaction_takes_the_account_row_first` `test_the_viewers_own_ten_come_with_the_selection_and_go_no_further` ({'create': 'tx.cursor.execute', 'continue_page': 'read_account_shared'} != {'create': '...) | `priorities.a_save_makes_both_batches_stale`: and is ordered by the set the save left |
+| The order's key left off the list looked for | `test_the_keyed_values_looked_for_cover_every_salt_of_the_keys` ('keys.ORDER_SALT' not found in 'def derived_from_secret_key() -> list[str]:\n    """Eve...) | — |
+| `starting_importance` without its limit | `test_each_number_of_the_priorities_stays_in_its_range_by_name` (Tuples differ: () != ('priorities_starting_importance_1_to_100',)) | `sv3p.a_publication_applies_at_once_within_the_fixed_limits`: a publication past a limit is refused by the limit's name |
+| `changes_a_day` without its limit | `test_each_number_of_the_priorities_stays_in_its_range_by_name` (Tuples differ: () != ('priorities_changes_a_day_3_to_50',)) | `sv3p.a_publication_applies_at_once_within_the_fixed_limits`: a publication past a limit is refused by the limit's name |
+| The setting left out of the selection's | `test_the_selection_settings_are_named_in_order_and_versioned_together` (Lists differ: ['con[24 chars]very.resurfacing', 'profile.age_range', 'profi[29 chars]in...) | `zero_rule.hides_both_ways_in_both_collections`: with the rule off, a 0 hides nobody; `priorities.a_save_makes_both_batches_stale`: discovery: a publication of the setting: answers 409 |
+| 0018's second look left out | `test_sv3p_migrations_follow_0016` `test_sv3p_the_seeds_reversal_looks_again_after_the_pointers_delete` ('a7be74867e9f65b3fdd59ecbe916d1de8e1820acadd6c33bb319a01d42733544' != '2a1d515eeff07015...) | `sv3p.the_settings_reversal_is_refused_once_a_later_version_exists`: the second look refuses it |
+| A priority in a log line | — | the value scan: FOUND, 29 |
+| A band in a log line | — | the value scan: FOUND, 4 |
+| A digest in a log line | — | the secret scan: FOUND, 84 |
+| A digest in a statement | — | `pages.random_stable_order`: no statement or parameter carries a value derived from the key; `priorities.one_order_a_day_for_one_set`: no statement or parameter carries a digest or a derived key |
+| A fit in a log line | `test_no_log_line_carries_a_value` ('apart' not found in ('result.reason', 'INVALID_REQUEST')) | — |
+| Two number ones written straight to the table | — | `sv3p.malformed_direct_writes_are_refused`: PostgreSQL refuses the write by discovery_priority_one_first |
+| A number one at 0 written straight to the table | — | `sv3p.malformed_direct_writes_are_refused`: PostgreSQL refuses the write by discovery_priority_first_counts |
+
+## Every check
+
+| Check | Result |
+|---|---|
+| Trusted classifier from `0e3c077`, outside the checkout, `python3 -I`, `--merge-base` | `"full": true` |
+| The session's own diff, `0add63b5..bc9abfa8` | 56 files, all in the owned paths |
+| API: `manage.py check`, `ruff check`, `ruff format --check`, `mypy` | clean |
+| API: `manage.py test tests`, every module | 1,084 pass (1,052 before) |
+| Proof: offline tests, Ruff, mypy | 514 pass (510 before); clean |
+| Contract: Python tests | 60 pass (57 before) |
+| `npm run check --prefix packages/contracts` | 1,108 pass |
+| A second `npm run generate` | changes nothing |
+| `npm run check --prefix apps/mobile` | 691 pass; types and lint clean |
+
+**What ran on what.** The classifier, the diff and the proof's Ruff and mypy ran on the code head. The rest ran before its last commit, which changes three docstrings and one harness label; the proof's offline tests ran again with those in. The run of record repeats all of it on the code head. The API's and the proof's offline tests ran here module by module, several at once; CI runs each whole in one process.
+
+**Local database runs: iteration, not evidence.** PostgreSQL 16 from a local binary, on loopback, with generated credentials and markers, one cluster a run, each removed afterwards. Whole: profile 98 of 98, discovery 76 of 76, chat 80 of 80, composed 54 of 54, every scan clean. The composed and chat suites ran before the last edits to two profile cases and to the discovery suite's words. Those cases, the whole profile suite and the touched discovery cases ran again after them.
+
+**What a full run found late.** The API's own test of the settings' pointer (`test_nothing_but_the_store_and_the_model_mentions_a_pointer`) failed on this session's reversal case, which named the pointer's model. The test is right and did not change: the case now reads the pointer through `settings_store`, as the app does.
+
+## The run of record
+
+**[Run 51684346034](https://github.com/amthorn78/glow-dating-app/actions/runs/51684346034)** on `bc9abfa8f6e6972cd052faba3b72b01d15e92721`: the push's own run, first attempt, 24 December 2026, 23:12:57 to 23:21:37 UTC. **Thirteen of thirteen jobs succeeded, with "Application checks passed".**
+
+| Job | Result | Time |
+|---|---|---|
+| Change scope | success | 0 min 09 s |
+| API checks | success | 2 min 48 s |
+| API artifact checks | success | 0 min 17 s |
+| API mobile smoke | success | 1 min 39 s |
+| Mobile checks | success | 7 min 05 s |
+| Stream proof checks | success | 1 min 19 s |
+| Database proof checks (ordering) | success | 7 min 58 s |
+| Database proof checks (identity) | success | 2 min 14 s |
+| Database proof checks (profile) | success | 4 min 38 s |
+| Database proof checks (discovery) | success | 5 min 27 s |
+| Database proof checks (chat) | success | 7 min 22 s |
+| Database proof checks (composed) | success | 5 min 21 s |
+| Foundation gate | success | 0 min 02 s |
+
+| Suite | Cases | Before |
+|---|---|---|
+| Ordering: reference, adapter, read | 56 of 56, 108 of 108, 66 of 66 | 56, 108, 66 |
+| Identity | 55 of 55 | 55 |
+| Profile | 98 of 98 | 91 |
+| Discovery | 76 of 76 | 70 |
+| Chat | 80 of 80 | 80 |
+| Composed | 54 of 54 | 54 |
+| API, proof, contract and Stream proof tests | 1,084, 514, 60 and 648 | 1,052, 510, 57 and 648 |
+
+- **Every scan is clean.** The value scans held 1,303 values (profile), 2,127 (discovery), 2,659 (chat) and 2,132 (composed), and found none.
+- **The concurrency run:** 801 writes of 22 kinds in 45 seconds, 44 of them saves of priorities; 347 refused; 19 pushes; no deadlock, no statement ended by the database and no answer of 500 or more. Its control, with one lock order turned round, was found after 5.6 seconds.
+- **`digests.keyed_and_not_reproducible_without_the_key`:** 1,012 stored digests, of 12 kinds of command, each keyed.
+- **The run before it,** [51683785599](https://github.com/amthorn78/glow-dating-app/actions/runs/51683785599) on `1165b080`, was cancelled by the push of `bc9abfa8`, about four minutes in. Six of its jobs had succeeded and six were cancelled, so its gate says failure; no check had failed. That commit completes three docstrings and one harness label. No run was dispatched or run again.
+
+## What the review must know
+
+**First, D3 and D8: who may see whom.** The rule is one SQL function, asked once in each direction by each of the three statements. It reads rows, never a band. A member with no row passes it, and the module's text says why that is no exception to "fails closed".
+
+**Each way this session looked for of learning a band, a number one or a zero that the brief does not name, and what it found.** The figures are from small models of the rules alone, with no app code: 300 made-up crowds of 100 people for the order, and 20,000 made-up people for the zero rule. They are a guide, not a proof.
+
+| The way | What was found |
+|---|---|
+| **The ranking switched off during a UTC day** | **It shows where each fit of that day's set begins and ends.** The order's key does not hold the switch. So one set, seen once ranked and once with `ranking` off on the same day, has the same keyed order in both, and comparing them uses no change. For a set that weighs one category, every edge was exact in all 300 crowds, and there an edge is where a band ends. Only staff can switch it, and `configuration.md` tells them to do so at once if HDE's mix changes. Putting the switch into the key would close it. D5 names what the key holds, so this session left it, and asks |
+| **One set that weighs two categories at once** (4 to 1, say) | It reads both from fewer changes than one at a time. All edges of both were clear in 1 crowd in 100 after two sets, 27 after three and 63 after four; for one category alone, 63 after two and 97 after three. So two at once tell somewhat more for each change than D5's "two changes or more" for one. D8 says that all ten can be read in time |
+| **The same set on another day** | Another order, with no change used. Two or three days of one set do what two or three changes do in one. D5 closes the draws "within a day" |
+| **A second account with the same birth details** | Another viewer, so another order of the same fits. By reading, not modelled |
+| **A new `SECRET_KEY`** | One more order that day. Only the operator can cause it; `configuration.md` says so |
+| **Clearing as a free look** | Clearing uses no change, so it shows who is there with no rule in the way, free. The model agrees with D8's two counts: four sets give everyone's number one, or say that it is the asker's own or none, and ten give every zero. The free look saves the baseline's change |
+| **A person who goes missing between two pages** | The next page leaves them out, and says nothing. A cursor's offset still lets a viewer count that someone left (SV3's brief, "The cursor's offset"; N2), as after a change of a filter. It does not say why |
+| **A like refused** | The same body as for any pair no longer eligible. The case compares it with a pause's |
+| **What the order says of the other person's own priorities** | Nothing. It reads the viewer's ten and the pair's bands, and no other member's row |
+| **Broader discovery** | It asks for no band, and its order is PostgreSQL's draw. The zero rule applies there alike |
+| **The owner's read, the refusals, the event** | The read is of the caller's account alone, and no parameter names another. No code names a category or a number. `preferences_changed` carries the row's identifier |
+| **The batch, the results files and the plans** | The batch keeps places. The recorded plans hold no priority |
+| **The table itself** | A row says what a member puts first, and what they set to 0. `data-model.md` says so, for P08. After a clearing, the keyed digest of the last request stays with its record, for up to 24 hours or until the record is removed, as for every command |
+
+**Where a mistake would hurt most:** `predicates.spares`; `keys.order` and `_held`; the order of the checks in `set_priorities`; and 0018's reversal.
+
+## What this does not bound, in the brief's words
+
+- **"The limit on changes (D7) does not bound it** (DM-122). Four saves, each with another half of the categories at 0, give the number one of everyone shown, or say that it is the asker's own or none. Ten, each with another number one, give everyone who set any category to 0. Only `zero_rule` off ends it."
+- **"A viewer can work out bands.** By setting one category at a time, they can read each shown person's band with them, all ten in time."
+- **"The deeper risk is invented birth dates.** Each gives ten more facts about everyone shown, and enough of them could work back towards a person's chart, and so towards their birth details."
+- **"SV3-P cannot prevent that:** ordering by bands is the feature."
+- **"What must be in place:** before discovery serves a real member, the notice, the consents' words and P08's decision on Heat; before a real band orders a real member's page, C17's answer (P11B)."
+- "The limit bounds the changes' share alone, 1,000 a day for one member at launch. What bounds the rest is P11B's, with A07 (DM-122)."
+- **"The fit sorts the batch's candidates, not everyone."**
+
+## Limits and deviations
+
+- **The bands are made up.** The cases show that a page follows the rule over ten bands a pair. They show nothing about HDE's bands, its mix in real life, or whether the order is a good one.
+- **No case shows the best of more than 100,** since a batch is 100 drawn at random (D2).
+- **The concurrency run's sets hide no pair** its likes need: each holds a 0 that is nobody's number one. The rule under a race is the discovery suite's.
+- **Another day in the order's case.** The case that needs another day changes the date the page works from, in the process. Nothing waits for a real midnight.
+- **A run that crosses midnight, UTC:** the cases that count or compare within a day run once more, with members of their own.
+- **Two docstrings outside the owned paths are incomplete.** `glow_server/settings.py` lists what `SECRET_KEY` keys, and since this item leaves the order out. `glow_discovery/conf.py` still says that only the proof's discovery settings select an adapter, as it did before (ER-15).
+- **The local databases were PostgreSQL 16,** not the workflow's 17.11, since no container could run here.
+- **No review has read this.** The Dev Manager has not seen the prompt's additions, marked "(this prompt)" there.
