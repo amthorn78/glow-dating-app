@@ -1,11 +1,11 @@
-"""``retention_sweeps``: the four retention sweeps, once (the SV5 brief's D10;
+"""``retention_sweeps``: the five retention sweeps, once (the SV5 brief's D10; SV2-L's D6;
 ``glow_server.retention``).
 
 It exists only where ``glow_server`` is installed, and refuses unless this process's configuration
 came through the loader (``loader_required``). It is background work, so its connections take the
 worker's timeouts. It prints counts only. If a step failed, it prints them all the same and ends
-with one fixed code (``retention_incomplete``) and a status other than 0. Session C's worker
-schedules the sweeps; nothing runs this command until then.
+with one fixed code (``retention_incomplete``) and a status other than 0. Nothing schedules this
+command: it is an operator's. The worker makes the same steps itself, on its own connection.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ UNAVAILABLE = "database_unavailable"
 
 
 class Command(BaseCommand):  # type: ignore[misc]
-    help = "Remove expired request keys, sessions and cache rows, and settled events, once."
+    help = "Remove expired request keys, sessions, cache rows, settled events and changes, once."
 
     def handle(self, *args: Any, **options: Any) -> None:
         try:
