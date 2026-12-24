@@ -449,6 +449,10 @@ class ProfileContext:
         )
 
     def sensitive(self, member: Member, decision: str) -> Reply:
+        """The sensitive-fields consent's own command. A withdrawal erases the digests of its two
+        fields, so every digest stored is held first (SV2-L C1): every suite withdraws here."""
+        if decision == "withdrawn":
+            self.hold_digests()
         current = self.get(member, SENSITIVE, "sensitive_consent")
         version = self.catalog(member)["consents"]["sensitive_profile"]["policy_version"]
         return self.command(
@@ -681,8 +685,8 @@ class ProfileContext:
             self.values.add_bytes(data)
 
     def hold_digests(self) -> None:
-        """SV2-L, after each case: every digest of a value left that the counted changes hold. A
-        case that has one erased or swept holds it first."""
+        """SV2-L, after each case and before each withdrawal (``sensitive``): every digest of a
+        value left that the counted changes hold. A case that has one swept holds it first."""
         from glow_persistence.models import ProfileChange
 
         rows = ProfileChange.objects.filter(left_digest__isnull=False)
@@ -932,8 +936,9 @@ def years_ago(years: int, *, days: int = 0) -> str:
     try:
         then = today.replace(year=today.year - years)
     except ValueError:
-        # 29 February in a common year: P04's rule puts the birthday on 1 March.
-        then = today.replace(year=today.year - years, month=3, day=1)
+        # On a 29 February, someone born on 1 March of a common year is still a year younger. So the
+        # date is 28 February's: the last on which one born then is ``years`` old today.
+        then = today.replace(year=today.year - years, day=28)
     return (then + timedelta(days=days)).isoformat()
 
 

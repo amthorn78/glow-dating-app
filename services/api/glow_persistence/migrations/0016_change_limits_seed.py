@@ -1,19 +1,25 @@
 """SV2-L (its brief's D2; OD-64; DM-119): the change limits, version 1.
 
 One ``SettingVersion`` row for ``profile.change_limits``, its ``PolicyRevision`` pointer and a
-``StaffAudit`` row, each with the staff subject ``system:launch-default`` and the reason ``OD-64``,
-the register row of Nathan's direction: two changes in any 30 days to each of gender, orientation
+``StaffAudit`` row. The version and the audit row each hold the staff subject
+``system:launch-default`` and the reason ``OD-64``; the pointer holds neither. OD-64 is the register
+row of Nathan's direction: two changes in any 30 days to each of gender, orientation
 and relationship status, one self-service correction of the birth date, and two returns within 90
 days as the pattern P07 reviews. The seeds of 0007, 0009 and 0012 never change after they are
 applied, so the limits are seeded here, after 0015's table, as 0009 followed 0008. The content is a
 literal copy of ``glow_domain.profile_settings.LAUNCH_DEFAULTS["profile.change_limits"]``; a test
 holds the two equal, so this seed never changes after it is applied either. No outbox event is
 written: nothing has been published yet. The time is the database clock's.
+
+**It is reversed only while version 1 is the only one** (DM-120). Applied again beside later
+versions, its pointer would name version 1 and the next publication would fail, so the reversal
+raises before it changes anything.
 """
 
 import uuid
 
 from django.db import migrations
+from django.db.migrations.exceptions import IrreversibleError
 
 LAUNCH_SUBJECT = "system:launch-default"
 NAME = "profile.change_limits"
@@ -64,6 +70,8 @@ def seed_change_limits(apps, schema_editor):
 def remove_change_limits(apps, schema_editor):
     alias = schema_editor.connection.alias
     rows = apps.get_model("glow_persistence", "SettingVersion").objects.using(alias)
+    if rows.filter(name=NAME, number__gt=1).exists():
+        raise IrreversibleError("a later version of profile.change_limits exists")
     ids = list(rows.filter(name=NAME, number=1).values_list("id", flat=True))
     apps.get_model("glow_persistence", "StaffAudit").objects.using(alias).filter(
         object_id__in=ids, action="seed_launch_default"

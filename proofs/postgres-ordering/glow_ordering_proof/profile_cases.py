@@ -4254,8 +4254,8 @@ def _approved_while_off(ctx: ProfileContext, member: Any) -> UUID:
 
 def _photo_snapshot(asset_id: UUID, account_id: UUID) -> tuple[Any, ...]:
     """What an approval, a rejection or a recheck could write for one photo and its profile: every
-    column of the photo, its objects and the profile, the account's ``eligibility_version``, and
-    each audit row and event about either."""
+    column of the photo, its objects and the profile, the account's ``eligibility_version``, each
+    audit row about the photo (not one about the profile), and each event about either."""
     from glow_persistence.models import MediaAsset, MediaObject, OutboxEvent, Profile, StaffAudit
 
     profile = _profile_row(account_id)
@@ -5023,20 +5023,20 @@ def _refused_by_its_limit(
 
 
 @contextmanager
-def _limits_setting_broken() -> Iterator[None]:
-    """HARNESS WRITE: the limits' current version, taken from under its pointer for the block and
+def _setting_broken(setting: str) -> Iterator[None]:
+    """HARNESS WRITE: a setting's current version, taken from under its pointer for the block and
     put back after it. No code of the app leaves a setting so."""
-    from glow_domain import profile_settings as ps
     from glow_persistence.models import SettingVersion
     from glow_profiles import settings_store
 
-    number = settings_store.read_unlocked(ps.CHANGE_LIMITS).number
-    version = SettingVersion.objects.get(name=ps.CHANGE_LIMITS, number=number)
-    SettingVersion.objects.filter(pk=version.pk).update(name="test-data.moved")
+    whole = settings_store.read_unlocked(setting)
+    version = SettingVersion.objects.filter(pk=whole.version_id)
+    version.update(name="test-data.moved")
     try:
         yield
     finally:
-        SettingVersion.objects.filter(pk=version.pk).update(name=ps.CHANGE_LIMITS)
+        version.update(name=setting)
+    expect(settings_store.read_unlocked(setting) == whole, "the setting is put back")
 
 
 def _corrections(ctx: ProfileContext, member: Any) -> int:
@@ -5400,15 +5400,29 @@ def sv2l_birth_date(ctx: ProfileContext) -> str:
 
 @case("sv2l.a_date_under_18_is_judged_before_the_limit", "SV2-L 3", "SV2-L 6", "OD-64")
 def sv2l_under_18(ctx: ProfileContext) -> str:
+    from glow_domain import profile_settings as ps
     from glow_persistence.models import AccountAgeState, StaffAudit
+    from glow_profiles import settings_store
 
     minor = years_ago(16, days=-29)
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS).content
+
+    @contextmanager
+    def three_corrections() -> Iterator[None]:
+        """The most the setting can hold, published for the block; the launch values after it."""
+        most = {**launch, "birth_date": {"corrections": 3}}
+        try:
+            expect(ctx.publish(ps.CHANGE_LIMITS, most).outcome == "applied", "3 are published")
+            yield
+        finally:
+            restored = ctx.publish(ps.CHANGE_LIMITS, launch)
+        expect(restored.outcome == "applied", "the launch values again")
 
     def age(member: Any) -> Any:
         return AccountAgeState.objects.get(account_id=member.account_id)
 
     # 1. No correction left: the date under 18 resets the state all the same, at each writer, and
-    # no date brings the account back, before or after support tries.
+    # no date brings the account back, before or after support tries, or once the console allows 3.
     for route in (ADULT, BIRTH):
         first, other, third = (years_ago(years, days=-81) for years in (30, 31, 32))
         member = ctx.member()
@@ -5438,6 +5452,14 @@ def sv2l_under_18(ctx: ProfileContext) -> str:
             _refused_by_its_limit(ctx, member, ctx.adult, other),
             "a passing date is refused after the attempted lift too",
         )
+        expect(_corrections(ctx, member) == 0, "and the read says that none is left")
+        with three_corrections():
+            expect(_corrections(ctx, member) == 0, "at 3 the read says none is left, as before")
+            for born in (other, first, third):
+                expect(
+                    _refused_by_its_limit(ctx, member, ctx.adult, born),
+                    "at 3 every passing date is refused still",
+                )
         expect(age(member).state == "unknown", "the account stays without the adult pass")
     # 2. One correction left: the passing date after the reset takes it, even the date held before.
     member = ctx.member()
@@ -5450,6 +5472,20 @@ def sv2l_under_18(ctx: ProfileContext) -> str:
     expect(_corrections(ctx, member) == 0, "and the account returns by itself once only")
     ctx.refused(ctx.adult(member, minor), 403, "forbidden", "a date under 18 again")
     expect(_refused_by_its_limit(ctx, member, ctx.adult, first), "then no date passes")
+    # The same at 3, the most the setting can hold: the account returns once, with two corrections
+    # still left to it while it is an adult's, and none after its next date under 18.
+    member = ctx.member()
+    with three_corrections():
+        ctx.data(ctx.adult(member, first), "own_age_state", "the first date")
+        ctx.refused(ctx.adult(member, minor), 403, "forbidden", "a date under 18, with none used")
+        expect(_corrections(ctx, member) == 3, "none counts, so all three are left")
+        ctx.data(ctx.adult(member, first), "own_age_state", "the account returns")
+        expect(len(_changes_of(member, "birth_date")) == 1, "which counts")
+        expect(_corrections(ctx, member) == 2, "two are left, while a date is held")
+        ctx.refused(ctx.adult(member, minor), 403, "forbidden", "its next date under 18")
+        expect(_corrections(ctx, member) == 0, "and now none is, at 3 too")
+        expect(_refused_by_its_limit(ctx, member, ctx.adult, first), "it does not return again")
+        expect(age(member).state == "unknown", "and stays without the adult pass")
     # 3. An account that never held a date: one under 18 changes nothing, and the first passing date
     # after it is still the first.
     newcomer = ctx.member()
@@ -5475,7 +5511,7 @@ def sv2l_under_18(ctx: ProfileContext) -> str:
         entered = ctx.birth_body(member, first)
         ctx.data(ctx.command(member, BIRTH, entered), "birth_input", "the birth input")
         send = ctx.adult if route == ADULT else ctx.birth_input
-        with _limits_setting_broken():
+        with _setting_broken(ps.CHANGE_LIMITS):
             before = _limits_snapshot(member.account_id)
             ctx.refused(send(member, other), 409, "policy_unresolved", "a passing date, then")
             ctx.data(ctx.command(member, ADULT, started), "own_age_state", "a replay")
@@ -5484,6 +5520,29 @@ def sv2l_under_18(ctx: ProfileContext) -> str:
             ctx.refused(send(member, minor), 403, "forbidden", "a date under 18, then")
             row = age(member)
             expect(row.state == "unknown" and row.birth_date is None, "the reset commits even so")
+    # Nor does the onboarding consent's setting, which every other recompute reads, keep a date
+    # under 18 from its reset (DM-120): a visible profile and a paused one end as with it whole.
+    for route in (ADULT, BIRTH):
+        send = ctx.adult if route == ADULT else ctx.birth_input
+        for paused in (False, True):
+            member = ctx.visible_member()
+            if paused:
+                ctx.data(_visibility(ctx, member, "pause"), "own_profile", "a pause")
+            started_as = _profile_row(member.account_id).state
+            expect(started_as == ("paused" if paused else "visible"), "as it is before the date")
+            other = years_ago(31, days=-83)
+            with _setting_broken(ps.ONBOARDING_CONSENT):
+                before = _limits_snapshot(member.account_id)
+                ctx.refused(send(member, other), 409, "policy_unresolved", "a passing date, then")
+                expect(_limits_snapshot(member.account_id) == before, "it writes nothing")
+                ctx.refused(send(member, minor), 403, "forbidden", "a date under 18, then")
+                row = age(member)
+                expect(row.state == "unknown" and row.birth_date is None, "the reset commits too")
+                ended = _profile_row(member.account_id).state
+                expect(ended == ("paused" if paused else "incomplete"), "shown to no one")
+                current = ctx.get(member, BIRTH, "birth_input")
+                expect(current["resolution"] == "missing", "and its birth input is not current")
+            expect("adult_check" in ctx.missing(member), "the adult check is what it misses")
     return "a date under 18 always resets; the next passing date takes a correction, or is refused"
 
 
@@ -5843,8 +5902,14 @@ def sv2l_pattern(ctx: ProfileContext) -> str:
     _choose(ctx, member, limited, two)
     expect(seen(member, limited)[-1] == marked, "nor does it hide the next return")
     marks.append((member.account_id, limited))
-    # A withdrawal erases the values left, never a mark.
+    # A withdrawal erases the values left, never a mark. The scans hold each digest before it goes.
+    erased = {row.left_digest for row in _changes_of(member, limited)}
+    expect(len(erased) == 2 and None not in erased, "two values were left, back and forth")
     ctx.data(ctx.sensitive(member, "withdrawn"), "sensitive_consent", "a withdrawal")
+    expect(
+        all(ctx.values.found_in(f"left_digest={digest}") == 1 for digest in erased),
+        "each erased digest is looked for in the run's output",
+    )
     expect(
         seen(member, limited) == [plain, returned, marked, marked, marked],
         "a withdrawal clears no mark",
@@ -6256,6 +6321,8 @@ def sv2l_constraints(ctx: ProfileContext) -> str:
         ("profile_change_birth_date", lambda: written("birth_date", left_digest="0" * 64)),
         ("profile_change_birth_date", lambda: written("birth_date", returned=True)),
         ("profile_change_birth_date", lambda: written("birth_date", marked=True)),
+        ("profile_change_mark", lambda: written("gender", marked=True)),
+        ("profile_change_mark", lambda: written("orientation", returned=False, marked=True)),
         ("profile_change_digest", lambda: written("gender", left_digest="0" * 63)),
         ("profile_change_digest", lambda: written("gender", left_digest="A" * 64)),
         ("profile_change_digest", lambda: written("gender", left_digest="woman")),
@@ -6274,7 +6341,7 @@ def sv2l_constraints(ctx: ProfileContext) -> str:
         for constraint in operation.options.get("constraints", [])
     }
     covered = {constraint for constraint, _ in writes}
-    expect(len(declared) == 4 and declared <= covered, "a write for every constraint it declares")
+    expect(len(declared) == 5 and declared <= covered, "a write for every constraint it declares")
     everything = ProfileChange.objects.order_by("pk")
     before = list(everything.values())
     for constraint, write in writes:

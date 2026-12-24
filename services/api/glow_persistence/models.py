@@ -420,12 +420,14 @@ class ProfileChange(Record):
 
     **Never a value.** ``left_digest`` is a keyed digest of the set of values the member left, its
     salt naming the account and the field, so it can only answer "is this the value they left?". It
-    is served and logged nowhere, and has an end. A birth date's row has none.
+    is served nowhere, the app logs it nowhere, and it has an end. PostgreSQL's own log can hold it
+    when a statement fails, which is P11's to settle. A birth date's row has none.
 
     ``changed_at`` is the transaction's ``clock_timestamp()``, from which each window runs.
     ``counts`` is false once support has lifted the limit (D7). ``returned`` says that the change
     was to a value left within the review's days, and ``marked`` that it was a return at or past
-    the pattern, which P07 reviews. Neither changes with a lift or with the consent's withdrawal."""
+    the pattern, which P07 reviews: the table refuses a mark on a change that is no return. Neither
+    changes with a lift or with the consent's withdrawal."""
 
     account = models.ForeignKey(AppAccount, on_delete=models.CASCADE)
     field = models.CharField(max_length=32, choices=choices(*CHANGE_LIMIT_FIELDS))
@@ -448,6 +450,9 @@ class ProfileChange(Record):
             models.CheckConstraint(
                 condition=Q(left_digest__isnull=True) | Q(left_digest__regex=r"^[0-9a-f]{64}$"),
                 name="profile_change_digest",
+            ),
+            models.CheckConstraint(
+                condition=Q(marked=False) | Q(returned=True), name="profile_change_mark"
             ),
         ]
         indexes = [

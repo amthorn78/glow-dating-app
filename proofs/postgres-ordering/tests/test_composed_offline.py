@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 53)
+        self.assertEqual(len(plan), 54)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -837,6 +837,8 @@ class CommandTests(ComposedCase):
             # SV2-L (OD-64): the limit over HTTP, and the retention's step.
             "limits.two_commands_at_once_take_one_change",
             "retention.counted_changes_go_by_the_setting_in_force",
+            # And its correction C1's (DM-120): the step beside a publication, in both orders.
+            "retention.the_step_and_a_publication_wait_for_each_other",
         ):
             self.assertIn(case_id, plan)
         # The journey says, in the source, which parties the case plays.

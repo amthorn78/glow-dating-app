@@ -422,3 +422,195 @@ App Manager 16, at the code head `eb75c57` and the records head `5da2758`, merge
 | "What the review must know", a date under 18 | With no correction left, no date passes | True at one correction. A publication of more brought such an account back (F1). After C1, none does |
 | The same, a setting changed | It applies at once to the changes already counted | But for the account above, after C1 |
 | "The reversals", a lift that clears the marks | The offline test catches it | It catches a cleared return. The database case catches a cleared mark (F7) |
+
+## C1: the correction (DM-120)
+
+- **The prompt:** SV2-L C1's, revision 1, from `9d45bca35fac20ccd9702c277e4794aa4e5e25fa` of `claude/practical-maxwell-nw906f`, started by Nathan.
+- **The branch:** `claude/brave-johnson-ihnapk`, this session's own, in place of the prompt's `claude/sv2-l-c1`, as the prompt allows. It matches `claude/**`, so the Foundation workflow runs on its pushes.
+- **The code head:** `253704ac6704dfbc6d42810c100ce308a7cf02c2`. This section is the records commit, and follows the run of record.
+- **Every form of DM-120 (BG1 to BG5) held on the database.** No other form was built, and no stop rule was met.
+
+| Commit | What |
+|---|---|
+| `fbfb79fe` | The application's five corrections, with their offline tests |
+| `e910bb95` | The proof on PostgreSQL |
+| `253704ac` | The guides |
+
+### C1: where it ran
+
+- **The environment, names only.** None of `DATABASE_URL`, `HD_API_KEY` or `GEO_API_KEY` was present, and no name beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN` and `GH_NO_UPDATE_NOTIFIER`. No value was read or printed.
+- **How commands were started.** Each install, test, lint, type check, suite and migration, and the fetch and branch of the start gate, ran under `env -i` with only its own variables; the wrapper repeated both names checks inside. An install also had the proxy and CA variables, by name. **Not so started:** the commands that only read or edit files, the later Git commands (`status`, `diff`, `show`, `add`, `log`, `push`), the trusted classifier, the generator of the throwaway credentials and the GitHub client. They ran in the shell as given, which held none of those names.
+- **Versions:** Python 3.12.14, Docker 29.10.2, PostgreSQL 17.11 from the image the workflow pins by digest.
+- **The start gate** passed, each line as the prompt words it; the checkout was shallow and was unshallowed. When the code was pushed the manager branch stood at `e924345c`, which changes three Markdown files, none in these paths but this record, in a line of an earlier section.
+
+### C1: each point, what changed and why
+
+| Point | What changed | Why |
+|---|---|---|
+| **F1** (BG1) | `change_limits.corrections_left` takes the age state too. While that holds no date and a correction counts, it answers 0. Both writers ask it through `count_correction`, and the member's read asks it with the account's own row | The number is no longer what decides who comes back after a date under 18 |
+| **B2** (BG5) | `recompute` takes `adult_check_reset`, which only `_reset_failing_date` passes. It then reads no setting, and the adult check is what is missing | The reset ended with a read of the consent's setting, so a broken one rolled it back |
+| **F2, F5** (BG2) | The sweep's step is one durable transaction: the pointer through `settings_store.read_shared`, with a stand-in for the transaction as chat's history read has; the content through `ps.publication_refusals`; then the one statement, for `ps.LIMITED_FIELDS` | No publication can fall between the read and the removal, and content no publication would take removes nothing. `settings_store.py` is unchanged |
+| **F6** (BG3) | 0016's reversal raises `IrreversibleError` once a version after the first exists, before its first delete | Applied again, the pointer would name version 1 beside the later ones |
+| **A mark is a return** | `profile_change_mark`, a fifth constraint of the table, in migration 0015 itself | Only the writer kept it so |
+| **F4** (BG4) | `ProfileContext.sensitive` holds every stored digest before it sends a withdrawal | Every suite's withdrawal goes through it. Two of one case's digests had been erased unseen |
+| **F7** | The offline lift test starts from marked rows | It had started from a return with no mark |
+| **B7** (BG6) | `years_ago` takes 28 February in a common year | On a 29 February, someone born on 1 March is a year younger |
+
+### C1: the tests and cases, and what each shows
+
+**On the database:**
+
+| Case | What it now shows too |
+|---|---|
+| profile, `sv2l.a_date_under_18_is_judged_before_the_limit` | **Part 1,** after each writer's reset with a correction counted: a publication of 3 brings nothing back, by the read and by the writer, for three dates. **Part 2,** at 3 with none counted: the account returns once, with two corrections left while a date is held, and after its next date under 18 none is left and it does not return. **Part 4,** with the onboarding consent's setting broken, at each writer, for a visible profile and a paused one: a passing date is refused with nothing written; a date under 18 commits its reset, the visible profile becomes incomplete, the paused one stays paused, and the birth input is `missing`. Each broken setting is put back and seen to be; the launch values too |
+| profile, `sv2l.two_returns_within_90_days_mark_a_change` | The digests a withdrawal erases are among what the scans look for |
+| profile, `sv2l.malformed_direct_writes_are_refused` | PostgreSQL refuses a mark on a change that is no return, by `profile_change_mark`. 13 writes, and all five constraints of 0015 |
+| composed, `retention.the_step_and_a_publication_wait_for_each_other` (new) | **1.** The step is stopped as it sends its statement: a publication of longer windows waits for it, one row goes and one loses its digest by the setting in force, and then it is published. **2.** `publish`'s own probe holds a publication before its commit: the step waits, then takes nothing by the new numbers. **3.** One held past the worker's lock timeout (5 seconds): that step alone fails, with no row touched, the other steps do theirs, and the next run goes on. Each wait is seen in `pg_stat_activity`, `pg_blocking_pids` and `pg_locks` |
+
+**Offline,** eight new tests:
+
+| Test | What it shows |
+|---|---|
+| `test_change_limits_offline.py`: `test_after_a_date_under_18_the_setting_brings_no_account_back` | Every order of six events (two dates, a date under 18, a lift, the settings 1 and 3), 46,656 of them: an account returns at most once between two lifts, never with a correction counted, and the read says what the writer does |
+| `test_model_definitions.py`: `test_sv2l_the_seed_is_reversed_only_while_no_later_version_exists` | With a version 2 the reversal raises and nothing is deleted. With none it removes its three rows and no other setting's |
+| `test_server_retention.py`: `test_a_setting_no_publication_would_take_and_a_locks_timeout_take_no_row` | A stray `fields.birth_date`, no `review.days`, a window below its limit, content that is no setting, and a lock's timeout: each fails the last step alone, before its statement |
+| `test_profile_recompute.py`: `test_only_the_reset_leaves_the_consents_setting_unread` | No other writer passes the keyword |
+| The same file: `test_the_reset_ends_alike_with_the_consents_setting_whole_or_broken` | For a visible, a paused and an incomplete profile, and an account with none: the same end as the ordinary recompute's, whole or broken |
+| `test_profile_offline.py`: `test_a_digest_is_held_before_a_withdrawal_erases_it_and_found_where_planted` | Each digest is held before the command is sent; one planted in a log record, in a write and in the results is found in each |
+| The same file: `test_no_case_withdraws_the_sensitive_consent_by_another_way` | No other function of the proof sends a withdrawal |
+| The same file: `test_on_a_29_february_the_age_is_right_in_a_common_year_too` | B7, by the rule's own function, and every other day of a year unchanged |
+
+### C1: what each suite's scan reads, and what it looks for (check 8)
+
+| Suite | It reads | It looks for |
+|---|---|---|
+| Profile, discovery, chat | Every log record at DEBUG, everything the process wrote to its two streams, every response's headers, and the results JSON | The run's secrets; and own words, dates, times, places, coordinates, the photos' values, the suites' fixture values, and the digests held, each as the suite handles it; chat's, message texts and provider identifiers too |
+| Composed | The same, and all that the server processes it started printed | The same, and each account's identifier and each answer of the chart stand-in |
+| Identity | Log records, writes and the results JSON | The run's secrets alone. It holds no member value |
+
+- **When a digest is held:** after each case in the profile, discovery and composed suites, and before each withdrawal in every suite. A case that has one swept holds it itself.
+- **What no scan reads:** PostgreSQL's own log; the text of an exception the app catches; and response bodies. The bodies are checked by `sv2l.a_digest_is_keyed_and_leaves_its_table_in_no_answer` alone, which looks for its own digests in every body served up to then.
+- **What none looks for:** the ID of a launch value, such as a gender's, which the catalog serves to everyone.
+- **So the claim is:** the app logs the digest nowhere. PostgreSQL's own log can hold it when a statement fails (F3); that is P11's.
+
+### C1: the count of lines
+
+`git diff --numstat 9d45bca35fac20ccd9702c277e4794aa4e5e25fa 253704ac6704dfbc6d42810c100ce308a7cf02c2`, without the tests:
+
+| File | Added | Removed |
+|---|---|---|
+| `glow_server/retention.py` | 50 | 24 |
+| `glow_profiles/recompute.py` | 20 | 4 |
+| `glow_profiles/change_limits.py` | 11 | 3 |
+| Migration 0016 | 10 | 2 |
+| `glow_profiles/operations.py` | 8 | 4 |
+| `glow_persistence/models.py` | 7 | 2 |
+| Migration 0015 | 4 | 0 |
+| `glow_domain/profile_settings.py`, words only | 2 | 2 |
+| **The application, eight files, docstrings included** | **112** | **41** |
+| The proof's `composed_cases.py` | 202 | 21 |
+| `profile_cases.py` | 80 | 13 |
+| `profile_support.py` | 9 | 4 |
+
+The guides: `configuration.md` 18 and 10, `data-model.md` 2 and 2, `production-contracts.md` 2 and 2, the proof's `README.md` 8 and 2. Twenty-two files in all, each an owned path.
+
+### C1: each earlier test changed
+
+**No assertion outside the prompt's table changed.** Those in it:
+
+| Test | What moved |
+|---|---|
+| `test_change_limits_offline.py`: `test_the_first_date_is_free_and_one_correction_follows`, `test_a_birth_dates_lift_needs_a_reason_and_a_date_held`, `test_each_member_and_each_field_has_its_own_limit` | The calls pass the age state. No expected number changed |
+| The same file: `test_the_read_asks_the_writers_function_for_its_own_account_alone` | The read's pinned call; two assertions added |
+| The same file: `test_a_lift_frees_the_field_it_names_and_no_other` | Two more changes for each account, on days 33 and 34, so that two rows are marked, and the lift's day moves behind them. No held number moved; one assertion added |
+| `test_server_retention.py`: `test_each_step_asks_for_a_usable_connection_and_sends_one_statement`, `test_a_missing_or_broken_setting_is_its_own_steps_failure`, `test_a_step_that_fails_is_counted_and_the_others_still_run`, `test_how_long_each_row_stays_follows_the_setting` | Their stand-ins read through `read_shared` and record the transaction. Each says more than it did: the setting is the transaction's first act, and it commits or rolls back |
+| The same file: `test_the_lists_are_written_out_and_not_worked_out` | It allows the four names the prompt gives |
+| `test_model_definitions.py`: `test_sv2l_migrations_follow_0014`, `test_sv2l_the_counted_changes_hold_no_value` | Both hashes; the fifth constraint |
+| `test_profile_recompute.py`: `test_only_the_recompute_writes_a_profiles_state` | Its line numbers: 138 to 154, 977 to 980, 997 to 1000 |
+| `test_server_worker.py`: `test_neither_the_failed_wakes_nor_the_new_ones_hold_the_other` | Its first failure reaches the lane as a pass's does, so a `SessionLost` is no longer swallowed. The helper that did so is gone. No assertion changed |
+| `test_composed_offline.py`: `test_the_plan_is_the_pinned_cases_and_names_each_decision` | 53 cases become 54, with the new one's name. The profile suite's 91 stay |
+
+In the profile suite's own case, `sv2l.malformed_direct_writes_are_refused` counts five declared constraints where it counted four. In the composed suite, a helper that made an expired request key moved out of its case, for two cases to use.
+
+### C1: the words
+
+- **The guides:** `configuration.md`: the setting applies at once but for an account that a date under 18 reset; the step's reading of it; 0016's refusal; and what a new `SECRET_KEY` restarts, which is the shared cache's counts and not the change limits'. `production-contracts.md`: F02 to F04; where the profile routes run; and the two answers of the framework's that carry no no-store header (B4, "Carried to P10"). `data-model.md`: `ProfileChange`, what its flags say and what a reader can still work out, and `AccountAgeState`.
+- **F3:** the model's docstring and `data-model.md` say that the app logs the digest nowhere and that PostgreSQL's own log is P11's.
+- **The nits:** the lock order in `operations.py`; the step's two look-ups in `retention.py`; the longest a setting can keep a digest, in `profile_settings.py`, twice; what 0016's three rows carry; `_photo_snapshot`; and the preliminary injection in `test_server_worker.py`.
+- **The proof's README:** its counts, and what the changed cases show.
+
+### C1: the reversals
+
+Each in a copy of its own, with its own database where it has a case. The same tree with nothing reversed passes every one.
+
+| Reversed | Offline: the test that fails | On the database: the case, and what it says |
+|---|---|---|
+| The rule left out of the writers | `test_after_a_date_under_18_the_setting_brings_no_account_back` (and 1 more) | `sv2l.a_date_under_18…`: "at 3 every passing date is refused still" |
+| The rule left out of the read | `test_the_read_asks_the_writers_function_for_its_own_account_alone` | The same: "at 3 the read says none is left, as before" |
+| The rule by the setting's number | `test_after_a_date_under_18_the_setting_brings_no_account_back` | The same: "at 3 the read says none is left, as before" |
+| The keyword not passed by the reset | `test_only_the_reset_leaves_the_consents_setting_unread` | The same: "a date under 18, then: answers 403" |
+| The keyword passed by `adult_check` for a passing date | `test_only_the_reset_leaves_the_consents_setting_unread` | `completion.every_requirement_writer_meeting_the_last_one_makes_it_visible`: "the adult check: the profile is visible" |
+| The setting read with nothing held, the step first | `test_each_step_asks_for_a_usable_connection_and_sends_one_statement` (and 4 more) | `retention.the_step_and_a_publication…`: "the publication waits for the step" |
+| The same, the publication first (the first order's two checks let through in the copy) | as above | The same: "the step waits for the publication" |
+| The lock taken with no transaction around it | `test_each_step_asks_for_a_usable_connection_and_sends_one_statement` (and 3 more) | The same: "the publication waits for the step" |
+| The content not checked | `test_a_setting_no_publication_would_take_and_a_locks_timeout_take_no_row` | none: offline alone |
+| The fields taken from the setting | `test_how_long_each_row_stays_follows_the_setting` | none: offline alone |
+| 0016's refusal left out | `test_sv2l_the_seed_is_reversed_only_while_no_later_version_exists`, and the hash | none: offline alone |
+| The refusal made after the first delete | The same two | none: offline alone |
+| The constraint left out | `test_sv2l_the_counted_changes_hold_no_value`, and the hash | `sv2l.malformed_direct_writes…`: "a write for every constraint it declares" |
+| The digests not held before a withdrawal | `test_a_digest_is_held_before_a_withdrawal_erases_it_and_found_where_planted` (and 1 more) | `sv2l.two_returns…`: "each erased digest is looked for in the run's output" |
+| A planted digest not held | `test_a_digest_is_held_before_a_withdrawal_erases_it_and_found_where_planted` | The same |
+| A lift that clears the mark alone | `test_a_lift_frees_the_field_it_names_and_no_other`: `['counts', 'marked'] != ['counts']` | `sv2l.two_returns…`: "a lift hides nothing" |
+| `years_ago` back to 1 March | `test_on_a_29_february_the_age_is_right_in_a_common_year_too`: `'2010-03-01' != '2010-02-28'` | none: it needs a 29 February |
+
+### C1: every check
+
+| Check | Result |
+|---|---|
+| **The trusted classifier:** `scripts/change_scope.py` of `main` at `23c7429873942eb14198b57681911e30126f69d2`, extracted outside the checkout, `python3 -I`, full SHAs, `--merge-base` | `"full": true`, reason `behavior-or-empty` |
+| **The API** (`requirements-dev.lock`, `GLOW_ENV=test`): `manage.py check` | No issues |
+| `manage.py test tests`, in four parts side by side | 1052 pass (1047 before) |
+| `ruff check .`, `ruff format --check .`, `mypy` | Pass; 252 files formatted; 151 files typed |
+| `python -m glow_persistence.static_check` | 45 models agree with migrations 0001 to 0016 |
+| **The proof,** from its own lock: its offline tests, in four parts | 510 pass (507 before) |
+| Ruff and mypy | Pass; 89 files |
+| `python -m glow_ordering_proof.account_lock_scan` | The same seven sites and 55 calls |
+| **The contracts' Python tests** | 57 pass |
+
+### C1: local database runs (iteration, not evidence)
+
+On throwaway PostgreSQL 17.11 servers under P06.DB's D4: the workflow's image by its digest, listening on `127.0.0.1` alone, one server for each run, with generated credentials in files only this session's user could read, and migrations through the proof's own commands. Each was removed after its run, with its volume and credentials. This container has no `iptables`, so they ran on the host's network and not Docker's bridge, with SCRAM asked for on loopback too.
+
+- **The code head's tree, but for a later README and guides:** profile 91 of 91 in 176 s, and composed 54 of 54 in 292 s, side by side. Every scan clean; no row lock refused.
+- **The concurrency run** there: 472 writes of 21 kinds, 22 pushes, no deadlock.
+
+### C1: the run of record
+
+**[51643159591](https://github.com/amthorn78/glow-dating-app/actions/runs/51643159591)**, a push of `253704ac`, the code head, first attempt, 24 December 2026: **thirteen of thirteen jobs, "Application checks passed".** It was the only run of this branch before this section. Each count is read from the job's own log.
+
+| Job | Duration | What it counted |
+|---|---|---|
+| Change scope | 8 s | Every check runs |
+| API checks | 127 s | 1052 tests, and the contracts' 57 |
+| Mobile checks | 427 s | The contract package's 993 tests, and the app's 691 |
+| API mobile smoke | 72 s | |
+| API artifact checks | 22 s | |
+| Stream proof checks | 82 s | 648 tests |
+| Database proof checks (ordering) | 455 s | 56, 108 and 66 cases, unchanged. Each of the six database jobs also ran the proof's 510 offline tests |
+| Database proof checks (identity) | 178 s | 55 cases, unchanged |
+| Database proof checks (profile) | 209 s | 91 cases, the same names |
+| Database proof checks (discovery) | 261 s | 70 cases, unchanged |
+| Database proof checks (chat) | 433 s | 80 cases, unchanged |
+| Database proof checks (composed) | 316 s | 54 cases: 53, and C1's one |
+| Foundation gate | 3 s | "Application checks passed" |
+
+- **The concurrency run:** 870 writes of 21 kinds in 45 s by eight clients, 424 refused, 23 pushes, no deadlock; 68.6 s in all. Its control found its planted deadlock after 4.5 s and 36 writes.
+- **Each suite's own scans** were clean: 1105 member values held in profile, 1413 in discovery, 2659 in chat and 2035 in composed, none found.
+
+### C1: limits
+
+- **0016's reversal looks before it deletes, with nothing held.** A publication that commits between the two would leave what F6 found. A reversal is an operator's act with the app stopped, and the settled form has no lock (BG3), so none was added.
+- **The step's third wait in its case is the worker's real five seconds.** It adds about that to the composed suite.
+- **A 29 February is shown by a stand-in for the database's date,** never by a run on that day.
+- **The two orders are shown for one publication and one step.** A run of many is the concurrency run's, whose worker sweeps while no setting of the limits is published.
+- **For the manager:** the carried entry on `settings_store.read_unlocked`'s docstring closes with this (DM-120, BG6), since the sweep no longer reads through it.

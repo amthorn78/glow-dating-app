@@ -2,8 +2,9 @@
 AT8b; SV2-L's D6). ``run_retention`` runs each once; one management command runs it
 (``retention_sweeps``), and the worker runs it on a schedule.
 
-Each step is one statement and one transaction of its own, on a connection asked for first, and
-takes at most ``ROWS_PER_STEP`` primary rows plus their ledger rows, the oldest first:
+Each step is one transaction of its own with one statement that changes anything, on a connection
+asked for first, and takes at most ``ROWS_PER_STEP`` primary rows plus their ledger rows, the oldest
+first. The last looks up its setting before that, in two reads:
 
 1. **Request keys** (``IdempotencyRecord``) past ``expires_at``. An expired key is already treated
    as a new one, and removed, when it is used again (``glow_profiles.idempotency.decide``). Nothing
@@ -18,11 +19,14 @@ takes at most ``ROWS_PER_STEP`` primary rows plus their ledger rows, the oldest 
    attempt is not counted. Django's own removal of an expired row does the same.
 4. **Settled events,** ``delivered`` ``EVENT_RETENTION`` ago, each with its notification ledger
    rows, which are the only rows that refer to one by a foreign key.
-5. **Counted changes** (``ProfileChange``; OD-64), by the setting in force, which the step reads
-   first. A row loses its digest of the value left once the review's days are over. It goes once it
-   is also older than its field's window; a marked one waits for P07's review for
-   ``MARKED_RETENTION``, or its window if that is longer. The writers apply each window themselves,
-   so nothing they decide waits for this step. Nothing refers to the row.
+5. **Counted changes** (``ProfileChange``; OD-64), by the setting in force. A row loses its digest
+   of the value left once the review's days are over. It goes once it is also older than its field's
+   window; a marked one waits for P07's review for ``MARKED_RETENTION``, or its window if that is
+   longer. The writers apply each window themselves, so nothing they decide waits for this step.
+   Nothing refers to the row. **The step holds its setting until the rows are gone** (DM-120), under
+   the store's own shared lock, so no publication falls between its reading and its removal: one
+   that arrives waits for the statement, and the step waits for one already begun, then goes by the
+   new numbers. A setting whose content a publication would refuse takes no row.
 
 **What is never removed.**
 
@@ -38,23 +42,25 @@ takes at most ``ROWS_PER_STEP`` primary rows plus their ledger rows, the oldest 
 **What a run that stops half way leaves:** each step commits whole or not at all, so a run that ends
 between two leaves the later ones as they were, and the next run goes on.
 
-A row another transaction holds is skipped, never waited for, and left for the next run. The report
-holds counts only, and nothing here logs or returns a key, a session, a digest or an identifier.
+A row another transaction holds is skipped, never waited for, and left for the next run. The one
+wait is the last step's, for a publication, and its connection's lock timeout ends it: the step then
+fails alone. The report holds counts only, and nothing here logs or returns a key, a session, a
+digest or an identifier.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 
-from django.db import DatabaseError, InterfaceError, connection
+from django.db import DatabaseError, InterfaceError, connection, transaction
 from django.utils import timezone
 
 from glow_domain import profile_settings as ps
 from glow_profiles import settings_store
-from glow_profiles.tx import Refused
+from glow_profiles.tx import POLICY_UNRESOLVED, Refused, Tx
 from glow_server import diagnostics
 from glow_server.connections import TRANSACTION_OPEN, usable_connection
 
@@ -224,16 +230,35 @@ def _unlisted() -> dict[str, int]:
         return {"events_unlisted": int(cursor.fetchone()[0])}
 
 
+@dataclass
+class _Pointers:
+    """What ``settings_store.read_shared`` takes of a transaction, as chat's history read gives it:
+    its cursor, and the pointers it holds. The step holds no other."""
+
+    cursor: Any
+    pointers: list[str] = field(default_factory=list)
+
+
+def _limits(cursor: Any) -> dict[str, Any]:
+    """The change limits in force, held against a publication until the transaction ends. Content a
+    publication would refuse is refused here too, before any row is taken by it."""
+    found = settings_store.read_shared(cast(Tx, _Pointers(cursor)), [ps.CHANGE_LIMITS])
+    content = found[ps.CHANGE_LIMITS].content
+    if ps.publication_refusals(ps.CHANGE_LIMITS, content):
+        raise Refused(POLICY_UNRESOLVED, "setting_content")
+    return content
+
+
 def _changes() -> dict[str, int]:
-    limits = settings_store.read_unlocked(ps.CHANGE_LIMITS).content
-    review = timedelta(days=limits["review"]["days"])
-    kept = [
-        (field, marked, max(timedelta(days=limit["days"]), MARKED_RETENTION if marked else review))
-        for field, limit in limits["fields"].items()
-        for marked in (False, True)
-    ]
-    fields, marks, ages = (list(column) for column in zip(*kept, strict=True))
-    with connection.cursor() as cursor:
+    with transaction.atomic(durable=True), connection.cursor() as cursor:
+        limits = _limits(cursor)
+        review = timedelta(days=limits["review"]["days"])
+        kept = [
+            (name, marked, max(timedelta(days=limits["fields"][name]["days"]), least))
+            for name in ps.LIMITED_FIELDS
+            for marked, least in ((False, review), (True, MARKED_RETENTION))
+        ]
+        fields, marks, ages = (list(column) for column in zip(*kept, strict=True))
         cursor.execute(CHANGES, [fields, marks, ages, review, ROWS_PER_STEP])
         removed, cleared = cursor.fetchone()
     return {"changes_removed": int(removed), "digests_cleared": int(cleared)}
@@ -253,8 +278,9 @@ LANES = ("keys", "sessions", "cache", "events", "registry", "changes")
 
 
 def run_retention(*, stopping: Callable[[], bool] | None = None) -> RetentionReport:
-    """Every step, in order, each on a usable connection. A step the database fails, or whose
-    setting is missing or broken (``Refused``), is counted and said, and the others still run.
+    """Every step, in order, each on a usable connection. A step the database fails, a lock's
+    timeout among its failures, or whose setting is missing or broken (``Refused``), is counted and
+    said, and the others still run.
     Any other error ends the run, a foreign database's among them. Refused inside a caller's
     transaction (``transaction_open``)."""
     if connection.in_atomic_block or not connection.get_autocommit():

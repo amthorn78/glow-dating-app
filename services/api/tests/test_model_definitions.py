@@ -669,10 +669,10 @@ assert ps.PHOTO_CHECK not in ps.SEEDED_BY_0007
         migrations = API_ROOT / "glow_persistence" / "migrations"
         pinned = {
             "0015_profile_change.py": (
-                "c4c30e3e886203b7adc5a9634122e68de01e5498874a65d2b29b2c9d3c1d6aaa"
+                "53f148612f817c6b0d59e251f4ec2165ff01dfe01b6203baae0aa594cf63e123"
             ),
             "0016_change_limits_seed.py": (
-                "1f0735f09dbd50e1c66fbb728c4aca7d2b776b688cf5dfa98472ba078d67e795"
+                "c261abe03de8b4f9ef678331d4c33c9cf5099ceea12f15e7a14180cd7994a9e7"
             ),
         }
         for name, digest in pinned.items():
@@ -713,6 +713,65 @@ assert ps.CHANGE_LIMITS not in ps.SEEDED_BY_0007
 assert ps.CHANGE_LIMITS not in ps.CATALOG_SETTINGS
 """)
 
+    def test_sv2l_the_seed_is_reversed_only_while_no_later_version_exists(self):
+        # DM-120 (the exact-head review's F6): applied again beside a later version, its pointer
+        # would name version 1 and the next publication would fail. So the reversal raises first.
+        self.check_script("""
+import importlib.util
+from types import SimpleNamespace
+from django.db.migrations.exceptions import IrreversibleError
+spec = importlib.util.spec_from_file_location('seed_0016',
+    Path.cwd() / 'glow_persistence' / 'migrations' / '0016_change_limits_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+other = 'media.photo_check'
+def reverse(numbers):
+    # The three tables in memory, with another setting's rows beside this one's.
+    versions = [{'id': f'{name}.{n}', 'name': name, 'number': n}
+                for name, held in ((seed.NAME, numbers), (other, (1, 2))) for n in held]
+    tables = {
+        'SettingVersion': versions,
+        'PolicyRevision': [{'id': name, 'name': name} for name in (seed.NAME, other)],
+        'StaffAudit': [{'id': row['id'], 'object_id': row['id'], 'action': action}
+                       for row, action in zip(versions, ('seed_launch_default',) * len(versions))],
+    }
+    before = {name: list(rows) for name, rows in tables.items()}
+    class Rows:
+        def __init__(self, table, found): self.table, self.found = table, found
+        def using(self, alias): return self
+        def filter(self, **where):
+            tests = {'__gt': lambda held, asked: held > asked, '__in': lambda h, a: h in a}
+            def fits(row):
+                for key, asked in where.items():
+                    name, mark, how = key.partition('__')
+                    if not tests.get(mark + how, lambda h, a: h == a)(row[name], asked):
+                        return False
+                return True
+            return Rows(self.table, [row for row in self.found if fits(row)])
+        def exists(self): return bool(self.found)
+        def values_list(self, name, flat): return [row[name] for row in self.found]
+        def delete(self):
+            tables[self.table] = [r for r in tables[self.table] if r not in self.found]
+    apps = SimpleNamespace(get_model=lambda app, name:
+        SimpleNamespace(objects=Rows(name, list(tables[name]))))
+    editor = SimpleNamespace(connection=SimpleNamespace(alias='default'))
+    try:
+        seed.remove_change_limits(apps, editor)
+        raised = False
+    except IrreversibleError:
+        raised = True
+    return raised, {name for name in tables if tables[name] != before[name]}, tables
+raised, changed, _ = reverse((1, 2))
+assert raised and changed == set(), (raised, changed)
+raised, changed, _ = reverse((1, 2, 3))
+assert raised and changed == set(), (raised, changed)
+raised, changed, tables = reverse((1,))
+assert not raised and changed == {'SettingVersion', 'PolicyRevision', 'StaffAudit'}, changed
+assert {row['name'] for row in tables['SettingVersion']} == {other}
+assert [row['name'] for row in tables['PolicyRevision']] == [other]
+assert {row['object_id'] for row in tables['StaffAudit']} == {f'{other}.1', f'{other}.2'}
+""")
+
     def test_sv2l_the_counted_changes_hold_no_value(self):
         # SV2-L (its brief's D6): the account, the field, the time, whether it counts, whether it
         # was a return, whether it completed the pattern, and one keyed digest. Nothing else, so
@@ -729,7 +788,8 @@ assert change.get_field('returned').default is False and change.get_field('marke
 digest = change.get_field('left_digest')
 assert digest.null and digest.max_length == 64
 assert {c.name for c in change.constraints} == {'glow_persistence_profilechange_version',
-    'profile_change_field', 'profile_change_birth_date', 'profile_change_digest'}
+    'profile_change_field', 'profile_change_birth_date', 'profile_change_digest',
+    'profile_change_mark'}
 assert [(i.fields, i.name) for i in change.indexes] == [
     (['account', 'field', 'changed_at'], 'profile_change_lookup')]
 # Nothing refers to a row, so the sweep's removal of one leaves nothing behind it.

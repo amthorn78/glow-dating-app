@@ -267,7 +267,8 @@ for days, value in ((0, "a"), (1, "b"), (2, "c")):
     choose(second, "gender", ["a"], START + days * DAY)
 at = START + 3 * DAY
 print(json.dumps([left(first, "gender", at)[0], left(first, "orientation", at)[0],
-                  left(second, "gender", at)[0], cl.corrections_left(first, LIMITS)]))
+                  left(second, "gender", at)[0],
+                  cl.corrections_left(first, SimpleNamespace(birth_date=None), LIMITS)]))
 """
             )
         )
@@ -284,7 +285,7 @@ class CorrectionTests(unittest.TestCase):
                 + """
 def enter(account, version, holds, entered, at, limits=LIMITS):
     age = SimpleNamespace(version=version, birth_date=holds)
-    left = cl.corrections_left(account, limits)
+    left = cl.corrections_left(account, age, limits)
     try:
         cl.count_correction(account, age, entered, limits, at)
     except Refused as refused:
@@ -336,6 +337,62 @@ print(json.dumps({"found": found, "kept": sorted({
             seen["keys"],
             ["account_id", "changed_at", "counts", "field", "left_digest", "marked", "returned"],
         )
+
+    def test_after_a_date_under_18_the_setting_brings_no_account_back(self) -> None:
+        # D1 (DM-120): with a correction counted and no date held, none is left at any number the
+        # setting can hold. With none counted the account returns once, and never again but by a
+        # lift given while it is an adult's. Every order of six events, the settings among them.
+        seen = last_json(
+            under_profile_settings(
+                TABLE
+                + """
+import itertools
+old, new = date(1990, 1, 1), date(1991, 2, 2)
+settings = {n: {**LIMITS, "birth_date": {"corrections": n}} for n in (1, 2, 3)}
+wrong, most, returned_at = [], 0, {1: 0, 2: 0, 3: 0}
+for events in itertools.product(("old", "new", "minor", "lift", "1", "3"), repeat=6):
+    table.rows.clear()
+    account, age = "one", SimpleNamespace(version=1, birth_date=None)
+    number, returns = 1, 0
+    for event in events:
+        if event in ("1", "3"):
+            number = int(event)
+        elif event == "minor":
+            if age.birth_date is not None:
+                age = SimpleNamespace(version=age.version + 1, birth_date=None)
+        elif event == "lift":
+            if age.birth_date is not None:
+                cl.lift(account, "birth_date", settings[number], START)
+                returns = 0
+        else:
+            entered = old if event == "old" else new
+            counted = sum(row["counts"] for row in table.rows)
+            left = cl.corrections_left(account, age, settings[number])
+            back = age.version > 1 and age.birth_date is None
+            if back and left != (0 if counted else number):
+                wrong.append([events, "the read"])
+            try:
+                cl.count_correction(account, age, entered, settings[number], START)
+            except Refused:
+                if left:
+                    wrong.append([events, "refused with one left"])
+                continue
+            if back:
+                returns += 1
+                returned_at[number] += 1
+                if counted:
+                    wrong.append([events, "back with a correction counted"])
+            if age.birth_date != entered:
+                age = SimpleNamespace(version=age.version + 1, birth_date=entered)
+        most = max(most, returns)
+print(json.dumps({"wrong": wrong[:3], "most": most, "returned": returned_at}))
+"""
+            )
+        )
+        self.assertEqual(seen["wrong"], [])
+        self.assertEqual(seen["most"], 1)
+        # Each number was met by an account that did return, so the rule was tried on both.
+        self.assertGreater(min(seen["returned"]["1"], seen["returned"]["3"]), 0)
 
     def test_only_the_age_ports_transition_moves_the_age_states_version(self) -> None:
         # D1 (DM-119): a version above the first means that a date was held, because sign-up writes
@@ -569,13 +626,14 @@ class LiftTests(unittest.TestCase):
                 LIFT
                 + """
 who, other = uuid4(), uuid4()
-for days, value in ((0, "a"), (1, "b"), (2, "a")):
+for days, value in ((0, "a"), (1, "b"), (2, "a"), (33, "b"), (34, "a")):
     for account, field in ((who, "gender"), (who, "orientation"), (other, "gender")):
         choose(account, field, [value], START + days * DAY)
-clock[0] = START + 3 * DAY
+clock[0] = START + 35 * DAY
 kept = [dict(row) for row in table.rows]
 request = uuid4()
-found = {"first": lift(who, "gender", request=request), "order": list(order)}
+found = {"marked": [row["marked"] for row in table.filter(account_id=who, field="gender")]}
+found |= {"first": lift(who, "gender", request=request), "order": list(order)}
 found["left"] = [left(account, field, clock[0])[0]
                  for account, field in ((who, "gender"), (who, "orientation"), (other, "gender"))]
 found["again"] = lift(who, "gender", request=request)
@@ -592,6 +650,8 @@ print(json.dumps(found))
 """
             )
         )
+        # It starts from marked rows, so that a lift which cleared a mark would show (F7).
+        self.assertEqual(seen["marked"], [False, False, True, True])
         self.assertEqual(seen["first"], ["applied", "", ""])
         self.assertEqual(seen["order"], ["account", ["profile.change_limits"]])
         self.assertEqual(seen["left"], [2, 0, 0])
@@ -648,6 +708,7 @@ print(json.dumps(found))
                 + """
 who, minor, nobody = uuid4(), uuid4(), uuid4()
 ages[who], ages[minor] = "self_declared_adult", "unknown"
+dated, undated = SimpleNamespace(birth_date=date(1990, 1, 1)), SimpleNamespace(birth_date=None)
 for account in (who, minor):
     table.create(account_id=account, field="birth_date", changed_at=START)
 found = {
@@ -655,10 +716,12 @@ found = {
     "a blank one": lift(who, "birth_date", reason=" "),
     "unknown": lift(minor, "birth_date", reason="Asked for"),
     "no row": lift(nobody, "birth_date", reason="Asked for"),
-    "left": [cl.corrections_left(account, LIMITS) for account in (who, minor)],
+    "left": [cl.corrections_left(account, held, LIMITS)
+             for account, held in ((who, dated), (minor, undated))],
     "a reason": lift(who, "birth_date", reason="Typed the wrong year"),
 }
-found["then"] = [cl.corrections_left(account, LIMITS) for account in (who, minor)]
+found["then"] = [cl.corrections_left(account, held, LIMITS)
+                 for account, held in ((who, dated), (minor, undated))]
 found["audits"] = [[row["object_type"], row["reason_code"]] for row in audits]
 print(json.dumps(found))
 """
@@ -846,8 +909,19 @@ print(json.dumps({"wrong": wrong, "tally": tally}))
         (field,) = [text for text in asked if text.startswith("change_limits.field_left(")]
         self.assertTrue(field.startswith("change_limits.field_left(account_id, field, "), field)
         self.assertEqual(
-            set(asked) - {field}, {"change_limits.corrections_left(account_id, limits)"}
+            set(asked) - {field}, {"change_limits.corrections_left(account_id, age, limits)"}
         )
+        # With the account's own age state, which says whether a date is held (DM-120).
+        self.assertIn(
+            "age = AccountAgeState.objects.filter(account_id=account_id).first()",
+            [ast.unparse(statement) for statement in projection.body],
+        )
+        correcting = next(
+            node
+            for node in modules()["change_limits.py"].body
+            if isinstance(node, ast.FunctionDef) and node.name == "count_correction"
+        )
+        self.assertIn("corrections_left(account_id, age, limits) == 0", ast.unparse(correcting))
         counting = next(
             node
             for node in modules()["change_limits.py"].body

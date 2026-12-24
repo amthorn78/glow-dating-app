@@ -39,11 +39,6 @@ class Pending(list):
 rows,settled,clock=[],set(),SimpleNamespace(now=1000.0)
 def wake():
     return SimpleNamespace(id=uuid4(),aggregate_id=uuid4())
-def _lost(loop):
-    try:
-        return loop._wakes("review")
-    except worker.SessionLost:
-        return False
 @contextmanager
 def under(loop):
     asked=mock.Mock()
@@ -707,8 +702,8 @@ for loses in (False,True):
             failing={r.aggregate_id for r in rows[:80]}
             target=rows[-1]
             if arrivals:
-                # It fails once, and then no more.
-                loop._lane("review",lambda:_lost(loop))
+                # It fails once, and then no more. A lost session reaches the lane, as in a pass.
+                loop._lane("review",lambda:loop._wakes("review"))
                 assert tries==[target.aggregate_id]
                 failing.clear()
             passes(target,arrivals,90 if arrivals else 400)
