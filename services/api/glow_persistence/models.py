@@ -416,7 +416,7 @@ CHANGE_LIMIT_FIELDS = ("gender", "orientation", "relationship_status", "birth_da
 class ProfileChange(Record):
     """One counted change of a member's own gender, orientation, relationship status or birth date
     (SV2-L, migration 0015; its brief's D6; OD-64). Written by ``glow_profiles.change_limits``
-    alone, under the account row's lock, and removed by the retention sweep.
+    alone, under the account row's lock; the retention sweep clears its digest, then removes it.
 
     **Never a value.** ``left_digest`` is a keyed digest of the set of values the member left, its
     salt naming the account and the field, so it can only answer "is this the value they left?". It
