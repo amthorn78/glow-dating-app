@@ -509,6 +509,237 @@ print(json.dumps({"neither": run(lambda who: None), "lift": run(lift), "withdraw
         )
 
 
+# ``staff.lift_change_limit``'s transaction, on the same stand-in: what it locked, read and audited.
+LIFT = (
+    TABLE
+    + """
+from glow_profiles import staff
+from glow_profiles.tx import Result
+
+audits, order = [], []
+ages = {}
+
+def run(body, probe=None):
+    try:
+        return body(SimpleNamespace(probe=None))
+    except Refused as refused:
+        return Result("refused", refused.code, refused.reason)
+
+def read_shared(tx, names):
+    order.append(list(names))
+    return {name: SimpleNamespace(content=LIMITS) for name in names}
+
+class Audits:
+    def filter(self, **where):
+        return SimpleNamespace(exists=lambda: any(
+            row["request_id"] == where["request_id"] for row in audits))
+    def create(self, **given):
+        audits.append(given)
+        return SimpleNamespace(id=uuid4())
+
+class Ages:
+    def filter(self, account_id):
+        state = ages.get(account_id)
+        return SimpleNamespace(first=lambda: state and SimpleNamespace(state=state))
+
+clock = [START]
+for name, stand_in in (
+    ("run", run), ("lock_account", lambda tx, account: order.append("account")),
+    ("signal", lambda probe, name: None), ("clock", lambda tx: clock[0]),
+    ("StaffAudit", SimpleNamespace(objects=Audits())),
+    ("AccountAgeState", SimpleNamespace(objects=Ages())),
+):
+    mock.patch.object(staff, name, stand_in).start()
+mock.patch.object(staff.settings_store, "read_shared", read_shared).start()
+
+def lift(account, field, *, subject="staff:support-1", request=None, **given):
+    found = staff.lift_change_limit(
+        account, field, staff_subject=subject, request_id=request or uuid4(), **given)
+    return [found.outcome, found.code, found.reason]
+"""
+)
+
+
+class LiftTests(unittest.TestCase):
+    """D7: support lifts a limit at a member's request."""
+
+    def test_a_lift_frees_the_field_it_names_and_no_other(self) -> None:
+        seen = last_json(
+            under_profile_settings(
+                LIFT
+                + """
+who, other = uuid4(), uuid4()
+for days, value in ((0, "a"), (1, "b"), (2, "a")):
+    for account, field in ((who, "gender"), (who, "orientation"), (other, "gender")):
+        choose(account, field, [value], START + days * DAY)
+clock[0] = START + 3 * DAY
+kept = [dict(row) for row in table.rows]
+request = uuid4()
+found = {"first": lift(who, "gender", request=request), "order": list(order)}
+found["left"] = [left(account, field, clock[0])[0]
+                 for account, field in ((who, "gender"), (who, "orientation"), (other, "gender"))]
+found["again"] = lift(who, "gender", request=request)
+# Only whether a row counts changed: its time, its digest, its return and its mark did not.
+found["changed"] = sorted({key for old, new in zip(kept, table.rows) for key in new
+                           if old[key] != new[key]})
+found["saved"] = choose(who, "gender", ["c"], clock[0])
+# The same request again, now that a new change counts: its one audit row is written already.
+found["reused"] = lift(who, "gender", request=request)
+found["audits"] = [{k: str(v) if isinstance(v, UUID) else v for k, v in row.items()}
+                   for row in audits]
+found["who"], found["request"] = str(who), str(request)
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(seen["first"], ["applied", "", ""])
+        self.assertEqual(seen["order"], ["account", ["profile.change_limits"]])
+        self.assertEqual(seen["left"], [2, 0, 0])
+        self.assertEqual(seen["again"], ["no_change", "", ""])
+        self.assertEqual(seen["changed"], ["counts"])
+        self.assertEqual(seen["saved"], "saved")
+        self.assertEqual(seen["reused"], ["refused", "idempotency_conflict", "request_id_used"])
+        self.assertEqual(
+            seen["audits"],
+            [
+                {
+                    "staff_subject": "staff:support-1",
+                    "scope": "support",
+                    "action": "lift_change_limit",
+                    "object_type": "change_limit.gender",
+                    "object_id": seen["who"],
+                    "reason_code": "member_request",
+                    "request_id": seen["request"],
+                    "before_version": None,
+                    "after_version": None,
+                }
+            ],
+        )
+
+    def test_with_none_that_counts_now_nothing_is_written(self) -> None:
+        seen = last_json(
+            under_profile_settings(
+                LIFT
+                + """
+who, dated = uuid4(), uuid4()
+ages[who] = ages[dated] = "self_declared_adult"
+found = {"never": [lift(who, "gender"), lift(who, "birth_date", reason="Asked for")]}
+choose(who, "gender", ["a"], START)
+choose(who, "gender", ["b"], START + DAY)
+before = [dict(row) for row in table.rows]
+clock[0] = START + 31 * DAY
+found["past the window"] = lift(who, "gender")
+found["written"] = [len(audits), before != table.rows]
+clock[0] = START + 31 * DAY - timedelta(seconds=1)
+found["just within it"] = lift(who, "gender")
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(seen["never"], [["no_change", "", ""]] * 2)
+        self.assertEqual(seen["past the window"], ["no_change", "", ""])
+        self.assertEqual(seen["written"], [0, False])
+        self.assertEqual(seen["just within it"], ["applied", "", ""])
+
+    def test_a_birth_dates_lift_needs_a_reason_and_a_date_held(self) -> None:
+        seen = last_json(
+            under_profile_settings(
+                LIFT
+                + """
+who, minor, nobody = uuid4(), uuid4(), uuid4()
+ages[who], ages[minor] = "self_declared_adult", "unknown"
+for account in (who, minor):
+    table.create(account_id=account, field="birth_date", changed_at=START)
+found = {
+    "no reason": lift(who, "birth_date"),
+    "a blank one": lift(who, "birth_date", reason=" "),
+    "unknown": lift(minor, "birth_date", reason="Asked for"),
+    "no row": lift(nobody, "birth_date", reason="Asked for"),
+    "left": [cl.corrections_left(account, LIMITS) for account in (who, minor)],
+    "a reason": lift(who, "birth_date", reason="Typed the wrong year"),
+}
+found["then"] = [cl.corrections_left(account, LIMITS) for account in (who, minor)]
+found["audits"] = [[row["object_type"], row["reason_code"]] for row in audits]
+print(json.dumps(found))
+"""
+            )
+        )
+        for case in ("no reason", "a blank one"):
+            self.assertEqual(seen[case], ["refused", "invalid_request", "reason"])
+        for case in ("unknown", "no row"):
+            self.assertEqual(seen[case], ["refused", "state_conflict", "age_state_unknown"])
+        self.assertEqual(seen["left"], [0, 0])
+        self.assertEqual(seen["a reason"], ["applied", "", ""])
+        # Only the adult's account got its correction back.
+        self.assertEqual(seen["then"], [1, 0])
+        self.assertEqual(seen["audits"], [["change_limit.birth_date", "Typed the wrong year"]])
+
+    def test_what_a_lift_refuses_before_it_reads_anything(self) -> None:
+        seen = last_json(
+            under_profile_settings(
+                LIFT
+                + """
+who = uuid4()
+found = {
+    "looking for": lift(who, "looking_for"),
+    "no such field": lift(who, "area"),
+    "a reason for a field": lift(who, "orientation", reason="A reason"),
+    "a member": lift(who, "gender", subject="member:1"),
+    "the system": lift(who, "gender", subject="system:launch-default"),
+    "a member, the date": lift(who, "birth_date", subject="member:1", reason="A reason"),
+}
+page = lambda **given: staff.marked_changes(**given)
+found["page"] = [[answer.outcome, answer.code, answer.reason] for answer in (
+    page(staff_subject="member:1"), page(staff_subject="system:x"),
+    page(staff_subject="staff:trust-1", limit=0), page(staff_subject="staff:trust-1", limit=101))]
+print(json.dumps({"found": found, "touched": order + audits}))
+"""
+            )
+        )
+        found = seen["found"]
+        for case in ("looking for", "no such field"):
+            self.assertEqual(found[case], ["refused", "invalid_request", "unknown_limit"])
+        # OD-64 asks the member no justification, so none is taken from staff either.
+        self.assertEqual(
+            found["a reason for a field"], ["refused", "invalid_request", "reason_not_taken"]
+        )
+        for case in ("a member", "the system", "a member, the date"):
+            self.assertEqual(found[case], ["refused", "invalid_request", "staff_subject"])
+        self.assertEqual(
+            found["page"],
+            [["refused", "invalid_request", "staff_subject"]] * 2
+            + [["refused", "invalid_request", "page_limit"]] * 2,
+        )
+        self.assertEqual(seen["touched"], [])
+
+    def test_the_staff_read_names_no_digest_and_writes_nothing(self) -> None:
+        # D6: the account, the field and the time. The page itself is the profile suite's.
+        read = next(
+            node
+            for node in modules()["staff.py"].body
+            if isinstance(node, ast.FunctionDef) and node.name == "marked_changes"
+        )
+        (names,) = [
+            node.args
+            for node in ast.walk(read)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "values_list"
+        ]
+        self.assertEqual(
+            [ast.literal_eval(name) for name in names], ["account_id", "field", "changed_at", "id"]
+        )
+        source = ast.unparse(modules()["staff.py"])
+        for word in ("left_digest", ".digest("):
+            self.assertNotIn(word, source)
+        called = {
+            node.func.attr
+            for node in ast.walk(read)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        }
+        self.assertEqual(called, {"filter", "order_by", "values_list"})
+
+
 class DigestTests(unittest.TestCase):
     """D6: a keyed digest of a set, by account and field."""
 

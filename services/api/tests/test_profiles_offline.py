@@ -61,7 +61,14 @@ COMMANDS = {
     "set_visibility",
 }
 READS = {"read", "nearest_area"}
-STAFF = {"approve_without_id", "revoke_approval", "restrict_profile", "restrict_media"}
+STAFF = {
+    "approve_without_id",
+    "revoke_approval",
+    "restrict_profile",
+    "restrict_media",
+    # SV2-L (its brief's D7): support's lift of a change limit.
+    "lift_change_limit",
+}
 # SV2 Stage B (D10): the photo writers and reads in ``media.py``; each locks the photo owner's
 # account row first, or holds it shared for a read.
 MEDIA_COMMANDS = {

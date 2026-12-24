@@ -86,18 +86,23 @@ class Left:
 # -- the rules, on what the rows hold -----------------------------------------------------------
 
 
+def _counted(changes: Sequence[Change], days: int, now: datetime) -> list[datetime]:
+    """D3: the times of the changes that count now, the oldest first."""
+    since = now - timedelta(days=days)
+    return sorted(change.at for change in changes if change.counts and change.at > since)
+
+
 def left(
     changes: Sequence[Change], limit: Mapping[str, int], now: datetime, *, free: bool = False
 ) -> Left:
     """What is left of one field's limit. With none left, the next change is possible when fewer
     than ``changes`` counted ones are left in the window, which is right after a publication lowers
     the limit too. ``free`` says that replacing the set held is free (``forced``)."""
-    days = timedelta(days=limit["days"])
-    counted = sorted(change.at for change in changes if change.counts and change.at > now - days)
+    counted = _counted(changes, limit["days"], now)
     over = len(counted) - limit["changes"]
     if over < 0 or free:
         return Left(max(-over, 1))
-    return Left(0, counted[over] + days)
+    return Left(0, counted[over] + timedelta(days=limit["days"]))
 
 
 def return_and_mark(
@@ -210,6 +215,28 @@ def count_correction(
     if corrections_left(account_id, limits) == 0:
         raise Refused(RATE_LIMITED, BIRTH_DATE_LIMIT)
     ProfileChange.objects.create(account_id=account_id, field=BIRTH_DATE, changed_at=now)
+
+
+# -- support's lift (D7) ------------------------------------------------------------------------
+
+
+def lift(account_id: UUID, field: str, limits: Mapping[str, Any], now: datetime) -> bool:
+    """The changes counted so far in one field, or the birth date's corrections, stop counting.
+    Whether any did: with none that counts now, nothing is written. What makes a return, and the
+    marks, stay as they are."""
+    changes = _changes(account_id, field)
+    if field == BIRTH_DATE:
+        counting = any(change.counts for change in changes)
+    else:
+        counting = bool(_counted(changes, limits["fields"][field]["days"], now))
+    if counting:
+        ProfileChange.objects.filter(account_id=account_id, field=field, counts=True).update(
+            counts=False, version=F("version") + 1, updated_at=Now()
+        )
+    return counting
+
+
+# -- the consent's withdrawal (D5) --------------------------------------------------------------
 
 
 def forget_values_left(account_id: UUID) -> None:
