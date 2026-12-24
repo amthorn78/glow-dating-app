@@ -17,7 +17,8 @@ from __future__ import annotations
 import copy
 import json
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
@@ -5021,6 +5022,23 @@ def _refused_by_its_limit(
     )
 
 
+@contextmanager
+def _limits_setting_broken() -> Iterator[None]:
+    """HARNESS WRITE: the limits' current version, taken from under its pointer for the block and
+    put back after it. No code of the app leaves a setting so."""
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import SettingVersion
+    from glow_profiles import settings_store
+
+    number = settings_store.read_unlocked(ps.CHANGE_LIMITS).number
+    version = SettingVersion.objects.get(name=ps.CHANGE_LIMITS, number=number)
+    SettingVersion.objects.filter(pk=version.pk).update(name="test-data.moved")
+    try:
+        yield
+    finally:
+        SettingVersion.objects.filter(pk=version.pk).update(name=ps.CHANGE_LIMITS)
+
+
 def _corrections(ctx: ProfileContext, member: Any) -> int:
     return int(ctx.limits(member)["birth_date"]["corrections_left"])
 
@@ -5440,6 +5458,32 @@ def sv2l_under_18(ctx: ProfileContext) -> str:
     ctx.data(ctx.adult(newcomer, first), "own_age_state", "the first passing date")
     expect(_changes_of(newcomer, "birth_date") == [], "is no change")
     expect(_corrections(ctx, newcomer) == 1, "and leaves the correction")
+    # 4. Nothing of the limits is read before a date is judged. With their setting broken, a passing
+    # date is refused with nothing written, and one under 18 resets the state all the same, at each
+    # writer. A replay of what committed before is answered.
+    for route in (ADULT, BIRTH):
+        first, other = (years_ago(years, days=-82) for years in (30, 31))
+        member = ctx.member()
+        ctx.accept_onboarding(member)
+        started = {
+            "operation": "adult_check",
+            "meta": ctx.meta(ctx.get(member, ADULT, "own_age_state")["version"]),
+            "birth_date": first,
+        }
+        ctx.values.add(first)
+        ctx.data(ctx.command(member, ADULT, started), "own_age_state", "the first date")
+        entered = ctx.birth_body(member, first)
+        ctx.data(ctx.command(member, BIRTH, entered), "birth_input", "the birth input")
+        send = ctx.adult if route == ADULT else ctx.birth_input
+        with _limits_setting_broken():
+            before = _limits_snapshot(member.account_id)
+            ctx.refused(send(member, other), 409, "policy_unresolved", "a passing date, then")
+            ctx.data(ctx.command(member, ADULT, started), "own_age_state", "a replay")
+            ctx.data(ctx.command(member, BIRTH, entered), "birth_input", "the other's replay")
+            expect(_limits_snapshot(member.account_id) == before, "none of them writes anything")
+            ctx.refused(send(member, minor), 403, "forbidden", "a date under 18, then")
+            row = age(member)
+            expect(row.state == "unknown" and row.birth_date is None, "the reset commits even so")
     return "a date under 18 always resets; the next passing date takes a correction, or is refused"
 
 
@@ -5590,12 +5634,12 @@ def sv2l_setting(ctx: ProfileContext) -> str:
         *(
             (ps.CHANGES_1_TO_5, lambda c, f=f, n=n: c["fields"][f].update(changes=n))
             for f in LIMITED_VALUES
-            for n in (0, 6)
+            for n in (-1, 0, 6, 10**6)
         ),
         *(
             (ps.CHANGE_DAYS_30_TO_365, lambda c, f=f, n=n: c["fields"][f].update(days=n))
             for f in LIMITED_VALUES
-            for n in (29, 366)
+            for n in (0, 29, 366)
         ),
         *(
             (ps.CORRECTIONS_1_TO_3, lambda c, n=n: c["birth_date"].update(corrections=n))

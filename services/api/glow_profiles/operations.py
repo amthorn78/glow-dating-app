@@ -1037,9 +1037,6 @@ def adult_check(
 
     def body(tx: Tx) -> Result:
         lock_account(tx, account_id)
-        # D19: the recompute's consent.onboarding and the change limits, in one call. Without the
-        # first, the recompute would lock it after a pointer that sorts behind it.
-        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS])
         age = AccountAgeState.objects.select_for_update().filter(account_id=account_id).first()
         # The profile's lock, in the writer's order; the recompute reads it again under it.
         _profile(account_id)
@@ -1081,7 +1078,12 @@ def adult_check(
                 now=now,
             )
             return Result("no_change", data=contract.own_age_state(age))
-        # A passing date: from here on the outcome is ``PASS`` on both states.
+        # A passing date: from here on the outcome is ``PASS`` on both states. D19: the recompute's
+        # consent.onboarding and the change limits are taken in one call. Without the first, the
+        # recompute would lock it after a pointer that sorts behind it. They are read only now, so
+        # that nothing of the limits', a broken setting included, keeps a date under 18 from its
+        # reset (SV2-L's D1).
+        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS])
         limits = found[ps.CHANGE_LIMITS].content
         change_limits.count_correction(account_id, age, entered, limits, now)
         _age_transition(tx, account_id, entered, now)
@@ -1133,9 +1135,6 @@ def save_birth_input(
 
     def body(tx: Tx) -> Result:
         lock_account(tx, account_id)
-        # D19: the recompute's consent.onboarding and the change limits, in one call.
-        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS])
-        consent = found[ps.ONBOARDING_CONSENT]
         age = AccountAgeState.objects.select_for_update().filter(account_id=account_id).first()
         current = (
             BirthInput.objects.select_for_update()
@@ -1166,6 +1165,10 @@ def save_birth_input(
         if outcome is AdultOutcome.UNDER_AGE:
             _reset_failing_date(tx, account_id, now)
             return Result("refused", FORBIDDEN, BIRTH_DATE_FAILS_ADULT_RULE)
+        # D19: consent.onboarding, which the recompute reads again, and the change limits, in one
+        # call. It follows the date's outcome, as at the eligibility step (SV2-L's D1).
+        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS])
+        consent = found[ps.ONBOARDING_CONSENT]
         if not requirements.onboarding_current(account_id, consent.policy_version):
             raise Refused(FORBIDDEN, "onboarding_consent_required")
         if _expected(intent) != (0 if current is None else int(current.version)):

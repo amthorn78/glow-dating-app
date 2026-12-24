@@ -947,13 +947,19 @@ class WriterTests(unittest.TestCase):
                         self.assertRegex(text.splitlines()[-1], r"^\s+(return|raise) ")
 
     def test_a_date_under_18_is_judged_before_the_limit(self) -> None:
-        # D1 (DM-55): the limit never keeps a failing date from its reset.
+        # D1 (DM-55): the limit never keeps a failing date from its reset, and neither does its
+        # setting, missing or broken: it is read once the date is judged, and a replay answered.
         for name in ("adult_check", "save_birth_input"):
             with self.subTest(writer=name):
                 statements = [ast.unparse(statement) for statement in _body(name).body]
+                (replay,) = [i for i, t in enumerate(statements) if "'replayed'" in t]
                 (reset,) = [i for i, t in enumerate(statements) if "_reset_failing_date(" in t]
+                (read,) = [i for i, t in enumerate(statements) if "ps.CHANGE_LIMITS]" in t][:1]
                 (asked,) = [i for i, t in enumerate(statements) if t.startswith(WRITERS[name])]
-                self.assertLess(reset, asked)
+                self.assertLess(replay, reset)
+                self.assertLess(reset, read)
+                self.assertLess(read, asked)
+                self.assertTrue(statements[read].startswith("found = settings_store.read_shared("))
 
     def test_the_limits_pointer_is_in_each_writers_one_first_read(self) -> None:
         # D3 (D19): with the recompute's consent.onboarding, so no pointer is locked out of order.

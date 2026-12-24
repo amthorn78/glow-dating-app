@@ -7,10 +7,11 @@ change-and-revert pattern P07 reviews. The numbers are the setting's, ``profile.
 
 **Where it runs.** The three writers (``operations``' ``set_field``, ``adult_check`` and
 ``save_birth_input``) ask it in their own transaction, after their own checks and before anything
-is written, and so does the sensitive-fields consent's withdrawal. Every caller holds the
-account row's lock, which is why nothing here takes a lock of its own: two commands of one
-member cannot both take the last change. Only the retention sweep writes ``ProfileChange`` without
-that lock, and only what a window has already passed.
+is written. The sensitive-fields consent's withdrawal asks it nothing: it only has the values left
+forgotten, in its own transaction. Support's lift (``staff``) runs here too. Each of them holds the
+account row's lock, which is why nothing here takes a lock of its own: two commands of one member
+cannot both take the last change. Only the retention sweep writes ``ProfileChange`` without that
+lock, and only what a window has already passed.
 
 **What counts** (D1):
 

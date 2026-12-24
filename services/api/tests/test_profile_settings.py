@@ -319,7 +319,8 @@ class FixedLimitTests(unittest.TestCase):
 
     def test_each_change_limit_stays_in_its_range_by_name(self) -> None:
         # SV2-L (its brief's D2 and acceptance check 5; DM-119): each number at both ends of its
-        # range publishes; one step beyond either end is refused, by the limit's own name alone.
+        # range publishes; a whole one beyond either end, by one step or by any, is refused by the
+        # limit's own name alone.
         def field(name: str, key: str) -> Any:
             return lambda content, number: content["fields"][name].update({key: number})
 
@@ -346,6 +347,8 @@ class FixedLimitTests(unittest.TestCase):
                 (high, ()),
                 (low - 1, (limit,)),
                 (high + 1, (limit,)),
+                (-1, (limit,)),
+                (10**12, (limit,)),
             ):
                 with self.subTest(limit=limit, number=number):
                     self.assertEqual(
@@ -386,7 +389,7 @@ class FixedLimitTests(unittest.TestCase):
             lambda c: c["review"].update(enabled=False),
             *(
                 lambda c, n=number: c["fields"]["orientation"].update(changes=n)
-                for number in (None, True, "2", 2.0, -1, 10_001)
+                for number in (None, True, "2", 2.0)
             ),
             lambda c: c["birth_date"].update(corrections=None),
             lambda c: c["review"].update(days=None),

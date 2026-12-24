@@ -198,8 +198,6 @@ CHANGE_DAYS = (30, 365)
 CORRECTIONS = (1, 3)
 REVIEW_RETURNS = (2, 5)
 REVIEW_DAYS = (60, 180)
-# A bound of the schema, not a limit: a larger number is not one of these at all.
-CHANGE_NUMBER_MAX = 10_000
 
 FIXED_LIMITS: dict[str, str] = {
     MATCHING_USES_LIST_VALUES: "matching uses list values",
@@ -613,7 +611,8 @@ def _photo_check_refusals(content: Any) -> list[str]:
 
 
 def _change_limit_refusals(content: Any) -> list[str]:
-    """SV2-L's D2: the change limits' closed schema, then each number's range in code, by name."""
+    """SV2-L's D2: the change limits' closed schema, in which each number is a whole one, then each
+    number's range in code. One outside its range, however far, is refused by its limit's name."""
     if not _keys(content, ("fields", "birth_date", "review")):
         return [SCHEMA]
     fields = content["fields"]
@@ -634,7 +633,7 @@ def _change_limit_refusals(content: Any) -> list[str]:
         (content["review"]["returns"], REVIEW_RETURNS, RETURNS_2_TO_5),
         (content["review"]["days"], REVIEW_DAYS, REVIEW_DAYS_60_TO_180),
     ]
-    if not all(_int(number, 0, CHANGE_NUMBER_MAX) for number, _range, _limit in ranged):
+    if any(type(number) is not int for number, _range, _limit in ranged):
         return [SCHEMA]
     return [limit for number, (low, high), limit in ranged if not low <= number <= high]
 

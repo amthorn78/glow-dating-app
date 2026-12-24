@@ -26,8 +26,8 @@ from its caller in code, and no member route reaches any of these. Each takes a 
   so the member can change it again. For gender, orientation and relationship status no reason is
   asked, and none is taken. For the birth date the staff member gives one, and an account whose age
   state is ``unknown`` is refused: a lift never brings back an account that entered a date under 18.
-- ``marked_changes``: SV2-L's D6, the marked change-and-revert patterns for P07's review. It reads
-  and writes nothing.
+- ``marked_changes``: SV2-L's D6, the marked change-and-revert patterns for P07's review: a read,
+  which writes nothing.
 """
 
 from __future__ import annotations
@@ -345,7 +345,8 @@ def lift_change_limit(
     if not of_the_date and field not in ps.LIMITED_FIELDS:
         return Result("refused", INVALID_REQUEST, "unknown_limit")
     if not of_the_date and reason is not None:
-        # OD-64 asks the member no justification, so none is kept where one was typed in.
+        # OD-64 asks the member no justification. A lift that gives one is refused whole, so that
+        # none is ever kept.
         return Result("refused", INVALID_REQUEST, "reason_not_taken")
     audited_reason = reason if of_the_date else MEMBER_REQUEST
     refused = _check_staff(staff_subject, audited_reason)
