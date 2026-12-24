@@ -2,11 +2,12 @@
 
 - **The settings the selection reads** (``SELECTION_SETTINGS``), each pointer locked ``FOR SHARE``
   in the transaction's first ``read_shared`` call, in name order (D19): ``consent.onboarding`` (its
-  current version is CONSENT's, D3), ``discovery.resurfacing`` (D7's consumption and D12: off, a
-  pass excludes for good; on, a pass decided at least ``waiting_days`` before the transaction's
-  clock excludes no longer, so its candidate is selected again; Stage B), ``profile.age_range``
-  (the direction, D4), ``profile.location`` (the distance choices, D5) and ``profile.narrowing``
-  (a field members may not narrow reads as keeping all, D4).
+  current version is CONSENT's, D3), ``discovery.priorities`` (SV3-P's D4: whether the member's fit
+  orders recommendations, and whether the zero rule hides), ``discovery.resurfacing`` (D7's
+  consumption and D12: off, a pass excludes for good; on, a pass decided at least ``waiting_days``
+  before the transaction's clock excludes no longer, so its candidate is selected again; Stage B),
+  ``profile.age_range`` (the direction, D4), ``profile.location`` (the distance choices, D5) and
+  ``profile.narrowing`` (a field members may not narrow reads as keeping all, D4).
 - **The batch's policy version** (Q3) is their version numbers, in that order: a publication of any
   of them changes it, so every batch built under the earlier version is stale.
 - **Undo** (D12; Stage B) reads ``discovery.undo`` alone (``UNDO_SETTINGS``): off, a pass cannot
@@ -16,10 +17,13 @@
 - **The bounds** (D7): at most 100 candidates per batch, 50 per page, and a batch's lifetime of 30
   minutes (a code constant, DM-60 item 6).
 - **The compatibility port** (D6): only the fixture adapter, and only where the settings module
-  selects it (``GLOW_DISCOVERY_COMPATIBILITY_FIXTURE``, the proof's discovery and chat settings
-  alone). The served runtime selects none; the app's boot refuses a fixture provider outside
-  development and test (PF01 section 5), as the process's own ``GLOW_ENV`` says and no setting can
-  (``glow_domain.sample_environment``; the SV5 brief's D4).
+  selects it (``GLOW_DISCOVERY_COMPATIBILITY_FIXTURE``): the proof's discovery and chat settings,
+  and, since SV5, the composed server's, from its table of adapters (``glow_server.adapters``). The
+  served runtime selects none; the app's boot refuses a fixture provider outside development and
+  test (PF01 section 5), as the process's own ``GLOW_ENV`` says and no setting can
+  (``glow_domain.sample_environment``; the SV5 brief's D4). Its ready results carry ten made-up
+  bands a pair (SV3-P's D6), from which ``pages`` works out the member's fit. No band or fit is
+  stored, served or logged.
 """
 
 from __future__ import annotations
@@ -46,6 +50,7 @@ ACCEPTED_AGE_STATES: tuple[str, ...] = ("self_declared_adult",)
 # D7 (Q3) and D19: the settings the selection reads, in name order.
 SELECTION_SETTINGS: tuple[str, ...] = (
     ps.ONBOARDING_CONSENT,
+    ps.PRIORITIES,
     ps.RESURFACING,
     ps.AGE_RANGE,
     ps.LOCATION,
@@ -95,6 +100,10 @@ class Selection:
     # to exclude no longer (the transaction's clock less ``waiting_days``); ``None`` while off, so
     # every pass excludes.
     resurfaced_before: datetime | None = None
+    # SV3-P's D4: whether the member's fit orders recommendations, and whether a category at 0
+    # hides, both ways, the people whose number one it is.
+    ranking: bool = True
+    zero_rule: bool = True
 
 
 def resurfaced_before(content: Mapping[str, Any], now: datetime | None) -> datetime | None:
@@ -120,6 +129,8 @@ def selection(settings: Mapping[str, Any], today: date, now: datetime | None = N
         },
         today=today,
         resurfaced_before=resurfaced_before(settings[ps.RESURFACING].content, now),
+        ranking=settings[ps.PRIORITIES].content["ranking"] is True,
+        zero_rule=settings[ps.PRIORITIES].content["zero_rule"] is True,
     )
 
 

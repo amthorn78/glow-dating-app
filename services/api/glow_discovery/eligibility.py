@@ -2,15 +2,17 @@
 ``glow_domain.trusted_eligibility``'s ``TrustedEligibilityService``.
 
 ``OrmEligibilityEvidence.acquire`` reads both members' authoritative rows (account, age state,
-consent, profile, the four fields and both "show me" sets, age range, area, and both block
-directions) in **one statement** (``predicates.PAIR``), so in PostgreSQL's READ COMMITTED it reads
-one snapshot; it never takes a client's assertion. Its ``PairEvidenceVersion`` is built from both
-accounts' ``eligibility_version``, ``preferences_version`` and ``blocks_version``, both profiles'
-versions and the selection's policy version (D2). A missing account is missing evidence
-(``None``); a missing profile, age state, preferences or set row reads as unknown or as a failure,
-never a pass (D3: unknown denies). The predicates are ``predicates``' own, the ones the selection
-and each page's recheck apply, so the adapter and the pages cannot disagree; consumption (D7) is the
-pages' and is not read here.
+consent, profile, the four fields and both "show me" sets, both members' priorities for the zero
+rule, age range, area, and both block directions) in **one statement** (``predicates.PAIR``), so in
+PostgreSQL's READ COMMITTED it reads one snapshot; it never takes a client's assertion. Its
+``PairEvidenceVersion`` is built from both accounts' ``eligibility_version``,
+``preferences_version`` and ``blocks_version``, both profiles' versions and the selection's policy
+version (D2). A missing account is missing evidence (``None``); a missing profile, age state,
+preferences or set row reads as unknown or as a failure, never a pass (D3: unknown denies). Only the
+priorities differ: there, no row says that the member has set nothing (``predicates``, "the zero
+rule"). The predicates are ``predicates``' own, the ones the selection and each page's recheck
+apply, so the adapter and the pages cannot disagree; consumption (D7) is the pages' and is not read
+here.
 
 ``OrmPairActionTransaction`` is the ``PairActionTransaction`` protocol for an action that already
 holds its locks (Stage B's like, D9: both accounts' rows in ``glow_chat``'s canonical order, then
@@ -54,7 +56,8 @@ def outcome(value: object) -> PredicateOutcome:
 
 def parameters(selection: policy.Selection, viewer: UUID) -> dict[str, Any]:
     """The statements' parameters for one viewer under one selection. None is a key or is derived
-    from one (D6; DM-61 K2): the tie-break is drawn inside the selection."""
+    from one (D6; DM-61 K2): the tie-break is drawn inside the selection, and the order of
+    recommendations is worked out after it, in Python (``keys.order``)."""
     found: dict[str, Any] = {
         "viewer": viewer,
         "today": selection.today,
@@ -64,6 +67,8 @@ def parameters(selection: policy.Selection, viewer: UUID) -> dict[str, Any]:
         "choices": json.dumps(dict(selection.distance_miles), sort_keys=True),
         # D12 (Stage B): resurfacing's cutoff for D7's consumption; NULL while it is off.
         "resurfaced_before": selection.resurfaced_before,
+        # SV3-P's D3 and D4: the zero rule's switch.
+        "zero_rule": selection.zero_rule,
     }
     for field, narrowable in selection.narrowable.items():
         found[f"narrow_{field}"] = narrowable

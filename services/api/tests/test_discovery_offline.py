@@ -4,7 +4,8 @@ The routes the slice serves, Stage A's page route and Stage B's action routes, a
 B's item 6 rewrote this check); the random tie-break,
 with no key in any statement or parameter (D6; DM-61 K2); ADULT's age ceiling pinned to the
 production schema (DM-62); the cursor's binding (Q4); the selection's settings and policy version
-(Q3); the ranking's port states and bands (D6); the request check and the card's projection (D13);
+(Q3); the ranking's port states (D6), and since SV3-P the fit's order, the keyed order within one
+fit, and the zero rule's one text; the request check and the card's projection (D13);
 no log line carrying a value; the account row first in each page's transaction; and every pointer
 taken through ``settings_store`` in one call (D19).
 
@@ -124,8 +125,9 @@ print(json.dumps({
         self.assertEqual(seen["tie_break"], "gen_random_uuid()")
         self.assertTrue(seen["in_selection"])
         self.assertTrue(seen["ordered"])
-        # Stage B (D12, through D7's consumption): resurfacing's cutoff, an instant or NULL, is the
-        # one name added; still no key and no pad among them.
+        # Stage B (D12, through D7's consumption): resurfacing's cutoff, an instant or NULL, and
+        # SV3-P's switch of the zero rule, on or off, are the two names added; still no key and no
+        # pad among them.
         self.assertEqual(
             seen["names"],
             [
@@ -136,6 +138,7 @@ print(json.dumps({
                 "resurfaced_before",
                 "today",
                 "viewer",
+                "zero_rule",
             ],
         )
         self.assertEqual(seen["bytes"], [])
@@ -202,6 +205,7 @@ print(json.dumps({
             seen["settings"],
             [
                 "consent.onboarding",
+                "discovery.priorities",
                 "discovery.resurfacing",
                 "profile.age_range",
                 "profile.location",
@@ -326,6 +330,67 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(seen["no_band"], "empty")
         # Bands first, then the tie-break within each (rows 5, 1, 4, 2, 3 in bands 0, 1, 0, 1, 0).
         self.assertEqual(seen["two_bands"], [3, 4, 5, 1, 2])
+
+
+class ZeroRuleTests(unittest.TestCase):
+    """SV3-P's D3 (OD-102): one text, asked one way by each of the two functions."""
+
+    def test_the_rule_is_one_function_asked_once_in_each_direction(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from glow_discovery import predicates as p
+print(json.dumps({
+    "viewer": [p.viewer_accepts().count(p.spares("v", "c")),
+               p.viewer_accepts().count(p.spares("c", "v"))],
+    "candidate": [p.candidate_accepts().count(p.spares("c", "v")),
+                  p.candidate_accepts().count(p.spares("v", "c"))],
+    "statements": {name: [getattr(p, name).count(p.spares("v", "c")),
+                          getattr(p, name).count(p.spares("c", "v"))]
+                   for name in ("SELECTION", "RECHECK", "PAIR", "VIEWER", "UNCONSUMED")},
+    "text": " ".join(p.spares("x", "y").split()),
+}))
+"""
+            )
+        )
+        self.assertEqual(seen["viewer"], [1, 0])
+        self.assertEqual(seen["candidate"], [1, 0])
+        self.assertEqual(
+            seen["statements"],
+            {
+                "SELECTION": [1, 1],
+                "RECHECK": [1, 1],
+                "PAIR": [1, 1],
+                "VIEWER": [0, 0],
+                "UNCONSUMED": [0, 0],
+            },
+        )
+        self.assertEqual(
+            seen["text"],
+            "(NOT %(zero_rule)s OR NOT EXISTS ( SELECT 1 FROM glow_persistence_discoverypriority n"
+            " JOIN glow_persistence_discoverypriority z ON z.category = n.category"
+            " WHERE n.account_id = y.account_id AND n.number_one"
+            " AND z.account_id = x.account_id AND z.importance = 0))",
+        )
+
+    def test_nothing_outside_the_predicates_reads_the_priorities_of_another(self) -> None:
+        # The table's name, and its model's, in every module of the API but its own definition: the
+        # predicates' one text and the viewer's own ten, and the owner's operations.
+        found = {}
+        for path in sorted(API_ROOT.rglob("*.py")):
+            relative = path.relative_to(API_ROOT)
+            if relative.parts[0] in {".venv", "tests"} or relative.parts[0] == "glow_persistence":
+                continue
+            text = path.read_text(encoding="utf-8")
+            count = text.count("glow_persistence_discoverypriority") + text.count(
+                "DiscoveryPriority"
+            )
+            if count:
+                found[str(relative)] = count
+        self.assertEqual(
+            found, {"glow_discovery/predicates.py": 2, "glow_profiles/operations.py": 5}
+        )
 
 
 CONTRACT = """
