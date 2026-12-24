@@ -266,6 +266,12 @@ one passes, and the other is answered 429 `rate_limited` with nothing stored
 the command as an operator runs it and in the worker's lane, by the setting in force, with a broken
 setting failing that step alone (`retention.counted_changes_go_by_the_setting_in_force`).
 
+SV2-L also mends how **the concurrency run** counts a pair as over (OD-21). A pair matches once, and
+every block marked its pair as over, one that had never matched too. A fast machine's run could so use
+up its pairs in the first 45 seconds, after which nothing was left to match, send or push, and it
+ended short of its eight pushes after 180 with no rule broken. Now only a pair that has matched is
+over. No rule and no number changed.
+
 The 80 chat cases include a failed ledger select followed by disposal, both deliverers'
 lease, plan and receipt failures, failed recovery and mark statements, stale receipts,
 expired leases and insufficient time for a push. The backoff cases age test data.
