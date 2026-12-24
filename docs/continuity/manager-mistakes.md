@@ -314,8 +314,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-14 | 23 Dec 2026 | accuracy | Wrote that no step that loses its session at every try is known, and that later lanes stop only behind 60 inputs at once, and recommended a stated limit on that ground. The photo steps are such steps, and three are enough. The P11 plan already said that their calls are made inside the step's transaction. Breaks PF02-R51, a repeat, which gains two words | C2-C1's exact-head review |
 | AM16-15 | 24 Dec 2026 | accuracy | Correcting the P11 plan's count of the calls that can stand between two of chat's turns, wrote "The entry says all of it". It did not: the push lane also ends sessions, and each end discards up to ten tokens with no lease to bound it. The manager had read the sweep's calls, and taken the push lane's from the review. Breaks PF02-R51 (*every* only after tracing each path), a repeat | Dev Manager 9, in DM-118 |
 | AM16-16 | 24 Dec 2026 | design | SV2-L's brief, revision 1, sent for its first read, broke a standing rule of the contract and left out what the rules ask a brief to name. It added fields to two closed payloads, where `production-contracts.md` says that needs a new contract version and earlier Dev Manager reports had applied it. Its owned paths missed the read's own files, the telemetry's lane list and most of the contract package, and it named no carried entry due in its files. No effect: all of it was settled before any prompt. Breaks PF02-R14, R23 and R30, repeats; R30 gains a sentence | Dev Manager 10, in DM-119 |
+| AM16-17 | 24 Dec 2026 | accuracy | SV2-L's prompt said that the profile suite's `pointers.one_order_in_every_transaction` "today runs none of the three" writers and reads it was to gain. It ran two of them, inside `ready_member`, the helper it calls. The manager had searched the case's own lines and not followed the helper. No effect: the session saw it and names each. Breaks PF02-R51 (*none* only after tracing), a repeat | SV2-L's implementation session |
 
 ## App Manager 16
+
+### AM16-17 — "Today it runs none of the three" (accuracy)
+
+- **What happened:** SV2-L's prompt asked for `adult_check`, a birth input and the new read to join one profile case, and said that the case ran none of them. The manager had searched the case's lines for the names. The case calls `ready_member` inside its watched block, and that helper runs the first two.
+- **Caught by:** SV2-L's implementation session, which says so in its record.
+- **Effect:** none. The session names and checks all three.
+- **Correction:** the record's "Manager verification of SV2-L".
+- **Prevention:** PF02-R51 as it stands: *none*, like *every*, only after the calls are followed, a case's helpers included.
 
 ### AM16-16 — A brief that broke the contract's closed-payload rule and named no carried entry (design)
 

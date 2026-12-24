@@ -359,3 +359,24 @@ In the brief's words: "this is not a full bound (OD-64). One change still tells 
 - **A row-lock wait in the cases** is seen in `pg_locks` and `pg_blocking_pids`, not inferred from time.
 - **The branch** is not the prompt's `claude/sv2-l`.
 - **No stop rule was met.** The one fault found on `main` is inside these paths, and is mended.
+
+## Manager verification of SV2-L (24 December 2026)
+
+App Manager 16, at the code head `eb75c57` and the records head `5da2758`, merged into the manager branch at `0ce03b7`:
+
+- **The branch:** fourteen code commits on the prompt's; the records head adds this file only. 49 files, each in an owned path. The trusted classifier: `"full": true`. No key, token or connection string is in the added lines. The line counts are right: 892 added and 54 removed in 14 application files, 113 and 2 in the three contract files.
+- **The run of record,** 51610677794, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 1047 API tests, 507 proof tests, 57 contract tests, ordering 56, 108 and 66, identity 55, profile 91, discovery 70, chat 80, composed 53, "Application checks passed".
+- **The failed run,** 51605568779 on `5f3ad1a`: composed and so the gate, the other eleven jobs passed. Its log says what the session quotes: no rule broken, short after 180 seconds, 6 pushes.
+- **The manager's own run** on a clean export: the same counts, 1047, 507 and 57; lint, format and types.
+- **The application code, read whole** against the brief: D1 to D8 as written. The three writers ask one function, after their own checks and before their first write; the read asks the same one.
+- **Fourteen reversals of the manager's own,** offline, thirteen of them in forms the session does not list: the steps' lanes in another order; a marked row kept a year; the refusal answered 409; two fields with one refusal's name; the staff read with no bound, and open to anyone; a lift that takes the reason it is given; the pattern one return late; the next change dated from the oldest one; the birth date's corrections given a window; the seed unlike the default; the read's settings in another order; the limits joined to the catalog's version; and the check left out of the birth input. Each fails a test.
+- **The words the prompt gave** for the contract's `rate_limited` row are in, exactly.
+
+**The session's two questions:**
+
+1. **`eb75c57` stays in this item.** OD-21: a failure that "prevents this work from being verified" is fixed "as part of the current item", after a diagnosis. The diagnosis is by experiment, on `main`'s own code; the file is an owned path; nobody re-ran anything; no rule, least number or assertion changed. The brief's "the deadlock run is not touched" speaks of its writes and dates, which are not. The review judges the diagnosis and the repair, and the Dev Manager reads both before the merge.
+2. **Refusing a lift that gives a reason is accepted.** OD-64 asks no justification for the three fields, so none may be kept. A refusal tells the caller so; dropping the reason would hide that it was given. The review and the pre-merge read may say otherwise.
+
+**What else the session did beyond the brief,** accepted: the limits' setting is read only once the date is judged, so a broken setting cannot keep a date under 18 from its reset. In `save_birth_input` that moves the read of `consent.onboarding` behind the account's own rows. Only a publication locks a setting against its readers (`settings_store.publish`), and it takes no account's row, so the manager sees no circle; it is the review's third focus.
+
+**A mistake of the prompt's:** it said that `pointers.one_order_in_every_transaction` ran none of `adult_check`, a birth input and the new read. It ran the first two, inside `ready_member` (AM16-17). The session said so and named each.
