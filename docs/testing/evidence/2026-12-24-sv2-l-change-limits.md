@@ -629,3 +629,25 @@ App Manager 16 read the correction whole at its code head, `253704a`, with this 
 - **One wording mended here:** `configuration.md` called the limits in the shared cache allauth's sign-in limits, in two places. They are sign-up's and others' too.
 
 **What its report addresses to the manager, and where each goes:** the carried entry on `read_unlocked`'s docstring, closed; the branch's move while it worked, merged with no conflict; no open question; no new defect on `main`. **Next:** PR70's run and Codex on the commit that holds [the review prompt](../../ephemeral/2026-12-24-sv2-l-c1-review-prompt.md); a full exact-head review; DM-121.
+
+## Exact-head review of C1 (24 December 2026)
+
+- **The review:** an independent session, from the review prompt's revision 1 at `d54ce00`, of code head `253704a` ([its report](2026-12-24-sv2-l-c1-review.md), as Nathan relayed it). **Verdict: approve with nits. Nothing is blocking or should-fix.** F1 to F7 are closed. Its environment check, start gate and classification passed.
+- **What it ran:** the API's 1052 tests, the proof's 510 and the contract's 57, lint, format, types and the migration check; the profile suite, 91 of 91, and the composed suite, 54 of 54, on a throwaway PostgreSQL 17.11; 30 offline reversals and 8 on the database; and its own probes: 630 random events with no mismatch, 45 rounds of four commands at once, 14 resets compared with `9d45bca`'s, 35 settings over 6,136 rows, and 30 damaged contents.
+- **What it read on GitHub:** 51643159591, and PR70's run 51645726533 on `d54ce00`: first attempt, thirteen of thirteen jobs. **Codex refused `d54ce00`** on the account's usage limits (18:40 UTC), so this review is the only independent reading of C1 (OD-100).
+- **Nothing withheld:** its one point on `main`, M1, is a docstring's word on a wait that has a bound, and tells no one anything of use.
+
+| Finding | What | The manager's check | Disposition (App Manager 16; for DM-121 to confirm) |
+|---|---|---|---|
+| M1, nit, on `main` | `retention.py`'s docstring says a held row is "never waited for". The events step skips a held event, and its delete waits for a held ledger row, up to the lock timeout; then that step fails alone | **Right,** by the statement: only the events are locked with `SKIP LOCKED` | Carried to the file's next change |
+| N1, nit | C1 repeats it: "The one wait is the last step's" | **Right** | The same entry |
+| N2, nit | Two guides say "returns by itself once at most", and do not name a lift given while the account is an adult's | **Right.** The brief's D1 and the carried-items file say it | **Done here:** both guides name it |
+| N3, nit | While version 1 is the only one, reversing 0016 and 0015 and applying them again empties the counts, so an account that a date under 18 has reset can return once more | **Right,** by the migrations: 0015's reversal drops the table | P11's migration plan, in B6's entry |
+| N4, nit | 0016's stated limit, reproduced: its reversal waits for a publication, deletes the pointer and ends well. A second look after that delete closes it, with no lock (tried by the review) | **Right,** by reading: under READ COMMITTED the later look sees the version that the wait let commit | Not taken into the code now: no correction class, and an operator's act. The same entry |
+| N5, nit | The digest of the value *chosen* is worked out too, only to compare, and no scan looks for it. It is never sent to the database | **Right** | One line, below |
+
+- **The manager's point** (`corrections_left` with no age state): the review says that nothing is needed. Only the read could get there, and without that half it would fail with an error, not give a correction. **Accepted.**
+- **N5's line, for "what each suite's scan reads":** none looks for the digest of a value just chosen, which the app works out only to compare and stores nowhere.
+- **What it read more narrowly than asked** is listed in its report. The manager read C1's whole diff, with the guides and the README. The generated contract files are the first review's, unchanged since.
+
+**Next:** DM-121, the Dev Manager's pre-merge read.
