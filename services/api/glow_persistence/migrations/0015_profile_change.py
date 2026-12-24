@@ -109,6 +109,10 @@ class Migration(migrations.Migration):
                         ),
                         name="profile_change_digest",
                     ),
+                    models.CheckConstraint(
+                        condition=models.Q(("marked", False), ("returned", True), _connector="OR"),
+                        name="profile_change_mark",
+                    ),
                 ],
             },
         ),

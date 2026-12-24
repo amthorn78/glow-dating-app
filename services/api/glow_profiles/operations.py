@@ -3,7 +3,9 @@
 Each command is one transaction (``tx.run``) that:
 
 1. locks the actor's account row ``FOR NO KEY UPDATE`` first (DM-13 4.1; DM-61), then the
-   settings it reads, under their pointers' ``FOR SHARE`` locks, then its own rows ``FOR UPDATE``;
+   settings it reads, under their pointers' ``FOR SHARE`` locks, then its own rows ``FOR UPDATE``.
+   The two that take a birth date lock their own rows before the settings, which they read only
+   once the date is judged (SV2-L's D1);
 2. reads the time from ``clock_timestamp()`` after the locks;
 3. authorizes, then deduplicates (P06.DB 5.4): the same key with the same intent replays its
    receipt with a current projection, and with another intent is ``idempotency_conflict``;
@@ -230,7 +232,8 @@ def _limits_projection(
         )
         for field in ps.LIMITED_FIELDS
     }
-    return contract.own_change_limits(left, change_limits.corrections_left(account_id, limits))
+    age = AccountAgeState.objects.filter(account_id=account_id).first()
+    return contract.own_change_limits(left, change_limits.corrections_left(account_id, age, limits))
 
 
 def _birth_projection(row: Any, account_id: UUID) -> dict[str, Any]:
@@ -1256,7 +1259,8 @@ def _reset_failing_date(tx: Tx, account_id: UUID, now: datetime) -> None:
     - the current birth input stops being current, whatever its date (F03 ``date_changed``:
       ``missing``), its mapping back to ``pending``;
     - D9's recompute moves a ``visible`` profile to ``incomplete`` (F04 ``requirement_removed``);
-      a ``paused`` one stays paused.
+      a ``paused`` one stays paused. It reads no setting (``adult_check_reset``), so a broken one
+      keeps no date under 18 from its reset (SV2-L's D1; DM-120).
 
     The caller returns its refusal, not raising it, so ``tx.run`` commits these effects. With no
     idempotency record, a retry of the command or another is refused (the account is no longer an
@@ -1277,7 +1281,7 @@ def _reset_failing_date(tx: Tx, account_id: UUID, now: datetime) -> None:
         now=now,
     )
     _invalidate_birth_input(tx, account_id, None, now, whatever_its_date=True)
-    recompute.recompute(tx, account_id, now, writer=recompute.OTHER_FLOW)
+    recompute.recompute(tx, account_id, now, writer=recompute.OTHER_FLOW, adult_check_reset=True)
 
 
 # -- visibility (D9; F06, through glow_chat) --------------------------------------------------

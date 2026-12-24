@@ -25,6 +25,11 @@ lock, and only what a window has already passed.
   has reset the state. The age state's version tells that reset from an account that never held a
   date: only the age port's transition moves it past the first.
 
+**After a date under 18** (D1; DM-120) the age state holds no date. With no correction counted, the
+account may return by itself once, and the date it returns with is a correction. With one counted,
+none is left, whatever number the setting holds, so no publication brings the account back
+(``corrections_left``). Who may is G-01's question, for P07.
+
 **The window rolls** (D3): a change counts for the field's ``days`` from its own time, by the
 database's clock. A birth date's limit has no window. Each window is applied here, whether or not
 the sweep has run.
@@ -157,10 +162,13 @@ def field_left(
     return left(_changes(account_id, field), limits["fields"][field], now, free=free)
 
 
-def corrections_left(account_id: UUID, limits: Mapping[str, Any]) -> int:
+def corrections_left(account_id: UUID, age: Any, limits: Mapping[str, Any]) -> int:
     """How many corrections of the birth date are left: the setting's number until a first date is
-    held. No window: only support's lift frees one."""
+    held, and none while ``age``, the account's age state, holds no date and a correction counts,
+    whatever that number is (D1; DM-120). No window: only support's lift frees one."""
     used = sum(change.counts for change in _changes(account_id, BIRTH_DATE))
+    if used and (age is None or age.birth_date is None):
+        return 0
     return max(0, int(limits["birth_date"]["corrections"]) - used)
 
 
@@ -213,7 +221,7 @@ def count_correction(
     holds nothing of either date."""
     if int(age.version) == FIRST_VERSION or age.birth_date == entered:
         return
-    if corrections_left(account_id, limits) == 0:
+    if corrections_left(account_id, age, limits) == 0:
         raise Refused(RATE_LIMITED, BIRTH_DATE_LIMIT)
     ProfileChange.objects.create(account_id=account_id, field=BIRTH_DATE, changed_at=now)
 

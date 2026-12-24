@@ -192,7 +192,7 @@ MEDIA_ATTEMPTS_MAX = 10
 # probing OD-64 bounds. "Looking for" has none.
 LIMITED_FIELDS: tuple[str, ...] = (pf.GENDER, pf.ORIENTATION, pf.RELATIONSHIP_STATUS)
 # The range each number of the change limits stays in (SV2-L's D2; DM-119). Code, never data. The
-# loosest limit is 5 changes in 30 days, and 180 days is the longest a digest may live.
+# loosest limit is 5 changes in 30 days, and 180 days is the longest a setting can keep a digest.
 CHANGES = (1, 5)
 CHANGE_DAYS = (30, 365)
 CORRECTIONS = (1, 3)
@@ -238,7 +238,7 @@ FIXED_LIMITS: dict[str, str] = {
         " the signal is never switched off"
     ),
     REVIEW_DAYS_60_TO_180: (
-        "returns are looked for within 60 to 180 days, the longest a digest may live"
+        "returns are looked for within 60 to 180 days, the longest a setting can keep a digest"
     ),
 }
 
