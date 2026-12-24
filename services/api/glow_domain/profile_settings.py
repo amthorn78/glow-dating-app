@@ -24,6 +24,13 @@ The photo check's toggle (SV2-R; OD-68) is ``media.photo_check``: ``{"enabled": 
 launch, under a closed schema, seeded by migration 0012 with the reason ``OD-68``. It covers the
 automated check (``PhotoCheckPort``) only: while it is off a photo in review is approved under the
 toggle's own subject and reason, and while it is on the check decides (``glow_profiles.media``).
+
+The change limits (SV2-L; OD-64) are ``profile.change_limits``: how often a member may change their
+own gender, orientation and relationship status, how many times they may correct their birth date,
+and what counts as the change-and-revert pattern P07 reviews. Its closed schema has no key for
+"looking for", which has no limit. It is seeded by migration 0016 with the reason ``OD-64``, and is
+not one of the catalog's settings, so a publication makes no member's catalog stale
+(``glow_profiles.change_limits``).
 """
 
 from __future__ import annotations
@@ -58,9 +65,13 @@ MEDIA_POLICY = "media.policy"
 # SV2-R (OD-68): the photo check's toggle. It sorts between ``consent.onboarding`` and
 # ``media.policy``, its place in D19's one pointer order.
 PHOTO_CHECK = "media.photo_check"
+# SV2-L (OD-64): the change limits. It sorts between ``profile.age_range`` and ``profile.gender``,
+# its place in D19's one pointer order.
+CHANGE_LIMITS = "profile.change_limits"
 
 # The settings migration 0007 seeds (SV2 Stage A), in its order; Stage B's media policy is
-# seeded by migration 0009 (D2; DM-57 U10), and SV2-R's photo check toggle by migration 0012.
+# seeded by migration 0009 (D2; DM-57 U10), SV2-R's photo check toggle by migration 0012, and
+# SV2-L's change limits by migration 0016.
 SEEDED_BY_0007: tuple[str, ...] = (
     GENDER_LIST,
     ORIENTATION_LIST,
@@ -77,7 +88,7 @@ SEEDED_BY_0007: tuple[str, ...] = (
     ONBOARDING_CONSENT,
     SENSITIVE_CONSENT,
 )
-ALL_SETTINGS: tuple[str, ...] = (*SEEDED_BY_0007, MEDIA_POLICY, PHOTO_CHECK)
+ALL_SETTINGS: tuple[str, ...] = (*SEEDED_BY_0007, MEDIA_POLICY, PHOTO_CHECK, CHANGE_LIMITS)
 # The settings a member's catalog read and their profile commands depend on, in this order.
 CATALOG_SETTINGS: tuple[str, ...] = (
     GENDER_LIST,
@@ -96,6 +107,8 @@ LAUNCH_SUBJECT = "system:launch-default"
 MEDIA_SEED_REASON = "development-media-1"
 # SV2-R: the photo check's toggle is seeded with the register row of Nathan's direction, OD-68.
 PHOTO_CHECK_SEED_REASON = "OD-68"
+# SV2-L: the change limits are seeded with the register row of Nathan's direction, OD-64.
+CHANGE_LIMITS_SEED_REASON = "OD-64"
 LAUNCH_REASONS: dict[str, str] = {
     name: (
         "OD-61"
@@ -104,6 +117,8 @@ LAUNCH_REASONS: dict[str, str] = {
         if name == MEDIA_POLICY
         else PHOTO_CHECK_SEED_REASON
         if name == PHOTO_CHECK
+        else CHANGE_LIMITS_SEED_REASON
+        if name == CHANGE_LIMITS
         else "OD-60"
     )
     for name in ALL_SETTINGS
@@ -153,6 +168,12 @@ MEDIA_TYPES_CEILING = "media_types_within_ceiling"
 MEDIA_BYTES_CEILING = "media_bytes_within_ceiling"
 MEDIA_PIXELS_CEILING = "media_pixels_within_ceiling"
 MEDIA_COLLECTION_CEILING = "media_live_photos_within_collection"
+LOOKING_FOR_UNLIMITED = "looking_for_has_no_change_limit"
+CHANGES_1_TO_5 = "change_limit_changes_1_to_5"
+CHANGE_DAYS_30_TO_365 = "change_limit_days_30_to_365"
+CORRECTIONS_1_TO_3 = "birth_date_corrections_1_to_3"
+RETURNS_2_TO_5 = "change_review_returns_2_to_5"
+REVIEW_DAYS_60_TO_180 = "change_review_days_60_to_180"
 
 # The media policy's ceilings (D10; DM-52 B31): development-media-1's types, bytes and declared
 # pixels until PV04 proves a real decode path's limits, and the contract's 20 collection entries
@@ -166,6 +187,17 @@ MEDIA_COLLECTION = 20
 MEDIA_DIMENSION_MAX = 65_535
 MEDIA_GRANT_SECONDS_MAX = 3_600
 MEDIA_ATTEMPTS_MAX = 10
+
+# The fields with a change limit (SV2-L's D1): the three that say who is shown to whom and whose
+# probing OD-64 bounds. "Looking for" has none.
+LIMITED_FIELDS: tuple[str, ...] = (pf.GENDER, pf.ORIENTATION, pf.RELATIONSHIP_STATUS)
+# The range each number of the change limits stays in (SV2-L's D2; DM-119). Code, never data. The
+# loosest limit is 5 changes in 30 days, and 180 days is the longest a setting can keep a digest.
+CHANGES = (1, 5)
+CHANGE_DAYS = (30, 365)
+CORRECTIONS = (1, 3)
+REVIEW_RETURNS = (2, 5)
+REVIEW_DAYS = (60, 180)
 
 FIXED_LIMITS: dict[str, str] = {
     MATCHING_USES_LIST_VALUES: "matching uses list values",
@@ -194,6 +226,19 @@ FIXED_LIMITS: dict[str, str] = {
     MEDIA_PIXELS_CEILING: "the media policy's declared pixels are at most 4,194,304 (D10)",
     MEDIA_COLLECTION_CEILING: (
         "the media policy's live photos fit the contract's 20 collection entries (D10)"
+    ),
+    LOOKING_FOR_UNLIMITED: '"looking for" has no change limit (OD-64)',
+    CHANGES_1_TO_5: (
+        "gender, orientation and relationship status each always have a limit, from 1 to 5 changes"
+    ),
+    CHANGE_DAYS_30_TO_365: "a change counts for 30 to 365 days",
+    CORRECTIONS_1_TO_3: "a member has from 1 to 3 corrections of the birth date of their own",
+    RETURNS_2_TO_5: (
+        "the pattern takes from 2 to 5 returns, so one change and its return is never marked, and"
+        " the signal is never switched off"
+    ),
+    REVIEW_DAYS_60_TO_180: (
+        "returns are looked for within 60 to 180 days, the longest a setting can keep a digest"
     ),
 }
 
@@ -296,6 +341,13 @@ LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     # SV2-R (OD-68; DM-84 section 5): the automated photo check is off at launch.
     PHOTO_CHECK: {"enabled": False},
+    # SV2-L (OD-64): two changes in any 30 days to each of the three fields, one correction of the
+    # birth date, and two returns within 90 days as the pattern for review.
+    CHANGE_LIMITS: {
+        "fields": {field: {"changes": 2, "days": 30} for field in LIMITED_FIELDS},
+        "birth_date": {"corrections": 1},
+        "review": {"returns": 2, "days": 90},
+    },
 }
 
 MEDIA_KEYS: tuple[str, ...] = (
@@ -558,6 +610,34 @@ def _photo_check_refusals(content: Any) -> list[str]:
     return []
 
 
+def _change_limit_refusals(content: Any) -> list[str]:
+    """SV2-L's D2: the change limits' closed schema, in which each number is a whole one, then each
+    number's range in code. One outside its range, however far, is refused by its limit's name."""
+    if not _keys(content, ("fields", "birth_date", "review")):
+        return [SCHEMA]
+    fields = content["fields"]
+    if isinstance(fields, dict) and pf.LOOKING_FOR in fields:
+        return [LOOKING_FOR_UNLIMITED]
+    if not _keys(fields, LIMITED_FIELDS):
+        return [SCHEMA]
+    if not all(_keys(limit, ("changes", "days")) for limit in fields.values()):
+        return [SCHEMA]
+    if not _keys(content["birth_date"], ("corrections",)):
+        return [SCHEMA]
+    if not _keys(content["review"], ("returns", "days")):
+        return [SCHEMA]
+    ranged = [
+        *((limit["changes"], CHANGES, CHANGES_1_TO_5) for limit in fields.values()),
+        *((limit["days"], CHANGE_DAYS, CHANGE_DAYS_30_TO_365) for limit in fields.values()),
+        (content["birth_date"]["corrections"], CORRECTIONS, CORRECTIONS_1_TO_3),
+        (content["review"]["returns"], REVIEW_RETURNS, RETURNS_2_TO_5),
+        (content["review"]["days"], REVIEW_DAYS, REVIEW_DAYS_60_TO_180),
+    ]
+    if any(type(number) is not int for number, _range, _limit in ranged):
+        return [SCHEMA]
+    return [limit for number, (low, high), limit in ranged if not low <= number <= high]
+
+
 def _consent_refusals(content: Any) -> list[str]:
     if not _keys(content, ("development", "text")) or not _bool(content["development"]):
         return [SCHEMA]
@@ -598,6 +678,8 @@ def publication_refusals(
         found = _media_refusals(content)
     elif name == PHOTO_CHECK:
         found = _photo_check_refusals(content)
+    elif name == CHANGE_LIMITS:
+        found = _change_limit_refusals(content)
     else:
         found = [SCHEMA]
     return tuple(dict.fromkeys(found))

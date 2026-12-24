@@ -881,7 +881,13 @@ class Crowd:
             raise NothingToDo
         actor, target = self.as_member(first, client), self.as_member(second, client)
         self._blocking(actor, target, "block")
-        self.over(frozenset(pair))
+        # Only a pair that has matched is over, since a pair matches once. Another can still match
+        # once it is unblocked: marked over too, it left a fast machine's run no pair to match, and
+        # so nothing to send or push (SV2-L; OD-21). The database says which it is, as a match can
+        # be made just before the block and noted here just after it.
+        low, high = sorted((actor.account_id, target.account_id))
+        if self.version("Match", account_low_id=low, account_high_id=high):
+            self.over(frozenset(pair))
         self.blocks.add((first, second))
 
     def do_unblock(self, rng: random.Random, client: HttpClient) -> None:

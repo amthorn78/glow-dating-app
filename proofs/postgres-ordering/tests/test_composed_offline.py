@@ -771,11 +771,14 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 51)
+        self.assertEqual(len(plan), 54)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
-            covered, {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8", "D11", "D12", "D13"}
+            covered,
+            {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8", "D11", "D12", "D13"}
+            # SV2-L's own checks, by its brief's numbers.
+            | {"SV2-L 2", "SV2-L 10"},
         )
         for case_id in (
             "routes.every_route_of_the_slices_answers",
@@ -831,6 +834,11 @@ class CommandTests(ComposedCase):
             "process.readiness_on_its_own_database_and_on_another",
             "process.a_sign_in_limit_is_shared_by_two_processes",
             "process.a_clean_stop_on_sigterm",
+            # SV2-L (OD-64): the limit over HTTP, and the retention's step.
+            "limits.two_commands_at_once_take_one_change",
+            "retention.counted_changes_go_by_the_setting_in_force",
+            # And its correction C1's (DM-120): the step beside a publication, in both orders.
+            "retention.the_step_and_a_publication_wait_for_each_other",
         ):
             self.assertIn(case_id, plan)
         # The journey says, in the source, which parties the case plays.

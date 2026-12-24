@@ -162,7 +162,8 @@ A2 added to two of `glow_api`'s modules: one refused slot and the refusals' labe
   `usable_connection` asks a connection whether it still works, and is what each pass of a
   sweep, and each step after a provider call, begins with.
 - **Its sweeps** (SV5 B): `retention_sweeps` removes expired request keys, sessions and cache
-  rows and settled events (`glow_server.retention`), and `notification_sweeps` runs
+  rows, settled events and, since SV2-L, counted changes past their use
+  (`glow_server.retention`), and `notification_sweeps` runs
   the notification steps. The worker schedules their functions on its own connection. The
   configuration guide says what each removes and what is never removed.
 - **Its outbox worker** runs as `GLOW_SERVICE_ROLE=worker python -m glow_server.worker_runtime`

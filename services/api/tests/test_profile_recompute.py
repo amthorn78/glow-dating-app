@@ -99,7 +99,7 @@ def _calls_of(writer: ast.FunctionDef, helpers: dict[str, ast.FunctionDef]) -> l
 # C3 (finding 1 (c)): the one write of a profile's state, and every other state write in
 # ``glow_profiles`` and the age port, named by its file, line, function and model. Each is a write
 # of another model's state; ``_binds`` checks that the variable written holds that model.
-RECOMPUTE_WRITE = ("glow_profiles/recompute.py", 138, "recompute", "profile.state = after")
+RECOMPUTE_WRITE = ("glow_profiles/recompute.py", 154, "recompute", "profile.state = after")
 NOT_A_PROFILES_STATE = {
     (
         "glow_profiles/identity_verification.py",
@@ -115,16 +115,16 @@ NOT_A_PROFILES_STATE = {
     ): "IdentityVerification",
     # SV2 Stage B moved these two lines (operations.py gained D19's pointer reads and the owner's
     # approved photos), so their numbers move with them (the carried-items file, "Carried to SV2").
-    # SV5 B-C1's lines in ``_chat_checked`` moved them again.
+    # SV5 B-C1's lines in ``_chat_checked`` moved them again, and SV2-L's change limits twice more.
     (
         "glow_profiles/operations.py",
-        934,
+        980,
         "_invalidate_birth_input",
         "current.state = 'missing'",
     ): "BirthInput",
     (
         "glow_profiles/operations.py",
-        954,
+        1000,
         "_mapping_to_pending",
         "mapping.state = 'pending'",
     ): "EngineIdentity",
@@ -610,6 +610,98 @@ class CallSiteTests(unittest.TestCase):
             with self.subTest(other=function):
                 helpers = _helpers(trees[name])
                 self.assertEqual(_calls_of(helpers[function], helpers), [])
+
+    def test_only_the_reset_leaves_the_consents_setting_unread(self) -> None:
+        # DM-120 (B2): the keyword takes a member's adult pass as gone, so a writer that has not
+        # just taken it away must never pass it.
+        found = []
+        for name, tree in modules().items():
+            for function in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+                for call in [n for n in ast.walk(function) if isinstance(n, ast.Call)]:
+                    given = {k.arg: ast.unparse(k.value) for k in call.keywords}
+                    if ast.unparse(call.func) == "recompute.recompute" and (
+                        set(given) - {"writer", "clears_summary"}
+                    ):
+                        found.append((name, function.name, given))
+        self.assertEqual(
+            found,
+            [
+                (
+                    "operations.py",
+                    "_reset_failing_date",
+                    {"writer": "recompute.OTHER_FLOW", "adult_check_reset": "True"},
+                )
+            ],
+        )
+
+    def test_the_reset_ends_alike_with_the_consents_setting_whole_or_broken(self) -> None:
+        # DM-120 (B2), on stand-ins. With the setting whole, the reset's recompute leaves what the
+        # ordinary one leaves for an account with no adult pass, for each state. With it broken it
+        # still does, and the ordinary one is refused.
+        seen = last_json(
+            under_profile_settings(
+                """
+import json
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from glow_profiles import recompute, requirements
+from glow_profiles.tx import Refused
+
+read, emitted, bumped = [], [], []
+
+def read_shared(tx, names):
+    read.append(list(names))
+    if broken:
+        raise Refused("policy_unresolved", "setting_version_missing")
+    return {name: SimpleNamespace(policy_version="label") for name in names}
+
+def rows(first):
+    found = SimpleNamespace(
+        first=lambda: first, update=lambda **given: bumped.append(sorted(given)))
+    found.filter = lambda **where: found
+    return SimpleNamespace(objects=SimpleNamespace(
+        select_for_update=lambda: found, filter=lambda **where: found))
+
+def end(state, **more):
+    for kept in (read, emitted, bumped):
+        kept.clear()
+    saved = []
+    profile = None if state is None else SimpleNamespace(
+        id=uuid4(), state=state, version=4, save=lambda update_fields: saved.append(update_fields))
+    with (mock.patch.object(recompute, "Profile", rows(profile)),
+          mock.patch.object(recompute, "AppAccount", rows(None)),
+          mock.patch.object(recompute, "connection", SimpleNamespace(in_atomic_block=True)),
+          mock.patch.object(recompute.settings_store, "read_shared", read_shared),
+          mock.patch.object(requirements, "missing", lambda *given: ["adult_check", "chart"]),
+          mock.patch.object(recompute.events, "emit", lambda tx, name, **given: emitted.append(
+              [name, given["aggregate_version"]]))):
+        try:
+            done = recompute.recompute(None, uuid4(), None, writer=recompute.OTHER_FLOW, **more)
+        except Refused as refused:
+            return refused.reason
+    return [done.before, done.after, done.entry, profile and profile.version, saved,
+            list(emitted), list(bumped), len(read)]
+
+found = {}
+for broken in (False, True):
+    for state in ("visible", "paused", "incomplete", None):
+        found[f"{state} {broken}"] = [end(state), end(state, adult_check_reset=True)]
+print(json.dumps(found))
+"""
+            )
+        )
+        demoted = ["visible", "incomplete", "requirement_removed", 5]
+        for state in ("visible", "paused", "incomplete", "None"):
+            with self.subTest(state=state):
+                ordinary, reset = seen[f"{state} False"]
+                # The same end but for the read of the setting, which the reset leaves out.
+                self.assertEqual(reset, [*ordinary[:-1], 0])
+                self.assertEqual(ordinary[-1], 1)
+                self.assertEqual(seen[f"{state} True"], ["setting_version_missing", reset])
+        self.assertEqual(seen["visible True"][1][:4], demoted)
+        self.assertEqual(seen["visible True"][1][5], [["profile_demoted", 5]])
+        self.assertEqual(seen["paused True"][1][:3], ["paused", "paused", None])
 
     def test_only_the_recompute_writes_a_profiles_state(self) -> None:
         writes = []

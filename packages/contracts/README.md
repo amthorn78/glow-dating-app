@@ -385,3 +385,41 @@ once it is on (`glow_profiles.media.recheck`), and the check's decision on that 
   completion read's closed list keeps `identity_verification`, so the schema is unchanged.
 - **Regeneration** reads only the schemas, so it changes no generated output; the corpus is
   unchanged.
+
+## SV2-L: what is left of the change limits
+
+SV2-L ([brief](../../docs/planning/sv2-l-change-limits.md), revision 2, D4; OD-64; DM-119, BF4) adds
+two closed DTOs to the unpublished design catalog, for the one owner-only read of how many changes a
+member has left. `OwnFieldValue` and `OwnAgeState` are closed payloads, so neither gains a count. The
+only touch to an existing definition is one union addition, appended at the end:
+**`OwnChangeLimits` joins `AppResponse.data`'s `oneOf`**, as `OwnInteractionVersions` did, so older
+validators reject the new discriminator. Every other existing DTO is unchanged, no request DTO is
+added, and `rate_limited`, the refusal's code, was in `Error` already. No route is activated: the
+production catalog's paths map stays empty, and the sealed server route is
+`services/api/glow_profiles`' `GET api/v1/profile/change-limits` (`contract.py`'s
+`own_change_limits`).
+
+- **`OwnChangeLimits`** (`kind: own_change_limits`): `gender`, `orientation` and
+  `relationship_status`, each an `OwnChangeLimit`, and `birth_date`, whose one field is
+  `corrections_left`. "Looking for" has no limit and is not in it.
+- **`OwnChangeLimit`:** `changes_left` and `next_change_at`, an `Instant` or null. One
+  `if`/`then`/`else` ties the two: a time is given exactly when `changes_left` is 0. The generated
+  types do not show that rule. The birth date has no time, since none brings a correction back.
+- **The numbers' maximum, 100, is a transport ceiling,** above the 5 changes and 3 corrections that
+  the console can publish at most (`glow_domain/profile_settings.py`). So changing one of those
+  limits in code needs no new contract.
+- **Nothing that was changed:** no value, no date, no digest, no time of a past change, and no word on
+  the review's marks. Each DTO is closed, and the corpus rejects each such field.
+- **The registry** (`flows-v1.json`): F02's and F04's response contracts each gain `OwnChangeLimits`,
+  projected to its `owner` only, after their existing ones; no request contract and no transition
+  changes. `tests/test_transition_contract.py`'s `SV2LContractTests` gives the allowed example and the
+  forbidden ones (another member, a participant, a revoked session, staff, the system, a provider and
+  the public: `not_found`), and pins both lists, the rule above and the two closed answers.
+- **The shared corpus** gains 67 cases (10 valid, 57 invalid): each DTO's valid forms, from nothing
+  used to every limit reached; none left with no time, and one left with a time; each field missing,
+  one too many ("looking for"), or null; each number negative, over the ceiling, fractional, a string,
+  a boolean or null; each malformed time; every private field; the union addition, valid and invalid;
+  and `OwnFieldValue` and `OwnAgeState` with a count, each still invalid; through Python and the
+  generated validators.
+- **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`;
+  `gapp-dev-v1.ts` is unchanged, and a second `npm run generate` changes nothing.

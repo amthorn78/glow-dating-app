@@ -1,5 +1,6 @@
 """The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10;
-SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14).
+SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14; SV2-L and its C1, its brief's acceptance checks 2 and
+10).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -20,6 +21,10 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
   ones, a session lost inside a step's own transaction, an answer for another revision, and a birth
   text the chart port would read as blank. Since C2-C2 (DM-117), a lost session ends its lane's turn
   and not the pass: slow photo calls leave the later lanes theirs, and a rival's lock still ends it.
+- **The change limits** (SV2-L; OD-64): two commands of one member at the same moment, each over
+  HTTP to a server of its own, with one change left; the retention's step for the counted changes,
+  in the command and in the worker's lane; and, since its correction C1 (DM-120), that step beside a
+  publication of its setting, in both orders.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -64,6 +69,7 @@ from glow_ordering_proof.composed_support import (
     APP_TABLES,
     HttpAnswer,
     HttpClient,
+    HttpDevice,
     LoopbackServer,
     configured,
     holding,
@@ -85,7 +91,7 @@ PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 51
+CASE_COUNT = 54
 
 
 @dataclass
@@ -4063,6 +4069,556 @@ def _birth_events_of(member: Member) -> list[str]:
     from glow_persistence.models import BirthInput
 
     return _birth_events(BirthInput.objects.get(account_id=member.account_id))
+
+
+# =============================================================================================
+# The change limits (SV2-L, its brief's D3, D4 and D6; OD-64): its acceptance checks 2 and 10, as
+# "SV2-L <n>"
+# =============================================================================================
+
+
+def _through(ctx: ComposedContext, member: Member, server: LoopbackServer) -> Member:
+    """The member, calling another server with the sign-in they have."""
+    device = HttpDevice(ctx.profiles.ledger, server.port)
+    device.access = member.device.access
+    return Member(member.email, member.password, member.user_id, member.account_id, device)
+
+
+def _so_many_wait(count: int) -> bool:
+    """Whether so many connections of this database wait for a lock now."""
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT count(*) FROM pg_catalog.pg_stat_activity"
+            " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        )
+        return int(cursor.fetchone()[0]) == count
+
+
+@case("limits.two_commands_at_once_take_one_change", "SV2-L 2")
+def limits_at_once(ctx: ComposedContext) -> str:
+    """Two commands of one member at the same moment, with one change left. Each goes over HTTP to a
+    server of its own, and so on a connection of its own, and another connection holds the account's
+    row until both wait for it. First two choices of a gender, then a date at the eligibility step
+    beside another in the birth input. One passes; the other is answered 429 ``rate_limited``, never
+    retryable, and stores nothing."""
+    from functools import partial
+
+    from glow_persistence.models import BirthInput, IdempotencyRecord, ProfileChange
+
+    from glow_ordering_proof.profile_support import ADULT, BIRTH, FIELDS
+
+    _clear_limits()
+    profiles = ctx.profiles
+    row = "SELECT id FROM glow_persistence_appaccount WHERE id = %s FOR NO KEY UPDATE"
+
+    def counted(member: Member, limited: str) -> int:
+        changes = ProfileChange.objects.filter(account_id=member.account_id, field=limited)
+        return int(changes.count())
+
+    def one_of_two(member: Member, commands: list[tuple[str, dict[str, Any]]], what: str) -> None:
+        """The first is sent, then the second once the first waits, and both are let go once both
+        do, so the first is the one that passes."""
+        replies: dict[int, Reply] = {}
+
+        def send(index: int) -> None:
+            path, body = commands[index]
+            replies[index] = profiles.command(_through(ctx, member, servers[index]), path, body)
+
+        threads = [
+            threading.Thread(target=send, args=(index,), name=f"composed-limits-{index}")
+            for index in range(2)
+        ]
+        # The longest request the loader allows, so that no slow runner's wait ends by itself.
+        with configured(30), holding((row, [member.account_id])):
+            for waiting, thread in enumerate(threads, start=1):
+                thread.start()
+                _until(partial(_so_many_wait, waiting), f"{what}: each waits for the account's row")
+        for thread in threads:
+            thread.join(timeout=30)
+        expect(sorted(replies) == [0, 1], f"{what}: both are answered")
+        expect(replies[0].status == 200, f"{what}: the first passes")
+        profiles.refused(replies[1], 429, "rate_limited", f"{what}: the second")
+        answer = replies[1].body or {}
+        expect(
+            sorted(answer) == ERROR_KEYS and answer["retryable"] is False,
+            f"{what}: the fixed body, never retryable",
+        )
+        keys = [body["meta"]["idempotency_key"] for _, body in commands]
+        records = IdempotencyRecord.objects.filter(actor_id=member.account_id, key__in=keys)
+        expect(list(records.values_list("key", flat=True)) == keys[:1], f"{what}: one is recorded")
+        # Sent again: the first is a replay, and the second is refused as before, by JSON that says
+        # nothing of when: the app reads that from the limits' own read.
+        path, body = commands[0]
+        expect(profiles.command(member, path, body).status == 200, f"{what}: the first, replayed")
+        path, body = commands[1]
+        again = profiles.command(member, path, body)
+        profiles.refused(again, 429, "rate_limited", f"{what}: the second, again")
+        sent = profiles.headers[-1].lower()
+        expect(
+            "content-type: application/json" in sent and "retry-after" not in sent,
+            f"{what}: JSON, with no Retry-After",
+        )
+
+    servers = [LoopbackServer().start() for _ in range(2)]
+    try:
+        member = profiles.member()
+        profiles.accept_onboarding(member)
+        profiles.data(profiles.profile(member), "own_profile", "the profile")
+        for chosen in ("woman", "man"):
+            profiles.data(
+                profiles.field(member, "gender", [chosen]), "own_profile_fields", "a gender"
+            )
+        expect(profiles.limits(member)["gender"]["changes_left"] == 1, "one change is left")
+        version = profiles.get(member, FIELDS, "own_profile_fields")["gender"]["version"]
+        policy = profiles.catalog(member)["policy_version"]
+        # The second expects the version the first leaves, so that the limit alone can refuse it.
+        choices = [
+            (
+                FIELDS,
+                {
+                    "operation": "profile_field",
+                    "meta": profiles.meta(version + index),
+                    "policy_version": policy,
+                    "field": "gender",
+                    "value_ids": [chosen],
+                    "own_words": None,
+                    "shown": False,
+                },
+            )
+            for index, chosen in enumerate(("non-binary", "woman"))
+        ]
+        one_of_two(member, choices, "two choices")
+        expect(counted(member, "gender") == 2, "the last change was taken once")
+        own = profiles.get(member, FIELDS, "own_profile_fields")["gender"]
+        expect(own["value_ids"] == ["non-binary"], "the first command's value is held")
+        left = profiles.limits(member)["gender"]
+        expect(
+            left["changes_left"] == 0 and left["next_change_at"] is not None,
+            "the member's read says none is left, and when one is",
+        )
+        # The date: each writer expects the version of its own record, which the other's leaves.
+        born, _ = _born(ctx)
+        eligibility, chart = (profiles.adult_date(years) for years in (31, 32))
+        profiles.values.add(eligibility)
+        checked = {
+            "operation": "adult_check",
+            "meta": profiles.meta(profiles.get(born, ADULT, "own_age_state")["version"]),
+            "birth_date": eligibility,
+        }
+        entered = profiles.birth_body(born, chart)
+        expect(
+            profiles.limits(born)["birth_date"] == {"corrections_left": 1}, "one correction is left"
+        )
+        one_of_two(born, [(ADULT, checked), (BIRTH, entered)], "two dates")
+        expect(counted(born, "birth_date") == 1, "the correction was taken once")
+        expect(
+            profiles.get(born, ADULT, "own_age_state")["birth_date"] == eligibility,
+            "the first command's date is held",
+        )
+        expect(
+            BirthInput.objects.filter(account_id=born.account_id).count() == 1,
+            "no revision holds the other",
+        )
+        expect(
+            profiles.limits(born)["birth_date"] == {"corrections_left": 0},
+            "the member's read says none is left",
+        )
+    finally:
+        for server in servers:
+            server.stop()
+    return "of two choices, and of two dates, one passes; the other is 429 with nothing stored"
+
+
+def _expired_request_key() -> UUID:
+    """HARNESS WRITE: a request key past its time, for a sweep's first step to remove."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from glow_persistence.models import IdempotencyRecord
+
+    made = IdempotencyRecord.objects.create(
+        actor_id=uuid4(),
+        operation="test-data",
+        key=f"test-data-{uuid4().hex}",
+        request_digest="0" * 64,
+        result_ref=uuid4(),
+        result_version=1,
+        outcome_code="committed",
+        state="completed",
+        expires_at=timezone.now() - timedelta(hours=1),
+    )
+    return UUID(str(made.pk))
+
+
+@case("retention.counted_changes_go_by_the_setting_in_force", "SV2-L 10")
+def counted_changes(ctx: ComposedContext) -> str:
+    """The sweep's step for the counted changes, in the command as an operator runs it and in the
+    worker's lane. Once the review's days are over a row loses its digest, and once its field's
+    window is over too it goes; a marked one waits 180 days. Everything else stays as it was: a
+    younger row, a birth date's, and what each member's read says. The setting in force decides; a
+    broken one fails the step alone. 500 rows a run, the oldest first; a held row is skipped.
+
+    The rows are test data, each as a writer leaves one, at the age the case needs."""
+    import copy
+    import io
+    from datetime import timedelta
+
+    from django.core.management import CommandError, call_command
+    from django.utils import timezone
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import IdempotencyRecord, ProfileChange, SettingVersion
+    from glow_profiles import settings_store
+    from glow_server import connections, worker
+
+    _clear_limits()
+    profiles = ctx.profiles
+    member, _ = _born(ctx)
+    changes = ProfileChange.objects.filter(account_id=member.account_id)
+    now = timezone.now()
+
+    def aged(limited: str, days: int, **more: Any) -> UUID:
+        digest = None if limited == "birth_date" else uuid4().hex + uuid4().hex
+        if digest is not None:
+            profiles.values.add(digest)
+        made = ProfileChange.objects.create(
+            account_id=member.account_id,
+            field=limited,
+            changed_at=now - timedelta(days=days),
+            left_digest=digest,
+            **more,
+        )
+        return UUID(str(made.id))
+
+    def table() -> dict[UUID, dict[str, Any]]:
+        return {row["id"]: row for row in changes.values()}
+
+    def taken(swept: dict[str, int]) -> tuple[int, int]:
+        return swept["changes_removed"], swept["digests_cleared"]
+
+    def due() -> tuple[list[UUID], list[UUID], list[UUID]]:
+        """New rows, at the launch setting (30 days, and 90 for the review): what goes, what loses
+        its digest, and what stays as it is."""
+        marked = {"returned": True, "marked": True}
+        return (
+            [
+                aged("gender", 91),
+                aged("orientation", 91, returned=True),
+                aged("relationship_status", 91, counts=False),
+                aged("gender", 181, **marked),
+            ],
+            [aged("gender", 91, **marked), aged("orientation", 179, **marked)],
+            [
+                aged("gender", 89),
+                aged("orientation", 31),
+                aged("relationship_status", 89, **marked),
+                aged("birth_date", 400),
+                aged("birth_date", 400, counts=False),
+            ],
+        )
+
+    def kept_its_word(
+        before: dict[UUID, dict[str, Any]], rows: tuple[list[UUID], list[UUID], list[UUID]]
+    ) -> bool:
+        """Whether, since ``before``, the first rows went, the second lost their digest alone, and
+        every other is as it was."""
+        gone, cleared, _ = rows
+        wanted = {key: row for key, row in before.items() if key not in gone}
+        after = table()
+        for key in cleared:
+            row = after.get(key, {})
+            if row.get("version") != 2 or row.get("updated_at") == before[key]["updated_at"]:
+                return False
+            wanted[key] = {
+                **before[key],
+                "left_digest": None,
+                "version": 2,
+                "updated_at": row["updated_at"],
+            }
+        return after == wanted
+
+    # 1. The command, at the launch setting.
+    rows = due()
+    before, said = table(), profiles.limits(member)
+    expect(said["birth_date"] == {"corrections_left": 0}, "a correction of 400 days ago counts")
+    swept = _swept()
+    expect(
+        taken(swept) == (4, 2) and swept["steps_unknown"] == 0, f"four go, two lose it ({swept})"
+    )
+    expect(kept_its_word(before, rows), "those, and nothing else of the table")
+    expect(profiles.limits(member) == said, "what the member's read says is what it said")
+    expect(taken(_swept()) == (0, 0), "a second run finds nothing")
+
+    # 2. The worker's lane, at its first pass and again once its hour is over. A broken setting
+    # there: the step fails alone, and the loop goes on.
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS)
+    version = SettingVersion.objects.filter(name=ps.CHANGE_LIMITS, number=launch.number)
+
+    with connections.single_worker(), _minutes_pass() as later:
+        rows = due()
+        before = table()
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        expect(kept_its_word(before, rows), "the worker's first pass sweeps them too")
+        rows = due()
+        before = table()
+        _drain(loop)
+        expect(table() == before, "and not again within its hour")
+        later(worker.RETENTION_SECONDS + 1)
+        key = _expired_request_key()
+        version.update(name="test-data.moved")  # HARNESS WRITE: the setting's version is missing
+        try:
+            _drain(loop)
+        finally:
+            SettingVersion.objects.filter(name="test-data.moved").update(name=ps.CHANGE_LIMITS)
+        expect(table() == before, "with its setting broken the step takes nothing")
+        expect(
+            not IdempotencyRecord.objects.filter(pk=key).exists(),
+            "and the lane's other steps ran",
+        )
+        later(worker.RETENTION_SECONDS + 1)
+        _drain(loop)
+        expect(kept_its_word(before, rows), "the same worker's next turn takes them")
+
+    # 3. The command with the setting broken: the counts are printed, and it ends with its code.
+    rows, key = due(), _expired_request_key()
+    before = table()
+    printed, ended = io.StringIO(), ""
+    version.update(name="test-data.moved")  # HARNESS WRITE, as above
+    try:
+        call_command("retention_sweeps", stdout=printed)
+    except CommandError as error:
+        ended = str(error)
+    finally:
+        SettingVersion.objects.filter(name="test-data.moved").update(name=ps.CHANGE_LIMITS)
+    swept = _counts(printed.getvalue())
+    expect(
+        ended == "retention_incomplete" and swept["steps_unknown"] == 1 and taken(swept) == (0, 0),
+        f"one step failed, and the command says so ({swept})",
+    )
+    expect(
+        table() == before and not IdempotencyRecord.objects.filter(pk=key).exists(),
+        "it took nothing, and the others did",
+    )
+    expect(taken(_swept()) == (4, 2) and kept_its_word(before, rows), "the next run goes on")
+
+    # 4. A longer window, published: a row stays while it can still count, without its digest.
+    content = copy.deepcopy(launch.content)
+    content["fields"]["gender"]["days"], content["fields"]["orientation"]["days"] = 120, 365
+    try:
+        expect(profiles.publish(ps.CHANGE_LIMITS, content).outcome == "applied", "a longer window")
+        marked = {"returned": True, "marked": True}
+        rows = (
+            [aged("gender", 121), aged("relationship_status", 91), aged("gender", 181, **marked)],
+            [aged("gender", 119), aged("orientation", 364), aged("orientation", 364, **marked)],
+            [],
+        )
+        before = table()
+        expect(taken(_swept()) == (3, 3), "each row by its own field's window")
+        expect(kept_its_word(before, rows), "and nothing else")
+    finally:
+        restored = profiles.publish(ps.CHANGE_LIMITS, launch.content)
+    expect(restored.outcome == "applied", "the launch setting again")
+    expect(taken(_swept()) == (3, 0), "by which those three are past every use")
+
+    # 5. 500 rows a run, the oldest first; one that another transaction holds is left.
+    oldest = aged("gender", 500)
+    ProfileChange.objects.bulk_create(
+        [
+            ProfileChange(
+                account_id=member.account_id,
+                field="gender",
+                changed_at=now - timedelta(days=200, seconds=index),
+            )
+            for index in range(501)
+        ]
+    )
+    held = "SELECT id FROM glow_persistence_profilechange WHERE id = %s FOR NO KEY UPDATE"
+    old = changes.filter(field="gender", changed_at__lt=now - timedelta(days=199))
+    others = {row["id"]: row for row in changes.exclude(pk__in=old.values("pk")).values()}
+    with holding((held, [oldest])):
+        swept = _swept()
+    expect(taken(swept) == (500, 0), f"500 in one run ({swept})")
+    expect(
+        sorted(old.values_list("changed_at", flat=True))
+        == [now - timedelta(days=500), now - timedelta(days=200)],
+        "the held row is left, and the youngest of the others",
+    )
+    expect(taken(_swept()) == (2, 0), "the next run takes both")
+    expect(table() == others, "and what is left is as it was")
+    return "each row by its field's window and the review's days, in the command and in the lane"
+
+
+@case("retention.the_step_and_a_publication_wait_for_each_other", "SV2-L 10")
+def step_and_publication(ctx: ComposedContext) -> str:
+    """The step for the counted changes beside a publication that lengthens every window (DM-120),
+    on real connections, each wait seen in the database. First the step holds the setting, just
+    before its statement: the publication that arrives then waits for it, and the rows go by the
+    numbers in force. Then the publication is begun: the step waits, and goes by the new numbers.
+    Last, one that outlasts the worker's lock timeout: the step fails alone and takes no row.
+
+    The rows are test data, as in the case before it."""
+    import copy
+    from datetime import timedelta
+
+    from django.db import connection
+    from django.utils import timezone
+    from glow_domain import profile_settings as ps
+    from glow_domain.chat import TransactionProbe
+    from glow_persistence.models import IdempotencyRecord, ProfileChange
+    from glow_profiles import settings_store
+    from glow_server import retention
+    from glow_server.connections import WORKER, connecting_as
+
+    from glow_ordering_proof.concurrency import Hold, PidSlot, Worker
+    from glow_ordering_proof.observe import observe_lock_wait
+    from glow_ordering_proof.profile_support import STAFF
+
+    _clear_limits()
+    profiles = ctx.profiles
+    member, _ = _born(ctx)
+    changes = ProfileChange.objects.filter(account_id=member.account_id)
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS)
+    longer = copy.deepcopy(launch.content)
+    longer["review"]["days"] = 120
+    for limit in longer["fields"].values():
+        limit["days"] = 120
+
+    def due() -> dict[Any, dict[str, Any]]:
+        """Two changes 100 days old, in the table: by the launch setting one goes and the marked
+        one loses its digest, and by the longer one both stay whole."""
+        for limited, marked in (("gender", False), ("orientation", True)):
+            digest = uuid4().hex + uuid4().hex
+            profiles.values.add(digest)
+            ProfileChange.objects.create(
+                account_id=member.account_id,
+                field=limited,
+                changed_at=timezone.now() - timedelta(days=100),
+                left_digest=digest,
+                returned=marked,
+                marked=marked,
+            )
+        return table()
+
+    def table() -> dict[Any, dict[str, Any]]:
+        return {row["id"]: row for row in changes.values()}
+
+    def number() -> int:
+        return int(settings_store.read_unlocked(ps.CHANGE_LIMITS).number)
+
+    def publish(content: Any, probe: Any = None) -> Any:
+        """On the worker's timeouts too, so that its own never end a publication the case holds."""
+        with connecting_as(WORKER):
+            return settings_store.publish(
+                ps.CHANGE_LIMITS,
+                content,
+                staff_subject=STAFF,
+                reason="SV2-L-proof",
+                request_id=uuid4(),
+                probe=probe,
+            )
+
+    def sweep(slot: PidSlot | None = None, hold: Hold | None = None) -> Any:
+        """One run on the worker's timeouts. ``slot`` is told its connection's process. ``hold``
+        stops it as it sends the step's one statement, whatever it took before that."""
+
+        def watched(execute: Any, sql: Any, parameters: Any, many: Any, context: Any) -> Any:
+            if slot is not None and slot.pid is None:
+                slot.set(int(context["connection"].connection.info.backend_pid))
+            if hold is not None and sql == retention.CHANGES:
+                hold.point()
+            return execute(sql, parameters, many, context)
+
+        with connecting_as(WORKER), connection.execute_wrapper(watched):
+            return retention.run_retention()
+
+    def took(swept: Any) -> tuple[int, int, int]:
+        return swept.changes_removed, swept.digests_cleared, swept.steps_unknown
+
+    waits = []
+    stepper, publisher = Worker("sv2l-step"), Worker("sv2l-publication")
+    hold = Hold()
+    try:
+        # 1. The step first.
+        due()
+        slot, arriver = PidSlot(), PidSlot()
+        stepping = stepper.submit(lambda: sweep(slot, hold))
+        expect(hold.wait_held(), "the step is about to send its statement")
+        begun = TransactionProbe(on_begin=arriver.set)
+        publishing = publisher.submit(lambda: publish(longer, begun))
+        wait = observe_lock_wait(arriver.wait(), holder_pid=slot.wait(), finished=publishing.done)
+        expect(wait.observed, "the publication waits for the step")
+        waits.append(wait)
+        expect(number() == launch.number, "the setting the step read is still in force")
+        hold.release.set()
+        swept = stepping.result(timeout=30)
+        expect(
+            took(swept) == (1, 1, 0),
+            "one goes and one loses its digest, by the setting in force",
+        )
+        expect(publishing.result(timeout=30).outcome == "applied", "and then it is published")
+        expect(number() == launch.number + 1, "the longer windows are in force")
+        # 2. The publication first. The launch setting again, then the longer one, held.
+        expect(publish(launch.content).outcome == "applied", "the launch setting again")
+        before = due()
+        hold, holder, slot = Hold(), PidSlot(), PidSlot()
+        probe = TransactionProbe(on_begin=holder.set, before_commit=hold.point)
+        publishing = publisher.submit(lambda: publish(longer, probe))
+        expect(hold.wait_held(), "a publication is written and not committed")
+        stepping = stepper.submit(lambda: sweep(slot))
+        wait = observe_lock_wait(slot.wait(), holder_pid=holder.wait(), finished=stepping.done)
+        expect(wait.observed, "the step waits for the publication")
+        waits.append(wait)
+        hold.release.set()
+        expect(publishing.result(timeout=30).outcome == "applied", "it is published")
+        swept = stepping.result(timeout=30)
+        expect(
+            took(swept) == (0, 0, 0),
+            "the step goes by the new numbers, and takes nothing",
+        )
+        expect(table() == before, "both rows are whole")
+        # 3. A publication that outlasts the lock timeout, from the longer setting to the launch
+        # one, by which both rows are past their use.
+        key = _expired_request_key()
+        hold, holder, slot = Hold(), PidSlot(), PidSlot()
+        probe = TransactionProbe(on_begin=holder.set, before_commit=hold.point)
+        publishing = publisher.submit(lambda: publish(launch.content, probe))
+        expect(hold.wait_held(), "another is begun")
+        stepping = stepper.submit(lambda: sweep(slot))
+        wait = observe_lock_wait(slot.wait(), holder_pid=holder.wait(), finished=stepping.done)
+        expect(wait.observed, "the step waits for it")
+        waits.append(wait)
+        swept = stepping.result(timeout=30)
+        expect(not publishing.done(), "and gives up while it is still held")
+        expect(
+            took(swept) == (0, 0, 1),
+            "that step alone fails",
+        )
+        expect(table() == before, "with no row touched")
+        expect(
+            not IdempotencyRecord.objects.filter(pk=key).exists(), "and the other steps did theirs"
+        )
+        hold.release.set()
+        expect(publishing.result(timeout=30).outcome == "applied", "the launch setting, last")
+        swept = stepper.run(sweep)
+        expect(
+            took(swept) == (1, 1, 0),
+            "the next run goes on",
+        )
+    finally:
+        hold.release.set()
+        stepper.close()
+        publisher.close()
+        if settings_store.read_unlocked(ps.CHANGE_LIMITS).content != launch.content:
+            publish(launch.content)
+    expect(
+        settings_store.read_unlocked(ps.CHANGE_LIMITS).content == launch.content,
+        "the launch setting is in force again",
+    )
+    return "each waits for the other, and no row goes by a setting out of force; " + "; ".join(
+        seen.summary() for seen in waits
+    )
 
 
 # =============================================================================================

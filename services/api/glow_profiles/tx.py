@@ -45,6 +45,9 @@ STALE_VERSION = "stale_version"
 IDEMPOTENCY_CONFLICT = "idempotency_conflict"
 POLICY_UNRESOLVED = "policy_unresolved"
 PROVIDER_UNAVAILABLE = "provider_unavailable"
+# SV2-L (OD-64): a change limit reached. Never retryable, and with no ``Retry-After``: the app reads
+# ``OwnChangeLimits`` for what is left, and when.
+RATE_LIMITED = "rate_limited"
 STATUS: dict[str, int] = {
     INVALID_REQUEST: 400,
     UNAUTHENTICATED: 401,
@@ -55,6 +58,7 @@ STATUS: dict[str, int] = {
     IDEMPOTENCY_CONFLICT: 409,
     POLICY_UNRESOLVED: 409,
     PROVIDER_UNAVAILABLE: 503,
+    RATE_LIMITED: 429,
 }
 
 

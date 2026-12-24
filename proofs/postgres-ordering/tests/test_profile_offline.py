@@ -53,6 +53,7 @@ from tests.test_identity_offline import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 API_ROOT = REPO_ROOT / "services" / "api"
+PROOF_ROOT = REPO_ROOT / "proofs" / "postgres-ordering"
 PROFILE_SETTINGS = "glow_ordering_proof.profile_settings"
 JOB = "database-profile"  # the profile suite's own job (SV4 A0)
 
@@ -166,7 +167,8 @@ SUITE_LINES = {
     ),
     "profile value scan: clean": (
         "profile value scan: clean (133 member values held: coordinates, birth dates, times and"
-        " places, own words, sensitive values; 0 found in the same output)"
+        " places, own words, sensitive values, photo keys, references, credentials and bytes,"
+        " digests of values left; 0 found in the same output)"
     ),
 }
 
@@ -315,7 +317,8 @@ class ProfileScanTests(unittest.TestCase):
         )
         found_value = (
             "profile value scan: FOUND (133 member values held: coordinates, birth dates, times"
-            " and places, own words, sensitive values; 2 found in the same output)"
+            " and places, own words, sensitive values, photo keys, references, credentials and"
+            " bytes, digests of values left; 2 found in the same output)"
         )
         logs = {
             "a FOUND line, with clean words in a case's detail": (
@@ -349,8 +352,26 @@ class ProfileScanTests(unittest.TestCase):
         self.job.clean_log()
         self.job.results.unlink()
         status, printed = self.job.run()
-        self.assertEqual(status, profile_scan.PASSED)
+        self.assertEqual(status, profile_scan.REFUSED)
         self.assertIn("absent: nothing to scan or upload", printed)
+
+    def test_a_suite_that_held_or_read_nothing_is_refused(self) -> None:
+        # SV2-L (DM-116, BC10), as the composed scan has it: a clean line about nothing shows
+        # nothing.
+        whole = "".join(f"{line}\n" for line in SUITE_LINES.values())
+        for held in ("1040 secrets", "650 log records", "112 writes", "133 member values"):
+            with self.subTest(nothing=held):
+                self.assertEqual(whole.count(held), 1)
+                self.job.results.write_text("{}", encoding="utf-8")
+                none = f"0 {held.split(' ', 1)[1]}"
+                self.job.write("profile.log", whole.replace(held, none))
+                status, printed = self.job.run()
+                self.assertEqual(status, profile_scan.REFUSED)
+                self.assertIn("reported clean: False", printed)
+                self.assertFalse(self.job.results.exists())
+        self.job.results.write_text("{}", encoding="utf-8")
+        self.job.write("profile.log", whole)
+        self.assertEqual(self.job.run()[0], profile_scan.PASSED)
 
     def test_an_unreadable_secret_file_is_refused(self) -> None:
         for name in ("profile-secret-key", "profile-jwt-key.pem", profile_scan.PASSFILE):
@@ -724,10 +745,12 @@ class ProfilePlanTests(unittest.TestCase):
         # C2 (finding 15): 47 cases after C1, and C2's six; SV2 Stage B's eleven (DM-57 section 5:
         # the count changes with Stage B's cases); Stage B's correction C1's three (DM-58 item 9);
         # Stage B's correction C2's two (the exact-head review's F1 and F5). Re-pinned by SV2-R
-        # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below, the last in the plan.
-        self.assertEqual(profile_cases.CASE_COUNT, 77)
+        # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; and by SV2-L: its
+        # fourteen, named below too, the last in the plan.
+        self.assertEqual(profile_cases.CASE_COUNT, 91)
         self.assertEqual(len(profile_cases.plan()), profile_cases.CASE_COUNT)
-        self.assertEqual(profile_cases.plan()[69:], SV2R_CASES)
+        self.assertEqual(profile_cases.plan()[69:77], SV2R_CASES)
+        self.assertEqual(profile_cases.plan()[77:], SV2L_CASES)
 
     def test_sv2rs_own_cases_name_its_checks(self) -> None:
         # SV2-R (its brief, "Earlier tests"; DM-93 ZZ4, as SV3's correction B-C1's B_C1_CASES):
@@ -758,6 +781,29 @@ class ProfilePlanTests(unittest.TestCase):
             SV2R_CASES,
         )
 
+    def test_sv2ls_own_cases_name_its_checks(self) -> None:
+        # SV2-L (its brief's acceptance checks), as SV2-R's: its own cases, by name, each under its
+        # own prefix, naming at least one of its checks as "SV2-L <n>" and none of SV2's; and each
+        # check that needs this database, 1 to 9 and 12, named by a case. Check 10, the sweep's
+        # step, is the composed suite's, and 11 is every suite's.
+        entries = {entry.case_id: entry for entry in profile_cases.CASES}
+        named: set[str] = set()
+        for case_id in SV2L_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("sv2l."))
+                checks = {check for check in entries[case_id].checks if check in SV2L_CHECKS}
+                self.assertTrue(checks, "names at least one of SV2-L's checks")
+                named |= checks
+                self.assertFalse(
+                    {check for check in entries[case_id].checks if check.isdigit()},
+                    "no SV2 check number",
+                )
+        self.assertEqual(named, SV2L_CHECKS)
+        self.assertEqual(
+            tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv2l.")),
+            SV2L_CASES,
+        )
+
     def test_the_expected_routes_are_the_api_routes(self) -> None:
         # Read from services/api's URL configuration as text, without importing it.
         tree = ast.parse((API_ROOT / "glow_profiles" / "urls.py").read_text(encoding="utf-8"))
@@ -785,6 +831,24 @@ SV2R_CASES = (
     "sv2r.locks_serialize_on_the_toggles_pointer",
 )
 SV2R_CHECKS = frozenset(f"SV2-R {number}" for number in range(1, 13))
+# SV2-L's own cases, in the plan's order, and those of its acceptance checks that this suite holds.
+SV2L_CASES = (
+    "sv2l.two_changes_pass_and_the_third_waits_for_the_window",
+    "sv2l.what_is_not_a_change_is_never_counted_or_refused",
+    "sv2l.a_change_the_console_forces_is_free",
+    "sv2l.two_commands_at_once_take_one_change",
+    "sv2l.a_birth_date_has_one_correction_across_both_writers",
+    "sv2l.a_date_under_18_is_judged_before_the_limit",
+    "sv2l.a_withdrawal_is_never_refused_and_leaves_no_digest",
+    "sv2l.a_publication_applies_at_once_within_the_fixed_limits",
+    "sv2l.support_lifts_one_limit_and_no_other",
+    "sv2l.two_returns_within_90_days_mark_a_change",
+    "sv2l.a_digest_is_keyed_and_leaves_its_table_in_no_answer",
+    "sv2l.a_replay_answers_as_before_with_none_left",
+    "sv2l.the_read_says_what_the_next_command_meets",
+    "sv2l.malformed_direct_writes_are_refused",
+)
+SV2L_CHECKS = frozenset(f"SV2-L {number}" for number in (*range(1, 10), 12))
 
 
 # C3 (finding 3): the names a check's label may interpolate. Each holds a code, a route, a setting,
@@ -1262,6 +1326,112 @@ class ValueLedgerTests(unittest.TestCase):
         self.assertEqual(ledger.found_in(f"key {'0' * 31}a"), 1)
         self.assertEqual(ledger.found_in(f"bytes {synthetic_png(2, 3)!r}"), 1)
         self.assertEqual(dict(objects), held)
+
+    def test_a_digest_is_held_before_a_withdrawal_erases_it_and_found_where_planted(self) -> None:
+        # SV2-L C1 (the exact-head review's F4; DM-120). Every suite withdraws the sensitive-fields
+        # consent through ``ProfileContext.sensitive``, which holds each stored digest before it
+        # sends the command. One planted in a log record, in a write or in the results is found.
+        import logging
+        from types import SimpleNamespace
+
+        from glow_ordering_proof.identity_scan import results_text
+        from glow_ordering_proof.identity_support import OutputCapture, SecretLedger
+        from glow_ordering_proof.profile_suite import CaseRecord, ProfileReport, output_texts
+
+        stored = [secrets.token_hex(32) for _ in range(3)]
+        gone = tuple(stored)
+        rows = mock.Mock()
+        rows.objects.filter.return_value.values_list.side_effect = lambda *a, **k: list(stored)
+        values = ValueLedger()
+        ctx = profile_support.ProfileContext(
+            mock.Mock(ledger=SecretLedger()),
+            values,
+        )
+        read = {"version": 2, "consents": {"sensitive_profile": {"policy_version": "label"}}}
+        held_at: dict[str, int] = {}
+
+        def command(member: Any, path: str, body: dict[str, Any]) -> Any:
+            held_at[body["decision"]] = values.count()
+            if body["decision"] == "withdrawn":
+                stored.clear()
+            return SimpleNamespace(status=200)
+
+        with (
+            mock.patch.dict(
+                sys.modules, {"glow_persistence.models": mock.Mock(ProfileChange=rows)}
+            ),
+            mock.patch.object(ctx, "get", lambda *given: read),
+            mock.patch.object(ctx, "catalog", lambda *given: read),
+            mock.patch.object(ctx, "command", command),
+        ):
+            ctx.sensitive(mock.Mock(), "accepted")
+            ctx.sensitive(mock.Mock(), "withdrawn")
+            ctx.hold_digests()  # after the case: nothing is left to hold
+        self.assertEqual(held_at, {"accepted": 0, "withdrawn": 3})
+        self.assertEqual(values.count(), 3)
+
+        def scanned(record: str = "", write: str = "", detail: str = "") -> list[str]:
+            capture = OutputCapture()
+            with contextlib.redirect_stdout(io.StringIO()):
+                capture.install()
+                try:
+                    logging.getLogger("glow.planted").warning("a record %s", record)
+                    print("a write", write)
+                finally:
+                    capture.uninstall()
+            report = ProfileReport({}, [], [CaseRecord("a.case", ["F4"], True, 0.0, detail)])
+            return values.where(output_texts(capture, "", results_text(report.to_json())))
+
+        self.assertEqual(scanned(), [])
+        what = profile_support.KINDS["text"]
+        for digest in gone:
+            with self.subTest(planted=gone.index(digest)):
+                self.assertEqual(scanned(record=digest), [f"{what} in the log records"])
+                self.assertEqual(scanned(write=digest), [f"{what} in the process's writes"])
+                self.assertEqual(scanned(detail=digest), [f"{what} in the results JSON"])
+
+    def test_no_case_withdraws_the_sensitive_consent_by_another_way(self) -> None:
+        # The digests are held in ``ProfileContext.sensitive`` alone, so a withdrawal sent past it
+        # would erase some unseen. No other function of the proof names the consent's address, or
+        # its writer, beside a withdrawal.
+        found = set()
+        for path in sorted((PROOF_ROOT / "glow_ordering_proof").glob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for function in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+                text = ast.unparse(function)
+                if "withdrawn" in text and re.search(
+                    r"\bSENSITIVE\b|/consent/sensitive|decide_sensitive_consent", text
+                ):
+                    found.add((path.name, function.name))
+        self.assertEqual(found, {("profile_support.py", "sensitive")})
+
+
+class YearsAgoTests(unittest.TestCase):
+    """B7 (DM-120): the birth date the cases give a member who is so many years old today."""
+
+    def test_on_a_29_february_the_age_is_right_in_a_common_year_too(self) -> None:
+        from datetime import date, timedelta
+
+        from glow_domain.identity import AdultOutcome, adult_outcome
+
+        with mock.patch.object(profile_support, "db_today", lambda: date(2028, 2, 29)):
+            # 2010 and 1998 had no 29 February. The rule's own function says who is 18 today.
+            self.assertEqual(profile_support.years_ago(18), "2010-02-28")
+            self.assertEqual(profile_support.years_ago(30), "1998-02-28")
+            self.assertEqual(profile_support.years_ago(18, days=1), "2010-03-01")
+            self.assertEqual(profile_support.years_ago(18, days=-29), "2010-01-30")
+            self.assertEqual(profile_support.years_ago(20), "2008-02-29")
+            for days, outcome in ((0, AdultOutcome.PASS), (1, AdultOutcome.UNDER_AGE)):
+                born = date.fromisoformat(profile_support.years_ago(18, days=days))
+                self.assertIs(adult_outcome(born, date(2028, 2, 29)), outcome)
+        # On any other day it is as it was: the last day a birthday still falls on.
+        start = date(2027, 3, 1)
+        for day in (start + timedelta(days=n) for n in range(365)):
+            with mock.patch.object(profile_support, "db_today", lambda day=day: day):
+                born = date.fromisoformat(profile_support.years_ago(18))
+                self.assertEqual((born.month, born.day), (day.month, day.day))
+                self.assertIs(adult_outcome(born, day), AdultOutcome.PASS)
+                self.assertIs(adult_outcome(born + timedelta(days=1), day), AdultOutcome.UNDER_AGE)
 
 
 # SV3 Stage A, correction C2 (DM-64 T1 to T7; PR45's run 43150501532): the run's own clock.

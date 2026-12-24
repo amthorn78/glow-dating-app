@@ -112,6 +112,7 @@ _enums = {
         "sessions",
         "cache",
         "events",
+        "changes",
         "worker",
     },
     "component": {"api", "worker", "framework", "server"},

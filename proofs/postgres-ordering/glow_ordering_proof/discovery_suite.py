@@ -1,17 +1,18 @@
 """The discovery suite's run (SV3 Stage A; D14): ``python -m glow_ordering_proof discovery``.
 
-On the fourth disposable database, after ``migrate`` and ``makemigrations --check --dry-run``: it
+On its own job's disposable database, after ``migrate`` and ``makemigrations --check --dry-run``: it
 refuses a database an earlier run used, records the server and the migration ledger, runs every
 case in ``discovery_cases`` in order, then checks that no secret the run handled (the identity
 suite's ``SecretLedger``: passwords, codes, tokens, session keys, the run's keys, the cursors'
 derived key, and the derived keys and pads the keyed tie-break DM-61 removed would have used) and
 no member value it sent (``ValueLedger``: coordinates, the
 areas' internal points, distances, birth dates, times and places, own words, sensitive field
-values, the photos' keys and references) appears in any log record (captured at DEBUG), in anything
-the process wrote, or in the results JSON it would write (acceptance check 13). A results JSON that
-holds one is not written. It prints one line per case and ``DISCOVERY VERDICT: PASS`` or ``FAIL``,
-and exits 0 only on a pass. The job's own check (``discovery_scan``) then scans the log and the JSON
-with the job's values before the JSON is uploaded.
+values, the photos' keys and references, and the digests of the values members left) appears in any
+log record (captured at DEBUG), in anything the process wrote, or in the results JSON it would write
+(acceptance check 13). A results JSON that holds one is not written. It prints one line per case and
+``DISCOVERY VERDICT: PASS`` or ``FAIL``, and exits 0 only on a pass. The job's own check
+(``discovery_scan``) then scans the log and the JSON with the job's values before the JSON is
+uploaded.
 
 The results JSON also holds the recorded query plans (D14; DB11), labelled as the disposable
 setup's measurement at the stated population, the statements per page request (D7) and D8's
@@ -195,8 +196,8 @@ def run(results_path: Path | None) -> int:
     print(
         f"{VALUES_CLEAN if report.values_found == 0 else VALUES_FOUND}"
         f" ({report.values_held} member values held: coordinates, internal points, distances,"
-        f" birth dates, times and places, own words, sensitive values, photo keys and references;"
-        f" {report.values_found} found in the same output)",
+        f" birth dates, times and places, own words, sensitive values, photo keys and references,"
+        f" digests of values left; {report.values_found} found in the same output)",
         flush=True,
     )
     texts = output_texts(capture, headers, scanned)

@@ -44,6 +44,8 @@ PROFILE_ROUTES = {
     # SV2 Stage B: F05's member routes (D10, D11), with its existing DTOs.
     "api/v1/media",
     "api/v1/media/<uuid:asset_id>",
+    # SV2-L (its brief's D4): what the member has left of each change limit.
+    "api/v1/profile/change-limits",
 }
 
 # The member operations (commands take the account row lock; reads take it shared) and the staff
@@ -61,7 +63,14 @@ COMMANDS = {
     "set_visibility",
 }
 READS = {"read", "nearest_area"}
-STAFF = {"approve_without_id", "revoke_approval", "restrict_profile", "restrict_media"}
+STAFF = {
+    "approve_without_id",
+    "revoke_approval",
+    "restrict_profile",
+    "restrict_media",
+    # SV2-L (its brief's D7): support's lift of a change limit.
+    "lift_change_limit",
+}
 # SV2 Stage B (D10): the photo writers and reads in ``media.py``; each locks the photo owner's
 # account row first, or holds it shared for a read.
 MEDIA_COMMANDS = {

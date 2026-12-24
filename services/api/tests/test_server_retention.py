@@ -5,7 +5,9 @@
 - **The statements:** each names its own table alone, takes at most 500 rows, the oldest first, and
   skips a row another transaction holds; the events' takes ``delivered`` rows only.
 - **The run:** each step on a usable connection, in a transaction of its own; one that fails is
-  counted and the others still run; counts only.
+  counted and the others still run; counts only. The counted changes' step (SV2-L's D6) holds its
+  setting in the transaction of its statement (DM-120). A setting that is missing, broken or not one
+  a publication would take, and a lock that times out, are each that step's failure alone.
 - **The command** refuses outside the loader, prints counts, and says when a step failed.
 
 What they remove, and what history reads afterwards, is the composed suite's
@@ -68,18 +70,43 @@ print(json.dumps({
 # The steps run against a stand-in connection that records what each asked for and what it sent.
 RUN = """
 import json
+from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest import mock
 from django.db import OperationalError
+from glow_domain import profile_settings as ps
 from glow_server import retention
 
 asked = []
+
+@contextmanager
+def atomic(durable):
+    asked.append("begin" if durable else "joined")
+    try:
+        yield
+    except BaseException:
+        asked.append("rolled back")
+        raise
+    asked.append("committed")
+
+def setting(tx, names):
+    # The lock and the statement go by one cursor, and no other pointer is held.
+    assert isinstance(tx.cursor, Cursor) and tx.pointers == []
+    (name,) = names
+    asked.append(name)
+    if name in FAILING:
+        raise retention.Refused("policy_unresolved", "setting_unresolved")
+    if "LOCK" in FAILING:
+        raise OperationalError("canceling statement due to lock timeout")
+    return {name: SimpleNamespace(content=CONTENT or ps.LAUNCH_DEFAULTS[name])}
 
 class Cursor:
     rowcount = 3
     def __enter__(self): return self
     def __exit__(self, *exc): return False
     def execute(self, statement, parameters):
-        name = next(n for n in ("REQUEST_KEYS", "SESSIONS", "CACHE_ROWS", "EVENTS", "UNLISTED")
+        name = next(n for n in ("REQUEST_KEYS", "SESSIONS", "CACHE_ROWS", "EVENTS", "UNLISTED",
+                                "CHANGES")
                     if getattr(retention, n) == statement)
         asked.append([name, len(parameters), 500 in parameters])
         if name in FAILING:
@@ -92,6 +119,8 @@ class Connection:
     def cursor(self): return Cursor()
 
 with (mock.patch.object(retention, "connection", Connection()),
+      mock.patch.object(retention, "transaction", SimpleNamespace(atomic=atomic)),
+      mock.patch.object(retention.settings_store, "read_shared", setting),
       mock.patch.object(retention, "usable_connection", lambda: asked.append("usable"))):
     try:
         report = vars(retention.run_retention())
@@ -132,17 +161,34 @@ class ListTests(RetentionCase):
         self.assertNotIn(name, self.seen["removed"][schema])
 
     def test_the_lists_are_written_out_and_not_worked_out(self) -> None:
-        # Taken from a slice's own names, a new type would be removed the day it was added.
+        # Taken from a slice's own names, a new type would be removed the day it was added. Since
+        # SV2-L the counted changes' step takes four names from a slice (DM-120): the settings
+        # store, the refusal, its code, and the transaction's type, which the store's lock asks for.
+        # Nothing else is taken from any.
         import ast
 
         from tests.server_support import API_ROOT
 
+        slices = ("glow_chat", "glow_profiles", "glow_notifications")
         tree = ast.parse((API_ROOT / "glow_server" / "retention.py").read_text(encoding="utf-8"))
+        taken = {
+            (node.module, alias.name, alias.asname)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(slices)
+            for alias in node.names
+        }
+        self.assertEqual(
+            taken,
+            {
+                ("glow_profiles", "settings_store", None),
+                ("glow_profiles.tx", "Refused", None),
+                ("glow_profiles.tx", "Tx", None),
+                ("glow_profiles.tx", "POLICY_UNRESOLVED", None),
+            },
+        )
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module:
-                self.assertFalse(
-                    node.module.startswith(("glow_chat", "glow_profiles", "glow_notifications"))
-                )
+            if isinstance(node, ast.Import):
+                self.assertFalse([a.name for a in node.names if a.name.startswith(slices)])
         for name in ("REMOVED", "KEPT"):
             (value,) = [
                 node.value
@@ -194,18 +240,129 @@ class ListTests(RetentionCase):
         )
 
 
-class RunTests(RetentionCase):
-    STEPS = ("REQUEST_KEYS", "SESSIONS", "CACHE_ROWS", "EVENTS", "UNLISTED")
+CHANGES = """
+import json
+from django.apps import apps
+from glow_domain import profile_settings as ps
+from glow_server import retention
+model = apps.get_model("glow_persistence.ProfileChange")
+print(json.dumps({
+    "statement": retention.CHANGES,
+    "table": model._meta.db_table,
+    "columns": sorted(field.column for field in model._meta.local_fields),
+    "references": [r.name for r in model._meta.related_objects],
+    "days": [retention.MARKED_RETENTION.days, ps.REVIEW_DAYS[1]],
+}))
+"""
 
-    def run_with(self, *failing: str, transaction: bool = False) -> Any:
-        return self.under(f"FAILING = {failing!r}\nOPEN = {transaction!r}\n" + RUN)
+AGES = """
+import json
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest import mock
+from glow_domain import profile_settings as ps
+from glow_server import retention
+
+def sent(days, review, more=None):
+    limits = {"fields": {f: {"changes": 2, "days": 30} for f in ps.LIMITED_FIELDS},
+              "birth_date": {"corrections": 1}, "review": {"returns": 2, "days": review}}
+    limits["fields"]["orientation"]["days"] = days
+    limits["fields"] |= more or {}
+    given = []
+    cursor = mock.MagicMock()
+    cursor.__enter__.return_value = SimpleNamespace(
+        execute=lambda statement, parameters: given.extend(parameters), fetchone=lambda: (0, 0))
+    # With a field no publication would add, the check of the content is left out as well.
+    refusals = (lambda *asked: ()) if more else ps.publication_refusals
+    with (mock.patch.object(retention.settings_store, "read_shared",
+                            lambda tx, names: {n: SimpleNamespace(content=limits) for n in names}),
+          mock.patch.object(ps, "publication_refusals", refusals),
+          mock.patch.object(retention, "transaction",
+                            SimpleNamespace(atomic=lambda durable: nullcontext())),
+          mock.patch.object(retention, "connection", SimpleNamespace(cursor=lambda: cursor))):
+        retention._changes()
+    fields, marked, ages, review, bound = given
+    return [[[f, m, age.days] for f, m, age in zip(fields, marked, ages)], review.days, bound]
+
+print(json.dumps([sent(30, 90), sent(365, 60),
+                  sent(30, 90, {"birth_date": {"changes": 1, "days": 30}})]))
+"""
+
+
+class ChangesTests(RetentionCase):
+    """SV2-L's D6: the counted changes' step."""
+
+    def test_the_statement_takes_its_own_table_alone_bounded_and_waits_for_no_row(self) -> None:
+        seen = self.under(CHANGES)
+        statement = seen["statement"]
+        named = set(re.findall(r"\b(?:FROM|JOIN|INTO|UPDATE)\s+([a-z_]+)", statement))
+        self.assertEqual(named - {"kept", "past", "removed", "cleared"}, {seen["table"]})
+        # The oldest first, 500 for both together, and a held row is skipped.
+        self.assertRegex(statement, r"^WITH kept \(field, marked, age\) AS \(SELECT unnest\(%s")
+        self.assertEqual(statement.count("LIMIT"), 1)
+        self.assertIn("ORDER BY c.changed_at, c.id LIMIT %s FOR NO KEY UPDATE OF c", statement)
+        self.assertIn("SKIP LOCKED)", statement)
+        # The change's own time, never the row's creation.
+        self.assertNotIn("created_at", statement)
+        # A cleared row loses its digest and nothing else but its bookkeeping.
+        (written,) = re.findall(r"SET (.*?) WHERE", statement)
+        self.assertEqual(written, "left_digest = NULL, version = version + 1, updated_at = now()")
+        self.assertIn("left_digest", seen["columns"])
+        # Nothing refers to a row, so its removal leaves nothing behind.
+        self.assertEqual(seen["references"], [])
+        # A marked row waits as long as a digest can live, by the console's own limit.
+        self.assertEqual(seen["days"], [180, 180])
+
+    def test_how_long_each_row_stays_follows_the_setting(self) -> None:
+        launch, longer, stray = self.under(AGES)
+        rows, review, bound = launch
+        self.assertEqual((review, bound), (90, 500))
+        # Older than both its field's 30 days and the review's 90; a marked one, 180.
+        self.assertEqual(
+            rows,
+            [
+                [field, marked, 180 if marked else 90]
+                for field in ("gender", "orientation", "relationship_status")
+                for marked in (False, True)
+            ],
+        )
+        rows, review, _ = longer
+        self.assertEqual(review, 60)
+        ages = {(field, marked): age for field, marked, age in rows}
+        self.assertEqual((ages["gender", False], ages["gender", True]), (60, 180))
+        # A window longer than the review's keeps the row, marked or not.
+        self.assertEqual((ages["orientation", False], ages["orientation", True]), (365, 365))
+        # A birth date's row is never taken: no age is given for it.
+        self.assertNotIn("birth_date", {field for field, _ in ages})
+        # Nor for one the setting itself names, checked or not: the code names the three (DM-120).
+        self.assertEqual(stray, launch)
+
+
+class RunTests(RetentionCase):
+    STEPS = ("REQUEST_KEYS", "SESSIONS", "CACHE_ROWS", "EVENTS", "UNLISTED", "CHANGES")
+    SETTING = "profile.change_limits"
+
+    def run_with(self, *failing: str, transaction: bool = False, content: Any = None) -> Any:
+        return self.under(
+            f"FAILING = {failing!r}\nOPEN = {transaction!r}\nCONTENT = {content!r}\n" + RUN
+        )
+
+    def held(self, asked: list[Any]) -> list[Any]:
+        """``asked`` without what the last step does around its one statement, once that is seen to
+        be a transaction, with the setting's lock its first act."""
+        *others, begin, setting, statement, end = asked
+        self.assertEqual([begin, setting, end], ["begin", self.SETTING, "committed"])
+        return [*others, statement]
 
     def test_each_step_asks_for_a_usable_connection_and_sends_one_statement(self) -> None:
         report, asked = self.run_with()
-        self.assertEqual(asked[::2], ["usable"] * 5)
+        # The last step reads its setting beside its one statement, on the same connection and in
+        # one transaction, so that the setting is held until the rows are gone (DM-120).
+        asked = self.held(asked)
+        self.assertEqual(asked[::2], ["usable"] * 6)
         self.assertEqual([step[0] for step in asked[1::2]], list(self.STEPS))
         # Every removal is given the bound.
-        self.assertEqual([step[2] for step in asked[1::2]], [True, True, True, True, False])
+        self.assertEqual([step[2] for step in asked[1::2]], [True, True, True, True, False, True])
         self.assertEqual(
             report,
             {
@@ -215,12 +372,71 @@ class RunTests(RetentionCase):
                 "events_removed": 2,
                 "ledger_rows_removed": 5,
                 "events_unlisted": 2,
+                "changes_removed": 2,
+                "digests_cleared": 5,
                 "steps_unknown": 0,
             },
         )
 
+    def test_a_missing_or_broken_setting_is_its_own_steps_failure(self) -> None:
+        # SV2-L: the settings store answers it with ``Refused``, which would else end the run, and
+        # the worker's turn with it.
+        report, asked = self.run_with(self.SETTING)
+        self.assertEqual(asked[-4:], ["usable", "begin", self.SETTING, "rolled back"])
+        self.assertEqual([step[0] for step in asked[1:-4:2]], list(self.STEPS[:-1]))
+        self.assertEqual(report["steps_unknown"], 1)
+        self.assertEqual((report["changes_removed"], report["digests_cleared"]), (0, 0))
+        self.assertEqual(report["events_removed"], 2)
+
+    def test_a_setting_no_publication_would_take_and_a_locks_timeout_take_no_row(self) -> None:
+        # DM-120 (the exact-head review's F5): content only a damaged database holds, and a lock
+        # that a publication keeps past the connection's timeout. Each fails the last step alone,
+        # before its statement: no birth date's row is taken, and no ``KeyError`` ends the run.
+        limits: dict[str, Any] = {
+            "fields": {
+                field: {"changes": 2, "days": 30}
+                for field in ("gender", "orientation", "relationship_status")
+            },
+            "birth_date": {"corrections": 1},
+            "review": {"returns": 2, "days": 90},
+        }
+        stray = {**limits["fields"], "birth_date": {"changes": 1, "days": 30}}
+        for what, failing, content in (
+            ("a stray fields.birth_date", (), {**limits, "fields": stray}),
+            ("no review.days", (), {**limits, "review": {"returns": 2}}),
+            ("a window below its limit", (), {**limits, "review": {"returns": 2, "days": 1}}),
+            ("not a setting at all", (), ["gender"]),
+            ("a lock's timeout", ("LOCK",), None),
+        ):
+            with self.subTest(setting=what):
+                report, asked = self.run_with(*failing, content=content)
+                self.assertEqual(asked[-4:], ["usable", "begin", self.SETTING, "rolled back"])
+                self.assertEqual([step[0] for step in asked[1:-4:2]], list(self.STEPS[:-1]))
+                self.assertEqual(report["steps_unknown"], 1)
+                self.assertEqual((report["changes_removed"], report["digests_cleared"]), (0, 0))
+                self.assertEqual(report["events_removed"], 2)
+        # The same content, whole, is taken.
+        self.assertEqual(self.run_with(content=limits)[0]["steps_unknown"], 0)
+
+    def test_every_steps_name_is_a_declared_lane(self) -> None:
+        # Telemetry's lanes are a closed list: an undeclared one raises at the step's first failure
+        # and ends the run (tried in DM-119).
+        seen = self.under(
+            "import json\n"
+            "from glow_api import telemetry\n"
+            "from glow_server import diagnostics, retention\n"
+            "for lane in retention.LANES:\n"
+            "    diagnostics.warning('step_failed', lane=lane)\n"
+            "print(json.dumps([list(retention.LANES), len(retention.STEPS),\n"
+            "                  sorted(set(retention.LANES) - telemetry._enums['lane'])]))\n"
+        )
+        self.assertEqual(
+            seen, [["keys", "sessions", "cache", "events", "registry", "changes"], 6, []]
+        )
+
     def test_a_step_that_fails_is_counted_and_the_others_still_run(self) -> None:
         report, asked = self.run_with("SESSIONS", "EVENTS")
+        asked = self.held(asked)
         self.assertEqual([step[0] for step in asked[1::2]], list(self.STEPS))
         self.assertEqual(report["steps_unknown"], 2)
         # What it does not know, it does not claim.
@@ -285,7 +501,8 @@ class CommandTests(RetentionCase):
         )
         counts = (
             "retention sweeps: request_keys_removed {}, sessions_removed {}, cache_rows_removed 0,"
-            " events_removed 0, ledger_rows_removed 0, events_unlisted 0, steps_unknown {}"
+            " events_removed 0, ledger_rows_removed 0, events_unlisted 0, changes_removed 0,"
+            " digests_cleared 0, steps_unknown {}"
         )
         self.assertEqual(
             seen,

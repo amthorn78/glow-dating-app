@@ -229,6 +229,16 @@ export type OwnInteractionVersions = {
   block_version: number;
 };
 /**
+ * What the owner has left of one field's change limit (SV2-L, D4; OD-64): how many changes the server would accept now and, only when there is none, the first whole second at which it would accept the next. A change is a different set of values; a first choice, own words and the display flag are none. The maximum is a transport ceiling, not the limit, which the setting holds.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "OwnChangeLimit".
+ */
+export type OwnChangeLimit = {
+  changes_left: number;
+  next_change_at: Instant | null;
+};
+/**
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "MediaIntent".
  */
@@ -361,7 +371,8 @@ export interface AppResponse {
     | CandidateCardPage
     | InteractionUndoOutcome
     | OwnInteractionVersions
-    | MatchList;
+    | MatchList
+    | OwnChangeLimits;
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -836,6 +847,21 @@ export interface MatchList {
   matches: MatchProjection[];
 }
 /**
+ * The owner's own change limits (SV2-L, D4; OD-64), never returned to anyone else: each limited field's, and how many corrections of the birth date are left, which no time brings back. Answered before a profile exists. A client reads it before a member uses their last change, and again after a refusal rate_limited, whose code alone says neither what is left nor when. "Looking for" has no limit and is not in it. It carries no value, date held, past change or mark. Additive: every existing DTO is unchanged, and this discriminator joins AppResponse as earlier additions did.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "OwnChangeLimits".
+ */
+export interface OwnChangeLimits {
+  kind: 'own_change_limits';
+  gender: OwnChangeLimit;
+  orientation: OwnChangeLimit;
+  relationship_status: OwnChangeLimit;
+  birth_date: {
+    corrections_left: number;
+  };
+}
+/**
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "CommandMeta".
  */
@@ -1192,7 +1218,8 @@ export interface AppResponse1 {
     | CandidateCardPage
     | InteractionUndoOutcome
     | OwnInteractionVersions
-    | MatchList;
+    | MatchList
+    | OwnChangeLimits;
 }
 /**
  * Immutable minimal interaction-family receipt. This is the original logical outcome, not a current projection or permission. No actor, profile data, private response or contact capability is retained.

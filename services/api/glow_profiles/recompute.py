@@ -114,19 +114,35 @@ class Recomputed:
 
 
 def recompute(
-    tx: Tx, account_id: UUID, now: datetime, *, writer: str, clears_summary: bool = False
+    tx: Tx,
+    account_id: UUID,
+    now: datetime,
+    *,
+    writer: str,
+    clears_summary: bool = False,
+    adult_check_reset: bool = False,
 ) -> Recomputed:
     """D9's recompute, the last state change of a requirement writer's transaction. The caller
     has taken the account row lock first (DM-13 4.1); this reads the onboarding consent policy's
     pointer ``FOR SHARE`` and the profile ``FOR UPDATE``, then every requirement on the current
-    rows. ``clears_summary`` is the profile edit's: the edit itself cleared the summary."""
+    rows. ``clears_summary`` is the profile edit's: the edit itself cleared the summary.
+    ``adult_check_reset`` is the reset's alone (``operations._reset_failing_date``; DM-120): it has
+    just taken the adult pass away, so the adult check is missing whatever the consent's setting
+    says. It then reads no setting, and ``missing`` names that requirement alone."""
     if writer not in WRITERS:
         raise ValueError("not a requirement writer")
     if not connection.in_atomic_block:
         raise RuntimeError("transaction_required")
-    onboarding = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT])[ps.ONBOARDING_CONSENT]
+    label = None
+    if not adult_check_reset:
+        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT])
+        label = found[ps.ONBOARDING_CONSENT].policy_version
     profile = Profile.objects.select_for_update().filter(account_id=account_id).first()
-    missing = tuple(requirements.missing(account_id, profile, onboarding.policy_version))
+    missing = (
+        (requirements.ADULT_CHECK,)
+        if label is None
+        else tuple(requirements.missing(account_id, profile, label))
+    )
     if profile is None:
         return Recomputed(None, None, None, None, missing)
     before = str(profile.state)

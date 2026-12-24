@@ -24137,6 +24137,1541 @@
         }
       },
       "valid": false
+    },
+    {
+      "name": "valid-none-used-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-one-used-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 1,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-none-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07Z"
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-every-limit-reached-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07Z"
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07Z"
+        },
+        "relationship_status": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07Z"
+        },
+        "birth_date": {
+          "corrections_left": 0
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-loosest-setting-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 5,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 5,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 5,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 3
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-transport-ceiling-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 100,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 100,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 100,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 100
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-none-left-and-no-time-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 0,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-one-left-and-a-time-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 1,
+          "next_change_at": "2027-01-23T04:05:07Z"
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-kind-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-gender-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-orientation-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-relationship-status-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-birth-date-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-kind-change_limits-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-kind-own_profile_fields-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_profile_fields",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-kind-own_age_state-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_age_state",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-looking-for-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "looking_for": {
+          "changes_left": 2,
+          "next_change_at": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-negative-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": -1,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-negative-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-overflow-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 101,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-overflow-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 101
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-fractional-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 1.5,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-fractional-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1.5
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-string-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": "1",
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-string-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": "1"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-boolean-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": true,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-boolean-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-changes-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": null,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-corrections-left-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-fraction-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07.5Z"
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-offset-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07+00:00"
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-date-only-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23"
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-newline-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-01-23T04:05:07Z\n"
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-no-such-day-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": "2027-02-30T04:05:07Z"
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-number-next-change-at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 0,
+          "next_change_at": 1801800000
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-field-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": null,
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-birth-date-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": null
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-birth-date-with-a-time-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 0,
+          "next_change_at": "2027-01-23T04:05:07Z"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-a-birth-date-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": "1990-06-15"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-the-date-held-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1,
+          "birth_date": "1990-06-15"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-value_ids-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "value_ids": [
+            "woman"
+          ]
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-left_value-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "left_value": "man"
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-left_digest-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "left_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-changed_at-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "changed_at": [
+            "2027-01-23T04:05:07Z"
+          ]
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-returned-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "returned": true
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-marked-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "marked": true
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-days-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null,
+          "days": 30
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-top-account_id-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "account_id": "20000000-0000-4000-8000-000000000001"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-top-profile_id-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "profile_id": "20000000-0000-4000-8000-000000000001"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-top-policy_version-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "policy_version": "profile.change_limits.v1"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-top-review-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "review": {
+          "returns": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-top-marked-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "marked": false
+      },
+      "valid": false
+    },
+    {
+      "name": "private-top-reason-OwnChangeLimits",
+      "scope": "production",
+      "definition": "OwnChangeLimits",
+      "value": {
+        "kind": "own_change_limits",
+        "gender": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "orientation": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "relationship_status": {
+          "changes_left": 2,
+          "next_change_at": null
+        },
+        "birth_date": {
+          "corrections_left": 1
+        },
+        "reason": "change_limit:gender"
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-changes-left-OwnChangeLimit",
+      "scope": "production",
+      "definition": "OwnChangeLimit",
+      "value": {
+        "changes_left": 1,
+        "next_change_at": null
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-none-left-OwnChangeLimit",
+      "scope": "production",
+      "definition": "OwnChangeLimit",
+      "value": {
+        "changes_left": 0,
+        "next_change_at": "2027-01-23T04:05:07Z"
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-none-left-and-no-time-OwnChangeLimit",
+      "scope": "production",
+      "definition": "OwnChangeLimit",
+      "value": {
+        "changes_left": 0,
+        "next_change_at": null
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-two-left-and-a-time-OwnChangeLimit",
+      "scope": "production",
+      "definition": "OwnChangeLimit",
+      "value": {
+        "changes_left": 2,
+        "next_change_at": "2027-01-23T04:05:07Z"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-field-OwnChangeLimit",
+      "scope": "production",
+      "definition": "OwnChangeLimit",
+      "value": {
+        "changes_left": 2,
+        "next_change_at": null,
+        "field": "orientation"
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-AppResponse-OwnChangeLimits",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_change_limits",
+          "gender": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "orientation": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "relationship_status": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "birth_date": {
+            "corrections_left": 1
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-AppResponse-OwnChangeLimits-none-left",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_change_limits",
+          "gender": {
+            "changes_left": 0,
+            "next_change_at": "2027-01-23T04:05:07Z"
+          },
+          "orientation": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "relationship_status": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "birth_date": {
+            "corrections_left": 0
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-AppResponse-OwnChangeLimits-none-left-and-no-time",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_change_limits",
+          "gender": {
+            "changes_left": 0,
+            "next_change_at": null
+          },
+          "orientation": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "relationship_status": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "birth_date": {
+            "corrections_left": 1
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-AppResponse-OwnChangeLimits-left_digest",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_change_limits",
+          "gender": {
+            "changes_left": 2,
+            "next_change_at": null,
+            "left_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "orientation": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "relationship_status": {
+            "changes_left": 2,
+            "next_change_at": null
+          },
+          "birth_date": {
+            "corrections_left": 1
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-changes-left-OwnFieldValue",
+      "scope": "production",
+      "definition": "OwnFieldValue",
+      "value": {
+        "version": 1,
+        "value_ids": [
+          "woman"
+        ],
+        "own_words": null,
+        "shown": false,
+        "choose_again": false,
+        "changes_left": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-corrections-left-OwnAgeState",
+      "scope": "production",
+      "definition": "OwnAgeState",
+      "value": {
+        "kind": "own_age_state",
+        "version": 2,
+        "state": "self_declared_adult",
+        "birth_date": "1990-06-15",
+        "corrections_left": 1
+      },
+      "valid": false
     }
   ]
 }

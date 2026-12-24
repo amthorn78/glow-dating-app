@@ -410,6 +410,56 @@ class PreferenceSetEntry(Record):
         ]
 
 
+CHANGE_LIMIT_FIELDS = ("gender", "orientation", "relationship_status", "birth_date")
+
+
+class ProfileChange(Record):
+    """One counted change of a member's own gender, orientation, relationship status or birth date
+    (SV2-L, migration 0015; its brief's D6; OD-64). Written by ``glow_profiles.change_limits``
+    alone, under the account row's lock; the retention sweep clears its digest, then removes it.
+
+    **Never a value.** ``left_digest`` is a keyed digest of the set of values the member left, its
+    salt naming the account and the field, so it can only answer "is this the value they left?". It
+    is served nowhere, the app logs it nowhere, and it has an end. PostgreSQL's own log can hold it
+    when a statement fails, which is P11's to settle. A birth date's row has none.
+
+    ``changed_at`` is the transaction's ``clock_timestamp()``, from which each window runs.
+    ``counts`` is false once support has lifted the limit (D7). ``returned`` says that the change
+    was to a value left within the review's days, and ``marked`` that it was a return at or past
+    the pattern, which P07 reviews: the table refuses a mark on a change that is no return. Neither
+    changes with a lift or with the consent's withdrawal."""
+
+    account = models.ForeignKey(AppAccount, on_delete=models.CASCADE)
+    field = models.CharField(max_length=32, choices=choices(*CHANGE_LIMIT_FIELDS))
+    changed_at = models.DateTimeField()
+    counts = models.BooleanField(default=True)
+    returned = models.BooleanField(default=False)
+    marked = models.BooleanField(default=False)
+    left_digest = models.CharField(max_length=64, null=True, blank=True)
+
+    class Meta(Record.Meta):
+        constraints = Record.Meta.constraints + [
+            models.CheckConstraint(
+                condition=Q(field__in=CHANGE_LIMIT_FIELDS), name="profile_change_field"
+            ),
+            models.CheckConstraint(
+                condition=~Q(field="birth_date")
+                | Q(left_digest__isnull=True, returned=False, marked=False),
+                name="profile_change_birth_date",
+            ),
+            models.CheckConstraint(
+                condition=Q(left_digest__isnull=True) | Q(left_digest__regex=r"^[0-9a-f]{64}$"),
+                name="profile_change_digest",
+            ),
+            models.CheckConstraint(
+                condition=Q(marked=False) | Q(returned=True), name="profile_change_mark"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["account", "field", "changed_at"], name="profile_change_lookup")
+        ]
+
+
 class IdentityVerification(Record):
     """The account's identity verification state (SV2, migration 0005; its brief's D18;
     OD-61): ``unverified``, ``verified`` by the automated check (a government photo ID with a

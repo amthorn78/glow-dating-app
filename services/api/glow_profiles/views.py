@@ -164,6 +164,12 @@ class FieldsView(_Route):
     command = staticmethod(_command(operations.set_field))
 
 
+class ChangeLimitsView(_Route):
+    """What the member has left of each change limit, and when (SV2-L; OD-64)."""
+
+    reads = "change_limits"
+
+
 class PreferencesView(_Route):
     http_method_names = ["get", "post"]
     reads = "preferences"

@@ -127,7 +127,8 @@
       "response_contracts": [
         "OnboardingEligibility",
         "OwnSensitiveConsent",
-        "OwnAgeState"
+        "OwnAgeState",
+        "OwnChangeLimits"
       ],
       "private_projection": "Own consent state/version",
       "public_projection": "None",
@@ -303,6 +304,9 @@
           "owner"
         ],
         "OwnAgeState": [
+          "owner"
+        ],
+        "OwnChangeLimits": [
           "owner"
         ]
       }
@@ -500,7 +504,8 @@
         "OwnArea",
         "NearestArea",
         "ProfileCatalog",
-        "OwnCompletion"
+        "OwnCompletion",
+        "OwnChangeLimits"
       ],
       "private_projection": "Own fields/preferences; no other private preferences",
       "public_projection": "CandidateProfile allowlist only",
@@ -682,6 +687,9 @@
           "owner"
         ],
         "OwnCompletion": [
+          "owner"
+        ],
+        "OwnChangeLimits": [
           "owner"
         ]
       }

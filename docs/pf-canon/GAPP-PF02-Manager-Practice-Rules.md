@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.10 · **Recorded:** 23 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM16-15 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM16-21 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -54,7 +54,7 @@ Each rule gives:
 
 - **Rule:** The sweep's search terms include, besides the old phrase: a met condition's own words ("conditional on", "pending", "until"); a replaced setting's name and its state in plain words; a replaced design's own words (such as "keyed"); and, for a new rule, the action it forbids under every name it goes by (for OD-58: re-run, rerun, delete, "goes to Nathan"). The search covers `docs`, `.github`, code comments and every governing text, not only the brief or the line being replaced. They include a role holder's name when a manager or Dev Manager changes, in every brief's status line. For a claim found false, or a stale sentence a session reports in one place, they include the claim's own words, searched in every docstring and document before that place is treated as the only one.
 - **Check:** the batch's record or commit lists each term searched; no living document matches.
-- **Sources:** AM3-22, AM9-12, AM10-09, AM11-14, AM13-12, AM14-01, AM14-06, AM15-02.
+- **Sources:** AM3-22, AM9-12, AM10-09, AM11-14, AM13-12, AM14-01, AM14-06, AM15-02, AM16-21.
 - **Changed:** 1.9 added the role holder's name and the false claim's words.
 - **Home:** PF02, adding to the manager workflow, step 5, "Supersession sweep".
 
@@ -145,7 +145,7 @@ Each rule gives:
 
 - **Rule:** Before a brief, consultation or proposal names an existing function, DTO, setting or reviewed rule as a mechanism, read its signature and docstring, the DTO's properties or the rule's text, and cite the line. Before proposing a change to stored data, read every DTO and read that returns it, the writers that compare its version and the model's checks on it. When a brief adds a screen or changes access, read how access is enforced at render (the layout's `Stack.Protected` lines), name that line in the owned paths and ask for a rendered test of it. A design that changes a reviewed rule says so. Before a brief says what earlier tests do, read the tests and the proof cases for every behaviour, setting or case it changes or adds, and the tests that pin their plan, their count or a source line by number; name those expected to change, and the records that state a count it changes. A statement that the code lacks a behaviour reads the code that would do it, the writer and not only its port, and cites it. Before a design changes a contract, a stored row or a shared function, search for every reader of the contract file, every writer and checker of the row and every caller of the function, in every package. Before a form is proposed for one part of a route, read the whole route, from each entry to each answer. A brief that plans a journey names, for each step, the code that makes its precondition true.
 - **Check:** each named mechanism carries a file and line read at the brief's commit; each statement about earlier tests names the tests and pins read; each search's terms and what it found, in the brief or the prompt.
-- **Sources:** AM10-02, AM10-11, AM10-15, AM12-22, AM12-24, AM12-33, AM12-37, AM12-39, AM12-46, AM15-04, AM15-05, AM15-06, AM15-20, AM15-23, AM16-13.
+- **Sources:** AM10-02, AM10-11, AM10-15, AM12-22, AM12-24, AM12-33, AM12-37, AM12-39, AM12-46, AM15-04, AM15-05, AM15-06, AM15-20, AM15-23, AM16-13, AM16-16, AM16-20.
 - **Changed:** 1.9 added the missing behaviour, the search for readers, writers and callers, the whole route and the journey.
 - **Home:** PF02.
 
@@ -172,9 +172,9 @@ Each rule gives:
 
 #### PF02-R18 — A disposition and its governing text agree, part by part
 
-- **Rule:** A disposition and the governing text that applies it say the same thing: a rule awaiting Nathan is not written as in force. When a decision has parts with different conditions, record each part's condition separately in every home. A disposition applies the narrowest rule that governs it: the item's brief's own correction classes, and its rule for record nits, before the manager workflow's step 6 (b). Before a finding is carried, whatever severity it was given, the manager searches the governing files (root `AGENTS.md` first) and the item's own text for the rule or the claim it contradicts. A finding that contradicts one is not a nit.
-- **Check:** the review log's disposition and each governing text carry the same state for each part; a disposition of a review finding names the rule it applies, and the item's brief has no narrower rule for that kind of finding; a carried finding names what was searched.
-- **Sources:** AM3-06, AM3-07, AM12-06, AM15-11, AM15-22.
+- **Rule:** A disposition and the governing text that applies it say the same thing: a rule awaiting Nathan is not written as in force. When a decision has parts with different conditions, record each part's condition separately in every home. A disposition applies the narrowest rule that governs it: the item's brief's own correction classes, and its rule for record nits, before the manager workflow's step 6 (b). Before a finding is carried, whatever severity it was given, the manager searches the governing files (root `AGENTS.md` first) and the item's own text for the rule or the claim it contradicts. A finding that contradicts one is not a nit. When a report's words go into a brief by script, the brief is then read whole, each new sentence against every other that names the same number, state or setting.
+- **Check:** the review log's disposition and each governing text carry the same state for each part; a disposition of a review finding names the rule it applies, and the item's brief has no narrower rule for that kind of finding; a carried finding names what was searched; a brief changed by script is read whole before its next use.
+- **Sources:** AM3-06, AM3-07, AM12-06, AM15-11, AM15-22, AM16-19.
 - **Changed:** AM12-06 added the narrowest rule: a Markdown record nit in SV3 was carried under step 6 (b), where the brief corrects one before the merge. 1.9 added the search before a finding is carried.
 - **Home:** PF02. The manager checks it before the records commit. A governing change also goes to the Dev Manager's read (the charter, "Read before it takes effect"), which may catch a mismatch but is not defined as this check.
 
@@ -213,7 +213,7 @@ Each rule gives:
 
 - **Rule:** When a prompt or brief gives owned paths: for a new dependency, name the component's type-check and lint configuration and its README as well as the dependency files, or say they stay unchanged and why; for a new package or app, name every list that names packages one by one (type checks, lint, the scans, the workflow); for a generated or registered artifact, read the generator's output paths, the checks that compare them and the owned paths of the precedent named; for a removed function or value, scan for every caller and every place that sets it and name each file in the owned paths and in the prompt's reading list. On adding an owned path, re-read the exclusions.
 - **Check:** the owned paths and the reading list name each file the scan or generator names, and no exclusion overlaps them.
-- **Sources:** AM3-08, AM6-03, AM10-12, AM11-09, AM12-39, AM13-15, AM14-06, AM15-05.
+- **Sources:** AM3-08, AM6-03, AM10-12, AM11-09, AM12-39, AM13-15, AM14-06, AM15-05, AM16-16.
 - **Home:** PF02.
 
 #### PF02-R24 — Find a named file, test or line in the code first
@@ -267,9 +267,9 @@ Each rule gives:
 
 #### PF02-R30 — Settle the follow-ups due before a stage
 
-- **Rule:** Before a stage's first prompt, read the recorded follow-ups for any due "before" that stage (the brief's carried items, the carried-items file, the P11 plan) and decide or schedule each. They include those due at "the next change to" any file the brief's owned paths may change.
-- **Check:** each such follow-up, those due at the next change to an owned file included, has a recorded decision or schedule before the prompt's commit.
-- **Sources:** AM7-11, AM12-26, AM15-04.
+- **Rule:** Before a stage's first prompt, read the recorded follow-ups for any due "before" that stage (the brief's carried items, the carried-items file, the P11 plan) and decide or schedule each. They include those due at "the next change to" any file the brief's owned paths may change. The brief lists them when it goes to its first read.
+- **Check:** each such follow-up, those due at the next change to an owned file included, has a recorded decision or schedule before the prompt's commit; the brief sent for its first read lists them.
+- **Sources:** AM7-11, AM12-26, AM15-04, AM16-16.
 - **Changed:** AM7-11 read the handoff's follow-ups; follow-ups now live in their owning briefs or the carried-items file (the manager workflow, step 5, "Batching records").
 - **Home:** PF02.
 
@@ -434,7 +434,7 @@ Each rule gives:
 
 - **Rule (cited):** *every*, *no* or *never* only after tracing each path; a source's qualifiers in its own words; every count in a message to Nathan checked against its source; what clears a stuck state named. PF02 adds: "no record names this", "none is known" or "new" is said only after a search of the repository for the thing itself.
 - **Check:** as the checklist states.
-- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03, AM16-12, AM16-14, AM16-15.
+- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03, AM16-12, AM16-14, AM16-15, AM16-17, AM16-19.
 - **Home:** the manager workflow, "Claims: a checklist" (DM-01 P8); PF02 for the search before "no record".
 
 #### PF02-R52 — Trace a state's end, cite only lines read, and keep a bound's hedge
@@ -448,7 +448,7 @@ Each rule gives:
 
 - **Rule:** Every count, diffstat, range or maximum in a record or in text sent to the scorer is derived from the whole source, never from a truncated listing (check the line count against the expected total). A diffstat or path count is pasted from command output (`git diff --numstat` or `--shortstat`; `git diff --name-status … | cut -c1 | sort | uniq -c`), and added or removed lines are counted from the diff's `+` and `-` lines, not from a reading of the file. A verification compares each of its own outputs with the figure the report gives for the same check, and says which job or step a line belongs to only after reading it there. A local re-run of a suite or a test set runs on a whole-tree copy of the head, since tests read paths outside their own folder. The command that counts runs, and its output is read, before the text that uses the figure is written, sent to the scorer or told to Nathan.
 - **Check:** before a commit or a message, each figure of the manager's own in the finished text is compared with the output of a command that counts it (`wc -l`, `grep -c`, `uniq -c`), run for that purpose; a listing read by eye is not a count; each figure traces to its whole source; diffstats and path counts are pasted command output; a local re-run names the whole-tree copy of the head it ran in.
-- **Sources:** AM4-06, AM5-12, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM12-02, AM12-42, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11.
+- **Sources:** AM4-06, AM5-12, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM12-02, AM12-42, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-18.
 - **Changed:** AM12-02 added the whole tree: the proof's offline tests, re-run on an export of two folders, gave 31 errors from tests that read the contracts package and the workflow. 1.9 made the check a count run on the finished text, after three figures in two days that were not counted.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" ("Check every count").
 
@@ -594,15 +594,15 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | Mechanism | Count | Entries | Rules |
 |---|---|---|---|
 | A time written before the clock was read, or not captured | 7 | AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25 | R01 |
-| A supersession sweep that missed a home, a term or Notion | 21 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26, AM12-40, AM12-45, AM13-12, AM14-01, AM14-06, AM15-02 | R02 to R05 |
+| A supersession sweep that missed a home, a term or Notion | 22 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26, AM12-40, AM12-45, AM13-12, AM14-01, AM14-06, AM15-02, AM16-21 | R02 to R05 |
 | A Notion status left stale in a property, body or row the update did not touch | 9 | AM3-23, AM5-02, AM5-03, AM5-07, AM5-09, AM8-07, AM12-38, AM13-13, AM13-17 | R08 to R10 |
 | A Notion read-back that checked only the edited strings, leaving standing lines stale | 28 | AM3-09, AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-05, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-22, AM13-24, AM14-05, AM15-01, AM15-10, AM15-16, AM15-19, AM16-02, AM16-04, AM16-07 | R09, R11, R12 |
 | An edit that replaced a list or an opening but left the sentence after it | 4 | AM10-07, AM11-02, AM11-08, AM11-19 | R06, R11, R16 |
 | A later push that cancelled an earlier push's runs, a run of record among them | 8 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03, AM16-05 | R33, R35; R21 and R07 for the errors that forced a correcting push |
 | A session's or a source's claim repeated without checking | 12 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11 | R17, R28, R29, R53, R54 |
-| A count or figure not derived from its source | 16 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-15 | R51 to R53 |
-| A summary that said more than, or other than, its source | 14 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12 | R13, R46, R51, R52 |
-| Something named in a brief, prompt or proposal without reading the code | 16 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20, AM16-13, AM16-14 | R14, R15, R23 to R25, R51, R57 |
+| A count or figure not derived from its source | 17 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-15, AM16-18 | R51 to R53 |
+| A summary that said more than, or other than, its source | 15 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19 | R13, R46, R51, R52 |
+| Something named in a brief, prompt or proposal without reading the code | 19 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20, AM16-13, AM16-14, AM16-16, AM16-17, AM16-20 | R14, R15, R23 to R25, R51, R57 |
 | An earlier test, case, reader or list that a brief or prompt did not name | 14 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17 | R14, R23, R25 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |
 | A prompt that could not work as written | 9 | AM2-02, AM5-15, AM8-17, AM9-06, AM10-13, AM11-21, AM11-22, AM11-24, AM15-23 | R20, R22, R25 to R27 |
@@ -639,7 +639,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 - **Folded in after PR48's merge** (App Manager 12, 17 November 2026): AM12-10 into PF02-R42, which gains the addition its prevention sets and a check line covering it; AM12-11 into R01, a repeat of the rule as it stands; AM12-12 into section 7, an event with no standing rule; after PR49's merge, AM12-13 into section 7 too, and AM12-14 into R09, which gains the addition its prevention sets and a check line covering it; after PR50's merge, AM12-15 into R54, a repeat of the rule as it stands; after PR51's merge, AM12-16 into section 7; after DM-86, AM12-17 into R59, a repeat of the rule as it stands; after PR52's merge, AM12-18 into R50 and AM12-19 into R01, each a repeat of its rule as it stands; after PR53's merge, AM12-20 into R01, a repeat of the rule as it stands, and AM12-21 into R42, which gains the addition its prevention sets and a check line covering it. The Dev Manager reads them before the pull request that carries them merges.
 - **Folded in for revision 1.8** (App Manager 12, 19 November 2026, after M09): AM12-22 and AM12-24 into PF02-R14, which gains a sentence on earlier tests, the tests that pin them and the records that state a count (DM-93 section 3.1); AM12-23 and AM12-28 into R01 as repeats; AM12-25 into R17 as a repeat of its check; AM12-26 into R30, which gains a sentence on entries due at the next change to an owned file; AM12-27 into section 7; AM12-29 into R61, which gains a sentence on taking `main`'s merge commit before the receipt; AM12-30 into R04 as a repeat, and into R46, which gains a sentence on the handoff's summaries. R19 changes with Nathan's direction OD-75 (D-07). Each changed rule's check line covers its addition.
 - **Folded in for revision 1.9** (App Manager 15, 22 December 2026, on Nathan's direction, OD-95): the 67 entries AM12-31 to AM15-18, each named in the sources of the rule it broke, and AM12-44 in section 7. The rules that gain words say so above. R25 is rewritten, R11's check becomes a search for old values, R12's a comparison from the stamp's commit, R40 and R42 are brought up to DM-104 and OD-83, and R69 is new.
-- **Folded in for revision 1.10** (App Manager 16, 23 December 2026): AM16-01 into R38, a repeat (with PR67); AM16-02 into R11, whose comparison gains two bullets; AM16-03 into section 7; AM16-04 into R11, a repeat its new comparison covers; AM16-05 into R35, which gains a sentence; AM16-06 into R52, a repeat. The Dev Manager approved 1.10 to here at `6d37b76` (DM-114). Then AM16-07 into R11, a repeat; AM16-08 into R58, which gains a sentence; OD-100 into R39; AM16-09 into section 7, a repeat of AM12-27; and AM16-10 into R58, a repeat. The Dev Manager approved 1.10 to here at `75f19f7` (DM-115). After that read, for the next: AM16-11 into R53 and AM16-12 into R51, both repeats, approved at `705fbb5` (DM-116); AM16-13 into R14, a repeat; and AM16-14 into R51, a repeat, whose added sentence now names "none is known" too, approved at `0dd0bdf` (DM-117); and AM16-15 into R51, a repeat.
+- **Folded in for revision 1.10** (App Manager 16, 23 December 2026): AM16-01 into R38, a repeat (with PR67); AM16-02 into R11, whose comparison gains two bullets; AM16-03 into section 7; AM16-04 into R11, a repeat its new comparison covers; AM16-05 into R35, which gains a sentence; AM16-06 into R52, a repeat. The Dev Manager approved 1.10 to here at `6d37b76` (DM-114). Then AM16-07 into R11, a repeat; AM16-08 into R58, which gains a sentence; OD-100 into R39; AM16-09 into section 7, a repeat of AM12-27; and AM16-10 into R58, a repeat. The Dev Manager approved 1.10 to here at `75f19f7` (DM-115). After that read, for the next: AM16-11 into R53 and AM16-12 into R51, both repeats, approved at `705fbb5` (DM-116); AM16-13 into R14, a repeat; and AM16-14 into R51, a repeat, whose added sentence now names "none is known" too, approved at `0dd0bdf` (DM-117); and AM16-15 into R51, a repeat, in DM-118's own places. For the next read: AM16-16 into R14 and R23, repeats, and into R30, which gains a sentence on the brief; AM16-17 into R51 and AM16-18 into R53, repeats; and AM16-19 into R51, a repeat, and into R18, which gains a sentence on words put in by script; approved at `9fd73e5` (DM-120). After that read: AM16-20 into R14 and AM16-21 into R03, both repeats.
 
 ## 9. Revision history
 
@@ -663,4 +663,4 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 
 1.9 — The entries AM12-31 to AM15-18 folded in, on Nathan's direction (OD-95), as section 8 lists. Two failures recur most: an earlier test, case or reader that a brief or prompt did not name, and a Notion sync that checked only what it had edited. R25 is now five steps, with a narrow allowance for an assertion the brief already settles; R11's check is now a search for old values. R69 is new: a lesson reaches its rule in the batch that logs it. R40 and R42 are brought up to DM-104 and OD-83 (App Manager 15, 22 and 23 December 2026). R11's second script, R12's comparison, R25's second bullet and R69's last sentence are in Dev Manager 8's words (DM-112).
 
-1.10 — AM16-02 folded into PF02-R11, whose comparison script now names the "Phase" and "Next items" bullets, AM16-03 placed in section 7, and AM16-04, a repeat, named in R11's sources; R35 gains the two runs of one push (AM16-05), and AM16-06 joins R52's sources (App Manager 16, 23 December 2026, after PR67's merge at `78c8f18`). Approved at `6d37b76` (DM-114). After that read, for DM-115: AM16-07 in R11's sources, R58's sentence on a review's report (AM16-08), R39's on Codex's usage limits (OD-100), AM16-09 in section 7, and AM16-10 in R58's sources. Approved at `75f19f7` (DM-115).
+1.10 — AM16-02 folded into PF02-R11, whose comparison script now names the "Phase" and "Next items" bullets, AM16-03 placed in section 7, and AM16-04, a repeat, named in R11's sources; R35 gains the two runs of one push (AM16-05), and AM16-06 joins R52's sources (App Manager 16, 23 December 2026, after PR67's merge at `78c8f18`). Approved at `6d37b76` (DM-114). After that read, for DM-115: AM16-07 in R11's sources, R58's sentence on a review's report (AM16-08), R39's on Codex's usage limits (OD-100), AM16-09 in section 7, and AM16-10 in R58's sources. Approved at `75f19f7` (DM-115). After DM-118: R30's sentence on the brief (AM16-16) and R18's on words put in by script (AM16-19). Approved at `9fd73e5` (DM-120).

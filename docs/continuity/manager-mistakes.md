@@ -313,8 +313,54 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-13 | 23 Dec 2026 | design | DM-116 proposed two forms for C2-C1 that would not have worked. The wait for a failed wake let a healthy one starve once more than about sixty fail; the manager had tried twelve and wrote "whatever arrives". The check for a lost session asked the connection after the step, when Django had already opened a new one; the manager had not tried it, and said only that no database case was run. No effect: both were changed before the prompt. Breaks PF02-R14 (the mechanism named without reading what Django does on the way out of a transaction), a repeat | Dev Manager 9, in DM-116 |
 | AM16-14 | 23 Dec 2026 | accuracy | Wrote that no step that loses its session at every try is known, and that later lanes stop only behind 60 inputs at once, and recommended a stated limit on that ground. The photo steps are such steps, and three are enough. The P11 plan already said that their calls are made inside the step's transaction. Breaks PF02-R51, a repeat, which gains two words | C2-C1's exact-head review |
 | AM16-15 | 24 Dec 2026 | accuracy | Correcting the P11 plan's count of the calls that can stand between two of chat's turns, wrote "The entry says all of it". It did not: the push lane also ends sessions, and each end discards up to ten tokens with no lease to bound it. The manager had read the sweep's calls, and taken the push lane's from the review. Breaks PF02-R51 (*every* only after tracing each path), a repeat | Dev Manager 9, in DM-118 |
+| AM16-16 | 24 Dec 2026 | design | SV2-L's brief, revision 1, sent for its first read, broke a standing rule of the contract and left out what the rules ask a brief to name. It added fields to two closed payloads, where `production-contracts.md` says that needs a new contract version and earlier Dev Manager reports had applied it. Its owned paths missed the read's own files, the telemetry's lane list and most of the contract package, and it named no carried entry due in its files. No effect: all of it was settled before any prompt. Breaks PF02-R14, R23 and R30, repeats; R30 gains a sentence | Dev Manager 10, in DM-119 |
+| AM16-17 | 24 Dec 2026 | accuracy | SV2-L's prompt said that the profile suite's `pointers.one_order_in_every_transaction` "today runs none of the three" writers and reads it was to gain. It ran two of them, inside `ready_member`, the helper it calls. The manager had searched the case's own lines and not followed the helper. No effect: the session saw it and names each. Breaks PF02-R51 (*none* only after tracing), a repeat | SV2-L's implementation session |
+| AM16-18 | 24 Dec 2026 | accuracy | The text SV2-L's review prompt was scored on says that the reviewer can run three proof suites on a local database; the prompt asks for two. The file and line counts were taken by command before the text was written, and this one was not. The reading may have moved by it; it stands, with the note in its row. Breaks PF02-R53, a repeat of AM16-11 | App Manager 16, on creating the reading's row |
+| AM16-19 | 24 Dec 2026 | accuracy | Wrote in SV2-L's verification that the code follows D1 to D8 "as written". It could not: D1 says that nothing in the item brings back an account that entered a date under 18 with no correction left, and D2 applies a raised number of corrections to everyone at once. The manager had put both passages into the brief by script, without reading one against the other, and in the verification read each decision against the code and not against the next. It also missed that the sweep reads its setting with nothing held. Breaks PF02-R51 and R18, repeats | SV2-L's exact-head review, F1 and F2 |
+| AM16-20 | 24 Dec 2026 | accuracy | B6's entry, for P11's migration plan, had two faults. It said that an applied seed does not change, though the project's migration plan lets a migration be amended until its first application to a database that lasts, and none has had one. And when C1's review added reversing 0015 and 0016 while version 1 is the only one, the manager put that under the entry's old rule, "not reversed after a publication", which does not cover it. No effect: corrected before the merge. Breaks PF02-R14 (the rule's text not read), a repeat | Dev Manager 10, in DM-121 (BH1) |
+| AM16-21 | 24 Dec 2026 | completeness | Recorded C1's review's N2, two guides that leave out an earlier lift, as "Done here: both guides name it", without searching for the claim's own words. `staff.py`'s docstring has it too. No effect: the third home is in the carried entry. Breaks PF02-R03, a repeat | Dev Manager 10, in DM-121 (BH4) |
 
 ## App Manager 16
+
+### AM16-21 — A claim corrected in two homes, with a third not searched for (completeness)
+
+- **What happened:** C1's review named two guides that say an account comes back "once at most" and leave out a lift given earlier. The manager mended both and wrote "Done here". It did not search for the claim's words, so `glow_profiles/staff.py`, line 28, "a lift never brings back an account that entered a date under 18", stayed unnamed.
+- **Caught by:** Dev Manager 10, in DM-121 (BH4).
+- **Effect:** none. It is a docstring, and P07 opens the file.
+- **Correction:** the carried entry names it. A search of the code, the contract, the guides, the brief and the plans for the claim's words finds no fourth home.
+- **Prevention:** PF02-R03 as it stands: for a claim found false, its own words are searched in every docstring and document before any place is treated as the last.
+
+### AM16-20 — A rule for P11 with a wrong ground, and a case it does not cover (accuracy)
+
+- **What happened:** the manager wrote B6's entry from the first review's words: migrations 0007, 0009 and 0012 are not reversed after a publication, since "an applied seed does not change". It had not read `docs/operations/migration-plan.md`, "Amending an unapplied migration". Then it added C1's review's N3 to the entry with "It says so of 0015 and 0016 too". N3 happens before any second publication, so the rule named does not stop it.
+- **Caught by:** Dev Manager 10, in DM-121 (BH1). It had approved the first half in DM-120, and says so.
+- **Effect:** none: P11 has not begun.
+- **Correction:** BH1's words, by script.
+- **Prevention:** PF02-R14 as it stands: before a consultation or an entry rests on a rule, the rule's own text is read. And a case added to a rule is tried against the rule's words.
+
+### AM16-19 — "D1 to D8 as written", where two of them conflict (accuracy)
+
+- **What happened:** DM-119's conditions BF1 and BF2 went into the brief by script, each old passage found once. BF1 has an account that entered a date under 18 with no correction left stay out until P07 decides. BF2 lets the console raise the corrections from 1 to 3, and D2 applies a new version to what is already counted. So a publication brings such an account back. The implementation follows both sentences, and its own test expects the raise to give a correction. The manager's verification read each decision against the code, found each one there, and wrote "as written". It also read the sweep's step, and did not ask what a publication between its read and its statement would do.
+- **Caught by:** SV2-L's exact-head review, F1 and F2, both shown on a database.
+- **Effect:** no harm: nothing is merged. A correction session and a second review follow.
+- **Correction:** the record's sentence is withdrawn; DM-120 settles the forms.
+- **Prevention:** PF02-R18 as it stands, a disposition and its governing text agreeing "part by part", read across conditions too: when a report's words go in by script, the brief is then read whole, each new sentence against every other that names the same number, state or setting. And a verification that says "as written" is a claim under R51.
+
+### AM16-17 — "Today it runs none of the three" (accuracy)
+
+- **What happened:** SV2-L's prompt asked for `adult_check`, a birth input and the new read to join one profile case, and said that the case ran none of them. The manager had searched the case's lines for the names. The case calls `ready_member` inside its watched block, and that helper runs the first two.
+- **Caught by:** SV2-L's implementation session, which says so in its record.
+- **Effect:** none. The session names and checks all three.
+- **Correction:** the record's "Manager verification of SV2-L".
+- **Prevention:** PF02-R51 as it stands: *none*, like *every*, only after the calls are followed, a case's helpers included.
+
+### AM16-16 — A brief that broke the contract's closed-payload rule and named no carried entry (design)
+
+- **What happened:** SV2-L's brief, revision 1, had the member's counts added to `OwnFieldValue` and `OwnAgeState`, and called them "additions to answers only". Both are closed payloads, and `docs/architecture/production-contracts.md` says that every addition to one needs a new negotiated contract version. The manager had read the two definitions, seen `additionalProperties: false`, and not the rule. The owned paths left out `views.py`, `urls.py`, `glow_api/telemetry.py` and the contract's corpus and tests. No carried entry was named, though at least four files the item changes have one due.
+- **Caught by:** Dev Manager 10, in DM-119 (BF4, BF10).
+- **Effect:** none on code. The design of one decision changed, and the brief took a second revision it would have needed anyway.
+- **Correction:** DM-119's words, applied by script in revision 2. The manager then tried the change on a copy and searched the carried items by each owned file. It found one more carried entry, one earlier case that passes a limit, and one test that bars an import the brief needs.
+- **Prevention:** PF02-R14 as it stands, the rule's text and not only the DTO's; R23 as it stands; and R30, which now says that the brief already lists the entries when it goes to its first read. The trial belongs before that read too, when the change is small enough to try.
 
 ### AM16-15 — "The entry says all of it", with one lane not traced (accuracy)
 

@@ -39,11 +39,6 @@ class Pending(list):
 rows,settled,clock=[],set(),SimpleNamespace(now=1000.0)
 def wake():
     return SimpleNamespace(id=uuid4(),aggregate_id=uuid4())
-def _lost(loop):
-    try:
-        return loop._wakes("review")
-    except worker.SessionLost:
-        return False
 @contextmanager
 def under(loop):
     asked=mock.Mock()
@@ -694,10 +689,7 @@ def passes(target,arrivals,limit):
         for _ in range(arrivals):
             rows.append(wake())
             failing.add(rows[-1].aggregate_id)
-        try:
-            loop._lane("review",lambda:loop._wakes("review"))
-        except worker.SessionLost:
-            pass
+        loop._lane("review",lambda:loop._wakes("review"))
         clock.now+=1
 for loses in (False,True):
     for arrivals in (0,5):
@@ -710,8 +702,8 @@ for loses in (False,True):
             failing={r.aggregate_id for r in rows[:80]}
             target=rows[-1]
             if arrivals:
-                # It fails once, and then no more.
-                loop._lane("review",lambda:_lost(loop))
+                # It fails once, and then no more. A lost session reaches the lane, as in a pass.
+                loop._lane("review",lambda:loop._wakes("review"))
                 assert tries==[target.aggregate_id]
                 failing.clear()
             passes(target,arrivals,90 if arrivals else 400)
@@ -972,8 +964,8 @@ from unittest import mock
 from django.db import OperationalError
 from glow_server import retention,worker
 
-names=("keys","sessions","cache","events","registry")
-for failing in range(5):
+names=("keys","sessions","cache","events","registry","changes")
+for failing in range(6):
     ran=[]
     def step(index):
         def run():
@@ -983,12 +975,12 @@ for failing in range(5):
             return {}
         return run
     free=SimpleNamespace(in_atomic_block=False,get_autocommit=lambda:True)
-    with (mock.patch.object(retention,"STEPS",tuple(step(i) for i in range(5))),
+    with (mock.patch.object(retention,"STEPS",tuple(step(i) for i in range(6))),
           mock.patch.object(retention,"connection",free),
           mock.patch.object(retention,"usable_connection"),
           mock.patch.object(retention.diagnostics,"warning") as said):
         assert worker.Worker(worker.StopFlag())._retain() is False
-    assert ran==[0,1,2,3,4]
+    assert ran==[0,1,2,3,4,5]
     assert said.mock_calls==[mock.call("step_failed",lane=names[failing])]
 """)
 
