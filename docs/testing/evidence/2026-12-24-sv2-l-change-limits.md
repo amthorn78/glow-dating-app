@@ -390,7 +390,7 @@ App Manager 16, at the code head `eb75c57` and the records head `5da2758`, merge
 - **Its answer to the manager's question:** it accepts `reason_not_taken`. **On `eb75c57`:** it accepts the repair and its diagnosis.
 - **Its publication:** Nathan asked for the report to be published, so it is in the public repository whole, with the seven points it found on `main`. The manager has read each: none opens anything today, since there is no deployment and no real member.
 
-| Finding | What | The manager's check | Disposition (App Manager 16; to be settled in DM-120) |
+| Finding | What | The manager's check | Disposition (App Manager 16; settled in DM-120, below) |
 |---|---|---|---|
 | F1, blocking; behaviour, a security boundary | An account with no correction left that entered a date under 18 comes back when the console raises `corrections`. At 3 it can come back three times | **Right.** `corrections_left` is the setting less the corrections used, whatever the age state. The brief's D1 says that nothing in this item brings such an account back, and its D2 applies a new number to what is already counted. The manager applied both and did not see that they conflict (AM16-19) | A correction, C1: such an account comes back by itself once at most, and only with no correction counted, whatever the setting says |
 | F2, blocking; behaviour | The sweep reads the setting with no lock, so a publication that lengthens a window can land before the sweep removes rows by the old one | **Right,** by the code: `read_unlocked`, then the statement, with nothing held between them | C1: the pointer held `FOR SHARE` over the read and the statement, in one transaction |
@@ -401,6 +401,24 @@ App Manager 16, at the code head `eb75c57` and the records head `5da2758`, merge
 | F7, should fix; the record | "A lift that clears the marks": the offline test named starts with no marked row, so it catches a cleared return, not a cleared mark. The database case catches both | **Right** | C1: the test starts from a marked row; the record's line is corrected |
 | Nits, eleven | Words in docstrings and guides; a preliminary injection in `test_server_worker.py` that still swallows `SessionLost`; no constraint that a mark is a return; a date typed into a lift's reason | Read, each | The words, the test and the constraint: C1. The reason's form: P07 |
 
-**Two failures of its first composed run,** both on a machine busy with its other work: a lock's timeout case missed its last check, and the concurrency run met one lock timeout on an account's row. Neither showed on fresh storage, nor in any of the four CI runs. Its cause is not known. No change; if CI ever shows either, this is where it was first seen.
+**Two failures of its first composed run,** both on a machine busy with its other work: a lock's timeout case missed its last check, and the concurrency run met one lock timeout on an account's row. Neither showed on fresh storage, nor in any of the five CI runs that ran this suite. **Each is a time limit met,** and the cause is not known. The first case gives the real server one second for a request, 0.4 of it for a lock and 0.6 for a statement. The second fails on any wait for a lock that reaches its limit, 4 seconds for a request. A busy machine fits both, and does not prove it. No change (DM-120); if CI ever shows either, it is diagnosed and not run again.
 
 **On `main` already** (B1 to B7 in the report), none fixed by this change: their homes are in the carried-items file, "Carried from SV2-L's exact-head review".
+
+**Settled in DM-120** (Dev Manager 10, 24 December 2026; [report](../../continuity/dev-manager/reviews/2026-12-24-dm-120-sv2-l-review.md), `8019121`). The dispositions above stand, with three changes:
+- **F1:** while no date is held and a correction counts, none is left, whatever number the setting holds (BG1). The setting's range stays 1 to 3.
+- **F2 and F5:** the step takes its setting through the store's own locked read, in one transaction, and `settings_store.py` does not change (BG2).
+- **Two of the points on `main` join C1:** B2, the reset under a broken consent setting (BG5), and B7, the proof's leap-day helper (BG6).
+
+**The manager's trial of the forms** (a copy of `eb75c57`, no database): 87 lines outside tests in seven files, as in the Dev Manager's own; twelve of the API's 1047 tests move and none of the proof's 507; Ruff's lint and format, and mypy, pass.
+
+**Lines of the first session's record that the review corrects.** They stay above as written:
+
+| Where | What it says | What is so |
+|---|---|---|
+| Part 5 | The sweep's step is "one step, one statement" | One change of data, after two look-ups of its setting. After C1, one transaction |
+| "Each number, and its reason" | 180 days is "the longest a digest may live" | It is the longest a setting can keep one. A failed or late run leaves it longer |
+| "Each acceptance check", 8 | The scans show that no digest is anywhere else | They missed two digests of one case (F4), and read neither a failed write nor PostgreSQL's log. C1 states what each scan reads |
+| "What the review must know", a date under 18 | With no correction left, no date passes | True at one correction. A publication of more brought such an account back (F1). After C1, none does |
+| The same, a setting changed | It applies at once to the changes already counted | But for the account above, after C1 |
+| "The reversals", a lift that clears the marks | The offline test catches it | It catches a cleared return. The database case catches a cleared mark (F7) |
