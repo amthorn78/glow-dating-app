@@ -4128,7 +4128,8 @@ def limits_at_once(ctx: ComposedContext) -> str:
             threading.Thread(target=send, args=(index,), name=f"composed-limits-{index}")
             for index in range(2)
         ]
-        with holding((row, [member.account_id])):
+        # The longest request the loader allows, so that no slow runner's wait ends by itself.
+        with configured(30), holding((row, [member.account_id])):
             for waiting, thread in enumerate(threads, start=1):
                 thread.start()
                 _until(partial(_so_many_wait, waiting), f"{what}: each waits for the account's row")
