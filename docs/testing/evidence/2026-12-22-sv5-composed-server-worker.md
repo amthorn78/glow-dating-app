@@ -2556,4 +2556,20 @@ App Manager 16, at the code head `75b6c65` and the records head `e1521c8`:
 
 **For the delta review:** whether the new case is steady, since its one-second idle limit holds for the whole pass, on a slow runner too; and the control, which took 12.1 seconds here and has 45.
 
-**A nit, carried:** in `observability-and-workers.md`, pair 3's new sentence stands between "`step_failed` is one event's step" and "If it raised", so "it" can be read as the lane.
+**A nit:** in `observability-and-workers.md`, pair 3's new sentence stands between "`step_failed` is one event's step" and "If it raised", so "it" can be read as the lane. Corrected after the delta review, below.
+
+### Delta review of C2-C2 (24 December 2026)
+
+- **The review:** an independent session, from the delta review prompt's revision 1 at `a8c6758`, of code head `75b6c65` ([its report](2026-12-24-sv5-c2-c2-delta-review.md), as Nathan relayed it). **Verdict: the code and the tests are approved as they stand; one sentence of the P11 plan is to change.** F1, F2 and F3 are closed. Environment check, start gate and classification passed; the line count, 10, confirmed. It found nothing new on `main`.
+- **What it ran:** the API's 1007 tests, the proof's 505 and the contracts' 55, with lint, format and types; the composed suite, 51 of 51, on a throwaway PostgreSQL 17.11; 19 offline reversals and seven on the database; 335 sessions really ended, at nine places of nine lanes and sweeps; a soak with 281 random kills and 25 takeovers by a rival worker; 1,519 random mixes through `pass_once`. No later lane ran without the lock, and no wake, lane or sweep was held. The deadlock run's control found its deadlock in 18 of 18 runs, after 17.6 seconds at most, ten of them on a starved machine.
+- **What it read on GitHub:** runs 51546805965 and 51550012389 (PR69's, on `a8c6758`), thirteen of thirteen jobs each. **Codex read `a8c6758`** and found no major issue (24 December, 08:58 UTC).
+- **DM-117's conditions** (BD7): the first and the third hold. **The second does not,** since finding 1 is in a class. So DM-118 reads what differs: the words below.
+
+| Finding | What | The manager's check | Disposition (App Manager 16; read in DM-118) |
+|---|---|---|---|
+| 1, should fix; a false claim that P11's decision would rest on | The P11 plan says that up to 45 provider steps can stand between two of chat's turns. It leaves out the push lane's ten deliveries and the notification sweep's calls to the token store, and a photo step can wait twice | Right, by the code. The sweep adds more than the review says: 500 rows in each of two steps, one call each, once a minute (`sweeps.py:86`, `:254`, `:296`) | The entry says all of it, with this batch |
+| 2, nit | `observability-and-workers.md` says that `lane_failed` follows a step's lost session. If another worker takes the lock inside the step's own transaction, the pass ends and the log says nothing. The same on `main` | Read: `WorkerBusy` is not an `Exception` | The row says so, with this batch, and its "If it raised" is "If either raised", the step or the settlement |
+| 3, nit | No test fails without `_lane`'s renewal after a failure | Read; `main`'s own line, and the next lane renews first | Carried, with its file |
+| 4, nit | One test still swallows the old exception from `_lane` | Read | Carried, with its file |
+
+No code changes, so the code head stays `75b6c65` and no further code review is needed.
