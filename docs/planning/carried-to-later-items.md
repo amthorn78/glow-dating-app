@@ -229,6 +229,7 @@ SV4 closed with PR64's merge at `e727da9`. The section as it stood is [at that c
 - **From SV5 C2's exact-head review and DM-116** (23 December 2026; the lines are as at `220acca`):
   - **`chat_scan.py`, `discovery_scan.py`, `profile_scan.py` and `identity_scan.py`** (the proof): each passes a suite that reports 0 held and 0 read, and a missing results file, as `composed_scan.py` did before C2-C1 (B2; DM-116, BC10). `identity_scan.py` also accepts its clean words anywhere in the log, not only as a line of their own. Each takes the same change.
   - **`services/api/glow_chat/delivery.py`** (line 4) says that each due event becomes exactly one provider call. Some need none (B4).
+  - **`docs/operations/observability-and-workers.md`,** the row of `step_failed`: "If it raised" now follows a sentence about the lane, and means the step (SV5 C2-C2).
   - **The proof's `__main__.py`** (lines 47 to 54) says that only two commands accept the composed settings. `composed-serve` and `composed-code` do too.
   - **`.github/workflows/foundation.yml`** (lines 124 to 126): the comment says that the leftover `apt-get` holds the lock, so the same command could never pass after a time limit. It can hold it, as the CI policy now says.
 

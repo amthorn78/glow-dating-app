@@ -2541,3 +2541,19 @@ Each database suite's verdict is PASS, and each database job ran the proof's 505
 - **N4 and N6** stay as recorded.
 - **The run is still a search, not a proof.**
 - **Not done here:** pairs 1 and 4, the brief, the handoff and the P11 plan, which are the manager's; any deployment, provider, HDE call or stored credential; any change to Notion; any pull request or comment.
+
+### Manager verification of C2-C2 (24 December 2026)
+
+App Manager 16, at the code head `75b6c65` and the records head `e1521c8`:
+
+- **The branch:** one code commit on the prompt's; the records head changes this record only. Nine paths, each an owned one. The trusted classifier: `"full": true`. No key, token or connection string is in the added lines.
+- **The form is the Dev Manager's:** `worker.py` alone, 5 lines added and 5 removed: BD1, BD2, N5's comment and `SessionLost`'s docstring, and nothing else. `_lane` equals `main`'s. So BD7's first condition holds, and a delta review follows (BD6).
+- **The run of record,** 51546805965, read from GitHub: a push of that head, first attempt, thirteen of thirteen jobs. From its logs: 1007 API tests, 505 proof tests, 55 contract tests, ordering 56, 108 and 66, identity 55, profile 77, discovery 70, chat 80, composed 51, "Application checks passed". The deadlock run's numbers are as the record gives them.
+- **The manager's own run** on a clean export: the same counts, lint, format, types, and no migration to make.
+- **The words:** DM-117's pairs 2, 3 and 5 are in the guides exactly, and the prompt's for the proof's README. The manager applied 1 and 4 with this batch, by script, each old passage found once.
+- **The assertions that changed** are BD3's list and the pinned plan. None else.
+- **Ten reversals of the manager's own,** offline, eight of them in forms the session does not list: the due wakes tried with the latest failure first, or picked by the queue's order; a lost session that says nothing; a lane that tries its later wakes after one; a sweep's lost session not counted; a lane that also catches a busy lock; one push fewer; the control with the longer limit; the pushes not asked for; the pushes alone keeping the run going. Each fails a test.
+
+**For the delta review:** whether the new case is steady, since its one-second idle limit holds for the whole pass, on a slow runner too; and the control, which took 12.1 seconds here and has 45.
+
+**A nit, carried:** in `observability-and-workers.md`, pair 3's new sentence stands between "`step_failed` is one event's step" and "If it raised", so "it" can be read as the lane.

@@ -327,9 +327,9 @@ From SV5 C2 (its [record](evidence/2026-12-22-sv5-composed-server-worker.md), "C
 - **Its pace.** The sweep asks for at most five inputs a minute, chosen for a provider whose limits are not known. The wakes ask for up to five a pass, with no bound for an hour, and one whose step raises is tried again a minute later at the soonest (DM-116). So one input can be asked about twice a minute, by its wake and by the sweep. The list of failed wakes is in the worker's memory, with no bound on its length. The adapter declares each of its failures (`ExpectedProviderFailure`), has a deadline of its own, and both numbers are set from A01's limits.
 - **`unavailable` is written by no code:** F03 lets only the member leave it, so an outage leaves the input `pending`.
 
-For the worker, before it is deployed (SV5 C2-C1's review, F2; open until DM-117 and the correction C2-C2):
+For the worker, before it is deployed (SV5 C2-C1's review, F2; DM-117):
 
-- **Steps that lose their sessions at every try.** A lost session ends the pass, and the wake is tried again each minute. Three photos whose provider takes more than 30 seconds are enough: then no lane after theirs runs while that lasts, the policy, the settlement, the state sweeps and the retention among them. With wakes that fail at once it takes 60. The correction proposed: a turn that ended a pass sits out until a pass has reached its end. The deadline is above, in "The ports' calls".
+- **How long chat waits behind slow calls.** A lost session ends its lane's turn and no more, so no lane is left out. But chat has one turn in a pass, and up to 45 provider steps can stand between two of its turns: five in each of the four wake-up lanes that ask a provider, and five in each of the five state sweeps. With 35 failing photo calls a pass, in a model, chat waited 1,015 seconds at 29 seconds a call, 350 at 10 and 70 at 2. So the deadline above, in "The ports' calls", is set from the wait chat may have, and not only from the session's 30 seconds; or the photo calls leave the loop that delivers chat.
 
 For the real chat provider, before it is first used (DM-116, BC9):
 
