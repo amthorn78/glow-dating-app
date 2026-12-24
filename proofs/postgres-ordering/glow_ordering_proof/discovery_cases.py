@@ -2351,8 +2351,9 @@ def run_case(ctx: DiscoveryContext, entry: Case) -> tuple[bool, str]:
         outcome = False, f"ERROR: {type(exc).__name__}"
     try:
         ctx.profiles.hold_media()
+        ctx.profiles.hold_digests()
     except BaseException as exc:  # noqa: BLE001 - recorded by type only; never a value
-        return False, f"ERROR: the value ledger's photo values: {type(exc).__name__}"
+        return False, f"ERROR: the value ledger's stored values: {type(exc).__name__}"
     return outcome
 
 

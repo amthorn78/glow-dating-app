@@ -46,8 +46,9 @@ assert not loader.applied_migrations
 # P02's 32, P06.2's two, SV1's age state (migration 0004), and SV2 Stage A's five (0005: the
 # settings' versions, the area table, the field choices, the "show me" sets and the identity
 # verification record), and SV2 Stage B's two (0008: a photo's objects and its upload grant),
-# and SV4 B1's two (0014: the notification ledger and the pending token discards).
-assert len([key for key in state.models if key[0] == 'glow_persistence']) == 44
+# and SV4 B1's two (0014: the notification ledger and the pending token discards), and SV2-L's
+# one (0015: the counted changes).
+assert len([key for key in state.models if key[0] == 'glow_persistence']) == 45
 assert connections['default'].connection is None
 """)
 
@@ -321,10 +322,11 @@ for name, previous in (('0006_area_table', '0005_profiles_settings'),
 # for D12's undo, follows 0010 (test_sv3_stage_b_migration_follows_0010), and SV2-R's 0012, the
 # toggle's seed, follows 0011 (test_sv2r_migration_follows_0011), and SV4 A1's 0013, the
 # interaction's retired_at, follows 0012 (test_sv4_a1_migration_follows_0012), and SV4 B1's 0014,
-# F12's devices and settings, follows 0013 (test_sv4_b1_migration_follows_0013), each pinned as
-# written.
+# F12's devices and settings, follows 0013 (test_sv4_b1_migration_follows_0013), and SV2-L's 0015
+# and 0016, the counted changes and their limits' seed, follow 0014
+# (test_sv2l_migrations_follow_0014), each pinned as written.
 leaves = loader.graph.leaf_nodes('glow_persistence')
-assert leaves == [('glow_persistence', '0014_notification_devices')], leaves
+assert leaves == [('glow_persistence', '0016_change_limits_seed')], leaves
 migrations = Path.cwd() / 'glow_persistence' / 'migrations'
 for name in ('0005_profiles_settings', '0006_area_table', '0007_settings_launch_defaults'):
     source = (migrations / f'{name}.py').read_text()
@@ -338,10 +340,11 @@ spec = importlib.util.spec_from_file_location(
     'seed_0007', migrations / '0007_settings_launch_defaults.py')
 seed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed)
-# Stage B seeds the media policy in 0009, and SV2-R the photo check's toggle in 0012, so 0007 holds
-# every setting but those two.
+# Stage B seeds the media policy in 0009, SV2-R the photo check's toggle in 0012 and SV2-L the
+# change limits in 0016, so 0007 holds every setting but those three.
 assert seed.SEED == {name: ps.LAUNCH_DEFAULTS[name] for name in ps.SEEDED_BY_0007}
-assert set(seed.SEED) == set(ps.ALL_SETTINGS) - {ps.MEDIA_POLICY, ps.PHOTO_CHECK}
+assert set(seed.SEED) == set(ps.ALL_SETTINGS) - {
+    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS}
 """)
 
     def test_sv2_stage_b_migrations_follow_0007(self):
@@ -655,6 +658,84 @@ assert seed.SEED == ps.LAUNCH_DEFAULTS[ps.PHOTO_CHECK] == {'enabled': False}
 assert seed.REASON == ps.LAUNCH_REASONS[ps.PHOTO_CHECK] == 'OD-68'
 assert seed.LAUNCH_SUBJECT == ps.LAUNCH_SUBJECT
 assert ps.PHOTO_CHECK not in ps.SEEDED_BY_0007
+""")
+
+    def test_sv2l_migrations_follow_0014(self):
+        # SV2-L (its brief's D2 and D6; OD-64): 0015 adds the counted changes' table, and 0016 seeds
+        # ``profile.change_limits``' version 1 with the reason OD-64, as 0009 followed 0008, and
+        # nothing else; 0001 to 0014 are unchanged (above). Each is pinned as written.
+        import hashlib
+
+        migrations = API_ROOT / "glow_persistence" / "migrations"
+        pinned = {
+            "0015_profile_change.py": (
+                "c4c30e3e886203b7adc5a9634122e68de01e5498874a65d2b29b2c9d3c1d6aaa"
+            ),
+            "0016_change_limits_seed.py": (
+                "1f0735f09dbd50e1c66fbb728c4aca7d2b776b688cf5dfa98472ba078d67e795"
+            ),
+        }
+        for name, digest in pinned.items():
+            with self.subTest(migration=name):
+                content = (migrations / name).read_bytes()
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
+        self.check_script("""
+from django.db.migrations.operations.models import CreateModel
+from django.db.migrations.operations.special import RunPython
+loader = MigrationLoader(None)
+schema = loader.disk_migrations[('glow_persistence', '0015_profile_change')]
+assert schema.dependencies == [('glow_persistence', '0014_notification_devices')]
+assert [(type(op), op.name) for op in schema.operations] == [(CreateModel, 'ProfileChange')]
+data = loader.disk_migrations[('glow_persistence', '0016_change_limits_seed')]
+assert data.dependencies == [('glow_persistence', '0015_profile_change')]
+assert [type(op) for op in data.operations] == [RunPython]
+assert data.operations[0].reversible
+migrations = Path.cwd() / 'glow_persistence' / 'migrations'
+for name in ('0015_profile_change', '0016_change_limits_seed'):
+    source = (migrations / f'{name}.py').read_text()
+    assert 'RunSQL' not in source and 'OutboxEvent' not in source, name
+source = (migrations / '0016_change_limits_seed.py').read_text()
+for word in ('seed_launch_default', 'scope="settings"', 'policy_version=f"{NAME}.v1"',
+             'number=1', 'after_version=1', 'before_version=None'):
+    assert word in source, word
+import importlib.util
+from glow_domain import profile_settings as ps
+spec = importlib.util.spec_from_file_location(
+    'seed_0016', migrations / '0016_change_limits_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+assert seed.NAME == ps.CHANGE_LIMITS == 'profile.change_limits'
+assert seed.SEED == ps.LAUNCH_DEFAULTS[ps.CHANGE_LIMITS]
+assert seed.REASON == ps.LAUNCH_REASONS[ps.CHANGE_LIMITS] == 'OD-64'
+assert seed.LAUNCH_SUBJECT == ps.LAUNCH_SUBJECT
+assert ps.CHANGE_LIMITS not in ps.SEEDED_BY_0007
+# D2: not one of the catalog's settings, so a publication makes no member's catalog stale.
+assert ps.CHANGE_LIMITS not in ps.CATALOG_SETTINGS
+""")
+
+    def test_sv2l_the_counted_changes_hold_no_value(self):
+        # SV2-L (its brief's D6): the account, the field, the time, whether it counts, whether it
+        # was a return, whether it completed the pattern, and one keyed digest. Nothing else, so
+        # no value, own word or date has a column to be kept in.
+        self.check_script("""
+change = m.ProfileChange._meta
+assert {f.name for f in change.get_fields()} == {'id', 'created_at', 'updated_at', 'version',
+    'account', 'field', 'changed_at', 'counts', 'returned', 'marked', 'left_digest'}
+assert [value for value, _ in change.get_field('field').choices] == [
+    'gender', 'orientation', 'relationship_status', 'birth_date']
+assert change.get_field('account').remote_field.on_delete is models.CASCADE
+assert change.get_field('counts').default is True
+assert change.get_field('returned').default is False and change.get_field('marked').default is False
+digest = change.get_field('left_digest')
+assert digest.null and digest.max_length == 64
+assert {c.name for c in change.constraints} == {'glow_persistence_profilechange_version',
+    'profile_change_field', 'profile_change_birth_date', 'profile_change_digest'}
+assert [(i.fields, i.name) for i in change.indexes] == [
+    (['account', 'field', 'changed_at'], 'profile_change_lookup')]
+# Nothing refers to a row, so the sweep's removal of one leaves nothing behind it.
+assert not [r for r in change.related_objects]
+from glow_domain import profile_settings as ps
+assert m.CHANGE_LIMIT_FIELDS == (*ps.LIMITED_FIELDS, 'birth_date')
 """)
 
     def test_sv2_stage_b_models_hold_only_what_d10_needs(self):

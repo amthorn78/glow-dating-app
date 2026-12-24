@@ -9,6 +9,8 @@ Each command is one transaction (``tx.run``) that:
    receipt with a current projection, and with another intent is ``idempotency_conflict``;
 4. checks the expected version, then the request against the current settings, then writes, bumps
    the account's counters, emits its outbox events and stores its keyed idempotency record (D17).
+   A change of gender, orientation, relationship status or the birth date is held to its limit
+   between the checks and the first write (``change_limits``; OD-64).
 
 ``glow_chat``'s reviewed writers (onboarding consent's accept and withdraw; pause and resume) nest
 inside as savepoints; any result of theirs but ``applied`` or ``no_change`` rolls the whole
@@ -62,6 +64,7 @@ from glow_persistence.models import (
 )
 from glow_profiles import (
     areas,
+    change_limits,
     contract,
     events,
     idempotency,
@@ -146,19 +149,17 @@ def _sensitive_accepted(account_id: UUID, current_policy_version: str) -> bool:
 
 
 def _catalog_and_sensitive_consent(
-    tx: Tx, *, recomputes: bool = False
-) -> tuple[catalogs.Catalog, str]:
+    tx: Tx, *more: str
+) -> tuple[catalogs.Catalog, str, dict[str, settings_store.Setting]]:
     """The catalog's settings and the sensitive-fields consent's current version, in one
     ``read_shared`` call: every pointer ``FOR SHARE``, after the account row lock, in name order
     (the settings store's rule; ``consent.sensitive_profile`` sorts before every ``profile.*``).
-    A writer that ends with D9's recompute (``recomputes``) also takes ``consent.onboarding`` in
-    this call, so the recompute's read of it is already held (D19)."""
-    names = [*ps.CATALOG_SETTINGS, ps.SENSITIVE_CONSENT]
-    if recomputes:
-        names.append(ps.ONBOARDING_CONSENT)
-    found = settings_store.read_shared(tx, names)
+    Whatever else the writer reads in its transaction is taken in this call too (``more``), such as
+    ``consent.onboarding`` for a writer that ends with D9's recompute, whose own read of it is then
+    already held (D19)."""
+    found = settings_store.read_shared(tx, [*ps.CATALOG_SETTINGS, ps.SENSITIVE_CONSENT, *more])
     catalog = catalogs.build({name: found[name] for name in ps.CATALOG_SETTINGS})
-    return catalog, found[ps.SENSITIVE_CONSENT].policy_version
+    return catalog, found[ps.SENSITIVE_CONSENT].policy_version, found
 
 
 def _profile(account_id: UUID) -> Any:
@@ -213,6 +214,25 @@ def _onboarding_projection(account_id: UUID, profile: Any, current_label: str) -
     return contract.onboarding_eligibility(latest, needed)
 
 
+def _limits_projection(
+    account_id: UUID, catalog: catalogs.Catalog, limits: dict[str, Any], now: datetime
+) -> dict[str, Any]:
+    """What the writers would allow the member now, by the function they ask (SV2-L's D4)."""
+    rows = _field_rows(account_id)
+    left = {
+        field: change_limits.field_left(
+            account_id,
+            field,
+            list(rows[field].value_ids) if field in rows else None,
+            catalog.lists[field],
+            limits,
+            now,
+        )
+        for field in ps.LIMITED_FIELDS
+    }
+    return contract.own_change_limits(left, change_limits.corrections_left(account_id, limits))
+
+
 def _birth_projection(row: Any, account_id: UUID) -> dict[str, Any]:
     mapping = EngineIdentity.objects.filter(account_id=account_id).first()
     return contract.own_birth_input(row, mapping)
@@ -265,6 +285,13 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
                     },
                 ),
             )
+        if what == "change_limits":
+            # SV2-L's D4 (D19): the limits' pointer with the catalog's, in one call, in name order.
+            # It answers before a profile exists, since the birth date comes first.
+            found = settings_store.read_shared(tx, [*ps.CATALOG_SETTINGS, ps.CHANGE_LIMITS])
+            catalog = catalogs.build({name: found[name] for name in ps.CATALOG_SETTINGS})
+            limits = found[ps.CHANGE_LIMITS].content
+            return Result("read", data=_limits_projection(account_id, catalog, limits, clock(tx)))
         if what in ("preferences", "filters"):
             preferences = Preferences.objects.filter(account_id=account_id).first()
             if profile is None or preferences is None:
@@ -414,15 +441,20 @@ def set_field(
     """One field's own value, own words and display flag: a new choice, checked against the
     current list (D2, D3). A sensitive field, or orientation's own words, needs the
     sensitive-fields consent accepted at its current version (D6; DM-55). Gender and "looking for"
-    are replaced, never cleared."""
+    are replaced, never cleared. Another set of values in gender, orientation or relationship status
+    is a change, and is refused ``rate_limited`` with none left, after every other check and with
+    nothing written (SV2-L; OD-64)."""
     field = str(intent["field"])
     operation = f"profile_field.{field}"
     digest = idempotency.digest(operation, intent)
 
     def body(tx: Tx) -> Result:
         lock_account(tx, account_id)
-        # D19: the recompute's consent.onboarding is taken here, with the catalog's pointers.
-        catalog, sensitive_version = _catalog_and_sensitive_consent(tx, recomputes=True)
+        # D19: the recompute's consent.onboarding and the change limits are taken here, with the
+        # catalog's pointers.
+        catalog, sensitive_version, found = _catalog_and_sensitive_consent(
+            tx, ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS
+        )
         profile = _profile(account_id)
         row = (
             ProfileFieldChoice.objects.select_for_update()
@@ -455,6 +487,15 @@ def set_field(
             account_id, sensitive_version
         ):
             raise Refused(FORBIDDEN, "sensitive_consent_required")
+        change_limits.count_change(
+            account_id,
+            field,
+            None if row is None else list(row.value_ids),
+            values,
+            catalog.lists[field],
+            found[ps.CHANGE_LIMITS].content,
+            now,
+        )
         if row is None:
             row = ProfileFieldChoice(account_id=account_id, field=field)
         else:
@@ -505,7 +546,7 @@ def set_preferences(
 
     def body(tx: Tx) -> Result:
         lock_account(tx, account_id)
-        catalog, sensitive_version = _catalog_and_sensitive_consent(tx)
+        catalog, sensitive_version, _ = _catalog_and_sensitive_consent(tx)
         preferences = Preferences.objects.select_for_update().filter(account_id=account_id).first()
         signal(tx.probe, "after_locks")
         now = clock(tx)
@@ -787,7 +828,8 @@ def decide_sensitive_consent(
     the decision. Withdrawal, in the same transaction, sets the member's own orientation and
     relationship status rows to "not stated" in place, with no own words and the display flag off
     (DM-55), resets both "show me" sets to all, and deletes the idempotency records of the
-    commands that carried any of them."""
+    commands that carried any of them, and the digests of the values left in the two fields. It is
+    always allowed: no change limit counts or refuses it (SV2-L's D5)."""
     operation = "sensitive_consent"
     digest = idempotency.digest(operation, intent)
 
@@ -862,7 +904,7 @@ def _withdraw_sensitive_data(tx: Tx, account_id: UUID, preferences: Any, now: da
     ``profile_field_changed``, so that every earlier event still names an existing record. A row
     that already holds "not stated" with no own words and its flag off is left as it is, with no
     event. Both "show me" sets go back to all, and the records of the commands that carried any
-    of them are deleted (D17)."""
+    of them are deleted (D17). What the change limits remember of the values left goes too."""
     rows = (
         ProfileFieldChoice.objects.select_for_update()
         .filter(account_id=account_id, field__in=pf.SENSITIVE_FIELDS)
@@ -908,6 +950,7 @@ def _withdraw_sensitive_data(tx: Tx, account_id: UUID, preferences: Any, now: da
     IdempotencyRecord.objects.filter(
         actor_id=account_id, operation__in=SENSITIVE_OPERATIONS
     ).delete()
+    change_limits.forget_values_left(account_id)
 
 
 # -- the adult check and the one date (D7) ----------------------------------------------------
@@ -986,7 +1029,9 @@ def adult_check(
     (``_reset_failing_date``); a passing new date keeps the state with that date. A new date
     also makes a current birth input that holds another stop being current. It ends with D9's
     recompute: a pass can complete the profile, and a birth input that stopped being current
-    demotes a ``visible`` one."""
+    demotes a ``visible`` one. A passing date that replaces one, or that follows a reset, takes a
+    correction, and with none left is refused ``rate_limited`` with nothing written (SV2-L;
+    OD-64). The limit comes last, so it never keeps a date under 18 from its reset."""
     operation = "adult_check"
     digest = idempotency.digest(operation, intent)
 
@@ -1033,7 +1078,14 @@ def adult_check(
                 now=now,
             )
             return Result("no_change", data=contract.own_age_state(age))
-        # A passing date: from here on the outcome is ``PASS`` on both states.
+        # A passing date: from here on the outcome is ``PASS`` on both states. D19: the recompute's
+        # consent.onboarding and the change limits are taken in one call. Without the first, the
+        # recompute would lock it after a pointer that sorts behind it. They are read only now, so
+        # that nothing of the limits', a broken setting included, keeps a date under 18 from its
+        # reset (SV2-L's D1).
+        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS])
+        limits = found[ps.CHANGE_LIMITS].content
+        change_limits.count_correction(account_id, age, entered, limits, now)
         _age_transition(tx, account_id, entered, now)
         age.refresh_from_db()
         events.emit(
@@ -1076,13 +1128,13 @@ def save_birth_input(
     stored, while the failing rerun commits (DM-54; ``_reset_failing_date``). It ends with D9's
     recompute,
     which demotes a ``visible`` profile, since a new revision's chart is not resolved. SV2 creates
-    no ``EngineIdentity`` and resolves nothing."""
+    no ``EngineIdentity`` and resolves nothing. Another passing date takes a correction, as at the
+    eligibility step, and with none left the whole input is refused ``rate_limited`` (SV2-L)."""
     operation = "birth_input"
     digest = idempotency.digest(operation, intent)
 
     def body(tx: Tx) -> Result:
         lock_account(tx, account_id)
-        consent = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT])[ps.ONBOARDING_CONSENT]
         age = AccountAgeState.objects.select_for_update().filter(account_id=account_id).first()
         current = (
             BirthInput.objects.select_for_update()
@@ -1113,6 +1165,10 @@ def save_birth_input(
         if outcome is AdultOutcome.UNDER_AGE:
             _reset_failing_date(tx, account_id, now)
             return Result("refused", FORBIDDEN, BIRTH_DATE_FAILS_ADULT_RULE)
+        # D19: consent.onboarding, which the recompute reads again, and the change limits, in one
+        # call. It follows the date's outcome, as at the eligibility step (SV2-L's D1).
+        found = settings_store.read_shared(tx, [ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS])
+        consent = found[ps.ONBOARDING_CONSENT]
         if not requirements.onboarding_current(account_id, consent.policy_version):
             raise Refused(FORBIDDEN, "onboarding_consent_required")
         if _expected(intent) != (0 if current is None else int(current.version)):
@@ -1125,6 +1181,8 @@ def save_birth_input(
         if any(text is not None and not text.strip() for text in texts):
             # The chart port's blank is Python's, which has U+001C to U+001F beside the wire's.
             raise Refused(INVALID_REQUEST, "birth_text_blank")
+        limits = found[ps.CHANGE_LIMITS].content
+        change_limits.count_correction(account_id, age, born, limits, now)
         accepted = requirements.latest_decision(account_id, ONBOARDING_CONSENT_PURPOSE)
         revision = BirthInput.objects.create(
             account_id=account_id,

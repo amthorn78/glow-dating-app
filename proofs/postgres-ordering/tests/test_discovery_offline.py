@@ -147,7 +147,7 @@ SUITE_LINES = {
     "discovery value scan: clean": (
         "discovery value scan: clean (591 member values held: coordinates, internal points,"
         " distances, birth dates, times and places, own words, sensitive values, photo keys and"
-        " references; 0 found in the same output)"
+        " references, digests of values left; 0 found in the same output)"
     ),
 }
 

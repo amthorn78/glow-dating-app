@@ -1,15 +1,16 @@
 """The profile suite's run (SV2 Stage A; D12): ``python -m glow_ordering_proof profile``.
 
-On the third disposable database, after ``migrate`` and ``makemigrations --check --dry-run``: it
-refuses a database an earlier run used, records the server and the migration ledger, runs every
+On its own job's disposable database, after ``migrate`` and ``makemigrations --check --dry-run``:
+it refuses a database an earlier run used, records the server and the migration ledger, runs every
 case in ``profile_cases`` in order, then checks that no secret the run handled (the identity
 suite's ``SecretLedger``: passwords, codes, tokens, session keys, the run's keys) and no member
-value it sent (``ValueLedger``: coordinates, birth dates, times and places, own words, sensitive
-field values) appears in any log record (captured at DEBUG), in anything the process wrote, or in
-the results JSON it would write (acceptance check 12). A results JSON that holds one is not
-written. It prints one line per case and ``PROFILE VERDICT: PASS`` or ``FAIL``, and exits 0 only
-on a pass. The job's own check (``profile_scan``) then scans the log and the JSON with the job's
-values before the JSON is uploaded.
+value it sent or made (``ValueLedger``: coordinates, birth dates, times and places, own words,
+sensitive field values, the photos' keys, references, credentials and bytes, and the digests of
+the values members left) appears in any log record (captured at DEBUG), in anything the process
+wrote, or in the results JSON it would write (acceptance check 12). A results JSON that holds one
+is not written. It prints one line per case and ``PROFILE VERDICT: PASS`` or ``FAIL``, and exits 0
+only on a pass. The job's own check (``profile_scan``) then scans the log and the JSON with the
+job's values before the JSON is uploaded.
 """
 
 from __future__ import annotations
@@ -198,7 +199,8 @@ def run(results_path: Path | None) -> int:
     print(
         f"{VALUES_CLEAN if report.values_found == 0 else VALUES_FOUND}"
         f" ({report.values_held} member values held: coordinates, birth dates, times and places,"
-        f" own words, sensitive values; {report.values_found} found in the same output)",
+        f" own words, sensitive values, photo keys, references, credentials and bytes, digests of"
+        f" values left; {report.values_found} found in the same output)",
         flush=True,
     )
     texts = output_texts(capture, headers, scanned)

@@ -13,7 +13,7 @@ import json
 import unittest
 import uuid
 from collections.abc import Iterator
-from datetime import date, time
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -342,6 +342,50 @@ class ProjectionTests(unittest.TestCase):
         self.valid("OwnBirthInput", contract.own_birth_input(revision, None))
         mapping = _row(birth_input_id=revision.id, state="resolved", version=4)
         self.assertEqual(contract.own_birth_input(revision, mapping)["mapping_version"], 4)
+
+    def test_the_change_limits_say_what_is_left_and_never_too_early(self) -> None:
+        # SV2-L (its brief's D4; OD-64). ``next_change_at`` is rounded up to a whole second:
+        # ``instant`` would drop the fraction and show it early.
+        at = datetime(2027, 1, 23, 4, 5, 6, 1, tzinfo=UTC)
+        left = {
+            "gender": _row(changes=0, next_at=at),
+            "orientation": _row(changes=2, next_at=None),
+            "relationship_status": _row(changes=0, next_at=at.replace(microsecond=0)),
+        }
+        data = contract.own_change_limits(left, 1)
+        self.valid("OwnChangeLimits", data)
+        self.assertEqual(
+            data,
+            {
+                "kind": "own_change_limits",
+                "gender": {"changes_left": 0, "next_change_at": "2027-01-23T04:05:07Z"},
+                "orientation": {"changes_left": 2, "next_change_at": None},
+                "relationship_status": {
+                    "changes_left": 0,
+                    "next_change_at": "2027-01-23T04:05:06Z",
+                },
+                "birth_date": {"corrections_left": 1},
+            },
+        )
+        for microsecond in (0, 1, 499_999, 500_000, 999_999):
+            with self.subTest(microsecond=microsecond):
+                exact = at.replace(microsecond=microsecond)
+                said = datetime.strptime(
+                    contract.instant_reached(exact), "%Y-%m-%dT%H:%M:%SZ"
+                ).replace(tzinfo=UTC)
+                self.assertGreaterEqual(said, exact)
+                self.assertLess(said - exact, timedelta(seconds=1))
+        # A state the writer cannot give is not the DTO: none left with no time, or a time beside
+        # one that is left.
+        validator = runtime()
+        for changes, next_at in ((0, None), (1, at)):
+            with self.subTest(changes=changes):
+                wrong = {**left, "gender": _row(changes=changes, next_at=next_at)}
+                self.assertFalse(
+                    validator.valid(
+                        "production", "OwnChangeLimits", contract.own_change_limits(wrong, 0)
+                    )
+                )
 
     def test_the_catalog_returns_no_distance_radius_and_no_coordinate(self) -> None:
         location = dict(ps.LAUNCH_DEFAULTS[ps.LOCATION])

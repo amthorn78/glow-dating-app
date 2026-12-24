@@ -324,7 +324,10 @@ it, so every session stops verifying: every pending sign-up, verification and
 reset ends, and every signed-in member signs in again. Every discovery cursor
 issued before stops being accepted. Every limit's count starts again, because
 the shared cache stores each key as a digest keyed with it (below). Passwords
-are not affected. No fallback key is configured, so there is no overlap between
+are not affected. The digests of the values members left (`ProfileChange`; SV2-L)
+match nothing made under the new key, so a return to a value left before the change
+goes unseen by the review; no change limit moves, since a limit counts times and not
+digests. No fallback key is configured, so there is no overlap between
 an old key and a new one. The signing key is separate: changing
 `GLOW_JWT_SIGNING_KEY` makes every access and refresh token issued before it
 unverifiable.
@@ -481,10 +484,12 @@ cannot establish a connection.
   notification ledger's retention and the pending token discards
   ([data model](../architecture/data-model.md)). A failed step increments `steps_unknown`
   and the command ends with `sweep_incomplete`.
-- **`python -m django retention_sweeps`:** four tables that would otherwise only grow, at most 500
+- **`python -m django retention_sweeps`:** five tables that would otherwise only grow, at most 500
   primary rows of each plus their ledger rows per run, the oldest first, each in a transaction of its own. A row another
   transaction holds is left for the next run. It refuses unless the loader ran
-  (`loader_required`), and ends with `retention_incomplete`, its counts printed, if a step failed.
+  (`loader_required`), and ends with `retention_incomplete`, its counts printed, if a step failed. The
+  step for the counted changes reads its setting first (`profile.change_limits`, below): a missing or
+  broken one fails that step alone.
 
 | Table | Removed | Never removed |
 |---|---|---|
@@ -492,9 +497,31 @@ cannot establish a connection.
 | Django's sessions (`django_session`) | Past `expire_date` | |
 | The shared cache (`glow_server_cache`) | Past `expires` | |
 | Outbox events, with their notification ledger rows | `delivered` 30 days ago (provisional; A05) | `message_submitted`, which chat's history, list, unread count and read cursor are read from; any event that is not `delivered`, `dead_letter` above all; and a type the sweep's own list does not name (`events_unlisted` counts those) |
+| Counted changes (`ProfileChange`; SV2-L) | The digest of the value left, once the review's days are over (90 at launch; `digests_cleared`). The row, once it is also older than its field's days (30 at launch; `changes_removed`); a marked one waits 180 days for P07's review, or its field's days if those are more (provisional; A05) | A birth date's, whose limit has no window |
 
 How to start it, and its proof: [local development](local-development.md) and the
 [proof README](../../proofs/postgres-ordering/README.md), "The composed suite".
+
+## The change limits' setting (SV2-L)
+
+How often a member can change their own gender, orientation, relationship status and birth date
+(OD-64) is a setting, not a variable of this guide: `profile.change_limits`, in the settings store
+with the other product choices ([data model](../architecture/data-model.md), `PolicyRevision` and
+`SettingVersion`). Migration 0016 seeds its version 1. A staff publication writes the next one, which
+applies at once, to the changes already counted too, and makes no member's catalog stale. The code
+holds the limits below, which no publication can cross: one that tries is refused by the limit's name,
+with nothing written.
+
+| Value | At launch | Fixed limits | The refusal's name |
+|---|---|---|---|
+| `fields.<field>.changes`, for gender, orientation and relationship status each | 2 | 1 to 5 | `change_limit_changes_1_to_5` |
+| `fields.<field>.days`, the rolling window | 30 | 30 to 365 | `change_limit_days_30_to_365` |
+| `birth_date.corrections`, with no window | 1 | 1 to 3 | `birth_date_corrections_1_to_3` |
+| `review.returns`, the returns that make the pattern P07 reviews | 2 | 2 to 5 | `change_review_returns_2_to_5` |
+| `review.days`, for the pattern, and for how long a digest of a value left is kept | 90 | 60 to 180 | `change_review_days_60_to_180` |
+| A key for "looking for" | none | none can be added | `looking_for_has_no_change_limit` |
+
+A member who needs more than the setting allows has support's lift, which moves no setting.
 
 ## Reproduce and later activation
 

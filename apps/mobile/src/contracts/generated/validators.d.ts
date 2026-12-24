@@ -104,3 +104,5 @@ export function validateInteractionUndoReceipt(value: unknown): boolean;
 export function validateInteractionUndoCommandResult(value: unknown): boolean;
 export function validateOwnInteractionVersions(value: unknown): boolean;
 export function validateMatchList(value: unknown): boolean;
+export function validateOwnChangeLimit(value: unknown): boolean;
+export function validateOwnChangeLimits(value: unknown): boolean;

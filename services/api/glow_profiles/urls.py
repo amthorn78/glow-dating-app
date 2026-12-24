@@ -11,6 +11,11 @@ urlpatterns = [
     path("api/v1/profile/completion", views.CompletionView.as_view(), name="glow_completion"),
     path("api/v1/profile/visibility", views.VisibilityView.as_view(), name="glow_visibility"),
     path("api/v1/profile/fields", views.FieldsView.as_view(), name="glow_profile_fields"),
+    path(
+        "api/v1/profile/change-limits",
+        views.ChangeLimitsView.as_view(),
+        name="glow_change_limits",
+    ),
     path("api/v1/profile/preferences", views.PreferencesView.as_view(), name="glow_preferences"),
     path("api/v1/profile/filters", views.FiltersView.as_view(), name="glow_filters"),
     path("api/v1/profile/area", views.AreaView.as_view(), name="glow_area"),

@@ -3266,6 +3266,9 @@
             },
             {
               "$ref": "#/$defs/MatchList"
+            },
+            {
+              "$ref": "#/$defs/OwnChangeLimits"
             }
           ]
         }
@@ -5040,6 +5043,100 @@
         }
       },
       "description": "A member's matches the member may still see, newest first, at most 200: each a MatchProjection served active (SV4 D9). An ended match is not listed (an unmatch, or a block, which ends it as an unmatch does), nor one whose other member's account is being or has been deleted (a deletion works as an unmatch; OD-60, H)."
+    },
+    "OwnChangeLimit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes_left",
+        "next_change_at"
+      ],
+      "properties": {
+        "changes_left": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "next_change_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "changes_left": {
+                "const": 0
+              }
+            },
+            "required": [
+              "changes_left"
+            ]
+          },
+          "then": {
+            "properties": {
+              "next_change_at": {
+                "$ref": "#/$defs/Instant"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "next_change_at": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "description": "What the owner has left of one field's change limit (SV2-L, D4; OD-64): how many changes the server would accept now and, only when there is none, the first whole second at which it would accept the next. A change is a different set of values; a first choice, own words and the display flag are none. The maximum is a transport ceiling, not the limit, which the setting holds."
+    },
+    "OwnChangeLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "gender",
+        "orientation",
+        "relationship_status",
+        "birth_date"
+      ],
+      "properties": {
+        "kind": {
+          "const": "own_change_limits"
+        },
+        "gender": {
+          "$ref": "#/$defs/OwnChangeLimit"
+        },
+        "orientation": {
+          "$ref": "#/$defs/OwnChangeLimit"
+        },
+        "relationship_status": {
+          "$ref": "#/$defs/OwnChangeLimit"
+        },
+        "birth_date": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "corrections_left"
+          ],
+          "properties": {
+            "corrections_left": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      },
+      "description": "The owner's own change limits (SV2-L, D4; OD-64), never returned to anyone else: each limited field's, and how many corrections of the birth date are left, which no time brings back. Answered before a profile exists. A client reads it before a member uses their last change, and again after a refusal rate_limited, whose code alone says neither what is left nor when. \"Looking for\" has no limit and is not in it. It carries no value, date held, past change or mark. Additive: every existing DTO is unchanged, and this discriminator joins AppResponse as earlier additions did."
     }
   }
 }

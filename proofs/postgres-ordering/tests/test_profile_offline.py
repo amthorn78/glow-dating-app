@@ -166,7 +166,8 @@ SUITE_LINES = {
     ),
     "profile value scan: clean": (
         "profile value scan: clean (133 member values held: coordinates, birth dates, times and"
-        " places, own words, sensitive values; 0 found in the same output)"
+        " places, own words, sensitive values, photo keys, references, credentials and bytes,"
+        " digests of values left; 0 found in the same output)"
     ),
 }
 
@@ -315,7 +316,8 @@ class ProfileScanTests(unittest.TestCase):
         )
         found_value = (
             "profile value scan: FOUND (133 member values held: coordinates, birth dates, times"
-            " and places, own words, sensitive values; 2 found in the same output)"
+            " and places, own words, sensitive values, photo keys, references, credentials and"
+            " bytes, digests of values left; 2 found in the same output)"
         )
         logs = {
             "a FOUND line, with clean words in a case's detail": (
@@ -349,8 +351,26 @@ class ProfileScanTests(unittest.TestCase):
         self.job.clean_log()
         self.job.results.unlink()
         status, printed = self.job.run()
-        self.assertEqual(status, profile_scan.PASSED)
+        self.assertEqual(status, profile_scan.REFUSED)
         self.assertIn("absent: nothing to scan or upload", printed)
+
+    def test_a_suite_that_held_or_read_nothing_is_refused(self) -> None:
+        # SV2-L (DM-116, BC10), as the composed scan has it: a clean line about nothing shows
+        # nothing.
+        whole = "".join(f"{line}\n" for line in SUITE_LINES.values())
+        for held in ("1040 secrets", "650 log records", "112 writes", "133 member values"):
+            with self.subTest(nothing=held):
+                self.assertEqual(whole.count(held), 1)
+                self.job.results.write_text("{}", encoding="utf-8")
+                none = f"0 {held.split(' ', 1)[1]}"
+                self.job.write("profile.log", whole.replace(held, none))
+                status, printed = self.job.run()
+                self.assertEqual(status, profile_scan.REFUSED)
+                self.assertIn("reported clean: False", printed)
+                self.assertFalse(self.job.results.exists())
+        self.job.results.write_text("{}", encoding="utf-8")
+        self.job.write("profile.log", whole)
+        self.assertEqual(self.job.run()[0], profile_scan.PASSED)
 
     def test_an_unreadable_secret_file_is_refused(self) -> None:
         for name in ("profile-secret-key", "profile-jwt-key.pem", profile_scan.PASSFILE):
@@ -724,10 +744,12 @@ class ProfilePlanTests(unittest.TestCase):
         # C2 (finding 15): 47 cases after C1, and C2's six; SV2 Stage B's eleven (DM-57 section 5:
         # the count changes with Stage B's cases); Stage B's correction C1's three (DM-58 item 9);
         # Stage B's correction C2's two (the exact-head review's F1 and F5). Re-pinned by SV2-R
-        # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below, the last in the plan.
-        self.assertEqual(profile_cases.CASE_COUNT, 77)
+        # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; and by SV2-L: its
+        # fourteen, named below too, the last in the plan.
+        self.assertEqual(profile_cases.CASE_COUNT, 91)
         self.assertEqual(len(profile_cases.plan()), profile_cases.CASE_COUNT)
-        self.assertEqual(profile_cases.plan()[69:], SV2R_CASES)
+        self.assertEqual(profile_cases.plan()[69:77], SV2R_CASES)
+        self.assertEqual(profile_cases.plan()[77:], SV2L_CASES)
 
     def test_sv2rs_own_cases_name_its_checks(self) -> None:
         # SV2-R (its brief, "Earlier tests"; DM-93 ZZ4, as SV3's correction B-C1's B_C1_CASES):
@@ -758,6 +780,29 @@ class ProfilePlanTests(unittest.TestCase):
             SV2R_CASES,
         )
 
+    def test_sv2ls_own_cases_name_its_checks(self) -> None:
+        # SV2-L (its brief's acceptance checks), as SV2-R's: its own cases, by name, each under its
+        # own prefix, naming at least one of its checks as "SV2-L <n>" and none of SV2's; and each
+        # check that needs this database, 1 to 9 and 12, named by a case. Check 10, the sweep's
+        # step, is the composed suite's, and 11 is every suite's.
+        entries = {entry.case_id: entry for entry in profile_cases.CASES}
+        named: set[str] = set()
+        for case_id in SV2L_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("sv2l."))
+                checks = {check for check in entries[case_id].checks if check in SV2L_CHECKS}
+                self.assertTrue(checks, "names at least one of SV2-L's checks")
+                named |= checks
+                self.assertFalse(
+                    {check for check in entries[case_id].checks if check.isdigit()},
+                    "no SV2 check number",
+                )
+        self.assertEqual(named, SV2L_CHECKS)
+        self.assertEqual(
+            tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv2l.")),
+            SV2L_CASES,
+        )
+
     def test_the_expected_routes_are_the_api_routes(self) -> None:
         # Read from services/api's URL configuration as text, without importing it.
         tree = ast.parse((API_ROOT / "glow_profiles" / "urls.py").read_text(encoding="utf-8"))
@@ -785,6 +830,24 @@ SV2R_CASES = (
     "sv2r.locks_serialize_on_the_toggles_pointer",
 )
 SV2R_CHECKS = frozenset(f"SV2-R {number}" for number in range(1, 13))
+# SV2-L's own cases, in the plan's order, and those of its acceptance checks that this suite holds.
+SV2L_CASES = (
+    "sv2l.two_changes_pass_and_the_third_waits_for_the_window",
+    "sv2l.what_is_not_a_change_is_never_counted_or_refused",
+    "sv2l.a_change_the_console_forces_is_free",
+    "sv2l.two_commands_at_once_take_one_change",
+    "sv2l.a_birth_date_has_one_correction_across_both_writers",
+    "sv2l.a_date_under_18_is_judged_before_the_limit",
+    "sv2l.a_withdrawal_is_never_refused_and_leaves_no_digest",
+    "sv2l.a_publication_applies_at_once_within_the_fixed_limits",
+    "sv2l.support_lifts_one_limit_and_no_other",
+    "sv2l.two_returns_within_90_days_mark_a_change",
+    "sv2l.a_digest_is_keyed_and_leaves_its_table_in_no_answer",
+    "sv2l.a_replay_answers_as_before_with_none_left",
+    "sv2l.the_read_says_what_the_next_command_meets",
+    "sv2l.malformed_direct_writes_are_refused",
+)
+SV2L_CHECKS = frozenset(f"SV2-L {number}" for number in (*range(1, 10), 12))
 
 
 # C3 (finding 3): the names a check's label may interpolate. Each holds a code, a route, a setting,
