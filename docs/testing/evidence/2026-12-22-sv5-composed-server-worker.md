@@ -2575,3 +2575,17 @@ App Manager 16, at the code head `75b6c65` and the records head `e1521c8`:
 No code changes, so the code head stays `75b6c65` and no further code review is needed.
 
 **DM-118** ([the report](../../continuity/dev-manager/reviews/2026-12-24-dm-118-sv5-c2-c2-words.md), `3c809f4`, a read of `82840d4`): both passages right, with three small pairs of words, applied by script. The manager read BE1's lines (`glow_notifications/delivery.py:675-709`, `sweeps.py:232-249`, `glow_domain/notifications.py:169`): after its commit, `_logout` discards the token of each of the session's devices, ten at most, and nothing checks the time between them. It then followed each lane between two of chat's turns, the retention's too, and found no further call to a provider. PR69 may merge under BE4.
+
+## C2's merge: SV5 is closed (24 December 2026)
+
+- **PR69** (SV5 C2 with C2-C1 and C2-C2, and App Manager 16's records) merged into `main` at `23c7429` on 24 December 2026, 10:51:42 UTC, with the expected head `6115f2e` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `75b6c65`.
+- **The gates, on `6115f2e`:**
+  - PR run 51566636566, first attempt: all thirteen jobs, with "Application checks passed"; API 1007, proof 505, contracts 55; ordering 56, 108 and 66, identity 55, profile 77, discovery 70, chat 80, composed 51; the deadlock run with 942 writes, 14 pushes and no deadlock, its control after 3.8 seconds;
+  - the exact-head reviews of `220acca` and `cd5d221` and the delta review of `75b6c65`, each finding with its disposition (DM-116, DM-117, DM-118);
+  - DM-117's read of everything but C2-C2, and DM-118's three conditions (BE4): its pairs in by script, nothing else added, the final run whole;
+  - **Codex** read `6115f2e` when asked (10:36 UTC) and again when the draft was marked ready (10:51 UTC), with no finding; its two earlier threads are answered and resolved.
+- **`main`'s push run** 51569510782 on `23c7429`: first attempt, all thirteen jobs, with "Application checks passed" (11:00:49 UTC); API 1007, proof 505, contracts 55, Stream proof 648; ordering 56, 108 and 66, identity 55, profile 77, discovery 70, chat 80, composed 51; the deadlock run with 648 writes, 22 pushes and no deadlock.
+- **The branch cleanup** (run 51569510764) deleted exactly four merged session branches, each head as recorded: `claude/amazing-lovelace-qcfg4w` (`e1521c8`), `claude/gallant-heisenberg-f9rel2` (`575b468`), `claude/quirky-lamport-6qzl35` (`0268d27`) and `docs/sv5-c2-review` (`01332f1`). It kept `main`, the four branches on `KEEP` and the unmerged `revert-62-…`.
+- **Pruned,** their links pinned at `23c7429`: the prompts of C2, C2-C1 and C2-C2, their three review prompts, and the consultations DM-116, DM-117, DM-118 and DM-107.
+- **What SV5 leaves,** each with its home: "Carried to SV5: closed" in the carried-items file; the P11 plan's "SV5 C1 carryforward" and "SV5 C2 carryforward". **What binds:** nothing starts the worker outside development and test; no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111); the chat provider's other five answers before the first real one (BC9); each real provider's deadline is set after a new count of the calls (BE2).
+- **Next:** SV2-L, the change limits of OD-64: its brief, for the Dev Manager's first read (D-07).
