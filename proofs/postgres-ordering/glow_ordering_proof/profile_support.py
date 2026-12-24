@@ -12,7 +12,8 @@ mail's codes, and Django's test client. Then:
   each object's bytes, their first 24, as their hex and their ``repr``, which any whole print of
   either contains, and, where the bytes are printable ASCII (the fixture's synthetic variant),
   their whole text (``add_bytes``; ``ObservedObjects``; ``ProfileContext.hold_media``; SV2-R's
-  correction C1, the carried entry N-c). It holds them only to show that none is ever logged,
+  correction C1, the carried entry N-c); and, since SV2-L, each digest of a value a member left
+  (``ProfileContext.hold_digests``). It holds them only to show that none is ever logged,
   printed or written; it never prints one.
 - ``ProfileContext``: the member routes, each served body checked against its DTO with the
   contract's own schema (``schema_check.check_body``), so an extra field fails; and helpers that
@@ -66,6 +67,7 @@ FILTERS = "/api/v1/profile/filters"
 AREA = "/api/v1/profile/area"
 NEAREST = "/api/v1/profile/area/nearest"
 CATALOG = "/api/v1/profile/catalog"
+LIMITS = "/api/v1/profile/change-limits"
 CONSENT = "/api/v1/consent"
 SENSITIVE = "/api/v1/consent/sensitive"
 ADULT = "/api/v1/eligibility/adult"
@@ -409,6 +411,10 @@ class ProfileContext:
     def get(self, member: Member, path: str, kind: str) -> dict[str, Any]:
         return self.data(self.call(member, "GET", path), kind, f"GET {path}")
 
+    def limits(self, member: Member) -> dict[str, Any]:
+        """What the member has left of each change limit (SV2-L's D4)."""
+        return self.get(member, LIMITS, "own_change_limits")
+
     # -- commands through the routes --------------------------------------------------------
 
     def command(self, member: Member, path: str, body: dict[str, Any]) -> Reply:
@@ -673,6 +679,15 @@ class ProfileContext:
         for key, data in list(storage.objects.items()):
             self.values.add(key)
             self.values.add_bytes(data)
+
+    def hold_digests(self) -> None:
+        """SV2-L, after each case: every digest of a value left that the counted changes hold. A
+        case that has one erased or swept holds it first."""
+        from glow_persistence.models import ProfileChange
+
+        rows = ProfileChange.objects.filter(left_digest__isnull=False)
+        for digest in rows.values_list("left_digest", flat=True):
+            self.values.add(digest)
 
     def media(self, member: Member) -> dict[str, Any]:
         return self.get(member, MEDIA, "media_collection")

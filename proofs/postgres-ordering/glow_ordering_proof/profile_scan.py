@@ -1,7 +1,7 @@
 """The job's secret check of the profile suite's output (SV2 Stage A; its brief's D12 and
 acceptance check 12), as ``identity_scan`` is for the identity suite.
 
-The Database proof checks job runs it after the profile suite::
+The profile suite's own job, "Database proof checks (profile)", runs it after the suite::
 
     python -m glow_ordering_proof.profile_scan <directory> <log> <results JSON>
 
@@ -11,8 +11,10 @@ settings' ``SECRET_KEY`` and JWT signing key, the profile database's marker, the
 marker (in ``identity-marker``; DM-96 AG1), the PostgreSQL superuser's password and every
 password in the passfile. It looks for each in the suite's log and
 in its results JSON, and it reads the suite's own result line for each of its scans (its secrets
-and its member values), which must say clean with 0 found. It passes only when no value is found
-in either file and the suite reported both scans clean. On a refusal it removes the results
+and its member values), which must say clean with 0 found, of at least one value held and at least
+one log record and one write read: a scan of nothing shows nothing (SV2-L; DM-116, BC10, as
+``composed_scan`` has it). It passes only when the results JSON is there, no value is found in
+either file and the suite reported both scans clean. On a refusal it removes the results
 JSON, so nothing is left to upload. It prints counts and file names only, never a value or a
 line of either file, and imports nothing outside the standard library and ``identity_scan``.
 """
@@ -37,20 +39,20 @@ PASSFILE = "passfile"
 KEY_FILES = ("profile-jwt-key.pem",)
 SUITE_CLEAN = ("profile secret scan: clean", "profile value scan: clean")
 # The suite's own result lines, each read as a whole line (C2, finding 15): exactly one line for
-# each scan, at the start of its line, clean, with 0 found. The word "clean" elsewhere in the log
-# (a case's detail, say) counts for nothing.
+# each scan, at the start of its line, clean, with 0 found, and with no 0 for what was held or read.
+# The word "clean" elsewhere in the log (a case's detail, say) counts for nothing.
 SUITE_RESULT_LINES = (
     (
         "profile secret scan: ",
         re.compile(
-            r"profile secret scan: clean \(\d+ secrets held; 0 found in \d+ log records,"
-            r" \d+ writes and the results JSON\)"
+            r"profile secret scan: clean \([1-9]\d* secrets held; 0 found in [1-9]\d* log records,"
+            r" [1-9]\d* writes and the results JSON\)"
         ),
     ),
     (
         "profile value scan: ",
         re.compile(
-            r"profile value scan: clean \(\d+ member values held: [a-z ,]+;"
+            r"profile value scan: clean \([1-9]\d* member values held: [a-z ,]+;"
             r" 0 found in the same output\)"
         ),
     ),
@@ -95,7 +97,8 @@ class Scan:
     suite_clean: bool
 
     def passed(self) -> bool:
-        return self.found_in_log == 0 and self.found_in_results == 0 and self.suite_clean
+        found = self.found_in_log + self.found_in_results
+        return found == 0 and self.results_present and self.suite_clean
 
 
 def scan(directory: Path, log: Path, results: Path) -> Scan:

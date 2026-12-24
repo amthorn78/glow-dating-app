@@ -1,9 +1,10 @@
 """The profile cases (SV2 Stage A; its brief's acceptance checks 1 to 9, 11 and 12, with D2 to
 D9, D11, D13, D17 and D18; SV2 Stage B, checks 10 and 13 with check 9's photo requirement and
 checks 11 and 12 for the photo routes, with D9, D10, D17 and D19; SV2-R, its brief's acceptance
-checks 1 to 7 and 9 as ``"SV2-R <n>"``, in its own ``sv2r.`` cases, the last in the plan), each run
-through the HTTP endpoints with Django's test client on the disposable profile database, signed in
-through SV1's identity routes.
+checks 1 to 7 and 9 as ``"SV2-R <n>"``, in its own ``sv2r.`` cases; SV2-L, its brief's checks 1 to 9
+and 12 as ``"SV2-L <n>"``, in its own ``sv2l.`` cases, the last in the plan), each run through the
+HTTP endpoints with Django's test client on the disposable profile database, signed in through SV1's
+identity routes.
 
 Every case makes its own synthetic members. Settings are global: a case that publishes adds test
 values only (no launch value changes), and every case reads the catalog it acts on. Each case
@@ -30,6 +31,7 @@ from glow_ordering_proof.profile_support import (
     CONSENT,
     FIELDS,
     FILTERS,
+    LIMITS,
     LOS_ANGELES,
     MEDIA,
     NEAREST,
@@ -69,9 +71,9 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned (C2, finding 15): a case lost or added without this changing
 # fails the run before any case runs, and the offline tests. SV2 Stage B's correction C2 adds
-# two (a hold stopping the check's approval; migration 0008's constraints), and SV2-R eight, its
-# own ``sv2r.`` cases (OD-68; DM-93 ZZ4).
-CASE_COUNT = 77
+# two (a hold stopping the check's approval; migration 0008's constraints), SV2-R eight, its own
+# ``sv2r.`` cases (OD-68; DM-93 ZZ4), and SV2-L fourteen, its own ``sv2l.`` cases (OD-64).
+CASE_COUNT = 91
 
 
 def case(
@@ -1581,6 +1583,8 @@ EXPECTED_PROFILE_ROUTES = frozenset(
         # SV2 Stage B: F05's member routes (D10, D11); no provider, system or staff step.
         "api/v1/media",
         "api/v1/media/<uuid:asset_id>",
+        # SV2-L (its D4): what the member has left of each change limit.
+        "api/v1/profile/change-limits",
     }
 )
 
@@ -2497,6 +2501,7 @@ def adult_age_years(ctx: ProfileContext) -> str:
 
     from glow_domain.identity import AccountId
     from glow_identity.age import OrmAgeAssurance
+    from glow_profiles import staff
 
     member = ctx.member()
     account = AccountId(str(member.account_id))
@@ -2504,6 +2509,17 @@ def adult_age_years(ctx: ProfileContext) -> str:
     today = db_today()
     expect(port.age_years(account, today) is None, "None while the state is unknown")
     for born, years in ((years_ago(30, days=1), 29), (years_ago(30), 30), (years_ago(18), 18)):
+        if years == 18:
+            # SV2-L (OD-64): a first date and one correction are the member's own. The third date
+            # needs support, so the case lifts this member's limit, by D7's operation.
+            lifted = staff.lift_change_limit(
+                member.account_id,
+                "birth_date",
+                staff_subject=STAFF,
+                reason="SV2-proof",
+                request_id=uuid4(),
+            )
+            expect(lifted.outcome == "applied", "support lifts the limit before the third date")
         ctx.data(ctx.adult(member, born), "own_age_state", "a passing date")
         found = port.age_years(account, today)
         expect(type(found) is int, "an integer, never the date")
@@ -3020,6 +3036,7 @@ def ownership(ctx: ProfileContext) -> str:
         SENSITIVE,
         ADULT,
         BIRTH,
+        LIMITS,
     )
     for path in paths:
         ctx.refused(ctx.call(owner, "GET", path, bearer=False), 401, "unauthenticated", path)
@@ -3546,11 +3563,11 @@ def media_check(ctx: ProfileContext) -> str:
     row = _asset_row(str(pending))
     expect(row.state == "removal_pending" and row.approved_variant_ref is None, "still removed")
     subjects = set(
-        StaffAudit.objects.filter(action__in=["approve", "reject"]).values_list(
-            "staff_subject", flat=True
-        )
+        StaffAudit.objects.filter(
+            action__in=["approve", "reject"], object_id__in=[asset_id, photo, pending]
+        ).values_list("staff_subject", flat=True)
     )
-    expect(subjects == {"system:photo-check"}, "every approval and rejection is the system's")
+    expect(subjects == {"system:photo-check"}, "each of these photos' decisions is the system's")
     return "approve and reject are the check's (system); restriction kept; removal never undone"
 
 
@@ -4039,6 +4056,22 @@ def pointers_order(ctx: ProfileContext) -> str:
         )
         expect(restricted.outcome == "applied", "a restriction")
         _edit(ctx, member)
+        # SV2-L's D3: both birth date writers and the change limits' read, each taking the limits'
+        # pointer in its one first call. ``consent.onboarding`` is the recompute's.
+        both = tuple(sorted([ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS]))
+        born, mark = years_ago(41), len(calls)
+        ctx.data(ctx.adult(member, born), "own_age_state", "adult_check")
+        expect(calls[mark][1] == both, "adult_check takes both of its pointers at once")
+        mark = len(calls)
+        ctx.data(ctx.birth_input(member, born), "birth_input", "save_birth_input")
+        expect(calls[mark][1] == both, "the birth input takes the limits with the consent")
+        mark = len(calls)
+        ctx.limits(member)
+        expect(
+            [names for _, names in calls[mark:]]
+            == [tuple(sorted([*ps.CATALOG_SETTINGS, ps.CHANGE_LIMITS]))],
+            "the change limits' read takes theirs with the catalog's, in one call",
+        )
         current = settings_store.read_unlocked(ps.HISTORY).content
         expect(ctx.publish(ps.HISTORY, current).outcome == "applied", "a history publication")
     transactions: dict[int, list[tuple[str, ...]]] = {}
@@ -4219,21 +4252,23 @@ def _approved_while_off(ctx: ProfileContext, member: Any) -> UUID:
 
 
 def _photo_snapshot(asset_id: UUID, account_id: UUID) -> tuple[Any, ...]:
-    """What an approval, a rejection or a recheck could write for one photo and its profile."""
-    from glow_persistence.models import OutboxEvent, StaffAudit
+    """What an approval, a rejection or a recheck could write for one photo and its profile: every
+    column of the photo, its objects and the profile, the account's ``eligibility_version``, and
+    each audit row and event about either."""
+    from glow_persistence.models import MediaAsset, MediaObject, OutboxEvent, Profile, StaffAudit
 
-    row = _asset_row(str(asset_id))
     profile = _profile_row(account_id)
     return (
-        row.state,
-        row.version,
-        row.approved_variant_ref,
-        row.review_ref,
-        row.rejection_reason,
-        profile.state,
-        profile.version,
-        StaffAudit.objects.filter(object_id=asset_id).count(),
-        OutboxEvent.objects.filter(aggregate_id__in=[asset_id, profile.pk]).count(),
+        MediaAsset.objects.filter(pk=asset_id).values_list().get(),
+        tuple(MediaObject.objects.filter(asset_id=asset_id).order_by("pk").values_list()),
+        Profile.objects.filter(pk=profile.pk).values_list().get(),
+        _account(account_id).eligibility_version,
+        tuple(StaffAudit.objects.filter(object_id=asset_id).order_by("pk").values_list()),
+        tuple(
+            OutboxEvent.objects.filter(aggregate_id__in=[asset_id, profile.pk])
+            .order_by("pk")
+            .values_list()
+        ),
     )
 
 
@@ -4855,6 +4890,1364 @@ def sv2r_locks(ctx: ProfileContext) -> str:
     )
 
 
+# =============================================================================================
+# SV2-L (its brief's D1 to D7; OD-64; DM-119): the change limits. SV2-L's own cases, under their
+# own prefix, naming SV2-L's acceptance checks as "SV2-L <n>". Check 10, the sweep's step, is the
+# composed suite's, and check 11 is every suite's.
+#
+# No case waits. Where one needs an older change, it moves that row's own time in the disposable
+# database (``_moved``): a harness write, which no code of SV2-L's makes.
+# =============================================================================================
+
+# Three values of each limited field, each one a member can hold alone: gender's and relationship
+# status's are the launch lists', orientation's are the suite's own.
+LIMITED_VALUES = {
+    "gender": ("woman", "man", "non-binary"),
+    "orientation": ORIENTATION_VALUES,
+    "relationship_status": (
+        "single",
+        "separated-or-divorcing",
+        "partnered-open-or-non-monogamous",
+    ),
+}
+
+
+def _database_now() -> Any:
+    """The database's clock, which every window runs by (D3)."""
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT clock_timestamp()")
+        return cursor.fetchone()[0]
+
+
+def _choosing_member(ctx: ProfileContext) -> Any:
+    """A member with a profile and the sensitive-fields consent who has chosen nothing yet, so each
+    of the three limited fields is open to them."""
+    ctx.ensure_test_lists()
+    for value in LIMITED_VALUES["relationship_status"][1:]:
+        ctx.values.add(value)
+    member = ctx.member()
+    ctx.accept_onboarding(member)
+    ctx.data(ctx.profile(member), "own_profile", "the profile")
+    ctx.data(ctx.sensitive(member, "accepted"), "sensitive_consent", "the sensitive consent")
+    return member
+
+
+def _choose(ctx: ProfileContext, member: Any, limited: str, *values: str) -> None:
+    """Each value in turn, through the member's own route."""
+    for value in values:
+        ctx.data(ctx.field(member, limited, [value]), "own_profile_fields", "a choice that passes")
+
+
+def _choice(
+    ctx: ProfileContext, member: Any, limited: str, chosen: str, *, ahead: int = 0
+) -> dict[str, Any]:
+    """One field's own command, which expects the version the field has now, or ``ahead`` more."""
+    version = ctx.get(member, FIELDS, "own_profile_fields")[limited]["version"]
+    return {
+        "operation": "profile_field",
+        "meta": ctx.meta(version + ahead),
+        "policy_version": ctx.catalog(member)["policy_version"],
+        "field": limited,
+        "value_ids": [chosen],
+        "own_words": None,
+        "shown": False,
+    }
+
+
+def _changes_of(member: Any, limited: str) -> list[Any]:
+    """The member's counted changes in one field, the oldest first."""
+    from glow_persistence.models import ProfileChange
+
+    rows = ProfileChange.objects.filter(account_id=member.account_id, field=limited)
+    return list(rows.order_by("changed_at", "id"))
+
+
+def _moved(row: Any, moment: Any) -> None:
+    """HARNESS WRITE: one change's own time, moved in the disposable database, as no case waits."""
+    from glow_persistence.models import ProfileChange
+
+    moved = ProfileChange.objects.filter(pk=row.pk).update(changed_at=moment)
+    expect(moved == 1, "the harness moves one change's time")
+
+
+def _limits_snapshot(account_id: UUID) -> tuple[Any, ...]:
+    """Every column of every row a change of a limited field or of the birth date could write for
+    one account, with the numbers of events and of audit rows."""
+    from glow_persistence.models import (
+        AccountAgeState,
+        AppAccount,
+        BirthInput,
+        EngineIdentity,
+        IdempotencyRecord,
+        OutboxEvent,
+        Profile,
+        ProfileChange,
+        ProfileFieldChoice,
+        StaffAudit,
+    )
+
+    own = (AccountAgeState, BirthInput, EngineIdentity, Profile, ProfileChange, ProfileFieldChoice)
+    return (
+        AppAccount.objects.filter(pk=account_id).values_list().get(),
+        [
+            list(model.objects.filter(account_id=account_id).order_by("pk").values())
+            for model in own
+        ],
+        list(IdempotencyRecord.objects.filter(actor_id=account_id).order_by("pk").values()),
+        OutboxEvent.objects.count(),
+        StaffAudit.objects.count(),
+    )
+
+
+def _refused_by_its_limit(
+    ctx: ProfileContext, member: Any, send: Callable[..., Any], *given: Any, **more: Any
+) -> bool:
+    """Whether a command is refused as D3 says: ``rate_limited`` (429) in the contract's Error,
+    never retryable, with no ``Retry-After``, and with nothing written for the member."""
+    from glow_ordering_proof.schema_check import check_body
+
+    before = _limits_snapshot(member.account_id)
+    reply = send(member, *given, **more)
+    answer = reply.body or {}
+    return (
+        reply.status == 429
+        and not check_body("Error", answer)
+        and answer.get("code") == "rate_limited"
+        and answer.get("retryable") is False
+        and "retry-after" not in ctx.headers[-1].lower()
+        and _limits_snapshot(member.account_id) == before
+    )
+
+
+def _corrections(ctx: ProfileContext, member: Any) -> int:
+    return int(ctx.limits(member)["birth_date"]["corrections_left"])
+
+
+def _lift(member: Any, limited: str, **more: Any) -> Any:
+    from glow_profiles import staff
+
+    return staff.lift_change_limit(
+        member.account_id, limited, **{"staff_subject": STAFF, "request_id": uuid4(), **more}
+    )
+
+
+@case("sv2l.two_changes_pass_and_the_third_waits_for_the_window", "SV2-L 1", "OD-64")
+def sv2l_two_changes(ctx: ProfileContext) -> str:
+    from datetime import timedelta
+    from unittest import mock
+
+    from django.utils import timezone
+    from glow_profiles import operations
+
+    member = _choosing_member(ctx)
+    window = timedelta(days=30)
+    for limited, (first, second, third) in LIMITED_VALUES.items():
+        _choose(ctx, member, limited, first)
+        expect(_changes_of(member, limited) == [], "the first choice in a field is not a change")
+        began = _database_now()
+        _choose(ctx, member, limited, second, third)
+        ended = _database_now()
+        rows = _changes_of(member, limited)
+        expect(len(rows) == 2 and all(row.counts for row in rows), "two changes pass, each counted")
+        expect(
+            all(began <= row.changed_at <= ended for row in rows), "each at the database's own time"
+        )
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, limited, [first]),
+            "the third change is refused, with nothing written",
+        )
+        # The window is the database's clock's: the process's own, a month ahead, frees nothing.
+        wanted, later = _choice(ctx, member, limited, first), timezone.now() + timedelta(days=31)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            refused = operations.set_field(member.account_id, wanted)
+        expect(refused.code == "rate_limited", "refused whatever the process's clock says")
+        _moved(rows[0], _database_now() - window + timedelta(minutes=1))
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, limited, [first]),
+            "refused while the first change is a minute short of 30 days old",
+        )
+        _moved(rows[0], _database_now() - window)
+        _choose(ctx, member, limited, first)
+        expect(
+            [row.field for row in _changes_of(member, limited)] == [limited] * 3,
+            "it passes once the first is 30 days old, and counts",
+        )
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, limited, [second]),
+            "the next is refused: two changes count again",
+        )
+    return "in each of the three fields: two changes, no third until the first is 30 days old"
+
+
+@case("sv2l.what_is_not_a_change_is_never_counted_or_refused", "SV2-L 1", "OD-64")
+def sv2l_not_a_change(ctx: ProfileContext) -> str:
+    from glow_persistence.models import ProfileChange
+
+    member = _choosing_member(ctx)
+    # "Not stated" is a value: chosen first it is no change, and leaving it, or going back, is one.
+    for limited in ("orientation", "relationship_status"):
+        _choose(ctx, member, limited, "not-stated")
+        expect(_changes_of(member, limited) == [], "an explicit first not stated is no change")
+        _choose(ctx, member, limited, LIMITED_VALUES[limited][0])
+        expect(len(_changes_of(member, limited)) == 1, "the value after it is one")
+        _choose(ctx, member, limited, "not-stated")
+        expect(len(_changes_of(member, limited)) == 2, "and so is not stated again")
+    _choose(ctx, member, "gender", *LIMITED_VALUES["gender"])
+    left = ctx.limits(member)
+    expect(
+        [left[limited]["changes_left"] for limited in LIMITED_VALUES] == [0, 0, 0],
+        "no change is left in any of the three",
+    )
+    counted = ProfileChange.objects.filter(account_id=member.account_id).order_by("pk")
+    before = list(counted.values())
+    # With none left: the member's own words, the display flag and the same value again.
+    for limited, held, spoken in (
+        ("gender", "non-binary", f"Own {uuid4().hex[:6]}"),
+        ("orientation", "not-stated", f"Own {uuid4().hex[:6]}"),
+        ("relationship_status", "not-stated", None),
+    ):
+        for own_words, shown in ((spoken, False), (spoken, True), (None, True), (None, False)):
+            ctx.data(
+                ctx.field(member, limited, [held], own_words=own_words, shown=shown),
+                "own_profile_fields",
+                "own words, the flag or the same value again",
+            )
+    # "Looking for" has no limit, however often it changes.
+    for _ in range(3):
+        _choose(ctx, member, "looking_for", "long-term", "short-term", "casual", "new-friends")
+    expect(list(counted.values()) == before, "none of them counts, or touches a counted change")
+    return "own words, the flag, the same value and looking for pass with no change left"
+
+
+@case("sv2l.a_change_the_console_forces_is_free", "SV2-L 1", "SV2-L 12", "D2", "OD-64")
+def sv2l_forced(ctx: ProfileContext) -> str:
+    from glow_domain import profile_settings as ps
+    from glow_profiles import settings_store
+
+    # 1. The console retires the value held, with no change left.
+    member = _choosing_member(ctx)
+    retiring = f"fixture-forced-{uuid4().hex[:8]}"
+    content = copy.deepcopy(settings_store.read_unlocked(ps.GENDER_LIST).content)
+    content["values"].append({"id": retiring, "label": "Fixture forced", "retired": False})
+    expect(ctx.publish(ps.GENDER_LIST, content).outcome == "applied", "a value is added")
+    _choose(ctx, member, "gender", "woman", "man", retiring)
+    rows = _limits_snapshot(member.account_id)[1][4]
+    expect(len(rows) == 2, "both changes are used")
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.field, "gender", ["woman"]),
+        "while the value held is offered, another is refused",
+    )
+    content["values"][-1]["retired"] = True
+    expect(ctx.publish(ps.GENDER_LIST, content).outcome == "applied", "the value held is retired")
+    ctx.refused(
+        ctx.field(member, "gender", [retiring], own_words=f"Own {uuid4().hex[:6]}"),
+        400,
+        "invalid_request",
+        "not even new own words can be saved with it",
+    )
+    expect(
+        ctx.limits(member)["gender"] == {"changes_left": 1, "next_change_at": None},
+        "the read says that a change is possible now",
+    )
+    _choose(ctx, member, "gender", "woman")
+    expect(
+        _limits_snapshot(member.account_id)[1][4] == rows, "it counts nothing: no row, none moved"
+    )
+    expect(ctx.limits(member)["gender"]["changes_left"] == 0, "and there is none left again")
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.field, "gender", ["man"]),
+        "the change after the free one is refused",
+    )
+    # 2. The pick limit, lowered below the set held. A set's order is no change either.
+    several = _choosing_member(ctx)
+    a, b, c = ORIENTATION_VALUES
+    launch = settings_store.read_unlocked(ps.ORIENTATION_LIST).content
+    expect(launch["pick_limit"] == 1, "one value at launch")
+    try:
+        raised = ctx.publish(ps.ORIENTATION_LIST, {**launch, "pick_limit": 3})
+        expect(raised.outcome == "applied", "the pick limit is raised")
+        for values, counted in (
+            ([a, b], 0),
+            ([b, a], 0),
+            ([a, b, c], 1),
+            ([c, a, b], 1),
+            ([b, c], 2),
+            ([c, b], 2),
+        ):
+            ctx.data(ctx.field(several, "orientation", values), "own_profile_fields", "a set")
+            expect(
+                len(_changes_of(several, "orientation")) == counted,
+                "another set counts, and the same one in another order does not",
+            )
+        expect(
+            _refused_by_its_limit(ctx, several, ctx.field, "orientation", [a, b]),
+            "with none left, another set is refused",
+        )
+    finally:
+        lowered = ctx.publish(ps.ORIENTATION_LIST, launch)
+    expect(lowered.outcome == "applied", "the pick limit is lowered below the set held")
+    rows = _limits_snapshot(several.account_id)[1][4]
+    expect(ctx.limits(several)["orientation"]["changes_left"] == 1, "the read says one is possible")
+    _choose(ctx, several, "orientation", b)
+    expect(_limits_snapshot(several.account_id)[1][4] == rows, "the forced change counts nothing")
+    expect(
+        _refused_by_its_limit(ctx, several, ctx.field, "orientation", [a]),
+        "and the next is refused",
+    )
+    return "a retired value and a lowered pick limit are replaced free, once, with none left"
+
+
+@case("sv2l.two_commands_at_once_take_one_change", "SV2-L 2", "OD-64")
+def sv2l_two_commands(ctx: ProfileContext) -> str:
+    from glow_domain.chat import TransactionProbe
+    from glow_profiles import operations
+
+    from glow_ordering_proof.concurrency import Hold, PidSlot, Worker
+    from glow_ordering_proof.observe import observe_lock_wait
+
+    def together(first: Callable[[Any], Any], second: Callable[[], Any]) -> tuple[Any, Any, Any]:
+        """The first command, held once it has written and before it commits; the second, started
+        then and seen waiting; the first, let go."""
+        hold, slot = Hold(), PidSlot()
+        holder, arriver = Worker("sv2l-first"), Worker("sv2l-second")
+        try:
+            probe = TransactionProbe(on_begin=slot.set, before_commit=hold.point)
+            one = holder.submit(lambda: first(probe))
+            expect(hold.wait_held(), "the first command holds the account row")
+            arriver_pid = arriver.run(_backend_pid)
+            other = arriver.submit(second)
+            wait = observe_lock_wait(arriver_pid, holder_pid=slot.wait(), finished=other.done)
+            hold.release.set()
+            return one.result(timeout=30), other.result(timeout=30), wait
+        finally:
+            hold.release.set()
+            holder.close()
+            arriver.close()
+
+    waits = []
+    # 1. Two choices of a gender with one change left. Each expects the version it would meet if
+    # the other had gone first, so nothing but the limit can refuse the second.
+    member = _choosing_member(ctx)
+    _choose(ctx, member, "gender", "woman", "man")
+    expect(ctx.limits(member)["gender"]["changes_left"] == 1, "one change is left")
+    choices = [
+        _choice(ctx, member, "gender", chosen, ahead=ahead)
+        for ahead, chosen in enumerate(("non-binary", "woman"))
+    ]
+    first, second, wait = together(
+        lambda probe: operations.set_field(member.account_id, choices[0], probe=probe),
+        lambda: operations.set_field(member.account_id, choices[1]),
+    )
+    waits.append(wait)
+    expect(wait.observed, "the second choice waited on the first's account row lock")
+    expect(first.outcome == "applied", "the first takes the last change")
+    expect(
+        (second.outcome, second.code, second.reason)
+        == ("refused", "rate_limited", "change_limit:gender"),
+        "the second is refused by the limit",
+    )
+    expect(len(_changes_of(member, "gender")) == 2, "one change is counted for the two")
+    ctx.remember(member.account_id, choices[0])
+
+    # 2. The birth date, with its one correction left, across its two writers, in both orders.
+    # Each expects its own record's version, so the account row's lock alone orders the two.
+    def dated(days: int) -> tuple[Any, dict[str, Any], dict[str, Any]]:
+        born, eligibility, chart = (years_ago(years, days=-days) for years in (30, 31, 32))
+        one = ctx.member()
+        ctx.accept_onboarding(one)
+        ctx.data(ctx.adult(one, born), "own_age_state", "the first date")
+        ctx.data(ctx.birth_input(one, born), "birth_input", "the birth input")
+        ctx.values.add(eligibility)
+        checked = {
+            "operation": "adult_check",
+            "meta": ctx.meta(ctx.get(one, ADULT, "own_age_state")["version"]),
+            "birth_date": eligibility,
+        }
+        return one, checked, ctx.birth_body(one, chart)
+
+    born, checked, entered = dated(61)
+    first, second, wait = together(
+        lambda probe: operations.adult_check(born.account_id, checked, probe=probe),
+        lambda: operations.save_birth_input(born.account_id, entered),
+    )
+    waits.append(wait)
+    expect(wait.observed, "the birth input waited on the eligibility step's account row lock")
+    expect(first.outcome == "applied", "the eligibility step takes the correction")
+    expect(
+        (second.outcome, second.code, second.reason)
+        == ("refused", "rate_limited", "change_limit:birth_date"),
+        "the birth input is refused by the limit",
+    )
+    expect(len(_changes_of(born, "birth_date")) == 1, "one correction is counted for the two")
+    ctx.remember(born.account_id, checked)
+    born, checked, entered = dated(62)
+    checked["meta"]["expected_version"] += 1
+    first, second, wait = together(
+        lambda probe: operations.save_birth_input(born.account_id, entered, probe=probe),
+        lambda: operations.adult_check(born.account_id, checked),
+    )
+    waits.append(wait)
+    expect(wait.observed, "the eligibility step waited on the birth input's account row lock")
+    expect(first.outcome == "applied", "the birth input takes the correction")
+    expect(
+        (second.outcome, second.code, second.reason)
+        == ("refused", "rate_limited", "change_limit:birth_date"),
+        "the eligibility step is refused by the limit",
+    )
+    expect(len(_changes_of(born, "birth_date")) == 1, "again, one correction for the two")
+    ctx.remember(born.account_id, entered)
+    return "one of each two passes; " + "; ".join(seen.summary() for seen in waits)
+
+
+@case("sv2l.a_birth_date_has_one_correction_across_both_writers", "SV2-L 3", "SV2-L 12", "OD-64")
+def sv2l_birth_date(ctx: ProfileContext) -> str:
+    from datetime import timedelta
+
+    from glow_persistence.models import AccountAgeState, BirthInput
+
+    def held(member: Any) -> tuple[str, str]:
+        row = AccountAgeState.objects.get(account_id=member.account_id)
+        return row.state, row.birth_date.isoformat()
+
+    # 1. At the eligibility step.
+    first, other, third = (years_ago(years, days=-71) for years in (30, 31, 32))
+    member = ctx.member()
+    ctx.accept_onboarding(member)
+    expect(_corrections(ctx, member) == 1, "one correction, before any date")
+    ctx.data(ctx.adult(member, first), "own_age_state", "the first date")
+    ctx.data(ctx.adult(member, first), "own_age_state", "the same date again")
+    ctx.data(ctx.birth_input(member, first), "birth_input", "the birth input, with that date")
+    expect(_changes_of(member, "birth_date") == [], "none of them is a change")
+    ctx.data(ctx.adult(member, other), "own_age_state", "the one correction")
+    rows = _changes_of(member, "birth_date")
+    expect(len(rows) == 1 and rows[0].counts, "it counts")
+    expect(
+        (rows[0].left_digest, rows[0].returned, rows[0].marked) == (None, False, False),
+        "its row holds nothing of either date",
+    )
+    expect(_corrections(ctx, member) == 0, "none is left")
+    for born in (third, first):
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.adult, born),
+            "the next date is refused at the eligibility step, the first one too",
+        )
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.birth_input, born),
+            "and at the birth input, with no revision written",
+        )
+    expect(held(member) == ("self_declared_adult", other), "the corrected date is held")
+    stored = _found_in_database((third,))
+    expect(stored == [], f"no table holds a date the limit refused{_named(stored)}")
+    # With none left, the date held passes at both writers, and a new time of birth with it.
+    ctx.data(ctx.adult(member, other), "own_age_state", "the date held")
+    ctx.data(ctx.birth_input(member, other), "birth_input", "the date held, at the birth input")
+    ctx.data(
+        ctx.birth_input(member, other, local_time="05:16:28"),
+        "birth_input",
+        "another time of birth",
+    )
+    expect(len(_changes_of(member, "birth_date")) == 1, "nothing more is counted")
+    # No window: the correction still counts more than a year later.
+    _moved(rows[0], _database_now() - timedelta(days=400))
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.adult, third),
+        "a year later the next date is still refused",
+    )
+    # 2. At the birth input: the correction is the same one, for both writers.
+    first, other, third = (years_ago(years, days=-72) for years in (30, 31, 32))
+    entrant = ctx.member()
+    ctx.accept_onboarding(entrant)
+    ctx.data(ctx.adult(entrant, first), "own_age_state", "the first date")
+    ctx.data(ctx.birth_input(entrant, other), "birth_input", "the correction, at the birth input")
+    expect(len(_changes_of(entrant, "birth_date")) == 1, "it counts")
+    expect(_corrections(ctx, entrant) == 0, "none is left at either writer")
+    revisions = BirthInput.objects.filter(account_id=entrant.account_id).count()
+    expect(
+        _refused_by_its_limit(ctx, entrant, ctx.birth_input, third),
+        "a second correction at the birth input is refused",
+    )
+    expect(
+        _refused_by_its_limit(ctx, entrant, ctx.adult, third),
+        "and at the eligibility step",
+    )
+    expect(
+        BirthInput.objects.filter(account_id=entrant.account_id).count() == revisions,
+        "no revision holds the refused date",
+    )
+    expect(held(entrant) == ("self_declared_adult", other), "the corrected date is held")
+    return "a first date, one correction and no second, at each writer and across the two"
+
+
+@case("sv2l.a_date_under_18_is_judged_before_the_limit", "SV2-L 3", "SV2-L 6", "OD-64")
+def sv2l_under_18(ctx: ProfileContext) -> str:
+    from glow_persistence.models import AccountAgeState, StaffAudit
+
+    minor = years_ago(16, days=-29)
+
+    def age(member: Any) -> Any:
+        return AccountAgeState.objects.get(account_id=member.account_id)
+
+    # 1. No correction left: the date under 18 resets the state all the same, at each writer, and
+    # no date brings the account back, before or after support tries.
+    for route in (ADULT, BIRTH):
+        first, other, third = (years_ago(years, days=-81) for years in (30, 31, 32))
+        member = ctx.member()
+        ctx.accept_onboarding(member)
+        ctx.data(ctx.adult(member, first), "own_age_state", "the first date")
+        ctx.data(ctx.birth_input(member, other), "birth_input", "the one correction")
+        expect(_corrections(ctx, member) == 0, "none is left")
+        failing = ctx.adult(member, minor) if route == ADULT else ctx.birth_input(member, minor)
+        ctx.refused(failing, 403, "forbidden", "a date under 18, with no correction left")
+        row = age(member)
+        expect(row.state == "unknown" and row.birth_date is None, "the reset commits")
+        expect(len(_changes_of(member, "birth_date")) == 1, "a date under 18 counts nothing")
+        for born in (other, first, third):
+            expect(
+                _refused_by_its_limit(ctx, member, ctx.adult, born),
+                "every passing date after it is refused, the one held before it too",
+            )
+        audits = StaffAudit.objects.count()
+        lifted = _lift(member, "birth_date", reason="SV2-L-proof")
+        expect(
+            (lifted.outcome, lifted.code, lifted.reason)
+            == ("refused", "state_conflict", "age_state_unknown"),
+            "support's lift is refused while the age state is unknown",
+        )
+        expect(StaffAudit.objects.count() == audits, "with nothing audited")
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.adult, other),
+            "a passing date is refused after the attempted lift too",
+        )
+        expect(age(member).state == "unknown", "the account stays without the adult pass")
+    # 2. One correction left: the passing date after the reset takes it, even the date held before.
+    member = ctx.member()
+    first = years_ago(33, days=-81)
+    ctx.data(ctx.adult(member, first), "own_age_state", "the first date")
+    ctx.refused(ctx.adult(member, minor), 403, "forbidden", "a date under 18, with one left")
+    expect(_corrections(ctx, member) == 1, "it takes no correction itself")
+    ctx.data(ctx.adult(member, first), "own_age_state", "the same date, after the reset")
+    expect(len(_changes_of(member, "birth_date")) == 1, "is a change, whatever it is")
+    expect(_corrections(ctx, member) == 0, "and the account returns by itself once only")
+    ctx.refused(ctx.adult(member, minor), 403, "forbidden", "a date under 18 again")
+    expect(_refused_by_its_limit(ctx, member, ctx.adult, first), "then no date passes")
+    # 3. An account that never held a date: one under 18 changes nothing, and the first passing date
+    # after it is still the first.
+    newcomer = ctx.member()
+    ctx.refused(ctx.adult(newcomer, minor), 403, "forbidden", "a first date under 18")
+    expect(age(newcomer).version == 1, "the age state is untouched")
+    ctx.data(ctx.adult(newcomer, first), "own_age_state", "the first passing date")
+    expect(_changes_of(newcomer, "birth_date") == [], "is no change")
+    expect(_corrections(ctx, newcomer) == 1, "and leaves the correction")
+    return "a date under 18 always resets; the next passing date takes a correction, or is refused"
+
+
+@case("sv2l.a_withdrawal_is_never_refused_and_leaves_no_digest", "SV2-L 4", "D6", "OD-64")
+def sv2l_withdrawal(ctx: ProfileContext) -> str:
+    from datetime import timedelta
+
+    from glow_persistence.models import ProfileChange
+
+    def kept(member: Any) -> list[Any]:
+        rows = ProfileChange.objects.filter(account_id=member.account_id).order_by("pk")
+        return list(rows.values_list("pk", "field", "changed_at", "counts", "returned", "marked"))
+
+    sensitive = ("orientation", "relationship_status")
+    member = _choosing_member(ctx)
+    # Every change used in both fields, going back in one of them, and one change of gender.
+    a, b, _ = ORIENTATION_VALUES
+    _choose(ctx, member, "orientation", a, b, a)
+    _choose(ctx, member, "relationship_status", *LIMITED_VALUES["relationship_status"])
+    _choose(ctx, member, "gender", "woman", "man")
+    expect(_changes_of(member, "orientation")[1].returned, "one of them is a return")
+    ctx.hold_digests()
+    digests = tuple(
+        row.left_digest for limited in sensitive for row in _changes_of(member, limited)
+    )
+    expect(len(set(digests)) == 4 and None not in digests, "each remembers the value left")
+    others = _changes_of(member, "gender")[0].left_digest
+    before = kept(member)
+    ctx.data(ctx.sensitive(member, "withdrawn"), "sensitive_consent", "with no change left")
+    expect(kept(member) == before, "nothing is counted, and the times and the return stay")
+    expect(
+        [row.left_digest for limited in sensitive for row in _changes_of(member, limited)]
+        == [None] * 4,
+        "no digest of its two fields is left",
+    )
+    stored = _found_in_database(digests)
+    expect(stored == [], f"nor in any other table{_named(stored)}")
+    expect(_changes_of(member, "gender")[0].left_digest == others, "gender's own stays")
+    # Accepting again and choosing counts: with none left it waits for the window, as before.
+    ctx.data(ctx.sensitive(member, "accepted"), "sensitive_consent", "accepted again")
+    left = ctx.limits(member)
+    for limited in sensitive:
+        chosen = LIMITED_VALUES[limited][0]
+        expect(left[limited]["changes_left"] == 0, "accepting again gives no change back")
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, limited, [chosen]),
+            "with none left, the field cannot be stated again yet",
+        )
+        _moved(_changes_of(member, limited)[0], _database_now() - timedelta(days=30))
+        _choose(ctx, member, limited, chosen)
+        rows = _changes_of(member, limited)
+        expect(len(rows) == 3, "once the window frees one, it passes and counts")
+        # D5's stated limit: the withdrawal between the two hides this return.
+        expect(not rows[-1].returned, "what was erased makes no return")
+    # A first choice, a withdrawal, and the choice after it: the withdrawal set "not stated", so
+    # only that choice counts. The withdrawal of a field never chosen writes nothing.
+    second = _choosing_member(ctx)
+    _choose(ctx, second, "orientation", a)
+    ctx.data(ctx.sensitive(second, "withdrawn"), "sensitive_consent", "a withdrawal")
+    expect(kept(second) == [], "a withdrawal is not a change")
+    ctx.data(ctx.sensitive(second, "accepted"), "sensitive_consent", "accepted again")
+    _choose(ctx, second, "orientation", a)
+    expect(len(kept(second)) == 1, "stating the field again is one")
+    _choose(ctx, second, "relationship_status", "single")
+    expect(len(kept(second)) == 1, "a first choice after it is not")
+    return "allowed with none left, counted never; its two fields' digests gone, their times kept"
+
+
+@case("sv2l.a_publication_applies_at_once_within_the_fixed_limits", "SV2-L 5", "D2", "OD-64")
+def sv2l_setting(ctx: ProfileContext) -> str:
+    from datetime import timedelta
+
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import SettingVersion, StaffAudit
+    from glow_profiles import settings_store
+
+    first = SettingVersion.objects.get(name=ps.CHANGE_LIMITS, number=1)
+    expect(
+        first.content == ps.LAUNCH_DEFAULTS[ps.CHANGE_LIMITS]
+        and first.staff_subject == "system:launch-default"
+        and first.reason == "OD-64",
+        "seeded at the launch values, with the reason OD-64",
+    )
+    expect(
+        StaffAudit.objects.filter(
+            object_id=first.pk, action="seed_launch_default", reason_code="OD-64"
+        ).exists(),
+        "and audited",
+    )
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS).content
+    expect(launch == first.content, "the launch values are in force")
+
+    def publish(change: Callable[[dict[str, Any]], Any]) -> Any:
+        content = copy.deepcopy(launch)
+        change(content)
+        return ctx.publish(ps.CHANGE_LIMITS, content)
+
+    member = _choosing_member(ctx)
+    _choose(ctx, member, "gender", *LIMITED_VALUES["gender"])
+    born, corrected, third, fourth = (years_ago(years, days=-91) for years in (30, 31, 32, 33))
+    for date_entered in (born, corrected):
+        ctx.data(ctx.adult(member, date_entered), "own_age_state", "a date that passes")
+    policy = ctx.catalog(member)["policy_version"]
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.field, "gender", ["woman"])
+        and _refused_by_its_limit(ctx, member, ctx.adult, third),
+        "nothing is left at the launch values",
+    )
+    try:
+        # Raised: at once, and to the changes already counted.
+        raised = publish(
+            lambda c: (
+                c["fields"]["gender"].update(changes=3),
+                c["birth_date"].update(corrections=2),
+            )
+        )
+        expect(raised.outcome == "applied", "a publication within the fixed limits")
+        found = ctx.limits(member)
+        expect(
+            (found["gender"]["changes_left"], found["birth_date"]["corrections_left"]) == (1, 1),
+            "one more of each, at once",
+        )
+        expect(ctx.catalog(member)["policy_version"] == policy, "no member's catalog is stale")
+        _choose(ctx, member, "gender", "woman")
+        ctx.data(ctx.adult(member, third), "own_age_state", "a second correction")
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, "gender", ["man"])
+            and _refused_by_its_limit(ctx, member, ctx.adult, fourth),
+            "and no more than one",
+        )
+        # A longer window counts a change that the launch window had let go.
+        rows = _changes_of(member, "gender")
+        for row, days in zip(rows, (50, 40, 35), strict=True):
+            _moved(row, _database_now() - timedelta(days=days))
+        expect(ctx.limits(member)["gender"]["changes_left"] == 3, "at 30 days none counts now")
+        longer = publish(lambda c: c["fields"]["gender"].update(days=60))
+        expect(longer.outcome == "applied", "a longer window")
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, "gender", ["man"]),
+            "the changes already counted are held to it",
+        )
+    finally:
+        restored = ctx.publish(ps.CHANGE_LIMITS, launch)
+    expect(restored.outcome == "applied", "the launch values again")
+    expect(ctx.limits(member)["gender"]["changes_left"] == 2, "at once, too")
+    # Each fixed limit refuses what is beyond it, by its own name, and nothing is written.
+    crossings: list[tuple[str, Callable[[dict[str, Any]], Any]]] = [
+        *(
+            (ps.CHANGES_1_TO_5, lambda c, f=f, n=n: c["fields"][f].update(changes=n))
+            for f in LIMITED_VALUES
+            for n in (0, 6)
+        ),
+        *(
+            (ps.CHANGE_DAYS_30_TO_365, lambda c, f=f, n=n: c["fields"][f].update(days=n))
+            for f in LIMITED_VALUES
+            for n in (29, 366)
+        ),
+        *(
+            (ps.CORRECTIONS_1_TO_3, lambda c, n=n: c["birth_date"].update(corrections=n))
+            for n in (0, 4)
+        ),
+        *((ps.RETURNS_2_TO_5, lambda c, n=n: c["review"].update(returns=n)) for n in (1, 6)),
+        *((ps.REVIEW_DAYS_60_TO_180, lambda c, n=n: c["review"].update(days=n)) for n in (59, 181)),
+        (
+            ps.LOOKING_FOR_UNLIMITED,
+            lambda c: c["fields"].update(looking_for={"changes": 2, "days": 30}),
+        ),
+    ]
+    before = _counts()
+    for crossed, change in crossings:
+        refused = publish(change)
+        expect(
+            (refused.outcome, refused.reason) == ("refused", f"refused:{crossed}"),
+            "a value beyond a fixed limit is refused by that limit's name",
+        )
+    expect(_counts() == before, "and nothing is written")
+    # The widest and the narrowest settings are both within them.
+    for changes, days, corrections, returns, review in ((5, 30, 3, 5, 180), (1, 365, 1, 2, 60)):
+        content = {
+            "fields": {limited: {"changes": changes, "days": days} for limited in LIMITED_VALUES},
+            "birth_date": {"corrections": corrections},
+            "review": {"returns": returns, "days": review},
+        }
+        try:
+            expect(ctx.publish(ps.CHANGE_LIMITS, content).outcome == "applied", "at the bounds")
+        finally:
+            restored = ctx.publish(ps.CHANGE_LIMITS, launch)
+        expect(restored.outcome == "applied", "the launch values, last")
+    return (
+        f"a publication applies at once, both ways; {len(crossings)} beyond a fixed limit refused"
+    )
+
+
+@case("sv2l.support_lifts_one_limit_and_no_other", "SV2-L 6", "D7", "OD-64")
+def sv2l_lift(ctx: ProfileContext) -> str:
+    from datetime import timedelta
+
+    from glow_persistence.models import ProfileChange, StaffAudit
+
+    member, bystander = _choosing_member(ctx), _choosing_member(ctx)
+    for one in (member, bystander):
+        for limited, values in LIMITED_VALUES.items():
+            _choose(ctx, one, limited, *values)
+    first, other, third = (years_ago(years, days=-95) for years in (30, 31, 32))
+    for born in (first, other):
+        ctx.data(ctx.adult(member, born), "own_age_state", "a date that passes")
+    everything = ProfileChange.objects.order_by("pk")
+    before, audits = list(everything.values()), StaffAudit.objects.count()
+    # What it refuses, each with nothing written.
+    for limited, more, wanted in (
+        ("looking_for", {}, "unknown_limit"),
+        ("fixture-field", {}, "unknown_limit"),
+        ("gender", {"reason": "SV2-L-proof"}, "reason_not_taken"),
+        ("birth_date", {}, "reason"),
+        ("birth_date", {"reason": " "}, "reason"),
+        ("gender", {"staff_subject": "system:fixture"}, "staff_subject"),
+        ("gender", {"staff_subject": str(member.account_id)}, "staff_subject"),
+    ):
+        refused = _lift(member, limited, **more)
+        expect(
+            (refused.outcome, refused.code, refused.reason)
+            == ("refused", "invalid_request", wanted),
+            "a lift that is not one is refused",
+        )
+    expect(list(everything.values()) == before, "and moves no change")
+    expect(StaffAudit.objects.count() == audits, "nor is it audited")
+    # Each lift frees the field it names, and no other, of this member alone.
+    limits_left = {limited: 0 for limited in LIMITED_VALUES}
+    for lifts, (limited, values) in enumerate(LIMITED_VALUES.items(), start=1):
+        rows = _changes_of(member, limited)
+        request = uuid4()
+        expect(_lift(member, limited, request_id=request).outcome == "applied", "a lift")
+        audit = StaffAudit.objects.get(request_id=request)
+        expect(
+            (
+                audit.staff_subject,
+                audit.scope,
+                audit.action,
+                audit.object_type,
+                audit.object_id,
+                audit.reason_code,
+                audit.before_version,
+                audit.after_version,
+            )
+            == (
+                STAFF,
+                "support",
+                "lift_change_limit",
+                f"change_limit.{limited}",
+                member.account_id,
+                "member_request",
+                None,
+                None,
+            ),
+            "audited under the account and the field, with the one reason OD-64 leaves",
+        )
+        expect(StaffAudit.objects.count() == audits + lifts, "one audit row")
+        after = _changes_of(member, limited)
+        expect(not any(row.counts for row in after), "its changes stop counting")
+        expect(
+            [(row.pk, row.changed_at, row.returned, row.marked, row.left_digest) for row in after]
+            == [
+                (row.pk, row.changed_at, row.returned, row.marked, row.left_digest) for row in rows
+            ],
+            "and what the review reads is not touched",
+        )
+        limits_left[limited] = 2
+        found = ctx.limits(member)
+        expect(
+            {name_of: found[name_of]["changes_left"] for name_of in LIMITED_VALUES} == limits_left,
+            "the field it names is free, and no other",
+        )
+        expect(found["birth_date"]["corrections_left"] == 0, "nor the birth date")
+        again = _lift(member, limited)
+        expect((again.outcome, again.reason) == ("no_change", ""), "none counts: no change")
+        expect(StaffAudit.objects.count() == audits + lifts, "and nothing is written")
+        _choose(ctx, member, limited, values[0], values[1])
+        limits_left[limited] = 0
+        expect(
+            _refused_by_its_limit(ctx, member, ctx.field, limited, [values[2]]),
+            "the member has their two changes again, and no third",
+        )
+    # The birth date: with a reason, which the audit row holds. The member then enters the date.
+    request = uuid4()
+    lifted = _lift(member, "birth_date", reason="SV2-L-proof", request_id=request)
+    expect(lifted.outcome == "applied", "the birth date's lift, with its reason")
+    audit = StaffAudit.objects.get(request_id=request)
+    expect(
+        (audit.object_type, audit.object_id, audit.reason_code)
+        == ("change_limit.birth_date", member.account_id, "SV2-L-proof"),
+        "audited with the reason given",
+    )
+    expect(_corrections(ctx, member) == 1, "one correction again")
+    again = _lift(member, "birth_date", reason="SV2-L-proof")
+    expect(again.outcome == "no_change", "a second lift finds none counting")
+    ctx.data(ctx.adult(member, third), "own_age_state", "the member enters the date")
+    expect(_refused_by_its_limit(ctx, member, ctx.adult, first), "and no other after it")
+    # Before any date, the age state is unknown: refused, as after a date under 18.
+    unknown = _lift(ctx.member(), "birth_date", reason="SV2-L-proof")
+    expect(
+        (unknown.outcome, unknown.code) == ("refused", "state_conflict"),
+        "refused while the age state is unknown",
+    )
+    # Changes whose window has passed do not count, so there is nothing to lift.
+    for row in _changes_of(bystander, "gender"):
+        _moved(row, row.changed_at - timedelta(days=31))
+    expect(_lift(bystander, "gender").outcome == "no_change", "a window already passed")
+    expect(
+        all(row.counts for limited in LIMITED_VALUES for row in _changes_of(bystander, limited)),
+        "no lift of one member's touched another's",
+    )
+    return "each lift frees one field of one member, audited; no reason but the birth date's"
+
+
+@case("sv2l.two_returns_within_90_days_mark_a_change", "SV2-L 7", "D6", "OD-64")
+def sv2l_pattern(ctx: ProfileContext) -> str:
+    from datetime import timedelta
+
+    from glow_persistence.models import OutboxEvent, ProfileChange, StaffAudit
+    from glow_profiles import staff
+
+    def older(member: Any, days: int) -> None:
+        """Each of the member's changes, moved ``days`` further back."""
+        for limited in LIMITED_VALUES:
+            for row in _changes_of(member, limited):
+                _moved(row, row.changed_at - timedelta(days=days))
+
+    def seen(member: Any, limited: str) -> list[tuple[bool, bool]]:
+        return [(row.returned, row.marked) for row in _changes_of(member, limited)]
+
+    plain, returned, marked = (False, False), (True, False), (True, True)
+    # The lift's case leaves marks of its own: a value returned to after a lift is still a return.
+    earlier = set(
+        ProfileChange.objects.filter(marked=True).values_list("account_id", flat=True).distinct()
+    )
+    marks: list[tuple[Any, str]] = []
+    a, b, c = LIMITED_VALUES["gender"]
+    # Going back and forth, in each field: one change and one return mark none; the second return
+    # does, and so does every one after it, though the staff member has seen the first.
+    for limited, (one, two, _) in LIMITED_VALUES.items():
+        member = _choosing_member(ctx)
+        _choose(ctx, member, limited, one, two, one)
+        expect(seen(member, limited) == [plain, returned], "one change and one return mark none")
+        older(member, 31)
+        _choose(ctx, member, limited, two)
+        expect(seen(member, limited) == [plain, returned, marked], "the second return is marked")
+        _choose(ctx, member, limited, one)
+        expect(seen(member, limited) == [plain, returned, marked, marked], "and the third")
+        marks += [(member.account_id, limited)] * 2
+        expect(
+            ctx.limits(member)[limited]["changes_left"] == 0
+            and _lift(member, limited).outcome == "applied",
+            "a mark changes no limit, and a lift is given as before",
+        )
+        expect(seen(member, limited) == [plain, returned, marked, marked], "a lift hides nothing")
+    # A lifted change is still a value left: the next return is marked too.
+    _choose(ctx, member, limited, two)
+    expect(seen(member, limited)[-1] == marked, "nor does it hide the next return")
+    marks.append((member.account_id, limited))
+    # A withdrawal erases the values left, never a mark.
+    ctx.data(ctx.sensitive(member, "withdrawn"), "sensitive_consent", "a withdrawal")
+    expect(
+        seen(member, limited) == [plain, returned, marked, marked, marked],
+        "a withdrawal clears no mark",
+    )
+    # Going round three values.
+    member = _choosing_member(ctx)
+    _choose(ctx, member, "gender", a, b, c)
+    expect(seen(member, "gender") == [plain, plain], "two values never held before: no return")
+    older(member, 31)
+    _choose(ctx, member, "gender", a, b)
+    expect(seen(member, "gender") == [plain, plain, returned, marked], "round again: marked once")
+    marks.append((member.account_id, "gender"))
+    # A value left more than 90 days ago is not returned to, though no sweep has cleared it.
+    member = _choosing_member(ctx)
+    _choose(ctx, member, "gender", a, b)
+    older(member, 91)
+    _choose(ctx, member, "gender", a)
+    expect(_changes_of(member, "gender")[0].left_digest is not None, "the sweep has not run")
+    expect(seen(member, "gender") == [plain, plain], "a value left 91 days ago makes no return")
+    # And a return more than 90 days ago is not one of the two.
+    member = _choosing_member(ctx)
+    _choose(ctx, member, "gender", a, b, a)
+    older(member, 91)
+    _choose(ctx, member, "gender", b, a)
+    expect(
+        seen(member, "gender") == [plain, returned, plain, returned],
+        "one return within 90 days, whatever came before them: not marked",
+    )
+    # A return is of one field: two fields with one return each mark none.
+    member = _choosing_member(ctx)
+    for limited in ("gender", "relationship_status"):
+        one, two, _ = LIMITED_VALUES[limited]
+        _choose(ctx, member, limited, one, two, one)
+        expect(seen(member, limited) == [plain, returned], "each field is counted by itself")
+
+    # The staff read: the marked changes of every member, the oldest first, in pages.
+    def rows() -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
+        after = None
+        while True:
+            page = staff.marked_changes(staff_subject=STAFF, after=after, limit=2)
+            expect(page.outcome == "read" and page.data is None, "a read, for staff alone")
+            expect(set(page.detail) == {"marked", "next"}, "a page and the key of the next")
+            expect(1 <= len(page.detail["marked"]) <= 2, "no more than was asked for")
+            found += page.detail["marked"]
+            after = page.detail["next"]
+            if after is None:
+                return found
+
+    ctx.hold_digests()
+    unmoved = (
+        list(ProfileChange.objects.order_by("pk").values()),
+        StaffAudit.objects.count(),
+        OutboxEvent.objects.count(),
+    )
+    found = rows()
+    expect(
+        [(row["account_id"], row["field"], row["changed_at"]) for row in found]
+        == list(
+            ProfileChange.objects.filter(marked=True)
+            .order_by("changed_at", "id")
+            .values_list("account_id", "field", "changed_at")
+        ),
+        "every marked change, the oldest first, once each",
+    )
+    expect(
+        sorted(
+            (str(row["account_id"]), row["field"])
+            for row in found
+            if row["account_id"] not in earlier
+        )
+        == sorted((str(account), limited) for account, limited in marks),
+        "of this case's members, those marked and no other",
+    )
+    expect(
+        all(set(row) == {"account_id", "field", "changed_at"} for row in found),
+        "the account, the field and the time: no value and no digest",
+    )
+    expect(
+        ctx.values.found_in(json.dumps(found, default=str)) == 0,
+        "no digest, own words or date is in it",
+    )
+    whole = staff.marked_changes(staff_subject=STAFF)
+    expect(
+        whole.detail == {"marked": found, "next": None},
+        "one page holds them all, and names no other",
+    )
+    for refused in (
+        staff.marked_changes(staff_subject="system:fixture"),
+        staff.marked_changes(staff_subject=str(member.account_id)),
+        staff.marked_changes(staff_subject=STAFF, limit=0),
+        staff.marked_changes(staff_subject=STAFF, limit=staff.MARKED_PAGE + 1),
+    ):
+        expect(
+            (refused.outcome, refused.code, refused.detail) == ("refused", "invalid_request", {}),
+            "no other subject reads it, nor a page past its bound",
+        )
+    expect(
+        (
+            list(ProfileChange.objects.order_by("pk").values()),
+            StaffAudit.objects.count(),
+            OutboxEvent.objects.count(),
+        )
+        == unmoved,
+        "the read writes nothing",
+    )
+    return f"{len(found)} changes marked, by going back and forth and round; none by one return"
+
+
+@case("sv2l.a_digest_is_keyed_and_leaves_its_table_in_no_answer", "SV2-L 8", "D6", "OD-64")
+def sv2l_digests(ctx: ProfileContext) -> str:
+    import hashlib
+
+    from django.conf import settings
+    from django.utils.crypto import salted_hmac
+    from glow_profiles import change_limits
+
+    first, second = _choosing_member(ctx), _choosing_member(ctx)
+    a, b, _ = ORIENTATION_VALUES
+    spoken = f"Own {uuid4().hex[:8]}"
+    # One value left by two members, in one field; and "not stated" left by one member in two.
+    for member in (first, second):
+        _choose(ctx, member, "orientation", a, b)
+    ctx.data(
+        ctx.field(first, "orientation", [b], own_words=spoken, shown=True),
+        "own_profile_fields",
+        "own words beside the value",
+    )
+    third = _choosing_member(ctx)
+    for limited in ("orientation", "relationship_status"):
+        _choose(ctx, third, limited, "not-stated", LIMITED_VALUES[limited][0])
+    left = [
+        (first, "orientation", a),
+        (second, "orientation", a),
+        (third, "orientation", "not-stated"),
+        (third, "relationship_status", "not-stated"),
+    ]
+    digests = [_changes_of(member, limited)[0].left_digest for member, limited, _ in left]
+    expect(len(set(digests)) == 4, "two members, or two fields: two digests of one value")
+    for (member, limited, value), digest in zip(left, digests, strict=True):
+        text = json.dumps([value], separators=(",", ":"))
+        salt = f"{change_limits.SALT_PREFIX}{member.account_id}.{limited}"
+        keyed = salted_hmac(salt, text, secret=settings.SECRET_KEY, algorithm="sha256")
+        expect(digest == keyed.hexdigest(), "the run's key makes it, from the member and the field")
+        guesses = {
+            hashlib.sha256(guess.encode()).hexdigest()
+            for guess in (value, text, salt + text, f"{member.account_id}{limited}{value}")
+        }
+        other_key = salted_hmac(salt, text, secret="another-key-" + "x" * 40, algorithm="sha256")
+        expect(
+            digest not in guesses | {other_key.hexdigest()},
+            "no unkeyed digest is it, nor another key's",
+        )
+    # What a change is made of stays in its own columns: no event, audit row, idempotency record or
+    # counted change holds a value, own words or a date, and one column alone holds the digests.
+    born, corrected = years_ago(37, days=-101), years_ago(38, days=-101)
+    for date_entered in (born, corrected):
+        ctx.data(ctx.adult(first, date_entered), "own_age_state", "a date, then its correction")
+    ctx.data(ctx.birth_input(first, corrected), "birth_input", "the birth input")
+    ctx.hold_digests()
+    for texts, columns in (
+        (tuple(digests), {"profilechange.left_digest"}),
+        ((spoken,), {"profilefieldchoice.own_words"}),
+        ((born, corrected), {"accountagestate.birth_date", "birthinput.birth_date"}),
+        (
+            ORIENTATION_VALUES,
+            {
+                "settingversion.content",
+                "profilefieldchoice.value_ids",
+                "preferencesetentry.value_id",
+            },
+        ),
+    ):
+        stored = _found_in_database(texts)
+        expect(
+            bool(stored) and set(stored) <= {f"glow_persistence_{column}" for column in columns},
+            f"each in its own columns alone{_named(stored)}",
+        )
+    # And in no answer to anyone else: every member's reads, one beside another's.
+    reads = (
+        PROFILE,
+        COMPLETION,
+        FIELDS,
+        PREFERENCES,
+        FILTERS,
+        CATALOG,
+        CONSENT,
+        SENSITIVE,
+        ADULT,
+        BIRTH,
+        LIMITS,
+        MEDIA,
+    )
+    answered: dict[str, str] = {}
+    for label_of, reader in (("owner", first), ("other", second)):
+        mark = len(ctx.served)
+        for route in reads:
+            ctx.call(reader, "GET", route)
+        answered[label_of] = json.dumps(ctx.served[mark:])
+    expect(
+        spoken in answered["owner"] and corrected in answered["owner"],
+        "own words and the date are in their owner's answers",
+    )
+    expect(
+        not any(text in answered["other"] for text in (spoken, born, corrected)),
+        "and in no one else's",
+    )
+    served = json.dumps(ctx.served) + "\n".join(ctx.headers)
+    held = [row.left_digest for member, limited, _ in left for row in _changes_of(member, limited)]
+    expect(not any(digest in served for digest in held), "no answer of the run holds a digest")
+    return "keyed, by member and by field; one column holds them, and no answer of the run does"
+
+
+@case("sv2l.a_replay_answers_as_before_with_none_left", "SV2-L 9", "D17", "OD-64")
+def sv2l_replay(ctx: ProfileContext) -> str:
+    member = _choosing_member(ctx)
+    _choose(ctx, member, "gender", "woman", "man")
+    # The command that takes the last change, sent again once none is left.
+    last = _choice(ctx, member, "gender", "non-binary")
+    first = ctx.data(ctx.command(member, FIELDS, last), "own_profile_fields", "the last change")
+    before = _limits_snapshot(member.account_id)
+    again = ctx.data(ctx.command(member, FIELDS, last), "own_profile_fields", "its replay")
+    expect(again == first, "the replay answers as before")
+    ctx.refused(
+        ctx.command(member, FIELDS, dict(last, value_ids=["woman"])),
+        409,
+        "idempotency_conflict",
+        "another value under that key",
+    )
+    # A refused command keeps no record: the same one passes once support has lifted the limit.
+    wanted = _choice(ctx, member, "gender", "woman")
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.command, FIELDS, wanted)
+        and _refused_by_its_limit(ctx, member, ctx.command, FIELDS, wanted),
+        "a new command is refused, and refused again",
+    )
+    expect(_limits_snapshot(member.account_id) == before, "none of the four writes anything")
+    expect(_lift(member, "gender").outcome == "applied", "a lift")
+    ctx.data(ctx.command(member, FIELDS, wanted), "own_profile_fields", "the same command, then")
+    expect(len(_changes_of(member, "gender")) == 3, "which counts")
+    # The birth date's two writers.
+    born, other = years_ago(30, days=-111), years_ago(31, days=-111)
+    ctx.data(ctx.adult(member, born), "own_age_state", "the first date")
+    ctx.values.add(other)
+    checked = {
+        "operation": "adult_check",
+        "meta": ctx.meta(ctx.get(member, ADULT, "own_age_state")["version"]),
+        "birth_date": other,
+    }
+    corrected = ctx.data(ctx.command(member, ADULT, checked), "own_age_state", "the correction")
+    entered = ctx.birth_body(member, other)
+    saved = ctx.data(ctx.command(member, BIRTH, entered), "birth_input", "the birth input")
+    before = _limits_snapshot(member.account_id)
+    expect(_corrections(ctx, member) == 0, "no correction is left")
+    expect(
+        ctx.data(ctx.command(member, ADULT, checked), "own_age_state", "its replay") == corrected,
+        "the eligibility step's replay answers as before",
+    )
+    expect(
+        ctx.data(ctx.command(member, BIRTH, entered), "birth_input", "its replay") == saved,
+        "and the birth input's",
+    )
+    expect(_limits_snapshot(member.account_id) == before, "neither writes anything")
+    return "a replay answers with no change left; a refused command keeps no record of itself"
+
+
+@case("sv2l.the_read_says_what_the_next_command_meets", "SV2-L 12", "D4", "OD-64")
+def sv2l_agreement(ctx: ProfileContext) -> str:
+    from datetime import UTC, datetime, timedelta
+
+    from glow_domain import profile_settings as ps
+    from glow_profiles import settings_store
+
+    nothing_used = {
+        "kind": "own_change_limits",
+        **{limited: {"changes_left": 2, "next_change_at": None} for limited in LIMITED_VALUES},
+        "birth_date": {"corrections_left": 1},
+    }
+    # Before a profile exists, and before any date.
+    newcomer = ctx.member()
+    expect(ctx.limits(newcomer) == nothing_used, "a new account has everything, with no profile")
+    member, bystander = _choosing_member(ctx), _choosing_member(ctx)
+    agreed = 0
+
+    def meets(limited: str, chosen: str, wanted: int) -> bool:
+        """Whether the read says ``wanted``, and a change to ``chosen`` then passes or is refused
+        as that says. With none left, the moment it gives is the one the writer waits for."""
+        nonlocal agreed
+        said = ctx.limits(member)[limited]
+        if said["changes_left"] != wanted or (said["next_change_at"] is None) != (wanted > 0):
+            return False
+        agreed += 1
+        if wanted == 0:
+            return _refused_by_its_limit(ctx, member, ctx.field, limited, [chosen])
+        return bool(ctx.field(member, limited, [chosen]).status == 200)
+
+    def possible_at(limited: str) -> Any:
+        said = ctx.limits(member)[limited]["next_change_at"]
+        return None if said is None else datetime.fromisoformat(said)
+
+    def reached(moment: Any) -> Any:
+        """The first whole second at or after a moment."""
+        whole = moment.astimezone(UTC).replace(microsecond=0)
+        return whole if whole == moment else whole + timedelta(seconds=1)
+
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS).content
+    window = timedelta(days=30)
+    for limited, (a, b, c) in LIMITED_VALUES.items():
+        expect(meets(limited, a, 2), "the first choice: two are left")
+        expect(meets(limited, b, 2), "no change counted: two are left, and one passes")
+        expect(meets(limited, c, 1), "one counted: the last passes")
+        expect(meets(limited, a, 0), "none left: the next is refused")
+        rows = _changes_of(member, limited)
+        expect(
+            possible_at(limited) == reached(rows[0].changed_at + window), "until the first is out"
+        )
+        # The moment is a whole second, never early: with the change half a second past one.
+        half = (_database_now() - window).replace(microsecond=500_000) + timedelta(hours=1)
+        _moved(rows[0], half)
+        expect(
+            possible_at(limited) == half + window + timedelta(milliseconds=500),
+            "rounded up, so it never shows a change as possible early",
+        )
+        # Lowered to one: the next change waits for the second of the two.
+        lowered = copy.deepcopy(launch)
+        lowered["fields"][limited]["changes"] = 1
+        try:
+            expect(ctx.publish(ps.CHANGE_LIMITS, lowered).outcome == "applied", "a lowered limit")
+            expect(meets(limited, a, 0), "lowered: none left")
+            expect(
+                possible_at(limited) == reached(rows[1].changed_at + window),
+                "until fewer than the lowered number count",
+            )
+            _moved(rows[0], _database_now() - window)
+            expect(meets(limited, a, 0), "the first is out of the window, and the second counts")
+            _moved(rows[1], _database_now() - window)
+            expect(meets(limited, a, 1), "both are: a change passes")
+            expect(meets(limited, b, 0), "and takes the only one")
+        finally:
+            restored = ctx.publish(ps.CHANGE_LIMITS, launch)
+        expect(restored.outcome == "applied", "the launch values again")
+        expect(meets(limited, b, 1), "at the launch values one is left")
+        expect(meets(limited, c, 0), "and then none")
+        # A lift.
+        expect(_lift(member, limited).outcome == "applied", "a lift")
+        expect(meets(limited, c, 2), "lifted: two again")
+        expect(meets(limited, a, 1) and meets(limited, b, 0), "then one, then none")
+    # A change the console forces: at least one while the value held is refused, then none.
+    content = copy.deepcopy(settings_store.read_unlocked(ps.GENDER_LIST).content)
+    retiring = f"fixture-agreed-{uuid4().hex[:8]}"
+    content["values"].append({"id": retiring, "label": "Fixture agreed", "retired": False})
+    expect(ctx.publish(ps.GENDER_LIST, content).outcome == "applied", "a value is added")
+    expect(_lift(member, "gender").outcome == "applied", "a lift, to hold it")
+    expect(
+        meets("gender", retiring, 2) and meets("gender", "woman", 1), "held, and one more change"
+    )
+    expect(_lift(member, "gender").outcome == "applied", "and again")
+    expect(
+        meets("gender", "man", 2) and meets("gender", retiring, 1) and meets("gender", "man", 0),
+        "held once more, with none left",
+    )
+    content["values"][-1]["retired"] = True
+    expect(ctx.publish(ps.GENDER_LIST, content).outcome == "applied", "the value held is retired")
+    expect(meets("gender", "man", 1), "retired: one is possible, and passes")
+    expect(meets("gender", "woman", 0), "and then none is, as before it")
+    # The birth date, at each writer.
+    dates = [years_ago(years, days=-121) for years in (30, 31, 32, 33)]
+    expect(_corrections(ctx, member) == 1, "before a first date")
+    ctx.data(ctx.adult(member, dates[0]), "own_age_state", "the first date")
+    expect(_corrections(ctx, member) == 1, "one is left after it")
+    ctx.data(ctx.birth_input(member, dates[1]), "birth_input", "the one the read promised")
+    expect(_corrections(ctx, member) == 0, "none is left")
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.adult, dates[2])
+        and _refused_by_its_limit(ctx, member, ctx.birth_input, dates[2]),
+        "and none passes, at either writer",
+    )
+    lifted = _lift(member, "birth_date", reason="SV2-L-proof")
+    expect(lifted.outcome == "applied" and _corrections(ctx, member) == 1, "lifted: one again")
+    ctx.data(ctx.adult(member, dates[2]), "own_age_state", "which passes")
+    expect(_refused_by_its_limit(ctx, member, ctx.adult, dates[3]), "and no other")
+    # Every number is its owner's own.
+    expect(ctx.limits(bystander) == nothing_used, "another member's read says nothing of these")
+    ctx.refused(ctx.call(member, "GET", LIMITS, bearer=None), 401, "unauthenticated", "no bearer")
+    return f"the read and the writers agreed at each of {agreed} states of the three fields"
+
+
+@case("sv2l.malformed_direct_writes_are_refused", "SV2-L 8", "D6", "OD-64")
+def sv2l_constraints(ctx: ProfileContext) -> str:
+    """A direct write no SV2-L writer makes, against each constraint migration 0015 declares, is
+    refused by PostgreSQL itself, naming that constraint, and leaves nothing behind. Harness writes
+    only; the error's text is read for the constraint's name and never kept."""
+    import importlib
+
+    from django.db import IntegrityError, transaction
+    from django.db.migrations.operations.models import AddConstraint, CreateModel
+    from glow_persistence.models import ProfileChange
+
+    account, now = ctx.member().account_id, _database_now()
+
+    def written(limited: str, **more: Any) -> Any:
+        given = {"account_id": account, "changed_at": now, **more}
+        return ProfileChange.objects.create(field=limited, **given)
+
+    writes: list[tuple[str, Callable[[], Any]]] = [
+        ("glow_persistence_profilechange_version", lambda: written("gender", version=0)),
+        ("profile_change_field", lambda: written("looking_for")),
+        ("profile_change_field", lambda: written("fixture-field")),
+        ("profile_change_birth_date", lambda: written("birth_date", left_digest="0" * 64)),
+        ("profile_change_birth_date", lambda: written("birth_date", returned=True)),
+        ("profile_change_birth_date", lambda: written("birth_date", marked=True)),
+        ("profile_change_digest", lambda: written("gender", left_digest="0" * 63)),
+        ("profile_change_digest", lambda: written("gender", left_digest="A" * 64)),
+        ("profile_change_digest", lambda: written("gender", left_digest="woman")),
+        ("profile_change_digest", lambda: written("gender", left_digest="")),
+        ("violates foreign key constraint", lambda: written("gender", account_id=uuid4())),
+    ]
+    schema = importlib.import_module("glow_persistence.migrations.0015_profile_change")
+    declared = {
+        operation.constraint.name
+        for operation in schema.Migration.operations
+        if isinstance(operation, AddConstraint)
+    } | {
+        constraint.name
+        for operation in schema.Migration.operations
+        if isinstance(operation, CreateModel)
+        for constraint in operation.options.get("constraints", [])
+    }
+    covered = {constraint for constraint, _ in writes}
+    expect(len(declared) == 4 and declared <= covered, "a write for every constraint it declares")
+    everything = ProfileChange.objects.order_by("pk")
+    before = list(everything.values())
+    for constraint, write in writes:
+        named = False
+        try:
+            with transaction.atomic():
+                write()
+        except IntegrityError as error:
+            named = constraint in str(error)
+        expect(named, f"PostgreSQL refuses the write by {constraint}")
+    expect(list(everything.values()) == before, "the refused writes leave nothing behind")
+    return (
+        f"{len(writes)} malformed direct writes refused by PostgreSQL, each by its constraint: all"
+        f" {len(declared)} that migration 0015 declares, and the foreign key"
+    )
+
+
 # Every kind of SV2 command that stores an idempotency record (a field's operation by its root).
 COMMAND_OPERATIONS = {
     "profile",
@@ -4888,8 +6281,9 @@ def run_case(ctx: ProfileContext, entry: Case) -> tuple[bool, str]:
         outcome = False, f"ERROR: {type(exc).__name__}"
     try:
         ctx.hold_media()
+        ctx.hold_digests()
     except BaseException as exc:  # noqa: BLE001 - recorded by type only; never a value
-        return False, f"ERROR: the value ledger's photo values: {type(exc).__name__}"
+        return False, f"ERROR: the value ledger's stored values: {type(exc).__name__}"
     return outcome
 
 

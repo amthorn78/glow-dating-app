@@ -264,9 +264,9 @@ class ChangesTests(RetentionCase):
         seen = self.under(CHANGES)
         statement = seen["statement"]
         named = set(re.findall(r"\b(?:FROM|JOIN|INTO|UPDATE)\s+([a-z_]+)", statement))
-        self.assertEqual(named - {"past", "removed", "cleared", "unnest"}, {seen["table"]})
+        self.assertEqual(named - {"kept", "past", "removed", "cleared"}, {seen["table"]})
         # The oldest first, 500 for both together, and a held row is skipped.
-        self.assertRegex(statement, r"^WITH past AS \(SELECT ")
+        self.assertRegex(statement, r"^WITH kept \(field, marked, age\) AS \(SELECT unnest\(%s")
         self.assertEqual(statement.count("LIMIT"), 1)
         self.assertIn("ORDER BY c.changed_at, c.id LIMIT %s FOR NO KEY UPDATE OF c", statement)
         self.assertIn("SKIP LOCKED)", statement)

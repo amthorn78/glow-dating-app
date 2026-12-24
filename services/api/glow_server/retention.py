@@ -143,11 +143,13 @@ EVENTS = (
 )
 # One statement for both, so a run takes at most the bound's rows of the table. ``kept`` is how long
 # each field's rows stay, marked and not. A field it does not name, the birth date, is never taken.
+# The locked row's table is named in the statement itself, as the proof's lock scan asks.
 CHANGES = (
-    "WITH past AS (SELECT c.id, c.changed_at <= now() - kept.age AS gone"
+    "WITH kept (field, marked, age) AS"
+    " (SELECT unnest(%s::text[]), unnest(%s::boolean[]), unnest(%s::interval[])),"
+    " past AS (SELECT c.id, c.changed_at <= now() - kept.age AS gone"
     " FROM glow_persistence_profilechange c"
-    " JOIN unnest(%s::text[], %s::boolean[], %s::interval[]) AS kept (field, marked, age)"
-    " ON kept.field = c.field AND kept.marked = c.marked"
+    " JOIN kept ON kept.field = c.field AND kept.marked = c.marked"
     " WHERE c.changed_at <= now() - %s"
     " AND (c.left_digest IS NOT NULL OR c.changed_at <= now() - kept.age)"
     " ORDER BY c.changed_at, c.id LIMIT %s FOR NO KEY UPDATE OF c SKIP LOCKED),"
