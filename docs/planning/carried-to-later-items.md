@@ -175,6 +175,20 @@ SV5 closed with PR69's merge at `23c7429`. Its four sections (from SV4, and to A
 - **An unanswered optional field is left unsaved,** not saved as `not-stated`, which would use up the free first choice.
 - **Before the sensitive-fields consent is withdrawn,** the screen says that stating a field again counts as a change.
 
+## Carried from SV2-L's exact-head review (24 December 2026; the lines are as at `23c7429`)
+
+Seven points on `main` before SV2-L ([the report](../testing/evidence/2026-12-24-sv2-l-review.md), B1 to B7). The homes below are the manager's, for DM-120. None is open to anyone today: nothing is deployed, and no real member exists.
+
+- **B1, for P07, before its console publishes a list:** the console can retire every live value of gender or "looking for" (`glow_domain/profile_settings.py`, `_list_refusals`), and then no member can save that field until another publication. A fixed limit: a mandatory field's list keeps at least one live value.
+- **B2, for P07, with G-01's decision on an account that entered a date under 18, before P11:** with the onboarding consent's setting missing or broken, a date under 18 does not reset the state, since the reset ends with the recompute, which reads that setting (`glow_profiles/operations.py`, `_reset_failing_date`; `recompute.py`). Only a damaged database gets there.
+- **B3, for the next change to `glow_profiles/idempotency.py`:** a request's digest does not name its account, so the same command from two accounts leaves the same digest for 24 hours. Someone who reads the database can read the values themselves, so it tells them little; the salt names the account when the file next changes.
+- **B4:** known, "Carried to P10" (A2R-4). It holds for the new route too.
+- **B5, for P11:** known, the P11 plan's entries on the database's server log; the digest of a value left joins them (F3).
+- **B6, for P11's migration plan:** migrations 0007, 0009 and 0012 cannot be reversed and applied again once a setting has a second version: the next publication fails. An applied seed does not change, so the plan says that they are not reversed after a publication.
+- **B7, for the next change to `profile_support.py`:** `years_ago` gives an age one year short on a 29 February.
+
+**From its findings on SV2-L, for P07:** a birth date's lift takes a free reason, so staff can type a date into it, which the audit then keeps; and a lift that finds nothing to free (`no_change`) keeps no request ID, so the same request sent again later can lift a new change.
+
 ## Carried to P11B (from SV4; with "Carried from B2's post-merge exact-head review")
 
 - **From SV5 C1's record** (`134aadc`; with N9 of B's exact-head review): **a hard deadline on every real call,** the chat provider's, the push transport's and the token store's, each below what is left of the event's lease (30 seconds). The worker checks the time before a call and cannot end one, so a call that hangs holds every lane and a clean stop. Before the first real push. Two places call the token store with no lease to bound them: the notification sweep, up to 1,000 times a run, and the end of a session in the push lane, up to ten times an event. How long each call may take is set with chat's wait (the P11 plan, "How long chat waits behind slow calls").
