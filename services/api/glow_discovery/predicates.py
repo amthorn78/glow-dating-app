@@ -277,11 +277,12 @@ FROM v {CHART.format(alias="v", name="chart")}
 # consumption, ordered by the random tie-break and bounded by the batch's limit. For broader
 # discovery it also leaves out the viewer's current recommendations batch's candidates. Each row
 # also brings the viewer's own ten, by which Python then orders recommendations (SV3-P): read here,
-# under the viewer's account lock, they are of the snapshot that applied the zero rule.
+# under the viewer's account lock, they are of the snapshot that applied the zero rule, and read
+# once (``MATERIALIZED``), not again for each candidate.
 SELECTION = f"""
 WITH v AS ({MEMBER} WHERE a.id = %(viewer)s),
      c AS ({MEMBER} WHERE p.state = 'visible' AND a.state = 'active'),
-     own AS ({OWN_PRIORITIES})
+     own AS MATERIALIZED ({OWN_PRIORITIES})
 SELECT {CARD}, {CHART_COLUMNS.format(name="chart")}, {TIE_BREAK} AS tie_break,
        own.ten AS own_priorities
 FROM v CROSS JOIN c CROSS JOIN own {CHART.format(alias="c", name="chart")}
