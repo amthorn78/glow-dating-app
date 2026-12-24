@@ -1,5 +1,6 @@
 """The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10;
-SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14; SV2-L, its brief's acceptance checks 2 and 10).
+SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14; SV2-L and its C1, its brief's acceptance checks 2 and
+10).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -21,8 +22,9 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
   text the chart port would read as blank. Since C2-C2 (DM-117), a lost session ends its lane's turn
   and not the pass: slow photo calls leave the later lanes theirs, and a rival's lock still ends it.
 - **The change limits** (SV2-L; OD-64): two commands of one member at the same moment, each over
-  HTTP to a server of its own, with one change left; and the retention's step for the counted
-  changes, in the command and in the worker's lane.
+  HTTP to a server of its own, with one change left; the retention's step for the counted changes,
+  in the command and in the worker's lane; and, since its correction C1 (DM-120), that step beside a
+  publication of its setting, in both orders.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -89,7 +91,7 @@ PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 53
+CASE_COUNT = 54
 
 
 @dataclass
@@ -4229,6 +4231,27 @@ def limits_at_once(ctx: ComposedContext) -> str:
     return "of two choices, and of two dates, one passes; the other is 429 with nothing stored"
 
 
+def _expired_request_key() -> UUID:
+    """HARNESS WRITE: a request key past its time, for a sweep's first step to remove."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from glow_persistence.models import IdempotencyRecord
+
+    made = IdempotencyRecord.objects.create(
+        actor_id=uuid4(),
+        operation="test-data",
+        key=f"test-data-{uuid4().hex}",
+        request_digest="0" * 64,
+        result_ref=uuid4(),
+        result_version=1,
+        outcome_code="committed",
+        state="completed",
+        expires_at=timezone.now() - timedelta(hours=1),
+    )
+    return UUID(str(made.pk))
+
+
 @case("retention.counted_changes_go_by_the_setting_in_force", "SV2-L 10")
 def counted_changes(ctx: ComposedContext) -> str:
     """The sweep's step for the counted changes, in the command as an operator runs it and in the
@@ -4332,19 +4355,6 @@ def counted_changes(ctx: ComposedContext) -> str:
     launch = settings_store.read_unlocked(ps.CHANGE_LIMITS)
     version = SettingVersion.objects.filter(name=ps.CHANGE_LIMITS, number=launch.number)
 
-    def expired_key() -> Any:
-        return IdempotencyRecord.objects.create(
-            actor_id=uuid4(),
-            operation="test-data",
-            key=f"test-data-{uuid4().hex}",
-            request_digest="0" * 64,
-            result_ref=uuid4(),
-            result_version=1,
-            outcome_code="committed",
-            state="completed",
-            expires_at=now - timedelta(hours=1),
-        )
-
     with connections.single_worker(), _minutes_pass() as later:
         rows = due()
         before = table()
@@ -4356,7 +4366,7 @@ def counted_changes(ctx: ComposedContext) -> str:
         _drain(loop)
         expect(table() == before, "and not again within its hour")
         later(worker.RETENTION_SECONDS + 1)
-        key = expired_key()
+        key = _expired_request_key()
         version.update(name="test-data.moved")  # HARNESS WRITE: the setting's version is missing
         try:
             _drain(loop)
@@ -4364,7 +4374,7 @@ def counted_changes(ctx: ComposedContext) -> str:
             SettingVersion.objects.filter(name="test-data.moved").update(name=ps.CHANGE_LIMITS)
         expect(table() == before, "with its setting broken the step takes nothing")
         expect(
-            not IdempotencyRecord.objects.filter(pk=key.pk).exists(),
+            not IdempotencyRecord.objects.filter(pk=key).exists(),
             "and the lane's other steps ran",
         )
         later(worker.RETENTION_SECONDS + 1)
@@ -4372,7 +4382,7 @@ def counted_changes(ctx: ComposedContext) -> str:
         expect(kept_its_word(before, rows), "the same worker's next turn takes them")
 
     # 3. The command with the setting broken: the counts are printed, and it ends with its code.
-    rows, key = due(), expired_key()
+    rows, key = due(), _expired_request_key()
     before = table()
     printed, ended = io.StringIO(), ""
     version.update(name="test-data.moved")  # HARNESS WRITE, as above
@@ -4388,7 +4398,7 @@ def counted_changes(ctx: ComposedContext) -> str:
         f"one step failed, and the command says so ({swept})",
     )
     expect(
-        table() == before and not IdempotencyRecord.objects.filter(pk=key.pk).exists(),
+        table() == before and not IdempotencyRecord.objects.filter(pk=key).exists(),
         "it took nothing, and the others did",
     )
     expect(taken(_swept()) == (4, 2) and kept_its_word(before, rows), "the next run goes on")
@@ -4438,6 +4448,177 @@ def counted_changes(ctx: ComposedContext) -> str:
     expect(taken(_swept()) == (2, 0), "the next run takes both")
     expect(table() == others, "and what is left is as it was")
     return "each row by its field's window and the review's days, in the command and in the lane"
+
+
+@case("retention.the_step_and_a_publication_wait_for_each_other", "SV2-L 10")
+def step_and_publication(ctx: ComposedContext) -> str:
+    """The step for the counted changes beside a publication that lengthens every window (DM-120),
+    on real connections, each wait seen in the database. First the step holds the setting, just
+    before its statement: the publication that arrives then waits for it, and the rows go by the
+    numbers in force. Then the publication is begun: the step waits, and goes by the new numbers.
+    Last, one that outlasts the worker's lock timeout: the step fails alone and takes no row.
+
+    The rows are test data, as in the case before it."""
+    import copy
+    from datetime import timedelta
+
+    from django.db import connection
+    from django.utils import timezone
+    from glow_domain import profile_settings as ps
+    from glow_domain.chat import TransactionProbe
+    from glow_persistence.models import IdempotencyRecord, ProfileChange
+    from glow_profiles import settings_store
+    from glow_server import retention
+    from glow_server.connections import WORKER, connecting_as
+
+    from glow_ordering_proof.concurrency import Hold, PidSlot, Worker
+    from glow_ordering_proof.observe import observe_lock_wait
+    from glow_ordering_proof.profile_support import STAFF
+
+    _clear_limits()
+    profiles = ctx.profiles
+    member, _ = _born(ctx)
+    changes = ProfileChange.objects.filter(account_id=member.account_id)
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS)
+    longer = copy.deepcopy(launch.content)
+    longer["review"]["days"] = 120
+    for limit in longer["fields"].values():
+        limit["days"] = 120
+
+    def due() -> dict[Any, dict[str, Any]]:
+        """Two changes 100 days old, in the table: by the launch setting one goes and the marked
+        one loses its digest, and by the longer one both stay whole."""
+        for limited, marked in (("gender", False), ("orientation", True)):
+            digest = uuid4().hex + uuid4().hex
+            profiles.values.add(digest)
+            ProfileChange.objects.create(
+                account_id=member.account_id,
+                field=limited,
+                changed_at=timezone.now() - timedelta(days=100),
+                left_digest=digest,
+                returned=marked,
+                marked=marked,
+            )
+        return table()
+
+    def table() -> dict[Any, dict[str, Any]]:
+        return {row["id"]: row for row in changes.values()}
+
+    def number() -> int:
+        return int(settings_store.read_unlocked(ps.CHANGE_LIMITS).number)
+
+    def publish(content: Any, probe: Any = None) -> Any:
+        """On the worker's timeouts too, so that its own never end a publication the case holds."""
+        with connecting_as(WORKER):
+            return settings_store.publish(
+                ps.CHANGE_LIMITS,
+                content,
+                staff_subject=STAFF,
+                reason="SV2-L-proof",
+                request_id=uuid4(),
+                probe=probe,
+            )
+
+    def sweep(slot: PidSlot | None = None, hold: Hold | None = None) -> Any:
+        """One run on the worker's timeouts. ``slot`` is told its connection's process. ``hold``
+        stops it as it sends the step's one statement, whatever it took before that."""
+
+        def watched(execute: Any, sql: Any, parameters: Any, many: Any, context: Any) -> Any:
+            if slot is not None and slot.pid is None:
+                slot.set(int(context["connection"].connection.info.backend_pid))
+            if hold is not None and sql == retention.CHANGES:
+                hold.point()
+            return execute(sql, parameters, many, context)
+
+        with connecting_as(WORKER), connection.execute_wrapper(watched):
+            return retention.run_retention()
+
+    def took(swept: Any) -> tuple[int, int, int]:
+        return swept.changes_removed, swept.digests_cleared, swept.steps_unknown
+
+    waits = []
+    stepper, publisher = Worker("sv2l-step"), Worker("sv2l-publication")
+    hold = Hold()
+    try:
+        # 1. The step first.
+        due()
+        slot, arriver = PidSlot(), PidSlot()
+        stepping = stepper.submit(lambda: sweep(slot, hold))
+        expect(hold.wait_held(), "the step is about to send its statement")
+        begun = TransactionProbe(on_begin=arriver.set)
+        publishing = publisher.submit(lambda: publish(longer, begun))
+        wait = observe_lock_wait(arriver.wait(), holder_pid=slot.wait(), finished=publishing.done)
+        expect(wait.observed, "the publication waits for the step")
+        waits.append(wait)
+        expect(number() == launch.number, "the setting the step read is still in force")
+        hold.release.set()
+        swept = stepping.result(timeout=30)
+        expect(
+            took(swept) == (1, 1, 0),
+            "one goes and one loses its digest, by the setting in force",
+        )
+        expect(publishing.result(timeout=30).outcome == "applied", "and then it is published")
+        expect(number() == launch.number + 1, "the longer windows are in force")
+        # 2. The publication first. The launch setting again, then the longer one, held.
+        expect(publish(launch.content).outcome == "applied", "the launch setting again")
+        before = due()
+        hold, holder, slot = Hold(), PidSlot(), PidSlot()
+        probe = TransactionProbe(on_begin=holder.set, before_commit=hold.point)
+        publishing = publisher.submit(lambda: publish(longer, probe))
+        expect(hold.wait_held(), "a publication is written and not committed")
+        stepping = stepper.submit(lambda: sweep(slot))
+        wait = observe_lock_wait(slot.wait(), holder_pid=holder.wait(), finished=stepping.done)
+        expect(wait.observed, "the step waits for the publication")
+        waits.append(wait)
+        hold.release.set()
+        expect(publishing.result(timeout=30).outcome == "applied", "it is published")
+        swept = stepping.result(timeout=30)
+        expect(
+            took(swept) == (0, 0, 0),
+            "the step goes by the new numbers, and takes nothing",
+        )
+        expect(table() == before, "both rows are whole")
+        # 3. A publication that outlasts the lock timeout, from the longer setting to the launch
+        # one, by which both rows are past their use.
+        key = _expired_request_key()
+        hold, holder, slot = Hold(), PidSlot(), PidSlot()
+        probe = TransactionProbe(on_begin=holder.set, before_commit=hold.point)
+        publishing = publisher.submit(lambda: publish(launch.content, probe))
+        expect(hold.wait_held(), "another is begun")
+        stepping = stepper.submit(lambda: sweep(slot))
+        wait = observe_lock_wait(slot.wait(), holder_pid=holder.wait(), finished=stepping.done)
+        expect(wait.observed, "the step waits for it")
+        waits.append(wait)
+        swept = stepping.result(timeout=30)
+        expect(not publishing.done(), "and gives up while it is still held")
+        expect(
+            took(swept) == (0, 0, 1),
+            "that step alone fails",
+        )
+        expect(table() == before, "with no row touched")
+        expect(
+            not IdempotencyRecord.objects.filter(pk=key).exists(), "and the other steps did theirs"
+        )
+        hold.release.set()
+        expect(publishing.result(timeout=30).outcome == "applied", "the launch setting, last")
+        swept = stepper.run(sweep)
+        expect(
+            took(swept) == (1, 1, 0),
+            "the next run goes on",
+        )
+    finally:
+        hold.release.set()
+        stepper.close()
+        publisher.close()
+        if settings_store.read_unlocked(ps.CHANGE_LIMITS).content != launch.content:
+            publish(launch.content)
+    expect(
+        settings_store.read_unlocked(ps.CHANGE_LIMITS).content == launch.content,
+        "the launch setting is in force again",
+    )
+    return "each waits for the other, and no row goes by a setting out of force; " + "; ".join(
+        seen.summary() for seen in waits
+    )
 
 
 # =============================================================================================
