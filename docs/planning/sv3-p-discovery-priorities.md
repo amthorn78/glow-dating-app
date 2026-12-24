@@ -1,18 +1,21 @@
 # SV3-P — Discovery priorities (Magic-10)
 
 - **Work ID:** SV3-P (PF01 §8, "Server slices"; OD-87).
-- **Status: brief, revision 1, 24 December 2026, by App Manager 16,** for the Dev Manager's first read (D-07; DM-122). No prompt is written before it.
+- **Status: brief, revision 2, 24 December 2026, by App Manager 16,** for the Dev Manager's first read (D-07; DM-122). No prompt is written before it. Revision 2 puts in OD-102, the zero rule.
 - **Owner:** Nathan Amthor, by OD-87 and the order he resumed (OD-49; PF01's stage 1). **Manager:** App Manager 16. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `0e3c077` (PR70). Every line cited below was read there.
-- **Nathan's decisions,** quoted in OD-87: *"band-level first, percentile scale, go with your recommendations"*. The record's D1 to D7 are in glow-docs, `docs/ephemeral/CRD-candidate-20-PO-decisions-20261213-v1.0.md`. Here they are written "record D1" and so on.
+- **Nathan's decisions:** OD-87, quoted there: *"band-level first, percentile scale, go with your recommendations"*. The record's D1 to D7 are in glow-docs, `docs/ephemeral/CRD-candidate-20-PO-decisions-20261213-v1.0.md`. Here they are written "record D1" and so on. **OD-102 (24 December) replaces part of record D3:** *"Yes a weight of zero in the highest prioritized category hides people"*, both ways.
 
 ## Outcome
 
-Today every recommended person is in one band, and chance orders them. After SV3-P a member can say what matters most to them, in the ten categories that HDE compares two people by, and recommendations put the people who fit best first:
+Today every recommended person is in one band, and chance orders them. After SV3-P a member can say what matters most to them, in the ten categories that HDE compares two people by:
 
 1. for each category, how much it matters (0 to 100) and how much of it they would like (1 to 100, or nothing);
-2. for each category, if they choose, to leave out people who are far from that;
-3. only the order of their own recommendations changes, and who is left out of them. **Who may see whom does not:** that is OD-60's, both ways.
+2. which one is their **number one**;
+3. recommendations then put the people who fit best first;
+4. **two people are hidden from each other when one of them has set to 0 the category that is the other's number one** (OD-102).
+
+Point 4 joins OD-60's rules of who may see whom. Nothing else here changes them.
 
 **This slice shows, stores and logs no band, no fit and no number about another person.** The connection view, which shows bands, is AC3's. Real bands wait for HDE's contract (A01) and P11. Until then the sample adapter makes them up, and says so.
 
@@ -21,15 +24,17 @@ Today every recommended person is in one band, and chance orders them. After SV3
 - **One band for everyone:** `policy.band` answers 0 for each ready pair (`glow_discovery/policy.py:161-170`), and `pages._recommend` sorts by it, then by a value PostgreSQL draws for each candidate (`pages.py:128-158`; `predicates.py:232-236`).
 - **The pair read is already there:** up to 100 candidates a batch, one port call each. The port's ready result carries no band (`glow_domain/compatibility.py:63-79`).
 - **A refresh is already there:** each save of a "show me" set or a filter raises the account's `preferences_version` (`glow_profiles/operations.py:135`), and a batch built under an earlier one is refused as stale (`pages.py:176-198`).
+- **One text says who may see whom:** `glow_discovery/predicates.py`. The batch's selection, each page's recheck and the like's own read all use it, for the viewer and for the candidate. A match, once made, does not depend on it: `glow_chat` reads no preference.
 - **HDE's side is ready in its canon.** Reader v2 answers an eligible pair with exactly ten `{id, band}` items in one fixed order, the same both ways, and no number (HDE's PF05 v2.5.9, §5.1.6). The 30/35/25/10 mix still stands (PF01 v1.3.14, §5.3.7).
 
 ## Decisions
 
 ### D1 — What is stored
 
-- **`DiscoveryPriority`:** one row for each account and category, deleted with the account: `importance` 0 to 100; `level` 1 to 100, or none; `leave_out_far`, false unless chosen. The database holds the ranges, the ten names, one row a category, and that `leave_out_far` needs a level and an importance above 0.
-- **"No level" is its own state,** and not importance 0 (record D3, D4). Importance 0 ignores the category. No level leaves it out of the fit whatever its importance.
-- **A member who has set nothing has no row.** Their read gives each category the starting importance (D4) and no level. So nothing counts until they choose a level, and D5's order alone is used.
+- **`DiscoveryPriority`:** one row for each account and category, deleted with the account: `importance` 0 to 100; `level` 1 to 100, or none; `number_one`, true for one category. The database holds the ranges, the ten names, one row a category, one number one an account, and that a number one is never at 0.
+- **The number one is the member's own choice,** as in Glow Story ("Every user chooses a #1 category") and the brand's concept. **Its importance must be at least every other's,** so "number one" and OD-102's "highest prioritized" can never mean two categories. The member's choice settles a tie. So not all ten can be 0.
+- **"No level" is its own state,** and not importance 0 (record D3, D4). Importance 0 keeps the category out of the fit, and hides (D3). No level only keeps it out of the fit.
+- **A member who has set nothing has no row:** no number one and no 0. The rule hides nobody from them, nor them from anybody. Their read gives each category the starting importance (D4) and no level, so D5's order alone is used. Sign-up asks for none of this.
 - **The ten categories are code,** in HDE's order: `harmony`, `heat`, `communication`, `alignment`, `comfort`, `consistency`, `expansion`, `creativity`, `drive`, `balance`. They are HDE's to change, not the console's.
 
 ### D2 — The fit
@@ -39,19 +44,21 @@ Today every recommended person is in one band, and chance orders them. After SV3
 - **A ready pair always has all ten bands,** so no category is ever without one. The port's type refuses a ready result that has not exactly the ten, and any other result that carries a band. `pending`, `unavailable` and `unsupported` keep the meaning they have (SV3's D6): one pair pending or unavailable makes the whole batch so.
 - **The fit sorts the batch's candidates, not everyone.** A batch is up to 100 eligible people drawn at random, as now, since each needs a pair read (A07). With more than 100 eligible, a better fit can be outside the batch.
 
-### D3 — Leaving people out (record D3's separate control)
+### D3 — The zero rule (OD-102)
 
-- **Recommended:** a choice for each category, off by default. It leaves out of recommendations a person whose band is **two or more** from the member's level. A Glow level keeps Warm and Glow, about 35 in 100 pairs; Warm keeps all but Cool, 70; Open all but Glow, 90; Cool keeps Cool and Open, 65.
-- **Recommendations only.** Broader discovery still shows everyone eligible, as it does for an `unsupported` pair today, and asks HDE nothing. The screen says so (AC3).
-- **Several at once empty the page quickly:** three categories at Glow keep about 4 in 100, if one category tells nothing of another. An empty page says nothing of the cause (SV3's D8). The app knows the member's own choices, so it can say that they may be the reason.
-- **The other forms:** the level's own band only, which at Glow keeps 1 in 10; or no new control now, since a pass, a block and the "show me" sets already leave people out. The second is a smaller slice, and leaves record D3's second half unbuilt.
+- **The rule:** if Ana sets Heat to 0, and Heat is Ben's number one, neither sees the other. It holds in recommendations and in broader discovery, on each page's recheck, and when a like is made.
+- **Where it goes:** one new condition in `predicates.py`, in `viewer_accepts` and `candidate_accepts`, beside the four fields. So the selection, the recheck and the like cannot disagree. It reads the rows of D1 alone. No band and no pair read is needed.
+- **A match already made stays,** as after a change to a "show me" set. A pending like is not removed, and is not shown to anyone.
+- **It is not a failure of the fail-closed rule:** no row means that the member has set nothing, and so passes. The code says so.
+- **Where it comes from:** Glow Story's zero-weight rule, "If you set a weight = 0 for a category, you won't be shown people who have that category as their #1", and HDE's PF14 §11.1, which now leaves its meaning in member discovery to the app. Both give one direction. Nathan chose both ways, so nobody likes a person who cannot see them.
+- **No other control leaves people out.** Record D3's "separate control" was the alternative to this rule. Revision 1's form of it, a choice to hide people two bands away, is withdrawn.
 
 ### D4 — The setting (OD-60's pattern)
 
-- **`discovery.priorities`,** seeded by a migration of its own with the reason `OD-87`: `enabled` (true), `leave_out` (true), `starting_importance` (50).
-- **`enabled` off** ignores every member's priorities, the leaving out included, and D5's order alone is used. Nothing stored changes. It is there because **the band cut holds only while HDE keeps its mix**: if HDE changes it, staff can switch the ranking off at once, and the code follows.
-- **`leave_out` off** ignores that choice alone.
-- **Fixed limits in code:** `starting_importance` is 1 to 100. The categories, the cut and "two bands" are not in the console.
+- **`discovery.priorities`,** seeded by a migration of its own with the reason `OD-87`: `ranking` (true), `zero_rule` (true), `starting_importance` (50), `changes_a_day` (10).
+- **`ranking` off** orders by D5 alone. Nothing stored changes, and the zero rule stays. It is there because **the band cut holds only while HDE keeps its mix**: if HDE changes it, staff can switch the ranking off at once, and the code follows.
+- **`zero_rule` off** makes 0 ignore the category and hide nobody.
+- **Fixed limits in code:** `starting_importance` 1 to 100; `changes_a_day` 3 to 50. The categories, the cut and the rule's two directions are not in the console.
 - **It joins the selection's settings,** in name order after `consent.onboarding` (SV3's D19), so a publication makes every batch stale, as the others do. A like and a pass take that set's locks too, and gain one. It is not one of the catalog's settings.
 - **Its seed's reversal** refuses once a later version exists, and looks again after the pointer's delete (DM-121, BH1).
 
@@ -68,48 +75,52 @@ Today every recommended person is in one band, and chance orders them. After SV3
 
 ### D7 — The command, the read and the contract
 
-- **`PrioritiesIntent`** (`operation: priorities`) at `POST api/v1/profile/priorities`: the member's expected version and all ten categories in order, each with its importance, level or null, and `leave_out_far`. A missing, repeated or unknown category, a number out of range, or leaving out with nothing to compare is `invalid_request`.
-- **`OwnPriorities`** at `GET` the same address: the version and the ten. For its owner only.
+- **`PrioritiesIntent`** (`operation: priorities`) at `POST api/v1/profile/priorities`: the member's expected version, the number one, and all ten categories in order, each with its importance and its level or null. A missing, repeated or unknown category, a number out of range, or a number one that is at 0 or below another is `invalid_request`.
+- **`OwnPriorities`** at `GET` the same address: the version, the number one or null, the ten, and how many changes are left today. For its owner only.
+- **A limit on changes:** at most `changes_a_day` saves that change something, in a UTC day, counted on the preferences row under the account's lock (two columns; no sweep). With none left the answer is `rate_limited`, with OD-64's meaning: not to be repeated, and nothing written.
 - **The version is the preferences' own,** shared with the "show me" sets and the filters, as those two share it now. So a save of one makes an open form of another stale.
-- **The same set again changes nothing:** no version, no event, no stale batch. Every other save raises `preferences_version` and emits `preferences_changed`, as a filter's does.
+- **The same set again changes nothing:** no version, no event, no stale batch, and no change used. Every other save raises `preferences_version` and emits `preferences_changed`, as a filter's does.
 - **It needs a profile,** as the filters do, and no consent of its own.
 - **Two new closed payloads,** each joining its union at the end, in F04. Nothing existing changes.
 - **No name here is a member's word.** The brand never shows "Magic-10" to members (`brand-foundation.md:99`). Its own concept of this screen is called "Priorities" (`interface.md`, section 9). The words for the ten are AC3's.
 
-### D8 — What a viewer can learn, and what it costs
+### D8 — What others can learn, and what it costs
 
-- **Another member learns nothing:** nobody is told that someone set priorities, ranked them or left them out.
-- **The viewer can work out bands.** By setting one category at a time, they can read each shown person's band with them, all ten in time. The brand's connection view, which AC3 builds, shows a member the same ten labels on a profile (`interface.md`, 5.1). So what this adds is speed: a whole page at once, with no profile opened. Whether members may see bands at all is A01's question C17.
+- **The zero rule tells something.** Someone who sets a category to 0 and looks at who has gone has found people whose number one it is. Someone who moves their own number one, and looks at who comes and goes, has found people who set it to 0. It is the disclosure OD-64 weighed for the "show me" sets, on a softer fact, though "heat" as a number one may still be private. No answer and no text ever gives the reason.
+- **What bounds it:** a notice on the screen (OD-64 (a)'s pattern; AC3), and the limit on changes (D7). **The limit slows this. It does not stop it,** since nine categories can be set to 0 in one save.
+- **A viewer can work out bands.** By setting one category at a time, they can read each shown person's band with them, all ten in time. The brand's connection view, which AC3 builds, shows a member the same ten labels on a profile (`interface.md`, 5.1). So what this adds is speed: a whole page at once, with no profile opened. Whether members may see bands at all is A01's question C17.
 - **The deeper risk is invented birth dates.** Each gives ten more facts about everyone shown, and enough of them could work back towards a person's chart, and so towards their birth details. One account can use two dates at launch (SV2-L); many accounts can use many. It is the connection view's risk as much as this slice's.
-- **SV3-P cannot prevent that:** ordering by bands is the feature. Its bands are made up, and nothing is served before P11. **It becomes a gate, for P11B:** before a real band orders a real member's page, C17 is answered and the number of changes in a day has a limit, on OD-64's pattern.
-- **Cost:** each change means new pair reads, up to 100 on the next page. The same gate bounds it (A07).
+- **SV3-P cannot prevent that:** ordering by bands is the feature. Its bands are made up, and nothing is served before P11. **Two gates:** the notice, before discovery serves a real member; and C17's answer, before a real band orders a real member's page (P11B).
+- **Cost:** each change means new pair reads, up to 100 on the next page. The limit bounds it, at 1,000 a day for one member at launch (A07).
 
 ## Owned paths
 
-- `services/api/`: `glow_domain/priorities.py` (new), `compatibility.py`, `profile_settings.py`; `glow_profiles/` `operations.py`, `contract.py`, `views.py`, `urls.py`; `glow_discovery/` `pages.py`, `policy.py`, `keys.py`, and `predicates.py`, its words only; `glow_persistence/models.py` with migrations 0017 (the table) and 0018 (the seed); `tests/`; `README.md`, if a line of it changes;
+- `services/api/`: `glow_domain/priorities.py` (new), `compatibility.py`, `profile_settings.py`; `glow_profiles/` `operations.py`, `contract.py`, `views.py`, `urls.py`; `glow_discovery/` `pages.py`, `policy.py`, `keys.py`, `predicates.py` and `eligibility.py`; `glow_persistence/models.py` with migrations 0017 (the table, and the two columns) and 0018 (the seed); `tests/`; `README.md`, if a line of it changes;
 - `packages/contracts/`: `production/`, `corpus/`, `tests/`, the README's section for this item; and what `npm run generate` writes in `apps/mobile/src/contracts/generated/`, never by hand;
 - `proofs/postgres-ordering/`: the profile, discovery and composed suites with their support, `tests/` and the README's counts;
 - the guides: `data-model.md`, `production-contracts.md`, `configuration.md`, and `discovery-fixtures.md`, "The server".
 
-**Not in it:** a screen; the mobile fixtures; HDE, its adapter or any call; a staff route; a limit on changes; mutual fit; `CompatibilitySnapshot`; the retention sweep; the workflow; a manager-owned file.
+**Not in it:** a screen; the mobile fixtures; HDE, its adapter or any call; a staff route; presets; mutual fit; `CompatibilitySnapshot`; the retention sweep; the workflow; a manager-owned file.
 
 ## Carried entries this item takes up (PF02-R30)
 
-- **"Carried to SV3-P",** every point: the touch points (above), the set (D1, D7), the separate control (D3), "no level" (D1), the seed (D5), the defaults (D1, D4), the states without a band (D2), and the boundary (D2, D6).
+- **"Carried to SV3-P",** every point: the touch points (above), the set (D1, D7), the separate control (D3, replaced by OD-102), "no level" (D1), the seed (D5), the defaults (D1, D4), the states without a band (D2), and the boundary (D2, D6).
 - **HDE's canon wording is done, by HDE.** That entry had the manager tell Nathan that a route is due. HDE took it on 16 December 2026 (HDE-CRD-0005, S05; PF30.1): its PF01 v1.3.14 and PF14 v3.5.16 now say that member discovery ranking is the app's, at band level.
 - **`glow_discovery/policy.py`:** SV5's entry on docstrings that say only the proof's settings name an adapter.
 - **`discovery_scan.py`,** if it changes: SV5 C2's entry on a suite that reports 0 held and 0 read.
-- **On to later items:** AC3, the screen, the brand's section on it (below), the member's words for the ten, what is said of an empty page and of broader discovery, and the ranking ADR; P07, the setting's screen; P08, the table in export and deletion, and the consent's words; P11B, D8's gate, and the adapter's mapping (ten bands or a refusal; an ineligible pair; HDE's release against the cut).
-- **What the brand already says of this screen** (glow-docs, `docs/brand/interface.md`, section 9; BD-06, 14 November). It is a concept on paper, older than OD-87: one most important category, five named steps for importance, and a weight of 0 that **leaves people out**. OD-87 decides that 0 ignores the category. The brand rewrites that section in its own process before AC3 is briefed (PF01 §8, "Design system"). Two points hold: 0 to 100 can carry the five steps; and with priorities in scope, the connection view and each card lead with **the member's most important category** (CV-6). The app works that out from `OwnPriorities`: the highest importance, and HDE's order on a tie, so Harmony for a member who has set nothing.
+- **On to later items:** AC3, the screen, the brand's section on it (below), the notice of D8, the member's words for the ten, what is said of an empty page, and the ranking ADR; P07, the setting's screen; P08, the table in export and deletion, and the consent's words; P11, D8's two gates; P11B, the adapter's mapping (ten bands or a refusal; an ineligible pair; HDE's release against the cut).
+- **What the brand already says of this screen** (glow-docs, `docs/brand/interface.md`, section 9; BD-06, 14 November): a concept on paper, with one most important category, a weight for each of the ten in five named steps, and "You will not be shown people who put this first" for 0. **This slice agrees with it.** Two things are newer, and the brand's own process adds them before AC3 is briefed (PF01 §8, "Design system"): the level a member would like (OD-87), and that the hiding goes both ways (OD-102). The number one is also the category that leads the connection view and each card (CV-6), and Harmony leads for a member who has none.
 
 ## What in the earlier tests is expected to change
 
-From the manager's trial of D1 to D7 on a copy, without the contract package or a database: about 320 added lines of application code, before docstrings and the two migrations. **Twelve offline tests move,** nine of the API's 1052 and three of the proof's 510:
+From the manager's trial of D1 to D7 on a copy, without the contract package or a database: about 340 added lines of application code, before most docstrings and the two migrations. **Fourteen offline tests move,** eleven of the API's 1052 and three of the proof's 510:
 
 | Test | Why |
 |---|---|
 | `test_discovery_offline.py` (API): `test_the_ports_states_and_the_bands_order_recommendations` | One band and a drawn tie-break become ten bands, the fit and D5's order |
 | The same: `test_the_selection_settings_are_named_in_order_and_versioned_together` | One more setting |
+| The same: `test_the_tie_break_is_drawn_in_the_selection_with_no_key` | The statements take one more parameter, the zero rule's switch. It is no key |
+| `test_change_limits_offline.py`: `test_the_one_code_is_the_profile_slices_limit_alone` | One more constant refusal under `rate_limited` |
 | `test_model_definitions.py`: `test_model_and_migration_state_have_no_drift_without_a_database`, `test_sv2_stage_a_migrations_follow_0004` | A model, two migrations, a setting that 0007 does not hold |
 | `test_profile_settings.py`: `test_the_launch_values_are_od60s_and_od61s` | The new setting |
 | `test_profiles_offline.py`: `test_every_operation_takes_the_account_row_first`, `test_the_member_routes_are_served_and_no_staff_route` | One command, one route |
@@ -118,26 +129,26 @@ From the manager's trial of D1 to D7 on a copy, without the contract package or 
 | `test_profile_offline.py` (proof): `test_the_expected_routes_are_the_api_routes` | One route |
 | `test_discovery_offline.py` (proof): `test_the_tree_has_only_no_key_account_locks_at_the_seven_sites`, `test_the_tree_is_unchanged` | One more caller of the account's lock |
 
-**In the database suites, by reading:** the case that proves K2 (`random_stable_order`, `discovery_cases.py:936-996`) says that "two batches over the same candidates are ordered differently". For recommendations it becomes the opposite, within a day (D5), and stays for broader discovery. Its checks that no statement carries the key, or anything made from it, stay. The policy label `discovery.1.1.1.1.1` gains a number. **The concurrency run gains this writer,** so its 21 kinds become 22.
+**In the database suites, by reading:** the case that proves K2 (`random_stable_order`, `discovery_cases.py:936-996`) says that "two batches over the same candidates are ordered differently". For recommendations it becomes the opposite, within a day (D5), and stays for broader discovery. Its checks that no statement carries the key, or anything made from it, stay. The policy label `discovery.1.1.1.1.1` gains a number. The suites' members have no priorities, so no earlier case meets the zero rule. **The concurrency run gains this writer,** so its 21 kinds become 22.
 
 ## Acceptance checks
 
-1. For each category, the fit follows D2 at every edge of the cut (30, 31, 65, 66, 90, 91, 100), and the order of a page follows the fit. Importance 0 and no level each change nothing.
-2. A member who set nothing, one with every importance 0, and `enabled` off each get D5's order alone.
-3. `leave_out_far` leaves out a band two or more away and no nearer one, from recommendations alone; broader discovery still shows that person; `leave_out` off shows them again.
+1. For each category, the fit follows D2 at every edge of the cut (30, 31, 65, 66, 90, 91, 100), and the order of a page follows the fit. Importance 0 and no level each add nothing to the fit.
+2. A member who set nothing, one with no level anywhere, and `ranking` off each get D5's order alone.
+3. **The zero rule, each way round:** with one member's category at 0 and the same category the other's number one, neither sees the other in either collection; the next page of a batch built before the change leaves them out; a like is refused as for any pair no longer eligible. An importance of 1, or another number one, hides nobody. `zero_rule` off shows them again. A match made before stays.
 4. Two batches of one viewer over the same people have one order within a UTC day and another the next day. Two viewers' orders differ. No statement, parameter or log line holds the key, the seed or anything made from them.
 5. A changed set makes both collections' batches stale; the same set again does not, and writes nothing. A publication of the setting does.
 6. A stale version, a reused key, a replay and each malformed set are answered as D7 says, with nothing written.
 7. The owner alone reads their priorities. No answer, log line, event or results file holds a priority, a band or a fit, but the owner's own answer; the suites' scans look for what can be told from ordinary text, and the record says what cannot.
 8. A ready result without exactly the ten bands is refused, and never ranked. No band or fit is stored: the batch keeps places only.
-9. Eligibility is untouched: for every pair, who may see whom is what it was, whatever either has set.
-10. The database refuses each value D1 excludes. 0018's reversal is refused once a later version exists, with nothing changed.
+9. The zero rule is the only change to who may see whom: with it off, or with neither member at 0, the answer for every pair is what it was.
+10. The database refuses each value D1 excludes, a second number one and a number one at 0 included. The change limit refuses the save after the last, with nothing written, and allows one again the next UTC day; two at once cannot both take the last. 0018's reversal is refused once a later version exists, with nothing changed.
 11. The composed journey sets priorities over HTTP and sees them in its next page's order; the concurrency run passes with the new writer.
 12. Every other suite passes; each earlier case that changes is named, with no assertion weakened.
 
 ## Review plan
 
-The manager's verification; one full exact-head code and security review with a written threat model (D8, first of all; what the order tells; what the table tells someone who reads it); any correction (D-07); the Dev Manager's pre-merge read.
+The manager's verification; one full exact-head code and security review with a written threat model (D3 and D8, first of all; what the order tells; what the table tells someone who reads it); any correction (D-07); the Dev Manager's pre-merge read.
 
 ## Classification expectation
 
@@ -145,4 +156,5 @@ Full scope: code, two migrations and the contract.
 
 ## Sessions
 
-- **Revision 1** (24 December 2026): the brief, for the Dev Manager's first read as DM-122.
+- **Revision 1** (24 December 2026, `41e8640`): the brief, for the Dev Manager's first read as DM-122. Not read: Nathan answered first.
+- **Revision 2** (24 December 2026): OD-102. The zero rule, both ways, in the eligibility rule (D3); the member's number one (D1); a limit on changes in a day, built here in place of a gate (D7, D8). Revision 1's choice to leave out people two bands away is withdrawn. It had also said that the brand's concept hides people at 0, without its condition (AM16-22). The manager tried the new form on a copy.

@@ -11,19 +11,19 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `0e3c077` (PR70: SV2-L with C1, DM-119's to DM-121's texts). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 (no HDE design decision), OD-81; the repository public (OD-51).
-- **The order** (PF01 1.22): stage 1: SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
+- **The order** (PF01 1.23, for the Dev Manager's read in DM-122): stage 1: SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L.
-- **Owner directions:** OD-01 to OD-101. **Review log:** DM-01 to DM-122. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-102. **Review log:** DM-01 to DM-122. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (24 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Dev Manager 10, by Nathan's relay | DM-122: SV3-P's brief, revision 1 (D-07's first read) | Asks Nathan; no prompt is written before it |
+| App Manager 16 | Dev Manager 10, by Nathan's relay | DM-122: SV3-P's brief, revision 2 (D-07's first read), and PF01 1.23 | Asks Nathan; no prompt is written before it |
 
 ## Next actions
 
-1. **SV3-P, the discovery priorities of OD-87** (PF01 §8, "Server slices"): [its brief](../planning/sv3-p-discovery-priorities.md), revision 1, is with the Dev Manager ([DM-122](../ephemeral/2026-12-24-dm-122-sv3-p-brief.md)). **Next:** its answer; the brief's revision 2; the implementation prompt, which names both environments (DM-120, BG8). **SV2-L is closed** ([the receipt](../testing/evidence/2026-12-24-sv2-l-change-limits.md), "The merge: SV2-L is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV3-P, the discovery priorities of OD-87 and OD-102** (PF01 §8, "Server slices"): [its brief](../planning/sv3-p-discovery-priorities.md), revision 2, is with the Dev Manager ([DM-122](../ephemeral/2026-12-24-dm-122-sv3-p-brief.md)). **Next:** its answer; the brief's revision 3; the implementation prompt, which names both environments (DM-120, BG8). **SV2-L is closed** ([the receipt](../testing/evidence/2026-12-24-sv2-l-change-limits.md), "The merge: SV2-L is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
