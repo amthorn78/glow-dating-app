@@ -46,7 +46,7 @@ class Found(list):
         return [tuple(row[name] for name in names) for row in self]
     def update(self, **given):
         for row in self:
-            row.update({k: v for k, v in given.items() if k in ("left_digest", "counts")})
+            row.update({k: v for k, v in given.items() if k not in ("version", "updated_at")})
         return len(self)
 
 class Rows:
