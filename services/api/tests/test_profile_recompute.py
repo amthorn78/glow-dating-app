@@ -137,6 +137,19 @@ NOT_A_PROFILES_STATE = {
         "transition",
         "asset.state = after",
     ): "MediaAsset",
+    # SV5 C2 (its brief's D12): the worker's chart step, the input's state and the mapping's.
+    (
+        "glow_profiles/chart.py",
+        169,
+        "accept",
+        "current.state = SETTLES[answer.state]",
+    ): "BirthInput",
+    (
+        "glow_profiles/chart.py",
+        189,
+        "_map",
+        "mapping.state = 'resolved'",
+    ): "EngineIdentity",
     (
         "glow_identity/age.py",
         98,

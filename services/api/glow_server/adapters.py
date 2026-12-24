@@ -2,7 +2,8 @@
 
 Each slice reaches what the served app will get from outside through a Django setting: a factory's
 dotted path (``GLOW_CHAT_TEXT_READER``, ``GLOW_NOTIFICATIONS_TOKEN_STORE``,
-``GLOW_NOTIFICATIONS_PUSH_TRANSPORT``, ``GLOW_PROFILES_MEDIA_PORTS``), a case's name
+``GLOW_NOTIFICATIONS_PUSH_TRANSPORT``, ``GLOW_PROFILES_MEDIA_PORTS``,
+``GLOW_PROFILES_CHART_RESOLVER``), a case's name
 (``GLOW_DISCOVERY_COMPATIBILITY_FIXTURE``), a backend (``EMAIL_BACKEND``, ``CACHES``) or the chat
 provider's name (``GLOW_IDENTITY_CHAT_PROVIDER``). The composed server's settings name none of them
 themselves: ``FEATURE_ADAPTERS`` does, and ``select`` reads it.
@@ -87,9 +88,16 @@ FEATURE_ADAPTERS: Mapping[str, tuple[Adapter, ...]] = {
             SAMPLE,
             DEVELOPMENT_AND_TEST,
             sample=True,
-            # SV3's D6: the fixture adapter's case, its synthetic "ready" answer.
-            settings={"GLOW_DISCOVERY_COMPATIBILITY_FIXTURE": "explicitly-synthetic-ready"},
-            gives=("glow_domain.compatibility.FixtureCompatibilityProvider",),
+            settings={
+                # SV3's D6: the fixture adapter's case, its synthetic "ready" answer.
+                "GLOW_DISCOVERY_COMPATIBILITY_FIXTURE": "explicitly-synthetic-ready",
+                # SV5's D12: the worker's chart step's stand-in.
+                "GLOW_PROFILES_CHART_RESOLVER": "glow_server.samples.chart_resolver",
+            },
+            gives=(
+                "glow_domain.compatibility.FixtureCompatibilityProvider",
+                "glow_domain.chart_fixtures.FixtureSyntheticChartResolver",
+            ),
         ),
     ),
     "media": (

@@ -1448,9 +1448,9 @@ class AccountLockScanTests(unittest.TestCase):
         self.assertEqual(account_lock_scan.violations(locks), [])
         self.assertEqual(account_lock_scan.sites(locks), account_lock_scan.EXPECTED_SITES)
         self.assertEqual(len(locks), 7)
-        # C2 (DM-65): services/api's 48 select_for_update calls and the reference design's 5; none
-        # locks a queryset that joins another table.
-        self.assertEqual(account_lock_scan.calls([API_ROOT]), (48, 0))
+        # C2 (DM-65): services/api's 50 select_for_update calls (48 before SV5 C2's chart step) and
+        # the reference design's 5; none locks a queryset that joins another table.
+        self.assertEqual(account_lock_scan.calls([API_ROOT]), (50, 0))
         self.assertEqual(account_lock_scan.calls([account_lock_scan.REFERENCE]), (5, 0))
 
     def test_the_account_foreign_keys_are_read_from_the_models(self) -> None:
@@ -2922,13 +2922,13 @@ class LockScanBoundTests(unittest.TestCase):
                 self.assertTrue(locks[0].kind.startswith("bound: "))
 
     def test_the_tree_is_unchanged(self) -> None:
-        # 53 calls, 0 joining, 7 account locks, none refused by the bound (the output is compared
-        # byte for byte with 8d83474's in the evidence record).
+        # 55 calls (53 before SV5 C2's chart step), 0 joining, 7 account locks, none refused by the
+        # bound (the output is compared byte for byte with 8d83474's in the evidence record).
         locks = account_lock_scan.scan()
         self.assertEqual(len(locks), 7)
         self.assertEqual(account_lock_scan.violations(locks), [])
         self.assertFalse(any(lock.kind.startswith("bound") for lock in locks))
-        self.assertEqual(account_lock_scan.calls(), (53, 0))
+        self.assertEqual(account_lock_scan.calls(), (55, 0))
 
 
 class LockScanStatedLimitB0Tests(unittest.TestCase):

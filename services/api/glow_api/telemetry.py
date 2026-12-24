@@ -98,6 +98,7 @@ _enums = {
         "review",
         "check",
         "purge",
+        "chart",
         "policy",
         "recheck",
         "settle",

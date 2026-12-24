@@ -77,7 +77,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 79
+CASE_COUNT = 80
 
 
 def case(
@@ -1981,6 +1981,91 @@ def one_clock(ctx: ChatContext) -> str:
         ctx.notify()
     ctx.hold_provider_ids()
     return "30, 60, 120 and 240 s with the process's clock an hour slow and an hour fast"
+
+
+@case("sv5c2.another_messages_receipt_is_an_unknown_outcome", "D13", "DM-114")
+def another_messages_receipt(ctx: ChatContext) -> str:
+    """M2: a send answered with another message's reference, or with no receipt, is tried again
+    under the same message ID, dead-lettered after the fifth, and never marked delivered. The right
+    answer then settles the next message, once, and a plan that needs no call settles as before."""
+    from unittest.mock import patch
+
+    from glow_domain.chat_provider import ProviderReceipt
+    from glow_persistence.models import MessageSubmission, OutboxEvent
+
+    one, _, match = _pair(ctx)
+    first = _chat_event(ctx.sent(one, match.id, deliver=False))
+    second = _chat_event(ctx.sent(one, match.id, deliver=False))
+    own = MessageSubmission.objects.get(pk=first.payload_ref).provider_message_ref
+    other = MessageSubmission.objects.get(pk=second.payload_ref).provider_message_ref
+    original = provider().send_message
+
+    def answered(event: Any, receipt: Any) -> Any:
+        """The provider takes the message, and its answer is lost on the way for this one."""
+
+        def send(*args: Any) -> Any:
+            original(*args)
+            return receipt
+
+        with patch.object(provider(), "send_message", side_effect=send) as sends:
+            done = ctx.delivery.deliver_next()
+        expect(done is not None and done.event_id == event.id, "the head, and no later message")
+        expect(sends.call_count == 1, "one call")
+        expect(done.code == "provider_unavailable" and done.provider_called, "an unknown outcome")
+        event.refresh_from_db()
+        return done, sends.call_args.args[2]
+
+    def told(event: Any) -> int:
+        return int(
+            OutboxEvent.objects.filter(
+                event_type="notify_message", aggregate_id=event.payload_ref
+            ).count()
+        )
+
+    answers = (ProviderReceipt(other), None, ProviderReceipt(other), None, ProviderReceipt(other))
+    for attempt, receipt in enumerate(answers, 1):
+        done, sent_id = answered(first, receipt)
+        expect(sent_id == own, "each attempt under the same message ID")
+        expect(first.attempts == attempt and first.delivered_at is None, "counted, not delivered")
+        last = attempt == len(answers)
+        expect(
+            (first.state, done.outcome)
+            == (("dead_letter", "dead_letter") if last else ("pending", "retry")),
+            f"attempt {attempt}: {'the dead letter' if last else 'tried again'}",
+        )
+    expect(
+        MessageSubmission.objects.get(pk=first.payload_ref).state == "failed" and told(first) == 0,
+        "never accepted, and nobody is told of it",
+    )
+    done, _ = answered(second, None)
+    expect(done.outcome == "retry" and told(second) == 0, "no receipt: tried again")
+    done = ctx.delivery.deliver_next()
+    expect(done is not None and done.event_id == second.id, "the same message again")
+    expect(done.outcome == "delivered" and done.already, "its own receipt, of the one it held")
+    expect(
+        MessageSubmission.objects.get(pk=second.payload_ref).state == "accepted"
+        and told(second) == 1,
+        "accepted, and told once",
+    )
+    idle = OutboxEvent.objects.create(
+        aggregate_id=uuid4(),
+        aggregate_version=1,
+        schema_version="glow-chat-1",
+        event_type="contact_revoked",
+        payload_ref=uuid4(),
+        dedup_key=f"test-data-{uuid4().hex}",
+        available_at=_db_now(),
+    )
+    done = ctx.delivery.deliver_next()
+    expect(
+        done is not None and (done.event_id, done.outcome) == (idle.id, "skipped"),
+        "a plan that needs no call settles",
+    )
+    idle.refresh_from_db()
+    expect(idle.state == "delivered", "as before")
+    ctx.hold_provider_ids()
+    ctx.notify()
+    return "five answers of another message or of none: one dead letter; then its own, once"
 
 
 @case("b2c1.the_kinds_setting_and_the_current_sessions_devices_only", "D22", "DM-105", "F2", "F4")

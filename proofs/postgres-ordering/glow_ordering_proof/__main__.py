@@ -9,6 +9,8 @@
     python -m glow_ordering_proof composed --server-python PY --decoy-database NAME \\
         --results composed.json                                      # SV5 A2, composed settings
     python -m glow_ordering_proof composed-readiness --server-python PY --expect not_ready
+    python -m glow_ordering_proof composed-serve --pages DIR         # SV5 C2, composed settings
+    python -m glow_ordering_proof composed-code --port PORT --address ADDRESS
 
 ``run`` executes the suite on two subjects (P06.2, D3): the reference design, then the
 app's adapter (``services/api``'s ``glow_chat``), each with the forced and named cases,
@@ -50,6 +52,11 @@ process; ``--decoy-database`` names another database of the same PostgreSQL, whi
 identity. ``composed-readiness`` starts that server once and reads its health routes, with no
 Django set up in this process: the job runs it before the migrations. Every other command refuses
 the composed settings, and both refuse every other settings module.
+
+``composed-serve`` (SV5 C2) is the composed server and the worker in one process, with a web page's
+files on the same origin, until ``SIGTERM`` (``composed_serve``), for the app's own rendered suite;
+``composed-code`` asks it for the last code mailed to one address (``composed_code``). Both run
+under the composed settings only, and refuse every other with a fixed code.
 """
 
 from __future__ import annotations
@@ -318,7 +325,23 @@ def main(argv: list[str] | None = None) -> int:
     readiness_parser = commands.add_parser("composed-readiness")
     readiness_parser.add_argument("--server-python", required=True)
     readiness_parser.add_argument("--expect", required=True, choices=("ready", "not_ready"))
+    # SV5 C2: a composed server that stays up, for AC1's rendered suite, and the mailed code.
+    serve_parser = commands.add_parser("composed-serve")
+    serve_parser.add_argument("--pages", type=Path, required=True)
+    serve_parser.add_argument("--port", type=int, default=0)
+    serve_parser.add_argument("--code-port", type=int, default=0)
+    code_parser = commands.add_parser("composed-code")
+    code_parser.add_argument("--port", type=int, required=True)
+    code_parser.add_argument("--address", required=True)
     args = parser.parse_args(argv)
+    if args.command == "composed-serve":
+        from glow_ordering_proof import composed_serve
+
+        return composed_serve.serve(args.pages, args.port, args.code_port, _setup)
+    if args.command == "composed-code":
+        from glow_ordering_proof import composed_code
+
+        return composed_code.code(args.port, args.address)
     settings_module = os.environ.get("DJANGO_SETTINGS_MODULE")
     if args.command in ("composed", "composed-readiness"):
         if settings_module != "glow_ordering_proof.composed_settings":

@@ -1121,6 +1121,10 @@ def save_birth_input(
             # D8: a server rule; the contract's BirthInput still allows unknown, and nothing
             # guesses a time.
             raise Refused(INVALID_REQUEST, "birth_time_required")
+        texts = (given["place_label"], given["timezone_name"], given["timezone_provenance"])
+        if any(text is not None and not text.strip() for text in texts):
+            # The chart port's blank is Python's, which has U+001C to U+001F beside the wire's.
+            raise Refused(INVALID_REQUEST, "birth_text_blank")
         accepted = requirements.latest_decision(account_id, ONBOARDING_CONSENT_PURPOSE)
         revision = BirthInput.objects.create(
             account_id=account_id,

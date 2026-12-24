@@ -1,6 +1,6 @@
 # Structured telemetry and the outbox worker
 
-SV5 C1 runs a single development or test worker on the composed PostgreSQL database.
+A single development or test worker runs on the composed PostgreSQL database (SV5 C1, C2).
 The served fixture runtime keeps its three routes, with readiness 503. No worker is
 deployed. There is no broker, telemetry vendor or exported metric endpoint.
 
@@ -10,20 +10,24 @@ The [worker configuration](configuration.md#the-composed-worker) lists startup c
 lanes and provisional bounds. An idle pass emits nothing. A disabled feature emits
 `feature_off` at startup. A `worker_retry` names the lane, attempt and delay.
 `worker_warning` carries a fixed lane and code. No row identifier, token, reference,
-provider response or message belongs in a log or metric label.
+provider response or message belongs in a log or metric label. In the `chart` lane, `step_failed`
+is a resolver that failed or answered about another input: the birth input stays `pending`, and its
+sweep asks again. No birth detail, engine reference or reason goes with it.
 
 | Warning | Interpretation |
 |---|---|
 | `lease_failed`, `receipt_failed` | A delivery transaction failed. Recovery locks the event again and counts the attempt once. |
-| `record_failed` | Recovery also failed. No additional attempt was recorded. A committed lease can still be present. One that repeats for the same event has no end of its own: the five attempts end only an event whose failures can be recorded. It holds its lane, in chat every conversation. An operator finds the fault, such as a lock held on the row, and ends it. |
+| `record_failed` | Recovery also failed. No additional attempt was recorded. The deliverer says it, once, with no count: how many attempts the row holds is not known until it is read. A committed lease can still be present. One that repeats for the same event has no end of its own: the five attempts end only an event whose failures can be recorded. It holds its lane, in chat every conversation. An operator finds the fault, such as a lock held on the row, and ends it. |
 | `lease_short`, `lost_lease` | Too little time for another call, or a newer attempt owns the receipt. |
 | `dead_letter`, `mark_failed` | The event ended, or its separate reconciliation mark failed. Inspect the durable event even if the row has no mark. |
 | `provider_missing`, `unknown_type`, `unlisted` | Check the feature configuration or schema and owner table. Unknown pending events remain pending. Retention preserves unlisted events. |
-| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. |
+| `step_failed`, `lane_failed`, `database_unavailable` | The named work failed or the pass lost the database. Other independent steps still run when possible. In a wake-up lane, `step_failed` is one event's step or settlement, and the later ones go on. If either raised, the event is tried again a minute later at the soonest, while its row is still pending. The warning does not say whether anything was committed: read the event's row. When a step loses the database session, `lane_failed` follows: its lane's turn ends there, and the later lanes go on (DM-117). If another worker takes the lock at that moment, the pass ends, and the log may hold neither warning. |
 | `session_failed`, `registration_failed`, `discard_failed`, `discard_unknown`, `discard_waiting`, `unreached` | Session or registration cleanup failed, or the sweep could not confirm a discard. Check the next scheduled pass. |
 
 Read the outbox state and attempt count through authorized database tooling. A dead
-letter can follow an accepted call whose receipt was lost. Compare the corresponding
+letter can follow an accepted call whose receipt was lost: what a message's sender and its
+recipient then see is in [the contracts](../architecture/production-contracts.md)
+(`ConversationMessage`, "After a dead letter"). Compare the corresponding
 identity, binding, submission or per-device ledger before reconciliation. Do not replay
 by editing a row. P11 owns repair. The separate mark uses a savepoint so that a failed
 mark statement need not roll back the dead letter. A loss of the whole transaction
@@ -69,9 +73,12 @@ UUIDv4 in `X-Correlation-ID`. Missing, noncanonical, wrong-version, multiple,
 overlong or malformed values get a newly generated UUIDv4. It returns the value
 in the response header and uses a `ContextVar` that is reset after every request,
 including errors. Correlation metadata is client-influenced tracing information,
-not account identity, authentication, permission or a deduplication key. No
-request body, query, header value, raw URL or remote address is logged. Only the
-three exact served paths map to named routes; all other paths become `unmatched`.
+not account identity, authentication, permission or a deduplication key. **A caller's
+own accepted value is logged,** as the request's correlation ID: a caller can send an
+identifier they already know, and it then stands in the log. No request body, query, other
+header value, raw URL or remote address is logged. In the served fixture runtime only its
+three exact paths map to named routes, and all other paths become `unmatched`; the composed
+server names a request by its own route.
 
 Configuration rejection emits only the fixed `configuration_invalid` telemetry
 code. The configuration exception retains its separately sanitized diagnostic.

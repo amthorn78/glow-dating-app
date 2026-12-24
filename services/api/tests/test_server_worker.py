@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import select
 import signal
 import subprocess
 import sys
@@ -21,6 +22,40 @@ from tests.server_support import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# A lane's queue in memory, and a clock the test moves, for the wakes' own loop (R7).
+QUEUE = """
+from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from glow_server import connections,worker
+
+class Pending(list):
+    def exclude(self,pk__in):
+        return Pending(r for r in self if r.id not in pk__in)
+    def filter(self,pk__in):
+        return Pending(r for r in self if r.id in pk__in)
+rows,settled,clock=[],set(),SimpleNamespace(now=1000.0)
+def wake():
+    return SimpleNamespace(id=uuid4(),aggregate_id=uuid4())
+def _lost(loop):
+    try:
+        return loop._wakes("review")
+    except worker.SessionLost:
+        return False
+@contextmanager
+def under(loop):
+    asked=mock.Mock()
+    pending=lambda lane:Pending(r for r in rows if r.id not in settled)
+    with (mock.patch.object(connections,"usable_connection"),
+          mock.patch.object(worker,"connection",asked),
+          mock.patch.object(worker,"time",SimpleNamespace(monotonic=lambda:clock.now)),
+          mock.patch.object(worker,"diagnostics") as said,
+          mock.patch.object(loop,"_pending",pending),
+          mock.patch.object(loop,"_settle",settled.update)):
+        yield asked,said
+"""
 
 
 def syntax(module: str) -> ast.Module:
@@ -330,6 +365,10 @@ with (mock.patch.object(sweeps.AccountSession.objects,"filter",return_value=rows
                 )
                 try:
                     assert process.stdout is not None
+                    # The start has a limit of its own, so a process that never says it is idle
+                    # fails the test and does not hang it.
+                    started, _, _ = select.select([process.stdout], [], [], 60)
+                    self.assertTrue(started, "the worker did not start")
                     self.assertEqual(process.stdout.readline(), "idle\n")
                     began = time.monotonic()
                     if where == "outside":
@@ -542,7 +581,10 @@ def go_on(*_):
     loop.stop.set()
     return False
 later=mock.Mock(side_effect=go_on)
-wakes=[SimpleNamespace(id=uuid4(),aggregate_id=uuid4()) for _ in range(2)]
+class Pending(list):
+    exclude=lambda self,pk__in:self
+    filter=lambda self,pk__in:[]
+wakes=Pending(SimpleNamespace(id=uuid4(),aggregate_id=uuid4()) for _ in range(2))
 with (mock.patch.dict(worker.PHOTO_STEPS,{"review":step}),
       mock.patch.object(connections,"confirm_worker"),
       mock.patch.object(connections,"usable_connection"),
@@ -562,6 +604,304 @@ with (mock.patch.dict(worker.PHOTO_STEPS,{"review":step}),
         raise AssertionError("the run went on")
 assert step.call_count==1 and pending.mock_calls==[mock.call("review")]
 assert not settle.called and not later.called
+""")
+
+    # -- SV5 C2 (DM-114), C2-C1 (DM-116) and C2-C2 (DM-117): R7, one failed wake, and a lost session
+    # its lane's turn; R11, one owner for a failed recovery's warning -----------------------------
+
+    def test_a_failed_wake_is_one_events_and_a_lost_session_its_lanes_turn(self) -> None:
+        # Eight wakes, all but the last two failing. Each page takes those that have not failed
+        # first; a failed one comes back once its minute is over, the earliest failure first; a page
+        # with nothing done asks for no other pass; and the connection is asked after each failure:
+        # one that no longer answers ends the lane's turn, and the lane says so.
+        self.under(
+            QUEUE
+            + """
+from glow_server.identity import ForeignDatabase
+
+rows.extend(wake() for _ in range(8))
+def step(broken):
+    def run(asset):
+        tried.append([r.aggregate_id for r in rows].index(asset))
+        if tried[-1] in broken:
+            raise RuntimeError("a value of the member's")
+        return SimpleNamespace(reason="",outcome="applied")
+    return run
+loop=worker.Worker(worker.StopFlag())
+with under(loop) as (asked,said):
+    def visit(broken,answers=True,later=0):
+        global tried
+        tried=[]
+        clock.now+=later
+        said.reset_mock()
+        asked.reset_mock()
+        asked.is_usable.return_value=answers
+        with mock.patch.dict(worker.PHOTO_STEPS,{"review":step(broken)}):
+            more=loop._lane("review",lambda:loop._wakes("review"))
+        failures=[n for n in tried if n in broken]
+        warned=[mock.call.warning("step_failed",lane="review")]*len(failures)
+        if not answers:
+            warned.append(mock.call.warning("lane_failed",lane="review"))
+        assert said.mock_calls==warned
+        assert asked.is_usable.call_count==len(failures)
+        return more,tried
+    six=set(range(6))
+    assert visit(six)==(False,[0,1,2,3,4])
+    assert visit(six)==(False,[5,6,7]) and len(settled)==2
+    assert visit(six,later=59.9)==(False,[])
+    assert visit(six,later=0.1)==(False,[0,1,2,3,4])
+    # The lost session: the next wake is not tried, and this one waits its minute like another.
+    assert visit(six,answers=False)==(False,[5])
+    assert visit(set(),later=59.9)==(False,[])
+    # One failure in a full page: four done is work done, and the fifth is not lost.
+    assert visit({1},later=0.1)==(True,[0,1,2,3,4])
+    assert visit({1})==(False,[5]) and visit(set(),later=60)==(False,[1])
+    assert len(settled)==8 and visit(six)==(False,[]) and loop.failed=={"review":{}}
+    settled.clear()
+    for ending in (ForeignDatabase,connections.WorkerBusy):
+        tried=[]
+        def ends(asset):
+            tried.append(asset)
+            raise ending
+        with mock.patch.dict(worker.PHOTO_STEPS,{"review":ends}):
+            try:
+                loop._lane("review",lambda:loop._wakes("review"))
+            except ending:
+                assert len(tried)==1 and not settled
+            else:
+                raise AssertionError("the lane went on")
+"""
+        )
+
+    def test_neither_the_failed_wakes_nor_the_new_ones_hold_the_other(self) -> None:
+        # DM-116, BC1, with a second for each step and each pause. Behind more failing wakes than a
+        # minute can try, a healthy one settles; while five new ones fail at each pass, the older
+        # one settles after its minute. Alike where each failing one also loses its session, which
+        # ends the lane's turn at the first.
+        self.under(
+            QUEUE
+            + """
+def step(asset):
+    clock.now+=1
+    tries.append(asset)
+    if asset in failing:
+        raise worker.SessionLost if loses else RuntimeError
+    return SimpleNamespace(reason="",outcome="applied")
+def passes(target,arrivals,limit):
+    began=clock.now
+    while target.id not in settled:
+        assert clock.now-began<limit,(loses,arrivals,"held")
+        for _ in range(arrivals):
+            rows.append(wake())
+            failing.add(rows[-1].aggregate_id)
+        try:
+            loop._lane("review",lambda:loop._wakes("review"))
+        except worker.SessionLost:
+            pass
+        clock.now+=1
+for loses in (False,True):
+    for arrivals in (0,5):
+        rows.clear()
+        settled.clear()
+        tries=[]
+        loop=worker.Worker(worker.StopFlag())
+        with under(loop),mock.patch.dict(worker.PHOTO_STEPS,{"review":step}):
+            rows.extend(wake() for _ in range(1 if arrivals else 81))
+            failing={r.aggregate_id for r in rows[:80]}
+            target=rows[-1]
+            if arrivals:
+                # It fails once, and then no more.
+                loop._lane("review",lambda:_lost(loop))
+                assert tries==[target.aggregate_id]
+                failing.clear()
+            passes(target,arrivals,90 if arrivals else 400)
+            again=[n for n,asset in enumerate(tries) if asset==target.aggregate_id]
+            assert len(again)==(2 if arrivals else 1)
+"""
+        )
+
+    def test_a_recovered_wake_has_its_turn_behind_ninety_that_still_fail(self) -> None:
+        # DM-117, BD2 (F1), with a second for each step and each pause. All ninety-one have failed,
+        # in the queue's order, and then the last one would no longer. The earliest failure is tried
+        # first, whatever the queue's order, and one tried again is put back behind the others.
+        # Where each failing one also loses its session, a turn tries only the first of its page.
+        self.under(
+            QUEUE
+            + """
+def step(asset):
+    clock.now+=1
+    tries.append(asset)
+    if asset in failing:
+        raise worker.SessionLost if loses else RuntimeError
+    return SimpleNamespace(reason="",outcome="applied")
+for loses in (False,True):
+    rows[:]=[wake() for _ in range(91)]
+    settled.clear()
+    tries=[]
+    failing={r.aggregate_id for r in rows}
+    target=rows[-1]
+    loop=worker.Worker(worker.StopFlag())
+    def turn():
+        loop._lane("review",lambda:loop._wakes("review"))
+        clock.now+=1
+    with under(loop),mock.patch.dict(worker.PHOTO_STEPS,{"review":step}):
+        began=clock.now
+        while target.aggregate_id not in tries:
+            assert clock.now-began<600,(loses,"never tried")
+            turn()
+        assert not settled and set(tries)==failing
+        failing.remove(target.aggregate_id)
+        began=clock.now
+        while not settled:
+            assert clock.now-began<600,(loses,"held")
+            turn()
+        assert settled=={target.id} and tries.count(target.aggregate_id)==2
+"""
+        )
+
+    def test_three_photos_that_always_lose_their_session_hold_no_later_lane(self) -> None:
+        # DM-117, BD1 (F2), on whole passes. Each call takes 31 seconds, and the step then answers
+        # ``error`` on another session. Each pass reaches its last lane that runs every time, two
+        # calls and a pause after the one before at most, and the photos' own sweep has its turn.
+        self.under(
+            QUEUE
+            + """
+rows.extend(wake() for _ in range(3))
+ids=[str(r.aggregate_id) for r in rows]
+swept,called,ended=[],[],[]
+def step(asset):
+    clock.now+=31
+    called.append((asset,len(swept)))
+    asked.connection=object()
+    return SimpleNamespace(reason="OperationalError",outcome="error")
+def awaiting(lane,after,before,limit):
+    if lane!="review":
+        return []
+    swept.append(clock.now)
+    # The page after the last photo it asked about, and round again, as the store's own.
+    return ids[ids.index(str(after))+1:] or ids if after else ids
+def last():
+    ended.append(clock.now)
+    return False
+off=SimpleNamespace(content={"enabled":False})
+loop=worker.Worker(worker.StopFlag())
+loop.chat=loop.push=None
+later=mock.Mock(return_value=False)
+with (under(loop) as (asked,said),mock.patch.dict(worker.PHOTO_STEPS,{"review":step}),
+      mock.patch.object(loop,"_pending",
+                        lambda lane:Pending(rows if lane=="review" else [])),
+      mock.patch.object(connections,"confirm_worker"),
+      mock.patch.object(worker.media,"media_ports",return_value=object()),
+      mock.patch.object(worker.media,"awaiting_step",awaiting),
+      mock.patch.object(worker.chart,"awaiting_chart",return_value=[]),
+      mock.patch.object(worker.settings_store,"read_unlocked",return_value=off),
+      mock.patch.object(loop,"_no_effect",later),
+      mock.patch.object(loop,"_retain",later),
+      mock.patch.object(loop,"_unknown",last)):
+    asked.is_usable.return_value=True
+    for passes in range(1,121):
+        assert loop.pass_once() is False
+        assert later.call_count>=passes and len(ended)==passes
+        clock.now+=1
+    assert max(b-a for a,b in zip(ended,ended[1:]))<=2*31+1
+    # A lost session was said for every call, and nothing was settled.
+    warned=[call.args[0] for call in said.warning.call_args_list]
+    assert warned.count("lane_failed")==len(called) and not settled
+    # The sweep comes back each minute or so, and asks about each photo in its turn.
+    assert len(swept)>=30 and max(b-a for a,b in zip(swept,swept[1:]))<=2*63
+    assert len(called)-warned.count("step_failed")==len(swept)
+"""
+        )
+
+    def test_a_wake_that_always_raises_is_tried_once_a_minute(self) -> None:
+        # C2 of the exact-head review: it was tried at every pass. And a failed wake settled after
+        # all, whose answer was lost, takes no place for good.
+        self.under(
+            QUEUE
+            + """
+tried=[]
+def step(asset):
+    tried.append((asset,clock.now))
+    raise RuntimeError
+loop=worker.Worker(worker.StopFlag())
+rows.extend(wake() for _ in range(5))
+with under(loop),mock.patch.dict(worker.PHOTO_STEPS,{"review":step}):
+    for _ in range(180):
+        assert loop._lane("review",lambda:loop._wakes("review")) is False
+        clock.now+=1
+    assert len(tried)==15
+    for row in rows:
+        times=[at for asset,at in tried if asset==row.aggregate_id]
+        assert [b-a for a,b in zip(times,times[1:])]==[60,60]
+    settled.update(r.id for r in rows)
+    loop._wakes("review")
+    assert loop.failed=={"review":{}} and len(tried)==15
+"""
+        )
+
+    def test_a_steps_lost_session_ends_its_lanes_turn_though_it_answered_error(self) -> None:
+        # DM-116, BC2; DM-117. Django opens a new session as it leaves a transaction that lost its
+        # own, so only a comparison shows the loss: for a wake, whose event stays pending for a
+        # minute, and for the state sweep's page, which is past the row by then. A session that is
+        # still the same one but no longer answers is lost too (N2).
+        self.under(
+            QUEUE
+            + """
+loop=worker.Worker(worker.StopFlag())
+rows.append(wake())
+opened=0
+def step(asset):
+    global opened
+    if opened is not None:
+        opened+=1
+        asked.connection=object()  # what Atomic leaves: another session, which answers
+    return SimpleNamespace(reason="OperationalError",outcome="error")
+ids=[str(uuid4()) for _ in range(2)]
+with (under(loop) as (asked,said),mock.patch.dict(worker.PHOTO_STEPS,{"review":step}),
+      mock.patch.object(worker.media,"awaiting_step",return_value=ids)):
+    asked.is_usable.return_value=True
+    warned=[mock.call.warning("step_failed",lane="review")]
+    ended=[mock.call.warning("lane_failed",lane="review")]
+    def lost():
+        for work,said_of in ((loop._wakes,warned),(loop._photos,[])):
+            said.reset_mock()
+            assert loop._lane("review",lambda:work("review")) is False
+            assert not settled and said.mock_calls==said_of+ended
+    lost()
+    assert opened==2 and list(loop.failed["review"].values())==[clock.now+60]
+    assert str(loop.after["review"])==ids[0]
+    assert loop._wakes("review") is False and opened==2
+    # The same session object, which no longer answers.
+    opened,clock.now=None,clock.now+60
+    asked.is_usable.return_value=False
+    lost()
+    assert list(loop.failed["review"].values())==[clock.now+60]
+    asked.is_usable.return_value=True
+    # An error on a session that is still the same is the step's own: it has run, and is settled.
+    opened,clock.now=None,clock.now+60
+    said.reset_mock()
+    assert loop._wakes("review") is False and settled=={rows[0].id}
+    assert said.mock_calls==warned
+"""
+        )
+
+    def test_a_failed_recovery_is_said_by_the_deliverer_alone(self) -> None:
+        # R11: the loop does not say it again, nor pass on the placeholder count of attempts.
+        self.under("""
+from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
+from glow_notifications import delivery
+from glow_server import worker
+
+loop=worker.Worker(worker.StopFlag())
+with (mock.patch.object(delivery,"run_transaction",return_value=("error","OperationalError",None)),
+      mock.patch.object(delivery,"usable_connection"),
+      mock.patch.object(delivery.NotificationDelivery,"_due_ids",return_value=[uuid4()]),
+      mock.patch.object(delivery.diagnostics,"warning") as said):
+    assert worker.diagnostics is delivery.diagnostics
+    assert loop._deliver("push",loop.push.deliver_next) is False
+assert [call.args[0] for call in said.mock_calls]==["lease_failed","record_failed"]
 """)
 
     def test_a_foreign_database_in_a_pushs_transaction_is_raised(self) -> None:

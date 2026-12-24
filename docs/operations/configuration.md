@@ -226,7 +226,8 @@ of the denylists above and every secret slot set as a variable is refused by
 presence, before its value is read.
 
 **The secrets** come from one file each in `GLOW_SECRETS_DIR`, named as its slot,
-behind a small port (`glow_server.secret_files`), and each is read once:
+behind a small port (`glow_server.secret_files`), and each is read once for a load. An
+entrypoint and the Django process it becomes each load:
 `GLOW_DJANGO_SECRET_KEY` (one line of at least 50 characters, never one of the two
 placeholders this repository commits), `GLOW_DATABASE_RUNTIME_SECRET` (the role's
 password, one line of at least 16 characters) and `GLOW_JWT_SIGNING_KEY` (above).
@@ -299,7 +300,7 @@ server's settings name none of them themselves:
 
 | Feature | Django settings its adapter fills | In development and test |
 |---|---|---|
-| `compatibility` | `GLOW_DISCOVERY_COMPATIBILITY_FIXTURE` | The fixture's synthetic "ready" case |
+| `compatibility` | `GLOW_DISCOVERY_COMPATIBILITY_FIXTURE`; and `GLOW_PROFILES_CHART_RESOLVER`, the worker's chart step's | The fixture's synthetic "ready" case; and a chart stand-in that resolves any birth input with a time |
 | `media` | `GLOW_PROFILES_MEDIA_PORTS` | The sample photo ports, over one in-memory store |
 | `mail` | `EMAIL_BACKEND` | The fixture mail backend, which records each message |
 | `chat` | `GLOW_CHAT_TEXT_READER`; and `GLOW_IDENTITY_CHAT_PROVIDER`, the provider's name the writers store, whether chat is on or off | The fixture chat provider (`fixture`) |
@@ -314,7 +315,7 @@ is off names no adapter: its settings stay unset, what needs it answers
 `provider_unavailable` (with compatibility off, a discovery page answers with the
 state `unavailable` and no items), and the server says so once at its start by a
 declared `feature_off` event. **Mail cannot be off:** no one can sign up without it, so
-the server refuses to start (`mail_required`). Each photo, chat and push
+the server refuses to start (`mail_required`). Each photo, chat, push and chart
 sample is one instance for the whole process; the mail backend and the compatibility
 fixture are made at each use.
 
@@ -407,13 +408,26 @@ All limits are provisional. The scheduler is in `glow_server/worker.py`.
 |---|---|---|
 | Idle or busy elsewhere | Wait 1 second | Bound idle polling while keeping chat latency low |
 | Chat and push including logout | 10 events per lane per pass | Give each lane a turn during bursts |
-| Each photo wake-up lane including policy | 5 events per pass | Limit synchronous sample work |
+| Each photo wake-up lane including policy | 5 events per pass. One that failed waits 60 seconds, and then has at least one of the five places | Limit synchronous sample work, and let neither failed nor new events hold the other |
+| The chart wake-up lane | 5 events per pass, as a photo's, with no bound for an hour | One provider call each |
+| Birth inputs still `pending` | 5 IDs every 60 seconds, at least 60 seconds old | Leave a new input to its event, and ask again a minute after an outage. At most 300 an hour from this sweep, for a provider whose limits are not known; the wake-ups' calls come on top |
 | Events with no effect | 100 per pass | Amortize a single conditional update |
-| Each photo state | 5 IDs every 60 seconds, at least 60 seconds old | Give new events time to run and bound repeated calls on unchanged state |
+| Each photo state but the recheck | 5 IDs every 60 seconds, at least 60 seconds old | Give new events time to run and bound repeated calls on unchanged state |
+| The photo recheck | 5 IDs every 60 seconds, whatever their age | A member who reorders photos cannot put one off |
 | Notification sweep | Every 60 seconds, 500 candidates per step | Catch expired sessions and retry disposal without an unbounded scan of rows to change |
 | Retention | Every 3,600 seconds, 500 primary rows per removal plus dependent ledger rows | Reclaim space away from the fast poll |
 | Delivery lease | 30 seconds, reserve 1 second before each synchronous sample call | Leave time to obtain a receipt and skip a push with too little time left |
 | Delivery retry | 5 attempts with 30, 60, 120 and 240 second waits; chat's are the same after a lapsed lease | Span 450 seconds before exhausting a transient failure |
+
+**One failed wake-up holds no other** (SV5 C2; DM-116). An event whose step or settlement raises is
+left out of its lane's page for a minute, and the later ones have their turn. Then it has a place in
+the page again, whatever else waits. The list is in the worker's memory: a restart tries each of
+them once more at once. A page of failures alone is not work done, so the worker still pauses. A
+step's lost session ends its lane's turn, whether the step raised or answered `error`. The later
+lanes go on, on a new connection that has checked the database and taken the lock (DM-117). A
+foreign database, a lock another worker has or a connection that cannot be renewed ends the pass.
+Failed wake-ups come back in the order they failed. The warning does not say whether anything was
+committed: a settlement can commit and its answer be lost. The event's row says it.
 
 **An event ends after five attempts only when its end can be recorded.** One whose own transaction
 fails is counted in a second one. If that fails too, nothing is counted, the lane waits, and
@@ -437,18 +451,31 @@ the photo eligible for a later pass. Missing ports leave the event pending. Othe
 publications need no recheck.
 
 **How long an unchecked photo stays shown** once the photo check is switched on: the recheck asks
-about five photos a minute, so the last of N is first asked about after about 60 × (N/5 − 1)
-seconds, 199 minutes for 1,000. There is no end while the check answers undecided or a hold
-stands. A reorder starts a photo's 60 seconds again, so repeated reorders can keep it out of the
-periodic pages for as long as they go on (SV5 C2 corrects that).
+about five photos a minute, the first five at once, so the last of N is first asked about after
+60 × (N/5 rounded up, less 1) seconds, plus the time the work takes: 199 minutes for 1,000. There is
+no end while the check answers undecided or a hold
+stands. A member who changes the order of their photos does not put it off: the recheck does not ask
+how old the photo's row is (SV5 C2).
 
-The owner table in `glow_server/registry.py` reserves `birth_input_submitted` for C2. A disabled feature is announced once and its lane stays off.
+**The chart step** (`glow_profiles/chart.py`; SV5 C2) asks the `compatibility` feature's resolver
+about a new birth input, outside any transaction, and then, with the account, the revision and the
+onboarding consent checked again under the locks, writes the mapping and the input's state. A
+resolved chart is what makes a complete profile visible. `ambiguous` and `unsupported` are final
+until the member changes the input. Any other answer, and an outage, leave the input `pending`: it is
+asked about again under the same key, and nothing marks it `unavailable`. With the feature off the
+event stays pending too. The stand-in is for development and test and says nothing about HDE.
+
+The owner table in `glow_server/registry.py` gives each event type one lane. A disabled feature is announced once and its lane stays off.
 
 **One-shot sweeps.** The command wrappers open and close connections. The worker calls
-the steps directly to keep its lock. Failure of one step leaves the others their turn.
+the steps directly to keep its lock. Failure of one step leaves the others their turn. A step
+that failed whole is counted in `steps_unknown`, and makes a one-shot command exit unsuccessfully.
+A row that failed inside a step that went on has its own count (`sessions_failed`,
+`registrations_failed`, `discards_waiting`, `discards_unknown` and `discards_unreached`), waits
+for a later run, and does not change the exit status.
 An unavailable database can end a pass. A foreign identity ends the run immediately
 with `identity_mismatch`. A one-shot command reports `database_unavailable` when it
-cannot establish a connection and exits unsuccessfully on incomplete work.
+cannot establish a connection.
 
 - **`python -m django notification_sweeps`:** the expired sessions, the inert registrations, the
   notification ledger's retention and the pending token discards

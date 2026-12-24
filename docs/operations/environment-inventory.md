@@ -54,7 +54,7 @@ All names in this table are **nonsecret**. The “where set” column identifies
 | `GLOW_RETRY_BUDGET_SECONDS` | Integer 1–120, at least timeout × attempts | Profile default 45 | Optional local/CI; offline definition only |
 | `GLOW_PERSISTENCE_ADAPTER` | `disabled`; future `postgresql` definition | Profile defaults | Disabled local/CI; P11 runtime not implemented |
 | `GLOW_BROKER_ADAPTER` | `disabled`; future `redis` definition | Profile default disabled | Disabled locally and in CI. Worker polls PostgreSQL. Optional Redis requires isolation |
-| `GLOW_COMPATIBILITY_PROVIDER` | Fixture selector / future `hde` definition | API example; default fixture locally | Optional fixture local/CI; live HDE unavailable |
+| `GLOW_COMPATIBILITY_PROVIDER` | Fixture selector / future `hde` definition; in the composed server also the worker's chart stand-in | API example; default fixture locally | Optional fixture local/CI; live HDE unavailable |
 | `GLOW_FEATURE_COMPATIBILITY` | Enable compatibility fixture | Profile default true locally | Must remain true for served fixture API; future adapter unresolved |
 | `GLOW_FEATURE_MEDIA` | Media capability flag | Profile default false | Optional disabled local/CI; enabled future definition only |
 | `GLOW_FEATURE_MAIL` | Mail capability flag | Profile default false | Optional disabled local/CI; enabled future definition only |

@@ -6,7 +6,8 @@ and the migration ledger, serves the composed server's own WSGI application on a
 this process, runs every case in ``composed_cases`` in order, then checks that no secret the run
 handled (the identity suite's ``SecretLedger``: passwords, codes, tokens, the run's three secret
 files, the values derived from ``SECRET_KEY`` and the database's identity) and no member value it
-sent (``ValueLedger``) appears in any log record, in anything the process wrote, in a response
+sent (``ValueLedger``), no account's identifier and nothing of an answer of the chart stand-in, kept
+or thrown away (SV5 C2-C1), appears in any log record, in anything the process wrote, in a response
 header, in anything a server process it started printed, or in the results JSON it would write. A
 results JSON that holds one is not written. It prints one line per case and ``COMPOSED VERDICT:
 PASS`` or ``FAIL``, and exits 0 only on a pass. The job's own check (``composed_scan``) then scans
@@ -44,6 +45,8 @@ SCAN_CLEAN = "composed secret scan: clean"
 SCAN_FOUND = "composed secret scan: FOUND"
 VALUES_CLEAN = "composed value scan: clean"
 VALUES_FOUND = "composed value scan: FOUND"
+# The text the value scan reads here beside ``output_texts``'s, by name, for its messages.
+PROCESSES = "the server processes' output"
 NOT_READY = "not_ready"
 READY = "ready"
 
@@ -61,6 +64,8 @@ class ComposedReport:
     # D14 (SV3 Stage B): the row locks the suite sent, checked before its verdict.
     row_locks: dict[str, Any] = field(default_factory=dict)
     row_lock_failures: int = 0
+    # The log records the scans read, before their formatting: a run that read none proves nothing.
+    log_records: int = 0
 
     def passed(self) -> bool:
         return (
@@ -69,6 +74,7 @@ class ComposedReport:
             and self.secrets_found == 0
             and self.values_found == 0
             and self.row_lock_failures == 0
+            and self.log_records > 0
         )
 
     def to_json(self) -> str:
@@ -100,12 +106,16 @@ def _file_secrets() -> list[str]:
 
 def run(results_path: Path | None, server_python: str, decoy_database: str) -> int:
     from django.conf import settings
+    from glow_server import samples
 
     from glow_ordering_proof import composed_cases
     from glow_ordering_proof.composed_support import (
         HttpContext,
         LoopbackServer,
+        clocks_no_held_value_can_equal,
+        hold_accounts,
         logging_to_the_capture,
+        watch_answers,
     )
     from glow_ordering_proof.discovery_support import DiscoveryContext
     from glow_ordering_proof.identity_scan import results_text
@@ -138,6 +148,10 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
     for value in _file_secrets():
         ledger.add(value)
     values = ValueLedger()
+    # Making the server's application configures logging again, which takes every other handler off.
+    # So it is made first: made after the capture, it left the suite no log record to scan (C2).
+    import glow_server.wsgi  # noqa: F401 - for what importing it does
+
     capture = OutputCapture()
     capture.install()
     report = ComposedReport(server_facts(), migration_times(migration_ledger()))
@@ -148,7 +162,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         if report.server.get("superuser") != "false":
             print("refusing: the composed suite connects as a non-superuser role")
             return 1
-        with logging_to_the_capture(capture.records):
+        with clocks_no_held_value_can_equal(), logging_to_the_capture(capture.records):
             server = LoopbackServer().start()
             identity = HttpContext(ledger, port=server.port)
             ctx = composed_cases.ComposedContext(
@@ -159,9 +173,11 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
                 server_python,
                 decoy_database,
             )
+            watch_answers(samples.chart_resolver(), values)
             for entry in composed_cases.CASES:
                 case_started = time.monotonic()
                 passed, detail = composed_cases.run_case(ctx, entry)
+                hold_accounts(values)
                 record = CaseRecord(
                     entry.case_id,
                     list(entry.checks),
@@ -186,6 +202,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         headers = "\n".join(ctx.profiles.headers if ctx is not None else [])
         processes = "\n".join(ctx.process_output if ctx is not None else [])
         text = capture.text() + "\n" + headers + "\n" + processes
+        report.log_records = len(capture.records)
         report.secrets_held = ledger.count()
         report.secrets_found = ledger.found_in(text)
         report.values_held = values.count()
@@ -220,6 +237,7 @@ def run(results_path: Path | None, server_python: str, decoy_database: str) -> i
         flush=True,
     )
     texts = output_texts(capture, headers, scanned)
+    texts[PROCESSES] = processes
     for where in values.where(texts, headers="the response headers") if report.values_found else []:
         # The kind of value and the text it was found in, never the value.
         print(f"{VALUES_FOUND}: {where}", flush=True)
