@@ -93,11 +93,14 @@ class LaunchDefaultTests(unittest.TestCase):
         # SV2-R (OD-68): the photo check's toggle is seeded with the reason OD-68, off.
         self.assertEqual(ps.LAUNCH_REASONS[ps.PHOTO_CHECK], "OD-68")
         self.assertEqual(ps.LAUNCH_DEFAULTS[ps.PHOTO_CHECK], {"enabled": False})
+        # SV2-L (OD-64): the change limits are seeded with the reason OD-64.
+        self.assertEqual(ps.LAUNCH_REASONS[ps.CHANGE_LIMITS], "OD-64")
         self.assertEqual(
             {
                 ps.LAUNCH_REASONS[name]
                 for name in ps.ALL_SETTINGS
-                if name not in (ps.STAFF_APPROVAL, ps.MEDIA_POLICY, ps.PHOTO_CHECK)
+                if name
+                not in (ps.STAFF_APPROVAL, ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS)
             },
             {"OD-60"},
         )
@@ -296,6 +299,120 @@ class FixedLimitTests(unittest.TestCase):
             sorted([ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.ONBOARDING_CONSENT]),
             [ps.ONBOARDING_CONSENT, ps.PHOTO_CHECK, ps.MEDIA_POLICY],
         )
+
+    def test_the_change_limits_launch_values_are_od64s(self) -> None:
+        # SV2-L (its brief's D2): two changes in 30 days to each of the three fields, one correction
+        # of the birth date, and two returns within 90 days for the review.
+        two_in_thirty = {"changes": 2, "days": 30}
+        self.assertEqual(
+            ps.LAUNCH_DEFAULTS[ps.CHANGE_LIMITS],
+            {
+                "fields": {
+                    "gender": two_in_thirty,
+                    "orientation": two_in_thirty,
+                    "relationship_status": two_in_thirty,
+                },
+                "birth_date": {"corrections": 1},
+                "review": {"returns": 2, "days": 90},
+            },
+        )
+
+    def test_each_change_limit_stays_in_its_range_by_name(self) -> None:
+        # SV2-L (its brief's D2 and acceptance check 5; DM-119): each number at both ends of its
+        # range publishes; one step beyond either end is refused, by the limit's own name alone.
+        def field(name: str, key: str) -> Any:
+            return lambda content, number: content["fields"][name].update({key: number})
+
+        def part(name: str, key: str) -> Any:
+            return lambda content, number: content[name].update({key: number})
+
+        ranges: list[tuple[str, int, int, Any]] = [
+            *(
+                (limit, low, high, field(name, key))
+                for name in ("gender", "orientation", "relationship_status")
+                for key, limit, low, high in (
+                    ("changes", "change_limit_changes_1_to_5", 1, 5),
+                    ("days", "change_limit_days_30_to_365", 30, 365),
+                )
+            ),
+            ("birth_date_corrections_1_to_3", 1, 3, part("birth_date", "corrections")),
+            ("change_review_returns_2_to_5", 2, 5, part("review", "returns")),
+            ("change_review_days_60_to_180", 60, 180, part("review", "days")),
+        ]
+        for limit, low, high, put in ranges:
+            self.assertIn(limit, ps.FIXED_LIMITS)
+            for number, refused in (
+                (low, ()),
+                (high, ()),
+                (low - 1, (limit,)),
+                (high + 1, (limit,)),
+            ):
+                with self.subTest(limit=limit, number=number):
+                    self.assertEqual(
+                        crossing(ps.CHANGE_LIMITS, lambda c, n=number, p=put: p(c, n)), refused
+                    )
+
+    def test_looking_for_can_have_no_change_limit(self) -> None:
+        # SV2-L (its brief's D2): the schema has no key for it, and says so by the limit's name.
+        limit = {"changes": 5, "days": 30}
+        self.assertEqual(
+            crossing(ps.CHANGE_LIMITS, lambda c: c["fields"].update(looking_for=limit)),
+            ("looking_for_has_no_change_limit",),
+        )
+        self.assertIn("looking_for_has_no_change_limit", ps.FIXED_LIMITS)
+
+    def test_the_change_limits_have_a_closed_schema(self) -> None:
+        # SV2-L: the three fields always have a limit, so none can be left out or be null; and a
+        # number is a whole one.
+        def without(*path: str) -> Any:
+            def change(content: Any) -> None:
+                for key in path[:-1]:
+                    content = content[key]
+                del content[path[-1]]
+
+            return change
+
+        broken: list[Any] = [
+            without("fields"),
+            without("birth_date"),
+            without("review"),
+            *(without("fields", name) for name in ps.LIMITED_FIELDS),
+            without("fields", "gender", "days"),
+            without("review", "returns"),
+            lambda c: c["fields"].update(gender=None),
+            lambda c: c["fields"].update(birth_date={"changes": 2, "days": 30}),
+            lambda c: c["fields"]["gender"].update(hours=1),
+            lambda c: c["birth_date"].update(days=30),
+            lambda c: c["review"].update(enabled=False),
+            *(
+                lambda c, n=number: c["fields"]["orientation"].update(changes=n)
+                for number in (None, True, "2", 2.0, -1, 10_001)
+            ),
+            lambda c: c["birth_date"].update(corrections=None),
+            lambda c: c["review"].update(days=None),
+        ]
+        for index, change in enumerate(broken):
+            with self.subTest(change=index):
+                self.assertEqual(crossing(ps.CHANGE_LIMITS, change), (ps.SCHEMA,))
+        for content in (None, True, [], {"fields": []}):
+            with self.subTest(content=content):
+                self.assertEqual(ps.publication_refusals(ps.CHANGE_LIMITS, content), (ps.SCHEMA,))
+
+    def test_the_change_limits_pointer_sorts_where_d19_needs_it(self) -> None:
+        # SV2-L (its brief's D3; D19): after the age range and before the gender list, so it is
+        # taken with the catalog's in one call, and after both consents.
+        names = [
+            *ps.CATALOG_SETTINGS,
+            ps.ONBOARDING_CONSENT,
+            ps.SENSITIVE_CONSENT,
+            ps.CHANGE_LIMITS,
+        ]
+        place = sorted(names).index(ps.CHANGE_LIMITS)
+        self.assertEqual(
+            sorted(names)[place - 1 : place + 2], [ps.AGE_RANGE, ps.CHANGE_LIMITS, ps.GENDER_LIST]
+        )
+        self.assertLess(ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS)
+        self.assertLess(ps.SENSITIVE_CONSENT, ps.CHANGE_LIMITS)
 
     def test_closed_schemas_refuse_unknown_keys_and_types(self) -> None:
         for name in ps.ALL_SETTINGS:
