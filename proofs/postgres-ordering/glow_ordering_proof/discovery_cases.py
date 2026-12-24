@@ -2219,7 +2219,7 @@ def batch_writes_are_refused(ctx: DiscoveryContext) -> str:
             "eligibility_version": 1,
             "preferences_version": 1,
             "blocks_version": 1,
-            "policy_version": "discovery.1.1.1.1.1",
+            "policy_version": "discovery.1.1.1.1.1.1",
             "limit": 100,
             "state": "ready",
             "expires_at": now,
