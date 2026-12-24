@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 50)
+        self.assertEqual(len(plan), 51)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -807,9 +807,11 @@ class CommandTests(ComposedCase):
             # SV5 C2-C1 (DM-116): how long a failed wake waits, a session lost inside a step's own
             # transaction, an answer for another revision, and a text the port reads as blank.
             "lanes.neither_failed_nor_new_wakes_hold_the_other",
-            "lanes.a_steps_lost_session_ends_the_pass",
+            "lanes.a_steps_lost_session_ends_its_lanes_turn",
             "chart.another_revisions_answer_is_not_accepted",
             "chart.a_birth_text_the_port_reads_as_blank_is_refused",
+            # SV5 C2-C2 (DM-117): a photo's call that outlasts the session's idle limit.
+            "lanes.slow_photo_calls_leave_the_later_lanes_their_turn",
             # SV5 C2 (D12): the chart step.
             "chart.the_worker_resolves_and_the_profile_shows",
             "chart.each_answer_and_the_sweep",

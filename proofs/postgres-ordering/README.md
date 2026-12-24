@@ -222,7 +222,7 @@ env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
 **The chat suite (SV4 A2).** The same recipe, with its own database, `glow_chat_proof`, its own marker and its own two key files, under `glow_ordering_proof.chat_settings`, with `python -m glow_ordering_proof chat --results .work/chat-results.json`. `chat` runs only under these settings, and no other command runs under them. In CI it runs in its own Foundation job, "Database proof checks (chat)", with the decoy database `glow_discovery_proof`, and its steps are the discovery suite's in form: `dbshell`'s refusal; the decoy's marker refused with the relation counts unchanged and the migrations from zero; the suite, timed, its output shown only after `chat_scan` has checked it and the results JSON for every secret file the job writes and read the suite's own clean scans; a second run's refusal, counting users, accounts, profiles, matches, message submissions and outbox events; and the upload of `chat-results.json` as the artifact `sv4-chat-results` for 14 days, only once the check has passed. Since SV4 B1 the suite also serves F12's three routes, and since SV4 B2 it runs the notification deliverer, F12's `logout`, the sweeps (through their entry point, and once through their management command, `notification_sweeps`, which the composed server installs too) and G-04's read in process, all with the token store and the push transport the settings' factories name, the in-memory fixtures; `chat_scan` checks the job's output for the run's pool of synthetic push tokens as well as the job's secret files.
 
 **The composed suite (SV5 A2 through C2).**
-It holds 50 cases since SV5 C2-C1. SV5 C1's: real processes run before the shared
+It holds 51 cases since SV5 C2-C2. SV5 C1's: real processes run before the shared
 sample conversations. They cover startup, names held, SIGTERM during a receipt,
 kill and takeover. Other cases drop a backend, re-enter through Django, and verify
 that every new connection takes a single lock. The final lane cases drain earlier
@@ -241,17 +241,23 @@ PostgreSQL's own count. Its control, the same run with one lock order turned rou
 only, must find one. The log states its seed, threads and counts.
 
 SV5 C2-C1 (DM-116) adds four. Failed wakes, more than a minute can try, hold no healthy one, and new
-ones hold no older one; a session that PostgreSQL ends inside a step's own transaction ends the
-pass, with the wake pending; an answer for the right member and another revision writes nothing;
+ones hold no older one; a session that PostgreSQL ends inside a step's own transaction ends that
+lane's turn, with the wake pending, and the later lanes run in the same pass (C2-C2; DM-117); an
+answer for the right member and another revision writes nothing;
 and a birth text the chart port would read as blank is refused, with nothing stored. **The
 journey** now requires exactly its two pushes, each accepted once, under its own key, on the right
 member's phone. **The concurrency run** goes on after its 45 seconds until each kind has its least
-number, to 180 seconds at most, and says so where it ends short with no rule broken. In that time a
-kind that has its number and uses up members, matches or photos is left out; the others go on. It
-watches every statement from before the worker's connection opens, so the worker's own are among them, and
-its control counts one planted error of the worker's. **The suite's scans** hold each account's
+number and its eight pushes are accepted, to 180 seconds at most, and says so where it ends short
+with no rule broken. In that time a kind that has its number and uses up members, matches or photos
+is left out; the others go on. It watches the statements sent from before the worker's connection
+opens, so the worker's own are among them. It does not see a commit, or a connection's first set-up:
+PostgreSQL's own count of deadlocks covers those. Its control ends at 45 seconds at most, and counts
+one planted error of the worker's. **The suite's scans** hold each account's
 identifier and every answer of the chart stand-in, one that was thrown away too, and the job's scan
 refuses a suite that held or read nothing, or left no results file.
+
+SV5 C2-C2 (DM-117) adds one: three photos whose provider calls outlast the session's idle limit
+leave the later lanes, and the photos' own state sweep, their turn in the same pass.
 
 The 80 chat cases include a failed ledger select followed by disposal, both deliverers'
 lease, plan and receipt failures, failed recovery and mark statements, stale receipts,
