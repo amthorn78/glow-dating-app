@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (25 December 2026; SV3-P is closed; SV2-L2's brief is with the Dev Manager)
+# Current handoff — App Manager 16 to App Manager 17 (25 December 2026; SV3-P is closed; DM-124, SV2-L2's brief, with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -6,24 +6,24 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 16** (`session_01Q789u3rtFfkzEoLtCFMks1`; OD-97). It holds and pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 15 pushes nothing and edits nothing in Notion.
+- **Manager: App Manager 17,** which App Manager 16 creates at Nathan's direction (OD-106). It holds and pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 16 (`session_01Q789u3rtFfkzEoLtCFMks1`; OD-97) pushes nothing and edits nothing in Notion once it has started.
 - **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BK.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `412af1c` (PR71: SV3-P with C1, DM-122's and DM-123's texts). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.24): stage 1: SV2-L2 (the limit on birth details; OD-103, OD-105), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P.
-- **Owner directions:** OD-01 to OD-105. **Review log:** DM-01 to DM-124. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-106. **Review log:** DM-01 to DM-124. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (25 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| Nathan | Dev Manager 10 | DM-124, SV2-L2's brief: Nathan pastes the relay message and brings the answer back | App Manager 16 asks Nathan |
+| App Manager 17 | Nathan, then Dev Manager 10 | DM-124's answer. App Manager 16 gave Nathan the relay message on 25 December, 06:40 UTC (sent at `4b0ba49`); not confirmed as sent | Ask Nathan; look at `claude/dev-manager` |
 
 ## Next actions
 
-1. **SV2-L2, the limit on birth details** (OD-103 to OD-105; PF01 §8, "Server slices"): [its brief](../planning/sv2-l2-birth-details.md), revision 1, goes to the Dev Manager as [DM-124](../ephemeral/2026-12-25-dm-124-sv2-l2-brief.md). **Next:** its answer goes into revision 2; then the implementation prompt, which Nathan runs. SV3-P's receipt is in [its record](../testing/evidence/2026-12-24-sv3-p-discovery-priorities.md). **Then AC1's brief.** **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV2-L2, the limit on birth details** (OD-103 to OD-105; PF01 §8, "Server slices"): [its brief](../planning/sv2-l2-birth-details.md), revision 1, goes to the Dev Manager as [DM-124](../ephemeral/2026-12-25-dm-124-sv2-l2-brief.md). **Next:** its answer goes into revision 2; then the implementation prompt, for either environment, which Nathan runs; its draft pull request is the next one from the manager branch. SV3-P's receipt is in [its record](../testing/evidence/2026-12-24-sv3-p-discovery-priorities.md). **Then AC1's brief** (its row in the Work Register says what it waits for). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (25 December 2026)
 
 - **Open PRs:** none.
-- **Remote branches, six:** `main` (`412af1c`); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`302053a`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, six:** `main` (`412af1c`); `claude/practical-maxwell-nw906f` (App Manager 17's); `claude/dev-manager` (`302053a`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

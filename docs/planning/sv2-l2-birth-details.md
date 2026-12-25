@@ -2,7 +2,7 @@
 
 - **Work ID:** SV2-L2 (PF01 1.24, §8, "Server slices", "The limit on birth details").
 - **Status: brief, revision 1, 25 December 2026, by App Manager 16.** For the Dev Manager's first read (D-07; [DM-124](../ephemeral/2026-12-25-dm-124-sv2-l2-brief.md)). No prompt is written before it.
-- **Owner:** Nathan Amthor, by OD-103 and OD-105. **Manager:** App Manager 16. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
+- **Owner:** Nathan Amthor, by OD-103 and OD-105. **Manager:** App Manager 17, from 25 December 2026; App Manager 16 wrote revision 1. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `412af1c` (PR71). Every line cited below was read there.
 - **Nathan's decisions,** 25 December 2026. OD-103: *"I may only want to allow it once for a correction, and then if they need to have it done again for some reason, they need to go through support. I don't want them to be able to casually just recalculate."* OD-105: it is built before the app's birth-details screen (AC2). OD-104: what depends on HDE waits for the integration.
 
