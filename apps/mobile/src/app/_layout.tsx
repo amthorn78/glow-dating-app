@@ -7,6 +7,7 @@ import { Page, colors, styles } from '../components/ui';
 import { OnboardingProvider, useOnboarding } from '../onboarding/context';
 import { canAccessRoute, sanitizeDestination } from '../onboarding/routes';
 import { developmentPreviewAvailable } from '../config/release-guard';
+import { FontProvider } from '../theme/fonts';
 
 function Navigation() {
   const { state } = useOnboarding();
@@ -61,5 +62,5 @@ export default function RootLayout() {
     return <SafeAreaProvider><Page><Text style={styles.title}>Development preview unavailable</Text>
       <Text style={styles.body}>This foundation has no production mode.</Text></Page></SafeAreaProvider>;
   }
-  return <SafeAreaProvider><StatusBar style="light" /><OnboardingProvider><Navigation /></OnboardingProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><StatusBar style="light" /><FontProvider><OnboardingProvider><Navigation /></OnboardingProvider></FontProvider></SafeAreaProvider>;
 }
