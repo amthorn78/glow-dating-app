@@ -237,7 +237,10 @@ test('the tabs are named, say which one is selected, and never pile up screens; 
   expect(await page.evaluate(() => window.history.length)).toBe(history);
   // After screens opened over the tabs, too: one copy of each tab's screen, and the keyboard presses a tab.
   await active(page, 'open-conversations').click();
+  await expect(screen(page, 'conversations')).toBeVisible();
   await expect(active(page, 'tab-matches')).toHaveAttribute('aria-selected', 'true');
+  // An arriving screen takes the focus to its title. Until it has, a tab focused here would lose it again.
+  await expect(page.getByRole('heading', { name: 'Your conversations', exact: true })).toBeFocused();
   await active(page, 'tab-you').focus();
   await page.keyboard.press('Enter');
   await expect(screen(page, 'profile')).toBeVisible();
