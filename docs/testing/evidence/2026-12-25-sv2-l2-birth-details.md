@@ -220,10 +220,10 @@ App Manager 17 read the change whole at its code head, `b34a53e`, with the contr
 - **What it ran:** the API's 1100 tests, the proof's 515, the contract's 60 and 1108, the app's 691, lint, format and types; the profile and composed suites on a local PostgreSQL, 108 and 55; 45 changed copies offline and 12 on PostgreSQL; 4,004 random commands against its own reading of the table; 23 interleavings.
 - **What it read on GitHub:** runs 51753456876 and 51758483331, thirteen of thirteen jobs each. **Codex** refused on the account's usage limits at 08:53:21 UTC on 25 December, which does not block (OD-100). So this review is the only independent reading of the code.
 
-| Finding | What | The manager's check | Disposition (App Manager 17; for DM-125) |
+| Finding | What | The manager's check | Disposition (App Manager 17; settled in DM-125, below) |
 |---|---|---|---|
-| S1, should fix; a decision | A corrected place or time now ends the one way back after a date under 18. Until now only a corrected date did | **Right.** The manager ran the same story through both writers, offline, on `b34a53e` and on `412af1c`: on `main` the true date passes, and here it is refused, at 1 and at 3. A form that lets such an account back gave it three different charts at launch | **No code change is recommended.** The consequence is stated in the brief's D1, in both guides, and in AC2's and P07's entries. **The Dev Manager decides,** in DM-125 |
-| N1, nit | Above one correction, an old command can move the date back and take another | **Right,** by the same runs: at a setting of 2, a form left open does it on `main` too, and an unchanged save's old key does it here alone. At 1 both are refused | Carried to P07, to be closed before the setting is raised above 1, with a warning in `configuration.md`. The record's line on the expired key is marked |
+| S1, should fix; a decision | A corrected place or time now ends the one way back after a date under 18. Until now only a corrected date did | **Right.** The manager ran the same story through both writers, offline, on `b34a53e` and on `412af1c`: on `main` the true date passes, and here it is refused, at 1 and at 3. A form that lets such an account back gave it three different charts at launch | **No code change is recommended.** The consequence is stated in the brief's D1, in both guides, and in AC2's and P07's entries. **DM-125 agrees** (BL1), with another reason |
+| N1, nit | Above one correction, an old command can move the date back and take another | **Right,** by the same runs: at a setting of 2, a form left open does it on `main` too, and an unchanged save's old key does it here alone. At 1 both are refused, **until support has lifted the limit:** then the old command is applied, and takes the correction that the lift gave back (DM-125, BL2; run again by the manager) | Carried to P07, to be closed before the console can lift this limit or publish more than 1, with a warning in `configuration.md`. The record's line on the expired key is marked |
 | N2, nit (OD-21) | One new case can fail with nothing wrong: its birth time can equal the second in an `Expires` header, and its date can equal the case before's across midnight, UTC | **Right,** by reading: the case searches the headers as plain text, and `years_ago(32, days=-140)` is tomorrow's name for the date before | Carried to the suite's next change, with the repair that the review tried. By the review's rough figures this case fails by chance about once in 5,000 to 6,000 runs |
 | N3, nit | The contract guide says that the first birth details never count. They do when their date is not the eligibility step's | **Right** (AM17-03) | Corrected |
 | N4, nit | Three gaps in the tests: a time compared to the minute on both sides; the consent check below the comparison; a second writer of the details | **Right.** The manager made the first two on copies, and every offline test passed | Carried to the files' next change. None opens a way to another chart in this code |
@@ -243,6 +243,15 @@ App Manager 17 read the change whole at its code head, `b34a53e`, with the contr
 
 **From its threat model,** what nothing stops, and where each now is: another account, and the calls to the provider while no chart comes out (D5; P11B); a difference that the app makes by itself (AC2); the way back (S1); an old command above one correction (N1); a second writer of the details (N4); a detail passed to HDE beside the six (P11B).
 
-**No finding falls in a correction class** by the review's own reading, S1 but for the decision. So no correction pass is commissioned, unless DM-125 asks for one.
+**No finding falls in a correction class** by the review's own reading, S1 but for the decision. So no correction pass is commissioned, and DM-125 asks for none.
 
-**Next:** [DM-125](../../ephemeral/2026-12-25-dm-125-sv2-l2-pre-merge-read.md), the Dev Manager's decision on S1 and its pre-merge read; the final head's run; Codex, asked once more; the merge.
+**Settled in DM-125** (Dev Manager 10, 25 December 2026; [report](../../continuity/dev-manager/reviews/2026-12-25-dm-125-sv2-l2-pre-merge-read.md), `4f0f541`). PR72 may merge with no change to the code. The dispositions above stand, with these changes:
+- **S1** stays and is stated (BL1). At launch the count alone refuses the member, by OD-103. Above 1 it is DM-120's rule, on the side of the age. The manager took that rule out on a copy: at 1 the member is still refused, and at 2 and 3 they return. No part of it is Nathan's to choose now; who may bring such an account back is his, in P07 (G-01).
+- **N1's** deadline moves to the console's lift (BL2), as its row now says.
+- **N2 and the scans** wait, and the scans' repair is written down (BL5). If either fails by chance on the final head's run, the repair is this item's, before the merge (BL6).
+- **N4:** the default of `save` is taken away when the file next changes (BL5).
+- **The contract guide** says again that the first birth date does not count (BL4; AM17-07).
+
+**The run on `c076778`,** the commit that DM-125 read: PR run 51769790173, first attempt, thirteen of thirteen jobs, "Application checks passed"; the concurrency run with 796 writes of 22 kinds and no deadlock.
+
+**Next, on BL6's four terms:** the final head's run; Codex, asked once more; the merge.
