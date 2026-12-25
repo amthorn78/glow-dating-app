@@ -70,8 +70,11 @@ async function look(page: Page, fonts: 'bundled' | 'withheld') {
   }, { colours: COLOURS, styles: STYLES, bundled: fonts === 'bundled' });
   expect(strange).toEqual([]);
   // Check 9, and the logo is never typed.
-  await expect(page.locator('body')).not.toContainText(/\b(?:lucide|feather|nunito|dm sans|expo|google)\b/i);
-  await expect(page.getByText('glow', { exact: true })).toHaveCount(0);
+  const words = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label], [placeholder], [title]')]
+    .flatMap(node => ['aria-label', 'placeholder', 'title'].map(name => node.getAttribute(name) ?? ''))].join('\n'));
+  expect(words).not.toMatch(/\b(?:lucide|feather|nunito|dm sans|expo|google|firebase|getstream|cloudflare|allauth)\b/i);
+  expect(words).not.toMatch(/\bStream\b/);
+  await expect(page.getByText(/^glow$/i)).toHaveCount(0);
 }
 
 test('with the fonts refused, one journey opens every screen in the tokens\' colours and the standard\'s text styles', async ({ page }) => {
@@ -126,7 +129,8 @@ test('fonts that never answer hold no screen back', async ({ page }) => {
   expect(asked).toBeGreaterThanOrEqual(4);
 });
 
-// Check 3. What each member could open before AC1-A, by address and by button, read from the app at its starting commit.
+// Check 3. What each member could open before AC1-A, read from the app at its starting commit: every address, and every
+// button of the five screens with the bar and of the screen where a member without one lands.
 const OWN = ['/eligibility', '/profile', '/profile-edit', '/preferences', '/profile-preview', '/media', '/matches', '/match', '/conversations', '/conversation', '/notifications'] as const;
 const profileButtons = { 'Manage your photos': 'media', 'Edit private preferences': 'preferences', 'Preview saved profile': 'profile-preview', 'Your matches': 'matches',
   'Notification settings': 'notifications', 'Review eligibility and consent': 'eligibility', 'Development scenarios': 'development' };
@@ -143,15 +147,15 @@ const MEMBERS: readonly Member[] = [
     enter: async page => { await type(page, '/profile'); await active(page, 'profile-pause').click(); await expect(active(page, 'profile-resume')).toBeEnabled(); },
     buttons: { '/matches': matchesButtons, '/conversations': conversationsButtons, '/profile': { ...profileButtons, 'Edit profile': 'profile-edit', 'Edit private birth input': 'birth' } } },
   { name: 'in onboarding', opens: OWN, landing: 'eligibility', tabs: [], enter: page => scenario(page, 'unknown_policy', 'eligibility'),
-    buttons: { '/matches': matchesButtons, '/conversations': conversationsButtons, '/profile': { ...profileButtons, 'Create profile': 'profile-edit' } } },
+    buttons: { '/eligibility': { 'Development scenarios': 'development' }, '/matches': matchesButtons, '/conversations': conversationsButtons, '/profile': { ...profileButtons, 'Create profile': 'profile-edit' } } },
   { name: 'who is restricted', opens: ['/restricted', '/matches', '/match'], landing: 'restricted', tabs: [], enter: page => scenario(page, 'suspended', 'restricted'),
     buttons: { '/restricted': conversationsButtons, '/matches': { 'Back to account status': 'restricted', 'Development scenarios': 'development' } } },
   { name: 'who is signed out', opens: ['/account', '/recovery'], landing: 'account', tabs: [], enter: page => scenario(page, 'new', 'account'),
     buttons: { '/account': { 'Recover access': 'recovery', 'Development scenarios': 'development' } } },
 ];
 const WITH_BAR = ['/recommended', '/explore', '/matches', '/conversations', '/profile'];
-/** Buttons that act on the screen they are on; every other one leads somewhere, and is in the table. */
-const ACTS = /^(?:Like |Pass |Next page|Refresh |Log out|Pause profile|Resume profile|Choose |Create fixture account)/;
+/** Buttons that act on the screen they are on; every other one on these screens leads somewhere, and is in the table. */
+const ACTS = /^(?:Save |Withdraw |Like |Pass |Next page|Refresh |Log out|Pause profile|Resume profile|Choose |Create fixture account)/;
 
 for (const member of MEMBERS) {
   test(`a member ${member.name} opens the same screens as before, by address and by button, and sees ${member.tabs.length || 'no'} tabs`, async ({ page }) => {
@@ -215,6 +219,7 @@ test('the tabs are named, say which one is selected, and never pile up screens; 
       - tab "You"
   `);
   await expect(page.getByRole('img', { name: 'Glow', exact: true }).filter({ visible: true })).toHaveCount(1);
+  expect(await iconsBeside(page)).toEqual(['above', 'above', 'above']);
   const logo = (await active(page, 'logo').boundingBox())!;
   expect(logo.height).toBeGreaterThanOrEqual(24);
   // The drawing's own names are never heard: each stands inside a hidden element, or inside the logo's one name.
@@ -263,7 +268,11 @@ test('a sign-out from each screen with the bar, then back, is account entry', as
     for (let back = 0; back < 3; back++) {
       await page.goBack();
       if (page.url() === 'about:blank') await page.goto(route);
-      await expect(active(page, 'screen-account').or(active(page, 'screen-development'))).toBeVisible();
+      // The test controls are open to everyone, and lead a signed-out person to account entry like any other step.
+      await expect(page).toHaveURL(/\/(?:account|development)$/);
+      if (page.url().endsWith('/development')) await active(page, 'return-current').click();
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(screen(page, 'account')).toBeVisible();
       await tabs(page, []);
       for (const closed of WITH_BAR) await expect(page.getByTestId(`screen-${closed.slice(1)}`)).toHaveCount(0);
     }
@@ -304,6 +313,14 @@ const layoutFaults = (page: Page) => page.evaluate(() => {
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('the page scrolls sideways');
   return found;
 });
+/** Where each tab's one drawn and silent icon stands to its label: above it, or to its left on the same line. */
+const iconsBeside = (page: Page) => page.getByRole('tab').evaluateAll(nodes => nodes.map(node => {
+  const icons = [...node.querySelectorAll('[aria-hidden="true"] svg')].map(svg => svg.getBoundingClientRect()).filter(box => box.width >= 24 && box.height >= 24);
+  const range = document.createRange(); range.selectNodeContents(node.lastElementChild!);
+  const label = range.getBoundingClientRect(), icon = icons[0];
+  if (icons.length !== 1 || !icon) return `${icons.length} icons`;
+  return icon.bottom <= label.top ? 'above' : icon.right <= label.left && icon.top < label.bottom && icon.bottom > label.top ? 'left' : 'astray';
+}));
 const rows = (page: Page) => page.getByRole('tab').evaluateAll(nodes => new Set(nodes.map(node => Math.round(node.getBoundingClientRect().top))).size);
 
 test('at 320 points with text at 200%, no label is cut or overlaps and every target keeps 48 points; the bar takes three rows only while its labels need them', async ({ page }) => {
@@ -311,6 +328,8 @@ test('at 320 points with text at 200%, no label is cut or overlaps and every tar
   await page.goto('/account');
   const large = async (name: string) => {
     await expect(screen(page, name)).toBeVisible();
+    // At the usual size first: a target is at its smallest there.
+    await expect.poll(() => layoutFaults(page), name).toEqual([]);
     await scaleText(page, 2);
     await expect.poll(() => layoutFaults(page), name).toEqual([]);
     await scaleText(page, 0.5);
@@ -329,6 +348,7 @@ test('at 320 points with text at 200%, no label is cut or overlaps and every tar
     await active(page, `tab-${tab}`).click();
     await expect(screen(page, name)).toBeVisible();
     await expect.poll(() => rows(page)).toBe(1);
+    await expect.poll(() => layoutFaults(page), name).toEqual([]);
     // Each change of form is counted: one there, one back, and none while it stands.
     await page.evaluate(() => {
       const seen: number[] = []; Object.assign(window, { forms: seen });
@@ -338,6 +358,7 @@ test('at 320 points with text at 200%, no label is cut or overlaps and every tar
     await scaleText(page, 2);
     await expect.poll(() => rows(page)).toBe(3);
     await expect.poll(() => layoutFaults(page), name).toEqual([]);
+    expect(await iconsBeside(page)).toEqual(['left', 'left', 'left']);
     await page.waitForTimeout(300);
     await page.setViewportSize({ width: 640, height: 568 });
     await expect.poll(() => rows(page)).toBe(1);
@@ -345,6 +366,6 @@ test('at 320 points with text at 200%, no label is cut or overlaps and every tar
     await expect.poll(() => rows(page)).toBe(3);
     await scaleText(page, 0.5);
     await expect.poll(() => rows(page)).toBe(1);
-    expect(await page.evaluate(() => (window as unknown as { forms: number[] }).forms)).toEqual([1, 3, 1, 3, 1]);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { forms: number[] }).forms)).toEqual([1, 3, 1, 3, 1]);
   }
 });
