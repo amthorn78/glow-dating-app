@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, type PropsWithChildren } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type HostInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View,
+  type HostInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from '../components/primitives';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationMessage } from '../contracts/generated/gapp-api-v1';
-import { Text } from '../components/primitives';
 import { Button, Field, Page, PreviewNotice, ScreenTitle, StatusText, styles } from '../components/ui';
 import { ActionButton } from '../interactions/action-button';
 import { useInteractions } from '../interactions/context';

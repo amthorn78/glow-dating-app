@@ -4,6 +4,13 @@ import { useLoadedFonts } from '../theme/fonts';
 import { theme } from '../theme/tokens';
 import { standIn } from '../theme/type';
 
+/**
+ * What the chat screen takes from React Native, beside the text of this module, in one import: its
+ * display rule's test (`src/chat/display-rule.test.ts`) edits that one line, and plants a `FlatList` in it.
+ */
+export { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+export type { HostInstance, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+
 const web = Platform.OS === 'web';
 
 /** The phone's own font stands in for a bundled face that is not there (yet); see `standIn`. */
