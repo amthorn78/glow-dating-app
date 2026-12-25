@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { router, useIsFocused } from 'expo-router';
-import { Text, View, type HostInstance } from 'react-native';
-import { Button, focusText, styles } from '../components/ui';
+import { View, type HostInstance } from 'react-native';
+import { Text } from '../components/primitives';
+import { Button, StatusText, focusText, styles } from '../components/ui';
 import type { DiscoveryMode } from '../discovery/fixture-adapter';
 import { useInteractions } from './context';
 import { ActionButton } from './action-button';
@@ -19,8 +20,8 @@ export function InteractionFeedback() {
   if (state.status === 'idle' && !state.message && !state.error) return null;
   return <View style={styles.notice} testID="interaction-feedback" accessibilityLiveRegion="polite">
     {state.status === 'pending' && <Text style={styles.body} accessibilityRole="progressbar">Saving your action…</Text>}
-    {(state.error || state.message) && <Text ref={ref} accessible accessibilityRole={state.error ? 'alert' : undefined}
-      testID="interaction-result" style={state.error ? styles.error : styles.body}>{state.error || state.message}</Text>}
+    {(state.error || state.message) && <StatusText kind={state.error ? 'error' : 'information'} ref={ref} accessible accessibilityRole={state.error ? 'alert' : undefined}
+      testID="interaction-result">{state.error || state.message}</StatusText>}
     {state.canRetry && <Button label="Retry same action" testID="interaction-retry" secondary disabled={state.status === 'pending'}
       onPress={() => void store.retry()} hint="Retry this request without creating a second action." />}
     {state.scenario === 'delayed' && state.status === 'pending' && <Button label="Complete delayed fixture delivery"

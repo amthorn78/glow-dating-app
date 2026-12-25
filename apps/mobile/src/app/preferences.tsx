@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { Button, styles } from '../components/ui';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
+import { Button, Checkbox, StatusText, styles } from '../components/ui';
 import { ProfileOutcomeControl, ProfileScreen } from '../components/profile-controls';
 import { useProfiles } from '../onboarding/context';
 import { FIXTURE_PREFERENCE_POLICY } from '../profiles/policy';
@@ -25,17 +26,14 @@ export default function PreferencesScreen() {
     <View style={styles.notice}>
       <Text style={styles.eyebrow}>PROVISIONAL PREVIEW CHOICES</Text>
       <Text style={styles.small}>These fictional examples let you try editing. Launch preferences and matching rules have not been selected.</Text>
-      {!policyCurrent && <Text style={styles.error} accessibilityRole="alert">The preference choices have changed or are unavailable. Refresh before saving. Discovery remains unavailable.</Text>}
+      {!policyCurrent && <StatusText kind="error" accessibilityRole="alert">The preference choices have changed or are unavailable. Refresh before saving. Discovery remains unavailable.</StatusText>}
     </View>
     {FIXTURE_PREFERENCE_POLICY.dimensions.map(dimension => <View key={dimension.id} style={styles.group}>
       <Text style={styles.subtitle} accessibilityRole="header">{dimension.label}</Text>
       {dimension.options.map(option => {
         const checked = state.preferencesDraft.some(selection => selection.dimension === dimension.id && selection.accepted_option_ids.includes(option.id));
-        return <Pressable key={option.id} testID={`pref-${dimension.id}-${option.id}`} accessibilityRole="checkbox" accessibilityLabel={option.label}
-          accessibilityState={{ checked, disabled: state.busy || !policyCurrent }} aria-checked={checked} disabled={state.busy || !policyCurrent}
-          onPress={() => toggle(dimension.id, option.id)} style={[styles.choice, checked && styles.choiceSelected]}>
-          <Text style={styles.choiceText}>{checked ? '✓ ' : '○ '}{option.label}</Text>
-        </Pressable>;
+        return <Checkbox key={option.id} testID={`pref-${dimension.id}-${option.id}`} text={option.label} checked={checked}
+          disabled={state.busy || !policyCurrent} onPress={() => toggle(dimension.id, option.id)} />;
       })}
     </View>)}
     <Text style={styles.small} testID="preferences-draft-status">{dirty ? 'Unsaved edits' : state.preferences ? 'Matches your saved preferences' : 'No saved preferences yet'}</Text>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { Button, Field, styles } from '../components/ui';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
+import { Button, Checkbox, Field, styles } from '../components/ui';
 import { useOnboarding } from '../onboarding/context';
 import { OnboardingScreen } from '../onboarding/shell';
 import { FIXTURE_POLICY } from '../onboarding/store';
@@ -50,10 +51,8 @@ function EligibilityForm() {
       <Text style={styles.subtitle} accessibilityRole="header">Development consent material</Text>
       <Text style={styles.body}>For this synthetic journey only: allow the fixture to retain your fictional account and private birth input in memory while the preview is open. No chart is calculated or shared. Logging out clears the session.</Text>
       <Text style={styles.small}>This material demonstrates versioned consent. It is not the public Terms of Service or Privacy Policy.</Text>
-      <Pressable accessibilityRole="checkbox" accessibilityLabel="Accept development consent" accessibilityState={{ checked: accepted }} aria-checked={accepted} testID="consent-checkbox"
-        onPress={() => setAccepted(!accepted)} style={styles.choice}>
-        <Text style={styles.choiceText}>{accepted ? '☑ ' : '☐ '}I accept this development consent for fictional information.</Text>
-      </Pressable>
+      <Checkbox label="Accept development consent" text="I accept this development consent for fictional information." checked={accepted}
+        testID="consent-checkbox" onPress={() => setAccepted(!accepted)} />
     </View>
     <Text style={styles.small}>Current age check: {state.adult}. Consent: {state.consent.state}. Discovery stays unavailable until every requirement is met.</Text>
     <Button label="Save eligibility and continue" testID="eligibility-submit" onPress={continueOnboarding} />

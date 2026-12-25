@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { canAccessRoute, SAFE_ROUTES } from '../onboarding/routes.ts';
+import { createFixtureOnboardingStore } from '../onboarding/store.ts';
+import { sideBySide, tabOf, TABS, tabsFor } from './tabs.ts';
+
+const eligible = () => {
+  const store = createFixtureOnboardingStore({ isDevelopment: true, mode: 'fixture', pause: () => Promise.resolve() });
+  store.scenario('eligible');
+  return store;
+};
+type Store = ReturnType<typeof eligible>;
+const shown = (store: Store) => tabsFor(store.getSnapshot(), store.profiles.getSnapshot()).map(tab => tab.label);
+const paused = async () => { const store = eligible(); await store.profiles.setVisibility('pause'); return store; };
+
+test('three tabs with every requirement met, two while the profile is paused, three again once it is resumed', async () => {
+  const store = eligible();
+  assert.deepEqual(shown(store), ['Discover', 'Matches', 'You']);
+  await store.profiles.setVisibility('pause');
+  assert.equal(store.profiles.getSnapshot().profile?.visibility, 'paused');
+  assert.deepEqual(shown(store), ['Matches', 'You']);
+  await store.profiles.setVisibility('resume');
+  assert.deepEqual(shown(store), ['Discover', 'Matches', 'You']);
+});
+
+test('no tab for a signed-out, unverified, onboarding or restricted member', () => {
+  for (const scenario of ['new', 'underage', 'unknown_policy', 'stale_consent', 'withdrawn_consent', 'suspended', 'deletion_pending'] as const) {
+    const store = eligible();
+    store.scenario(scenario);
+    assert.deepEqual(shown(store), [], scenario);
+  }
+  const store = eligible();
+  store.logout();
+  assert.deepEqual(shown(store), []);
+});
+
+test('a paused member who also lacks something is in onboarding and sees no tab, though the screens stay open', async () => {
+  for (const change of ['media', 'policy'] as const) {
+    const store = await paused();
+    assert.deepEqual(shown(store), ['Matches', 'You']);
+    store.profiles.developmentChange(change);
+    assert.equal(store.profiles.getSnapshot().profile?.visibility, 'paused', change);
+    assert.ok(store.profiles.getSnapshot().requirements.length > 0, change);
+    assert.deepEqual(shown(store), [], change);
+    for (const route of ['/matches', '/conversations', '/profile'] as const) assert.equal(canAccessRoute(route, store.getSnapshot()), true, route);
+  }
+  const store = await paused(), state = store.getSnapshot(), profiles = store.profiles.getSnapshot();
+  // Each part of the rule by itself, whatever the profile's own list of requirements says.
+  for (const lacking of [{ ...state, adult: 'unknown' as const }, { ...state, consent: { ...state.consent, state: 'withdrawn' as const } },
+    { ...state, consent: { ...state.consent, policy_version: 'development-consent-0' } },
+    { ...state, account: { ...state.account!, state: 'suspended' as const } }, { ...state, account: { ...state.account!, session_state: 'expired' as const } }, { ...state, account: null }]) {
+    assert.deepEqual(tabsFor(lacking, profiles), []);
+  }
+});
+
+test('every shown tab opens a screen that its member may open, and five addresses alone show the bar', async () => {
+  for (const store of [eligible(), await paused()]) {
+    for (const tab of tabsFor(store.getSnapshot(), store.profiles.getSnapshot())) {
+      for (const screen of tab.screens) assert.equal(canAccessRoute(screen, store.getSnapshot()), true, screen);
+    }
+  }
+  assert.deepEqual(SAFE_ROUTES.filter(route => tabOf(route)).sort(), ['/conversations', '/explore', '/matches', '/profile', '/recommended']);
+  assert.equal(tabOf('/'), undefined);
+});
+
+test('the labels stand side by side only while each fits its own share of the bar', () => {
+  const labels = { discover: 57, matches: 56, you: 25 };
+  assert.equal(sideBySide(TABS, 374, labels, 4), true);
+  assert.equal(sideBySide(TABS, 304, { discover: 114, matches: 112, you: 50 }, 4), false);
+  assert.equal(sideBySide(TABS.slice(1), 304, { discover: 114, matches: 112, you: 50 }, 4), true);
+  assert.equal(sideBySide(TABS, 195, labels, 4), true);
+  assert.equal(sideBySide(TABS, 194, labels, 4), false);
+  assert.equal(sideBySide(TABS, 0, labels, 4), true);
+});

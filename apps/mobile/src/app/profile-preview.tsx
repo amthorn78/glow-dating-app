@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, styles } from '../components/ui';
 import { ProfileScreen, ProfileVisibility } from '../components/profile-controls';
 import { useProfiles } from '../onboarding/context';

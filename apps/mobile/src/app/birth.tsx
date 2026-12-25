@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, Choice, Field, styles } from '../components/ui';
 import { useBirthDraft, useOnboarding } from '../onboarding/context';
 import { OnboardingScreen } from '../onboarding/shell';
