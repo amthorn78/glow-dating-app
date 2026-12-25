@@ -137,7 +137,8 @@ export const settle = () => new Promise<void>(resolve => { setImmediate(resolve)
  * asks of secure storage or of the server comes back. `done` says whether the last one still took effect.
  */
 export function stoppable(server: Pick<PlayServer, 'fetch'>, store: SecureStore) {
-  let left = Infinity, done = false, count = 0;
+  let left = Infinity, done = false, count = 0, halt = () => undefined as void;
+  const stopped = new Promise<void>(resolve => { halt = resolve; });
   const never = () => new Promise<never>(() => undefined);
   const through = async <Result>(act: () => Promise<Result>): Promise<Result> => {
     count += 1;
@@ -145,6 +146,7 @@ export function stoppable(server: Pick<PlayServer, 'fetch'>, store: SecureStore)
     left -= 1;
     if (left > 0) return act();
     if (done) await act().catch(() => undefined);
+    halt();
     return never();
   };
   return {
@@ -153,5 +155,7 @@ export function stoppable(server: Pick<PlayServer, 'fetch'>, store: SecureStore)
     /** Stops at the operation with this number from now on, the first one being 1. */
     stopAt(operation: number, tookEffect: boolean) { left = operation; done = tookEffect; count = 0; },
     get operations() { return count; },
+    /** Resolves once it has stopped. */
+    stopped,
   };
 }

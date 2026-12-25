@@ -92,7 +92,7 @@ jobs:
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
     name: Mobile checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       EXPO_OFFLINE: '1'
     defaults:
@@ -116,14 +116,15 @@ jobs:
       - run: npm run check && npm run check:expo
       - run: npm run export:development
       # DM-59 item 7: one retry of the Chromium install, on DM-41's pattern. Each attempt has its
-      # own timeout, so both attempts, the pause and the rendered checks fit in the job's 25
-      # minutes: in recent runs the steps before the install took up to 2.2 minutes, a passing
-      # install up to 9 (a failed one about 10) and the rendered checks up to 5.3, so 2.2 + 10 + 1
-      # + 6 + 5.3 is 24.5. The retry has no continue-on-error, so a second failure fails the job.
+      # own timeout, so both attempts, the pause and the rendered checks fit in the job's 30
+      # minutes: from 23 to 25 December 2026 the steps before the install took up to 2.4 minutes, a
+      # passing install up to 7 and, since AC1-A's cases, the rendered checks up to 6.3, so 2.4 + 10
+      # + 1 + 6 + 6.3 is 25.7, with 4.3 to spare (AC1-B; it was 25 minutes before).
+      # The retry has no continue-on-error, so a second failure fails the job.
       # DM-115 (BB3): the retry installs the browser alone, without --with-deps, so it needs neither
       # the package mirror nor the package lock. A time limit stops the first attempt's shell only:
-      # its npx and node processes and the apt-get they started run on, and that apt-get holds the
-      # lock, so the same command could never pass after one. The retry ends them first, npx and
+      # its npx and node processes and the apt-get they started run on, and that apt-get can hold the
+      # lock, and then the same command cannot pass. The retry ends them first, npx and
       # node before apt-get: they started it, and node can hold Playwright's own install lock, which
       # Playwright takes over 10 s after its holder is gone. The libraries the browser needs are on
       # the runner's image: a missing one fails the browser's start in the rendered checks.
@@ -1194,8 +1195,8 @@ jobs:
       # SV3 Stage A (eligibility and discovery; its brief's D14): the discovery suite on its own
       # disposable database, glow_discovery_proof, owned by a non-superuser role, with its own
       # marker. Its own two keys, a JWT signing key and a SECRET_KEY (which also keys the stored
-      # digests and the discovery's cursors, D7, not its tie-break, D6), are generated as SV1's
-      # are.
+      # digests, the discovery's cursors, D7, and, since SV3-P, the order of recommendations),
+      # are generated as SV1's are.
       # P06.DB (OD-17; brief D3), as in the ordering suite's job: a disposable PostgreSQL 17.11
       # that exists only in this job, on loopback, with credentials generated here. No repository
       # secret, no PG* or DATABASE_URL name, no docker inspect, and nothing that prints a
@@ -2190,10 +2191,240 @@ jobs:
           test -z "$remaining" || { echo "a proof container remains: $remaining"; exit 1; }
           echo "no proof container remains"
 
+  app-journey:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
+    name: App journey checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EXPO_OFFLINE: '1'
+    defaults:
+      run:
+        working-directory: proofs/postgres-ordering
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        continue-on-error: true
+        with:
+          python-version: '3.12.14'
+      - name: Wait 60 s before the one retry of the Python install (DM-41)
+        if: steps.python.outcome == 'failure'
+        run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
+      - name: Retry the Python install once (DM-41)
+        if: steps.python.outcome == 'failure'
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12.14'
+      - run: python -m pip install --require-hashes -r requirements-dev.lock
+      - run: python -m pip check
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - run: npm install --global npm@11.9.0
+        working-directory: ${{ github.workspace }}
+      - run: npm ci --ignore-scripts
+        working-directory: apps/mobile
+      - name: "AC1: show that the scan of this job's output finds each value of a run, in each form"
+        working-directory: apps/mobile
+        run: node --test journey/scan.test.ts
+      # AC1-B (AC1's brief, D12): the app's account journey against the composed server, which the
+      # proof's composed-serve runs with its worker in one process. The database is the composed
+      # suite's (P06.DB's D4), prepared by that job's own steps: a disposable PostgreSQL 17.11 that
+      # exists only in this job, on loopback, with the same credentials generated, masked and kept in
+      # files the same way, so that composed_scan can look for them here too. The decoy is there for
+      # that alone. The people and addresses are made up, no mail leaves the process, and no provider
+      # or HDE is called.
+      - name: Generate the disposable database's credentials (masked before anything prints)
+        id: credentials
+        shell: bash
+        run: |
+          set +x
+          umask 077
+          superuser_password=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          role_password=$(python -c 'import secrets; print(secrets.token_hex(24))')
+          # The run's part of the composed database's identity, and of the decoy database's.
+          # Neither is a credential; both are masked like the passwords (DM-10 2.4).
+          identity_token=$(python -c 'import secrets; print(secrets.token_hex(16))')
+          decoy_token=$(python -c 'import secrets; print(secrets.token_hex(16))')
+          # The composed server's SECRET_KEY.
+          secret_key=$(python -c 'import secrets; print(secrets.token_hex(32))')
+          echo "::add-mask::$superuser_password"
+          echo "::add-mask::$role_password"
+          echo "::add-mask::$identity_token"
+          echo "::add-mask::$decoy_token"
+          echo "::add-mask::$secret_key"
+          test "$identity_token" != "$decoy_token" || { echo "the identities are not distinct; refusing"; exit 1; }
+          # An identity is the app's fixed prefix and the run's part.
+          identity="glow-app:$identity_token"
+          decoy_identity="glow-app:$decoy_token"
+          dir=$(mktemp -d "$RUNNER_TEMP/glow-proof-db.XXXXXX")
+          mkdir -m 700 "$dir/secrets"
+          printf '%s\n' "$superuser_password" > "$dir/superuser-password"
+          printf "CREATE ROLE glow_proof LOGIN PASSWORD '%s' NOSUPERUSER NOCREATEDB NOCREATEROLE;\nCREATE DATABASE glow_composed_proof OWNER glow_proof;\nCOMMENT ON DATABASE glow_composed_proof IS '%s';\nCREATE DATABASE glow_proof OWNER glow_proof;\nCOMMENT ON DATABASE glow_proof IS '%s';\n" "$role_password" "$identity" "$decoy_identity" > "$dir/create-role.sql"
+          printf '%s\n' "$identity" > "$dir/identity"
+          printf '%s\n' "$decoy_identity" > "$dir/decoy-identity"
+          # One file for each of the loader's three slots, named as the slot.
+          printf '%s\n' "$role_password" > "$dir/secrets/GLOW_DATABASE_RUNTIME_SECRET"
+          printf '%s\n' "$secret_key" > "$dir/secrets/GLOW_DJANGO_SECRET_KEY"
+          # The JWT signing key: RSA, 2048 bits (RS256), written by Python straight to its
+          # file; it is multi-line, so it is never put in a variable, nor printed but to be masked.
+          python - "$dir/secrets/GLOW_JWT_SIGNING_KEY" <<'PYTHON'
+          import os
+          import sys
+
+          from cryptography.hazmat.primitives import serialization
+          from cryptography.hazmat.primitives.asymmetric import rsa
+
+          for path in sys.argv[1:]:
+              key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+              data = key.private_bytes(
+                  serialization.Encoding.PEM,
+                  serialization.PrivateFormat.PKCS8,
+                  serialization.NoEncryption(),
+              )
+              descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+              with os.fdopen(descriptor, "wb") as handle:
+                  handle.write(data)
+          PYTHON
+          # Each line of the key is masked too (SV5 C2; ER-14), by the runner's own command.
+          sed -n '/^-----/!s/^/::add-mask::/p' "$dir/secrets/GLOW_JWT_SIGNING_KEY"
+          chmod 600 "$dir"/superuser-password "$dir"/create-role.sql "$dir"/identity "$dir"/decoy-identity "$dir"/secrets/*
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "container=glow-proof-db-journey-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "credentials generated into a directory readable only by this job's user"
+      - name: Start PostgreSQL 17.11 (official image pinned by digest) on loopback with commit timestamps
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+          IMAGE: postgres@sha256:d74eeac9a635390a49bc21bd49fccd973de707e2a53a76ac49b552b8712ec46f
+        run: |
+          docker pull "$IMAGE"
+          docker run --detach --name "$CONTAINER" \
+            --publish 127.0.0.1:5433:5432 \
+            --mount "type=bind,source=$DIR/superuser-password,target=/run/secrets/superuser-password,readonly" \
+            --env POSTGRES_PASSWORD_FILE=/run/secrets/superuser-password \
+            "$IMAGE" -c track_commit_timestamp=on
+          ready=0
+          for attempt in $(seq 1 60); do
+            if docker exec "$CONTAINER" pg_isready -q -h 127.0.0.1 -p 5432 -U postgres; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1 || { echo "PostgreSQL did not become ready within 60 s"; exit 1; }
+          docker exec "$CONTAINER" pg_isready -h 127.0.0.1 -p 5432 -U postgres
+      - name: Create the non-superuser proof role, its database with the app's identity as its comment, and the decoy database
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+        run: |
+          # psql inside the container uses its Unix socket (trust); the statement is read from
+          # the file and its output is kept out of the log, because it could carry the statement.
+          docker exec -i "$CONTAINER" psql -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < "$DIR/create-role.sql" > "$DIR/create-role.log" 2>&1 \
+            || { echo "role creation failed (diagnostics withheld)"; exit 1; }
+          rm -f "$DIR/create-role.sql"
+          echo "role glow_proof (NOSUPERUSER) and database glow_composed_proof created, with the app's identity as its comment"
+          echo "decoy database glow_proof (AG1) created for the same role, with another identity as its comment"
+      # What a command of this job prints goes to a file first. It is shown only once two scans of
+      # that file are clean: composed_scan for the job's own values, and the journey's own for each
+      # token, password, code and address that the run used, from the ledger that it wrote into the
+      # job's protected directory. Otherwise only counts are said. Nothing is uploaded.
+      - name: "AC1: apply the reviewed migrations from zero, then start the composed server on one address"
+        id: server
+        shell: bash
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+        run: |
+          # Not a function: the server's process number has to be its own, for the signal that stops it.
+          composed=(
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8
+            GLOW_ENV=test GLOW_PERSISTENCE_ADAPTER=postgresql
+            GLOW_DATABASE_HOST=127.0.0.1 GLOW_DATABASE_PORT=5433 GLOW_DATABASE_NAME=glow_composed_proof GLOW_DATABASE_USER=glow_proof
+            GLOW_DATABASE_IDENTITY="$(cat "$DIR/identity")" GLOW_SECRETS_DIR="$DIR/secrets"
+            GLOW_FEATURE_MAIL=true GLOW_FEATURE_MEDIA=true GLOW_FEATURE_CHAT=true GLOW_FEATURE_PUSH=true
+            DJANGO_SETTINGS_MODULE=glow_ordering_proof.composed_settings
+          )
+          set +e
+          "${composed[@]}" python -m django migrate --verbosity 1 > "$DIR/journey-prepared.log" 2>&1
+          prepared=$?
+          set -e
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/journey-prepared.log" \
+            || { echo "FAIL: the output of the migrations is withheld"; exit 1; }
+          cat "$DIR/journey-prepared.log"
+          test "$prepared" -eq 0
+          mkdir -m 700 "$DIR/pages"
+          printf '<!doctype html><title>Glow</title>\n' > "$DIR/pages/index.html"
+          "${composed[@]}" python -m glow_ordering_proof composed-serve --pages "$DIR/pages" --port 8081 --code-port 8082 \
+            > "$DIR/serving.out" 2> "$DIR/serving.log" < /dev/null &
+          echo "$!" > "$DIR/serving.pid"
+          for _ in $(seq 60); do grep -q '"composed_serving"' "$DIR/serving.out" && break; sleep 1; done
+          grep -q '"composed_serving"' "$DIR/serving.out" || { echo "FAIL: the server did not start (its output is withheld)"; exit 1; }
+          echo "the composed server answers on one loopback address"
+      - name: "AC1: run the app's client against the server without a browser, and show that its output holds nothing of the run"
+        shell: bash
+        working-directory: apps/mobile
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+        run: |
+          umask 077
+          set +e
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \
+            GLOW_JOURNEY_ORIGIN=http://127.0.0.1:8081 GLOW_JOURNEY_CODE_PORT=8082 GLOW_JOURNEY_PYTHON=python \
+            GLOW_JOURNEY_LEDGER="$DIR/client-ledger" \
+            npm run test:journey > "$DIR/journey-client.log" 2>&1
+          status=$?
+          node journey/scan.ts "$DIR/client-ledger" 5 "$DIR/journey-client.log" \
+            && (cd ../../proofs/postgres-ordering && python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/journey-client.log")
+          scan=$?
+          set -e
+          if [ "$scan" -eq 0 ]; then
+            cat "$DIR/journey-client.log"
+          else
+            echo "the full output is withheld: $(grep -c '^✔' "$DIR/journey-client.log" || true) cases passed, $(grep -c '^✖' "$DIR/journey-client.log" || true) lines of failures"
+            echo "FAIL: the scan did not pass"; exit 1
+          fi
+          test "$status" -eq 0
+      - name: "AC1: stop the server, and show that its own log holds nothing of the run"
+        shell: bash
+        working-directory: apps/mobile
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+        run: |
+          kill -TERM "$(cat "$DIR/serving.pid")"
+          for _ in $(seq 60); do kill -0 "$(cat "$DIR/serving.pid")" 2>/dev/null || break; sleep 1; done
+          if kill -0 "$(cat "$DIR/serving.pid")" 2>/dev/null; then echo "FAIL: the server did not stop"; exit 1; fi
+          node journey/scan.ts "$DIR/client-ledger" 5 "$DIR/serving.log" "$DIR/serving.out"
+          cd ../../proofs/postgres-ordering
+          python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/serving.log"
+          # One declared event a line, and nothing else: a refusal of the command's own would be a line on its output.
+          test "$(wc -l < "$DIR/serving.out")" -eq 1
+          echo "the server's own log lines, each one declared event: $(grep -c '^{"' "$DIR/serving.log" || true) of $(wc -l < "$DIR/serving.log")"
+      - name: Remove the disposable database, its credential files and the run's ledgers
+        if: always()
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+          CONTAINER: ${{ steps.credentials.outputs.container }}
+        run: |
+          if [ -n "$DIR" ] && [ -f "$DIR/serving.pid" ]; then kill -KILL "$(cat "$DIR/serving.pid")" 2>/dev/null || true; fi
+          if [ -n "$CONTAINER" ] && docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1; then
+            echo "container removed: $CONTAINER"
+          else
+            echo "no container to remove"
+          fi
+          if [ -n "$DIR" ]; then rm -rf "$DIR"; echo "credential and identity files and the ledgers removed"; fi
+          remaining=$(docker ps --all --filter "name=glow-proof-db" --format '{{.Names}}')
+          test -z "$remaining" || { echo "a proof container remains: $remaining"; exit 1; }
+          echo "no proof container remains"
+
   gate:
     name: Foundation gate
     if: always()
-    needs: [scope, api, mobile, smoke, artifact, proof, database-ordering, database-identity, database-profile, database-discovery, database-chat, database-composed]
+    needs: [scope, api, mobile, smoke, artifact, proof, database-ordering, database-identity, database-profile, database-discovery, database-chat, database-composed, app-journey]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -2211,7 +2442,7 @@ jobs:
           jobs = (
               "api", "mobile", "smoke", "artifact", "proof",
               "database-ordering", "database-identity", "database-profile", "database-discovery",
-              "database-chat", "database-composed",
+              "database-chat", "database-composed", "app-journey",
           )
           for job in jobs:
               assert results[job]["result"] == expected, f"Unexpected {job} result"

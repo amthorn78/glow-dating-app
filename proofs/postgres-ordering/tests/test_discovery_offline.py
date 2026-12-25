@@ -629,6 +629,8 @@ class DiscoveryWorkflowTests(unittest.TestCase):
             # SV5 A2 (its brief's D14; DM-107): the composed suite's job, the thirteenth, in both
             # lists. Left out of the script's, its failure would not stop a merge.
             "database-composed",
+            # AC1-B (its brief's D12; DM-126, BM2): the app journey's job, the fourteenth.
+            "app-journey",
         )
         gate = "\n".join(workflow_job("gate"))
         needs = re.search(r"^    needs: \[(.*)\]$", gate, flags=re.MULTILINE)
