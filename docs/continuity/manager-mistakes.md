@@ -325,8 +325,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-25 | 24 Dec 2026 | completeness | The same brief left out three things. The P11 plan's "Recommendations from a random 100" asks for the opposite of D2, and was not named. The manager's own trial refused a save without a number one, and the brief did not say so. And a member could not take back what they had set. No effect: corrected before the prompt. Breaks PF02-R30, a repeat | Dev Manager 10, in DM-122 (BI2, BI5) |
 | AM16-26 | 24 Dec 2026 | completeness | SV3-P's prompt put the new command into the profile suite's `pointers.one_order_in_every_transaction`, and did not see that a later case, on stored digests, holds the whole list of commands (`COMMAND_OPERATIONS`). The session had to extend a list on how a request is kept, which the prompt told it to stop at, and asked. The search was for the settings, the routes and the kinds of write, not for the commands. No effect: the check is wider. Breaks PF02-R25, a repeat | The implementation session |
 | AM16-27 | 25 Dec 2026 | accuracy | SV3-P's brief, D8, says that one account can use two birth dates at launch, as the measure of what one account can try. SV2-L counts the date alone. Another time or place on the same date is another chart, and nothing counts it. C17's answer and P11 would have rested on the sentence. Breaks PF02-R51, a repeat | SV3-P's exact-head review |
+| AM16-28 | 25 Dec 2026 | accuracy | Two claims in DM-123 and SV3-P's record were not so. D5's proposed bullet said that the order's key holds what can change the fits on the viewer's side, and in the next sentence that it leaves one such thing out; it leaves out two. And the record gave a known person's birth details to "C17's and P11B's", where neither entry named them. No effect: the Dev Manager's words replace both. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-123, BJ2 and BJ6) |
+| AM16-29 | 25 Dec 2026 | accuracy | The manager read OD-104, "some of these things can be left", as sending OD-103's limit on birth details to the integration. The count is the app's own and does not depend on HDE. The register called it the manager's reading; five other places stated it as settled. Nathan chose the other time (OD-105). No effect on code. Breaks PF02-R50, a repeat | Dev Manager 10 (DM-123, BJ4) |
 
 ## App Manager 16
+
+### AM16-29 — A reading of his words, written as settled (accuracy)
+
+- **What happened:** Nathan limited birth details to one correction (OD-103), and minutes later left what depends on HDE to the integration (OD-104). The manager joined the two and wrote that the limit is "built with the integration". The message to him said that this was a reading he could change, and so did the register's row. The brief's proposed words, the P11 plan, the carried-items file twice and OD-64's row did not.
+- **Caught by:** Dev Manager 10, who read OD-104 as covering what depends on HDE alone, and put both views to him.
+- **Effect:** none on code. AC2's birth form would have been written against a limit that the server did not have.
+- **Correction:** OD-105, PF01 1.24, and the words in each place.
+- **Prevention:** PF02-R50 as it stands. A direction that says "some of these" is applied to each thing by its own test, here whether it depends on HDE, and a doubt is asked in one line.
+
+### AM16-28 — A sentence that its neighbour contradicts, and a home that was not there (accuracy)
+
+- **What happened:** the proposed bullet for D5 gave a rule for the key and then broke it, and named one thing left out where the manager's own carried entry named two. And the record's threat model sent one way to learn bands to two homes without a look at either.
+- **Caught by:** Dev Manager 10, in DM-123.
+- **Effect:** none. The next developer would have read the rule and not the gap.
+- **Correction:** the Dev Manager's words, in the brief, the carried entry and `keys.py`'s docstring (C1).
+- **Prevention:** PF02-R51 as it stands. "It is X's" is written only after X's entry is open and says it.
 
 ### AM16-27 — A limit named by what it counts, and not by what it leaves (accuracy)
 

@@ -361,7 +361,7 @@ App Manager 16 read the application's diff whole at its code head, `bc9abfa`, wi
 | 6, nit | Eight places in this record, two guides and a docstring | **Right,** each read. One is the manager's: the P11 plan's entry on the database's log does not name the priorities | C1 takes the record, the guides and the docstring. The P11 plan's entry gains the priorities now |
 | 7, nit | No offline test sees the zero rule's switch read the wrong way round. And the writer takes an empty object for a clearing, where only the parser stops it | **Right.** The manager had found the first | C1: an offline test, and one line in the writer |
 
-**One thing the manager adds to finding 2.** The chart in the key would close the case of two charts that really differ. Where new birth details give the same fits, or nearly, it would give a new order over them, and two orders over the same fits show where they end: on the same crowds every edge exactly in 69 of 100 after two looks, and in 95 after three. So the key alone is not enough: a limit on giving new birth details is needed too. **Nathan has set that limit** (OD-103, 25 December 2026): one correction by the member, then support. How often new details give the same bands is HDE's to say, and none of this is built before the integration (OD-104).
+**One thing the manager adds to finding 2.** The chart in the key would close the case of two charts that really differ. Where new birth details give the same fits, or nearly, it would give a new order over them, and two orders over the same fits show where they end: on the same crowds every edge exactly in 69 of 100 after two looks, and in 95 after three. So the key alone is not enough: a limit on giving new birth details is needed too. **Nathan has set that limit** (OD-103, 25 December 2026): one correction by the member, then support. How often new details give the same bands is HDE's to say, and none of this is built before the integration (OD-104). **Later that day he chose an earlier time for the limit:** before AC2's birth form (OD-105).
 
 **The other form, tried:** each candidate's own fit in the key, in place of the chart. The same birth details again would then tell nothing. But two charts that really differ would share the places of everyone whose fit stays, and on the same crowds that still narrows the edges down.
 
@@ -371,4 +371,13 @@ App Manager 16 read the application's diff whole at its code head, `bc9abfa`, wi
 
 **The manager's trial of the form** (a copy of `9641652`, no database): the key with the switch and the chart both, and the writer's line, 20 changed lines before docstrings. The switch alone needs fewer. Two of the API's 1084 tests move, both the order's own (`OrderKeyTests` and `RankingTests`), and none of the proof's 514; format and types pass. Three places in the database suites work out the order by hand, and move with it.
 
-**Next:** DM-123, for the forms and the kind of review; then C1.
+**Settled in DM-123** (Dev Manager 10, 25 December 2026; [report](../../continuity/dev-manager/reviews/2026-12-25-dm-123-sv3-p-review.md) and [addendum](../../continuity/dev-manager/reviews/2026-12-25-dm-123-od-103-timing.md), `302053a`). The dispositions above stand, with these changes:
+- **Finding 1** is as proposed (BJ1), and `keys.py` says what the key leaves out (BJ2).
+- **Finding 2** waits for the integration, and the condition gains a form of the app's own: the version of the birth details, once OD-103's limit makes no new one of the same details (BJ3).
+- **Finding 3:** the limit is not left to the integration. Nathan has it built before AC2 (OD-105).
+- **A known person's birth details** are now in the carried entry and in D8. This section had said that they were "C17's and P11B's", where neither named them (AM16-28; BJ6).
+- **Finding 7:** the writer clears on null for both, not for `priorities` alone (BJ7).
+
+**The manager's trial of the settled form** (a copy of the merge that holds DM-123's report, no database): 13 changed lines in three files. The same two tests move.
+
+**Next:** C1, from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-prompt.md); a delta review at 60 non-test lines or fewer; the merge, on DM-123's four conditions (BJ8).

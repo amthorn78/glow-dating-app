@@ -1,6 +1,6 @@
 # Glow Dating App — A-to-Z Implementation Plan
 
-**Document identity:** GAPP-PF01 · **Revision:** 1.23 · **Date:** 24 December 2026
+**Document identity:** GAPP-PF01 · **Revision:** 1.24 · **Date:** 25 December 2026
 **Purpose:** governing implementation sequence, acceptance criteria and continuity baseline for the application.
 **Current direction:** Nathan's standing directions, including which feature work is paused or resumed, are in the [owner-direction register](../continuity/owner-directions.md). Current status and routing are in the [current handoff](../continuity/current-handoff.md). This plan no longer restates status; it changes only when a rule does (DM-01 P3).
 **Execution model:** Nathan's manual relay. A Claude manager session prepares bounded briefs and prompts; Nathan starts each implementation or review session himself and relays its report. A Dev Manager session, which the manager creates and relays to, reviews consequential decisions (D10). App Planner 1 prepared the transition; it and App Builder 1 are historical roles. Use repository Markdown, code and Notion as primary context, without importing prompt libraries or automatic phase-approval machinery (D09).
@@ -284,6 +284,7 @@ The following phases are checkpoints, not separate required sessions or automati
 - **SV5,** the composed server and the worker. One settings module and URL file serve every slice together under the real configuration loader. A worker consumes every event type. Every sample adapter refuses to start outside development and test. The complete journey from sign-up to a sent message runs through HTTP on the disposable database in CI. The container image and the served routes do not change until P11.
 - **SV2-L,** the change limits of OD-64.
 - **SV3-P,** Magic-10 discovery preferences (1.21; OD-87; 1.23, OD-102). For each of the ten Magic-10 categories a member sets an importance, 0 to 100, and a desired level, a within-category percentile 1 to 100. The app ranks each ready pair by its fit: the desired level maps to a band (1–30 Cool, 31–65 Open, 66–90 Warm, 91–100 Glow), and the fit is the sum over the categories of importance × |the pair's band − the target band|, with Cool 0, Open 1, Warm 2 and Glow 3; lower ranks first. Each member who sets them also picks a number one category. Importance 0 keeps a category out of the fit, and hides from each other the member who set it and the people whose number one it is (OD-102). A category with no desired level does not count; when none counts, the tie-break alone orders the pairs. Ties break by a seeded random order per viewer. The preferences are stored and versioned, and a change refreshes the member's discovery. Nothing else in them leaves people out. The slice changes discovery's rank key and its eligibility rule (SV3's `glow_discovery`), and its fixtures, which carry ten bands per pair. It ranks on bands only, never a number (§5), reads nothing from HDE beyond the Reader v2 pair read A01 already covers, and sends no preference to HDE. Targets inside one band rank alike; finer ranking is score-level ranking inside HDE (that record's variant B), which only HDE's own process can take up. The band cut holds while HDE's governed target mix (30/35/25/10) is unchanged. Its preference screen, twenty controls and the number one, is built in AC3. The decisions and evidence are in glow-docs, `docs/ephemeral/CRD-candidate-20-PO-decisions-20261213-v1.0.md` and the feasibility evaluation beside it (merged at `836055b`).
+- **The limit on birth details** (1.24; OD-103, OD-105), before AC2. A member can correct their birth details once by themselves, the date, the time and the place together, and after that only through support. SV2-L counts the date alone.
 - **The server parts of P07 and P08** (reports, cases, appeals, support, staff sign-in and the staff API, export, deletion and entitlements) are built the same way in their own phases: sealed, on a disposable PostgreSQL in CI.
 
 **The app's real client** (1.19). The mobile app built in P04 to P06 runs on sample back-ends. Three items replace them with a client of the composed server, before P07's screens are built.
@@ -304,6 +305,7 @@ Each is accepted when the rendered suite runs its journey against the composed s
   - SV4 Stage A, then SV4 Stage B; SV5;
   - SV2-L (the birth time OD-61 requires is already enforced at sign-up by SV2's D8; the port's own type, which A01-R found still allows an unknown time, waits for integration under OD-80);
   - SV3-P, Magic-10 discovery preferences (1.21; OD-87): its server slice here, after the composed server and before the real client, so that AC3 builds its screen and the ranking ADR records the final rank key;
+  - the limit on birth details (1.24; OD-103, OD-105), before AC2 at the latest, so that AC2's birth form is built on the server's final rule;
   - AC1 to AC3;
   - P07.2 (block, report, cases and appeals) and P07.3 (staff sign-in, the staff API and the WordPress plugin, against a disposable WordPress in CI), each with its policy values as stored settings whose launch values P07.1 sets later;
   - P08.1 (retention, export and the legal hold) and P08.2 (account deletion, with HDE's part left as the port's unresolved obligation);
@@ -740,3 +742,9 @@ Affected tasks: M07, SV4, P06.2-T, P07, P08, P09, P10 and P11; new items A01-R, 
 - §8, "Server slices", SV3-P: a member picks a number one category. An importance of 0 keeps a category out of the fit, as before, and now also hides from each other the member who set it and the people whose number one it is. The sentence that made leaving people out a separate control goes. The slice changes the eligibility rule as well as the rank key.
 
 **No phase's acceptance changes.** No D08 authority, source or contract, or HDE boundary changes: HDE's canon leaves the meaning of 0 in member discovery to the app. Affected tasks: SV3-P and AC3.
+
+1.24 — the limit on birth details gets its place, after two directions Nathan gave on 25 December 2026: OD-103, and then, in Dev Manager 10's session, *"go with your recommendation, build it before the birth-details screen"* (OD-105). In the Dev Manager's words (DM-123).
+
+- §8, "Server slices": the limit is described. "The prototype first", stage 1: it comes before AC2, so that AC2's birth form is built on the server's final rule. What depends on HDE stays with the integration (OD-104).
+
+**No phase's acceptance changes.** No D08 authority, source or contract, or HDE boundary changes; no HDE design is decided (OD-80). Affected tasks: the limit on birth details (new) and AC2.
