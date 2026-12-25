@@ -1125,7 +1125,7 @@ class SV2LContractTests(unittest.TestCase):
             ],
         )
         self.assertEqual(sorted(field["properties"]), ["changes_left", "next_change_at"])
-        # The three limited fields and the birth date's corrections, and nothing else: no
+        # The three limited fields and the birth details' corrections, and nothing else: no
         # "looking for", no value, and no change made.
         self.assertEqual(
             limits["required"],

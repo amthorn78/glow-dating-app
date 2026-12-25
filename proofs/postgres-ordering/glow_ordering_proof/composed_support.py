@@ -749,10 +749,11 @@ def one_error_of_the_workers() -> Iterator[list[int]]:
 
 
 class Crowd:
-    """Members who match, and every operation of ``KINDS`` on them, over HTTP but for staff's two,
-    which have no route. Any thread may do any of them for any member, so commands of one account,
-    of a pair and of both sides of a pair meet. A refusal is an answer like another here: a version
-    another command moved, a match that has ended. What the run looks for is in ``Tally``."""
+    """Members who match, and every operation of ``KINDS`` on them, over HTTP but for staff's three,
+    which have no route: its two kinds, and the lift before each save of the birth details. Any
+    thread may do any of them for any member, so commands of one account, of a pair and of both
+    sides of a pair meet. A refusal is an answer like another here: a version another command moved,
+    a match that has ended. What the run looks for is in ``Tally``."""
 
     def __init__(self, discovery: Any, chat: Any, people: list[Person], tally: Tally) -> None:
         self.discovery, self.chat, self.people = discovery, chat, people
@@ -1024,7 +1025,16 @@ class Crowd:
         self.ok(self.profiles.area(member, rng.choice((LOS_ANGELES, NEW_YORK))))
 
     def do_birth_input(self, rng: random.Random, client: HttpClient) -> None:
+        """Support's lift of the limit, then other details on the same date: with the one correction
+        that a member has by themselves (OD-103) the kind would soon be refused every time. A lift
+        that finds nothing counted is ``no_change``."""
+        from glow_profiles import staff
+
         member = self.as_member(self.able(rng)[0], client)
+        lifted = staff.lift_change_limit(member.account_id, "birth_date", **self._staff())
+        if lifted.outcome == "error":
+            self.tally.failed[f"called: {lifted.reason}"] += 1
+        expect(lifted.outcome in ("applied", "no_change"), "the limit is lifted")
         standing = self.version("BirthInput", account_id=member.account_id)
         self.ok(self.profiles.birth_input(member, self.born, expected=standing))
 

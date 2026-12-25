@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 54)
+        self.assertEqual(len(plan), 55)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -780,7 +780,9 @@ class CommandTests(ComposedCase):
             # SV2-L's own checks, by its brief's numbers.
             | {"SV2-L 2", "SV2-L 10"}
             # SV3-P's own check, its brief's 11: the journey and the concurrency run.
-            | {"SV3-P 11"},
+            | {"SV3-P 11"}
+            # SV2-L2's own check, its brief's 11: the worker's step, with the port's calls counted.
+            | {"SV2-L2 11"},
         )
         for case_id in (
             "routes.every_route_of_the_slices_answers",
@@ -841,6 +843,8 @@ class CommandTests(ComposedCase):
             "retention.counted_changes_go_by_the_setting_in_force",
             # And its correction C1's (DM-120): the step beside a publication, in both orders.
             "retention.the_step_and_a_publication_wait_for_each_other",
+            # SV2-L2 (OD-103): the same birth details ask the chart's port for nothing.
+            "limits.the_same_birth_details_ask_for_no_chart",
         ):
             self.assertIn(case_id, plan)
         # The journey says, in the source, which parties the case plays.

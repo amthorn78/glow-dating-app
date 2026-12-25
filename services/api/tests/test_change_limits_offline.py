@@ -2,7 +2,8 @@
 
 - **The rules** (``glow_profiles.change_limits``), against a stand-in for the counted changes'
   table: what is a change, what is left and when the next is possible, the rolling window, the
-  birth date's corrections, a return and its mark, and the keyed digest.
+  birth date's corrections, a return and its mark, and the keyed digest. The other birth details'
+  (SV2-L2) are ``test_birth_details_offline``'s.
 - **The writers:** each asks for its limit after its own checks and before its first write, with
   the limits' pointer in its one ``read_shared`` call; the withdrawal is never counted.
 - **The refusal** is ``rate_limited`` (429), not retryable, with no ``Retry-After`` and a constant
