@@ -150,6 +150,8 @@ export class Sessions {
   async wake(): Promise<void> {
     if (this.#current) this.#current.quiet = null;
     await this.#vault.retry();
+    // One without a name has no write to try again: the entries are read, at whatever step the person is.
+    if (this.#current && !this.#current.name) await this.load();
     this.onChanged();
   }
 

@@ -326,16 +326,17 @@ for (const unread of [null, 'glow.session.3']) test(`a sign-in made before secur
   assert.equal((await open()).account.getSnapshot().step, 'signed_in');
 });
 
-test('one that secure storage refuses until later is stored when the app comes to the front', async () => {
-  const { store, open, entries } = world();
+for (const step of ['signed_in', 'unreachable'] as const) test(`one that secure storage refuses until later is stored when the app comes to the front, at the step ${step}`, async () => {
+  const { server, store, open, entries } = world();
   store.refuses = () => true;
   const { account } = await open();
   account.signInInstead();
+  if (step === 'unreachable') server.upset(ACCESS, 'never');
   await account.signIn('someone@example.invalid', 'a long password');
-  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept, entries()], ['signed_in', false, {}]);
-  store.refuses = () => false;
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept, entries()], [step, false, {}]);
+  store.refuses = () => false; server.away = true;
   await account.front();
-  assert.deepEqual([account.getSnapshot().kept, Object.values(entries()).map(({ state }) => state)], [true, ['open']]);
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept, Object.values(entries()).map(({ state }) => state)], [step, true, ['open']]);
 });
 
 /** The writes of a log, and the most entries that said `open` at any one moment of it. */
