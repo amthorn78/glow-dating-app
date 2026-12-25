@@ -319,8 +319,72 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-19 | 24 Dec 2026 | accuracy | Wrote in SV2-L's verification that the code follows D1 to D8 "as written". It could not: D1 says that nothing in the item brings back an account that entered a date under 18 with no correction left, and D2 applies a raised number of corrections to everyone at once. The manager had put both passages into the brief by script, without reading one against the other, and in the verification read each decision against the code and not against the next. It also missed that the sweep reads its setting with nothing held. Breaks PF02-R51 and R18, repeats | SV2-L's exact-head review, F1 and F2 |
 | AM16-20 | 24 Dec 2026 | accuracy | B6's entry, for P11's migration plan, had two faults. It said that an applied seed does not change, though the project's migration plan lets a migration be amended until its first application to a database that lasts, and none has had one. And when C1's review added reversing 0015 and 0016 while version 1 is the only one, the manager put that under the entry's old rule, "not reversed after a publication", which does not cover it. No effect: corrected before the merge. Breaks PF02-R14 (the rule's text not read), a repeat | Dev Manager 10, in DM-121 (BH1) |
 | AM16-21 | 24 Dec 2026 | completeness | Recorded C1's review's N2, two guides that leave out an earlier lift, as "Done here: both guides name it", without searching for the claim's own words. `staff.py`'s docstring has it too. No effect: the third home is in the carried entry. Breaks PF02-R03, a repeat | Dev Manager 10, in DM-121 (BH4) |
+| AM16-22 | 24 Dec 2026 | accuracy | SV3-P's brief, revision 1, DM-122 and the message to Nathan said that the brand's concept hides people at a weight of 0, and that this contradicts OD-87. The concept hides only "people who put that category first". The manager had read the sentence, and left its condition out. Glow Story, which states the same rule, was not read. No effect on code: Nathan answered at once, and DM-122 was replaced before it was read. Breaks PF02-R59, a repeat | Nathan |
+| AM16-23 | 24 Dec 2026 | follow-through | DM-122's header, pushed at `c039373`, still said that the brief's revision 2 applies the answer, after the brief had itself become revision 2. Mended to revision 3 before the message went to Nathan. No effect. Breaks PF02-R02, a repeat | App Manager 16 |
+| AM16-24 | 24 Dec 2026 | accuracy | SV3-P's brief, revision 2, made three claims stronger than its design. D5 said that one order for a day tells less than new draws; to someone who keeps changing their priorities it tells more. D8 said that the limit on changes slows what the zero rule tells; four saves give it. And "no other control leaves people out", in the brief and in PF01 1.23, forgets the "show me" sets, the age range and the distance. No effect: corrected before the prompt. Breaks PF02-R51, a repeat | Dev Manager 10, in DM-122 (BI1, BI4, BI8) |
+| AM16-25 | 24 Dec 2026 | completeness | The same brief left out three things. The P11 plan's "Recommendations from a random 100" asks for the opposite of D2, and was not named. The manager's own trial refused a save without a number one, and the brief did not say so. And a member could not take back what they had set. No effect: corrected before the prompt. Breaks PF02-R30, a repeat | Dev Manager 10, in DM-122 (BI2, BI5) |
+| AM16-26 | 24 Dec 2026 | completeness | SV3-P's prompt put the new command into the profile suite's `pointers.one_order_in_every_transaction`, and did not see that a later case, on stored digests, holds the whole list of commands (`COMMAND_OPERATIONS`). The session had to extend a list on how a request is kept, which the prompt told it to stop at, and asked. The search was for the settings, the routes and the kinds of write, not for the commands. No effect: the check is wider. Breaks PF02-R25, a repeat | The implementation session |
+| AM16-27 | 25 Dec 2026 | accuracy | SV3-P's brief, D8, says that one account can use two birth dates at launch, as the measure of what one account can try. SV2-L counts the date alone. Another time or place on the same date is another chart, and nothing counts it. C17's answer and P11 would have rested on the sentence. Breaks PF02-R51, a repeat | SV3-P's exact-head review |
+| AM16-28 | 25 Dec 2026 | accuracy | Two claims in DM-123 and SV3-P's record were not so. D5's proposed bullet said that the order's key holds what can change the fits on the viewer's side, and in the next sentence that it leaves one such thing out; it leaves out two. And the record gave a known person's birth details to "C17's and P11B's", where neither entry named them. No effect: the Dev Manager's words replace both. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-123, BJ2 and BJ6) |
+| AM16-29 | 25 Dec 2026 | accuracy | The manager read OD-104, "some of these things can be left", as sending OD-103's limit on birth details to the integration. The count is the app's own and does not depend on HDE. The register called it the manager's reading; five other places stated it as settled. Nathan chose the other time (OD-105). No effect on code. Breaks PF02-R50, a repeat | Dev Manager 10 (DM-123, BJ4) |
 
 ## App Manager 16
+
+### AM16-29 — A reading of his words, written as settled (accuracy)
+
+- **What happened:** Nathan limited birth details to one correction (OD-103), and minutes later left what depends on HDE to the integration (OD-104). The manager joined the two and wrote that the limit is "built with the integration". The message to him said that this was a reading he could change, and so did the register's row. The brief's proposed words, the P11 plan, the carried-items file twice and OD-64's row did not.
+- **Caught by:** Dev Manager 10, who read OD-104 as covering what depends on HDE alone, and put both views to him.
+- **Effect:** none on code. AC2's birth form would have been written against a limit that the server did not have.
+- **Correction:** OD-105, PF01 1.24, and the words in each place.
+- **Prevention:** PF02-R50 as it stands. A direction that says "some of these" is applied to each thing by its own test, here whether it depends on HDE, and a doubt is asked in one line.
+
+### AM16-28 — A sentence that its neighbour contradicts, and a home that was not there (accuracy)
+
+- **What happened:** the proposed bullet for D5 gave a rule for the key and then broke it, and named one thing left out where the manager's own carried entry named two. And the record's threat model sent one way to learn bands to two homes without a look at either.
+- **Caught by:** Dev Manager 10, in DM-123.
+- **Effect:** none. The next developer would have read the rule and not the gap.
+- **Correction:** the Dev Manager's words, in the brief, the carried entry and `keys.py`'s docstring (C1).
+- **Prevention:** PF02-R51 as it stands. "It is X's" is written only after X's entry is open and says it.
+
+### AM16-27 — A limit named by what it counts, and not by what it leaves (accuracy)
+
+- **What happened:** D8 measures how many invented birth dates a person can try. It says "One account can use two dates at launch (SV2-L)". True of dates. But a chart comes from the date, the time and the place, and `count_correction` looks at the date alone. The manager had written SV2-L's brief too, whose limit is on the date, and did not set the two side by side.
+- **Caught by:** SV3-P's exact-head review, by reading and with a probe on the database.
+- **Effect:** none yet. The sentence is there for C17's answer and for P11, which would have taken two for the number.
+- **Correction:** the brief's D8 and the P11 plan, with DM-123's words.
+- **Prevention:** PF02-R51 as it stands. A limit cited as a bound is followed to what it leaves uncounted, in its own code.
+
+### AM16-26 — A list of commands that the prompt's own addition had to extend (completeness)
+
+- **What happened:** the prompt asked for the new command in `pointers.one_order_in_every_transaction`, a case that runs early and leaves the command's stored record. `digests.keyed_and_not_reproducible_without_the_key` runs later, and compares the kinds of command it finds with `COMMAND_OPERATIONS`. The prompt's sweep searched for the settings, the routes, the tie-break and the kinds of write, and not for the operation's name beside the others'. It also told the session to stop at any assertion on custody or privacy, and this list is near one.
+- **Caught by:** the implementation session, which extended the list, left the assertion as it was, and put it first in its report.
+- **Effect:** none. One more kind of digest is held to be keyed.
+- **Correction:** confirmed in the record, "Manager verification of SV3-P".
+- **Prevention:** PF02-R25 as it stands. Its search for a new command takes an existing command's own name (`filters`, here) through the suites, since each list that names one is a list the new one may join.
+
+### AM16-25 — A plan's entry that asks for the opposite, and a rule kept in the trial only (completeness)
+
+- **What happened:** the brief's D2 sorts 100 people drawn at random. The P11 plan's entry on the same 100 asks P11 to show that "the selection takes the best bands first". The manager had searched the carried entries by each owned file and by "SV3-P", and not the P11 plan by the design's own words. Also, the trial's code refused a save with no number one, and the brief's text did not carry that rule. And it gave no way to clear a set, in a closed payload that a later change would have to reopen.
+- **Caught by:** Dev Manager 10, in DM-122 (BI2, BI5).
+- **Effect:** none. Without BI2, a member with no number one could have hidden everyone who has one and never been hidden.
+- **Correction:** its words, by script.
+- **Prevention:** PF02-R30, which gains a sentence: the search for due entries also uses the design's own words, for an entry that the design answers or contradicts. And a rule that the trial's code enforces is written in the brief (R14 as it stands).
+
+### AM16-24 — Three claims stronger than the design (accuracy)
+
+- **What happened:** D5 argued that a fixed order tells less than new draws. The manager had pictured someone who asks again and changes nothing. Someone who changes their priorities learns every band's edge from one page for each category. D8 called the limit on changes something that slows the zero rule's disclosure, and gave the case of nine zeros in one save without following it: four saves give everyone's number one. "No other control leaves people out" was written of the priorities and reads as a claim about the app.
+- **Caught by:** Dev Manager 10, in DM-122, by trying the first two on made-up crowds.
+- **Effect:** none. As written, the order would have shown more than the draw it replaced, once bands are real.
+- **Correction:** its words, by script; the order's key covers the member's own ten.
+- **Prevention:** PF02-R51 as it stands. For a claim about what a design tells someone, the path to trace is that of a person who changes what they can change, and compares.
+
+### AM16-22 — A rule given without its condition (accuracy)
+
+- **What happened:** the brand's interface standard says, "A weight of 0 excludes people who put that category first." The manager had the sentence on screen, and wrote in the brief "a weight of 0 that leaves people out", in DM-122 "0 leaves people out there", and to Nathan "It says a weight of 0 hides people". From that it called the two in conflict, and sent the point to AC3 as a thing for later. The full rule fits beside OD-87's fit: 0 keeps the category out of the order, and hides those whose number one it is. Glow Story states it as a key rule of the product. The brief cited neither Glow Story nor HDE's PF14 §11.1, though the evaluation behind OD-87 names the second in the row that asks what 0 means.
+- **Caught by:** Nathan: "Yes a weight of zero in the highest prioritized category hides people".
+- **Effect:** none on code. DM-122 was replaced before Dev Manager 10 read it. The rule changes who may see whom, so found later it would have reopened the slice.
+- **Correction:** OD-102; the brief's revision 2; PF01 1.23; the carried entry for AC3.
+- **Prevention:** PF02-R59, which gains a sentence: a rule is given with its condition, in its source's own words. And where a brief takes one side of two sources, the message to Nathan says so as a choice, not as a thing for later.
 
 ### AM16-21 — A claim corrected in two homes, with a third not searched for (completeness)
 

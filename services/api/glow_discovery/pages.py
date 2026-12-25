@@ -16,14 +16,15 @@ transaction that:
    recommendation is computed for them (D3; UST-41, USF-11);
 4. selects up to 100 candidates in **one statement** (``predicates.SELECTION``: every predicate of
    D3 to D5, consumption, and for broader discovery the viewer's current recommendations batch's
-   candidates left out), ordered by the random tie-break each candidate draws in it (D6; DM-61
-   K2), so it reads one snapshot (D2);
+   candidates left out), drawn and ordered by the random tie-break each candidate gets in it (D6;
+   DM-61 K2), so it reads one snapshot (D2);
 5. for recommendations, asks the compatibility port for each selected pair (none when nothing was
-   selected: F07's "no eligible candidates returns empty and no provider call"): a ready pair is
-   ranked by its band, then the tie-break; an ``unsupported`` pair is left out of recommendations
-   only; any ``unavailable`` or ``pending`` result makes the batch ``unavailable`` or ``pending``
-   (with no items), and broader discovery still serves its candidates. No port selected (the
-   runtime's case) is ``unavailable``;
+   selected: F07's "no eligible candidates returns empty and no provider call"): the ready pairs
+   are put in the order of the viewer's fit, the best first, and within one fit in the viewer's
+   own keyed order of the day (SV3-P's D2 and D5; ``_recommend``); an ``unsupported`` pair is left
+   out of recommendations only; any ``unavailable`` or ``pending`` result makes the batch
+   ``unavailable`` or ``pending`` (with no items), and broader discovery still serves its
+   candidates. No port selected (the runtime's case) is ``unavailable``;
 6. deletes the viewer's earlier batch of that collection, with its entries, and writes the new one
    with its entries and the candidates' versions (D7, Q5's bound): one batch per viewer and
    collection (``batch_one_per_collection``).
@@ -44,12 +45,20 @@ their order, each through SV2's ``delivery_reference`` (approved variants only, 
 first), read after the page's transaction, since that read runs its own; one that is no longer
 deliverable gives no reference.
 
+**The order reads the viewer's own priorities** (SV3-P) in the selection's statement, under the
+viewer's account lock, which ``create`` holds from its first statement to its commit and every
+writer of theirs takes first. So the order and the batch's ``preferences_version`` are of one
+moment: a save of the viewer's is in both or in neither, and makes the batch stale.
+
 Nothing here logs or returns a birth date, a coordinate, an area ID, a distance, a "show me" set, a
-filter, a count or a reason (D8, D17).
+filter, a priority, a band, a fit, a count or a reason (D8, D17). No band or fit is stored: the
+batch keeps places only.
 """
 
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
@@ -59,6 +68,7 @@ from glow_discovery.eligibility import parameters
 from glow_domain.chat import TransactionProbe
 from glow_domain.compatibility import CompatibilityRequest, CompatibilityStatus
 from glow_domain.identity import AccountId, ChartMapping, ChartMappingState, EngineChartReference
+from glow_domain.priorities import Priority, fit
 from glow_persistence.models import AppAccount, RecommendationBatch, RecommendationEntry
 from glow_profiles import media, settings_store
 from glow_profiles.tx import (
@@ -125,10 +135,25 @@ def _mapping(account_id: UUID, chart: tuple[Any, ...]) -> ChartMapping | None:
     )
 
 
+def _own_priorities(raw: Any) -> dict[str, Priority]:
+    """The viewer's ten as the selection brings them (``predicates.OWN_PRIORITIES``), or nothing
+    where they set none."""
+    held = json.loads(raw) if isinstance(raw, str) else raw
+    return {str(category): Priority(*row) for category, row in (held or {}).items()}
+
+
 def _recommend(
-    viewer_id: UUID, viewer: Viewer, rows: list[dict[str, Any]], selection: policy.Selection
+    viewer_id: UUID,
+    viewer: Viewer,
+    own: Mapping[str, Priority],
+    rows: list[dict[str, Any]],
+    selection: policy.Selection,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """D6: the batch's state and its ranked entries."""
+    """D6: the batch's state and its entries, in the order of the viewer's fit, the best first, and
+    within one fit in the keyed order of this viewer, day and set of priorities (SV3-P's D2 and D5).
+    With the setting's ``ranking`` off every ready pair has one fit, so the keyed order is the whole
+    of it; each pair is still asked for, since the port also says which to leave out. The key holds
+    whether ``ranking`` is on, so that order is another one than the ranked page's (DM-123)."""
     if not rows:
         return "empty", []
     port = policy.compatibility_port()
@@ -136,7 +161,7 @@ def _recommend(
         return "unavailable", []
     viewer_map = _mapping(viewer_id, viewer.chart)
     statuses: set[CompatibilityStatus] = set()
-    ranked: list[tuple[int, UUID, dict[str, Any]]] = []
+    ranked: list[tuple[int, str, dict[str, Any]]] = []
     for row in rows:
         candidate_map = _mapping(row["account_id"], row["chart"])
         if viewer_map is None or candidate_map is None:
@@ -146,9 +171,12 @@ def _recommend(
             CompatibilityRequest(viewer_map, candidate_map, selection.version)
         )
         statuses.add(result.status)
-        rank = policy.band(result)
-        if rank is not None:
-            ranked.append((rank, row["tie_break"], row))
+        if result.bands is not None:
+            apart = fit(own, result.bands) if selection.ranking else 0
+            place = keys.order(
+                viewer_id, selection.today, selection.ranking, own, row["account_id"]
+            )
+            ranked.append((apart, place, row))
     if CompatibilityStatus.UNAVAILABLE in statuses:
         return "unavailable", []
     if CompatibilityStatus.PENDING in statuses:
@@ -236,9 +264,13 @@ def create(
                 "chart_version",
                 "chart_birth",
                 "tie_break",
+                "own_priorities",
             ),
         )
+        own: dict[str, Priority] = {}
         for row in rows:
+            # The same on every row; it goes no further than the order.
+            own = _own_priorities(row.pop("own_priorities"))
             row["chart"] = (
                 row.pop("chart_state"),
                 row.pop("chart_reference"),
@@ -246,7 +278,7 @@ def create(
                 row.pop("chart_birth"),
             )
         if collection == policy.RECOMMENDATIONS:
-            state, entries = _recommend(account_id, viewer, rows, selection)
+            state, entries = _recommend(account_id, viewer, own, rows, selection)
         else:
             state, entries = ("ready" if rows else "empty"), rows
         # D7 (Q5's bound): one batch per viewer and collection; the earlier one goes, with its

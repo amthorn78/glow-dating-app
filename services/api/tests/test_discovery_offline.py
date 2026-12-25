@@ -4,7 +4,8 @@ The routes the slice serves, Stage A's page route and Stage B's action routes, a
 B's item 6 rewrote this check); the random tie-break,
 with no key in any statement or parameter (D6; DM-61 K2); ADULT's age ceiling pinned to the
 production schema (DM-62); the cursor's binding (Q4); the selection's settings and policy version
-(Q3); the ranking's port states and bands (D6); the request check and the card's projection (D13);
+(Q3); the ranking's port states (D6), and since SV3-P the fit's order, the keyed order within one
+fit, and the zero rule's one text; the request check and the card's projection (D13);
 no log line carrying a value; the account row first in each page's transaction; and every pointer
 taken through ``settings_store`` in one call (D19).
 
@@ -124,8 +125,9 @@ print(json.dumps({
         self.assertEqual(seen["tie_break"], "gen_random_uuid()")
         self.assertTrue(seen["in_selection"])
         self.assertTrue(seen["ordered"])
-        # Stage B (D12, through D7's consumption): resurfacing's cutoff, an instant or NULL, is the
-        # one name added; still no key and no pad among them.
+        # Stage B (D12, through D7's consumption): resurfacing's cutoff, an instant or NULL, and
+        # SV3-P's switch of the zero rule, on or off, are the two names added; still no key and no
+        # pad among them.
         self.assertEqual(
             seen["names"],
             [
@@ -136,6 +138,7 @@ print(json.dumps({
                 "resurfaced_before",
                 "today",
                 "viewer",
+                "zero_rule",
             ],
         )
         self.assertEqual(seen["bytes"], [])
@@ -202,6 +205,7 @@ print(json.dumps({
             seen["settings"],
             [
                 "consent.onboarding",
+                "discovery.priorities",
                 "discovery.resurfacing",
                 "profile.age_range",
                 "profile.location",
@@ -214,6 +218,37 @@ print(json.dumps({
         self.assertEqual(seen["bounds"], [100, 50, 1800.0])
         # The offline settings, like the runtime, select no compatibility provider.
         self.assertTrue(seen["port"])
+
+    def test_each_switch_of_the_priorities_is_read_as_it_is_set_and_not_as_the_other(self) -> None:
+        # SV3-P's D4: from the setting's content to what a page works by. ``ranking`` stays in
+        # Python (``RankingTests`` has it from there), and ``zero_rule`` is a statement's parameter.
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from datetime import date
+from types import SimpleNamespace
+from uuid import uuid4
+from glow_discovery import eligibility, policy
+from glow_domain import profile_settings as ps
+found = []
+for ranking in (True, False):
+    for zero_rule in (True, False):
+        settings = {name: SimpleNamespace(number=1, policy_version=f"{name}.v1",
+                                          content=dict(ps.LAUNCH_DEFAULTS[name]))
+                    for name in policy.SELECTION_SETTINGS}
+        settings[ps.PRIORITIES].content.update(ranking=ranking, zero_rule=zero_rule)
+        selection = policy.selection(settings, date(2026, 12, 25))
+        given = eligibility.parameters(selection, uuid4())["zero_rule"]
+        found.append([[ranking, zero_rule], [selection.ranking, given]])
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(len(seen), 4)
+        for as_set, as_read in seen:
+            with self.subTest(ranking=as_set[0], zero_rule=as_set[1]):
+                self.assertEqual(as_read, as_set)
 
     def test_a_fixture_provider_is_refused_outside_development_and_test(self) -> None:
         seen = last_json(
@@ -258,20 +293,23 @@ print(json.dumps(found))
 
 RANKING = """
 import json
+from datetime import date
+from types import SimpleNamespace
 from unittest import mock
 from uuid import UUID, uuid4
-from glow_discovery import pages, policy
-from glow_domain.compatibility import FixtureCase
+from glow_discovery import keys, pages, policy
+from glow_domain.compatibility import (
+    CompatibilityStatus, FixtureCase, FixtureCompatibilityResult)
+from glow_domain.priorities import CATEGORIES, Band, Priority
 
-def row(tie):
-    return {
-        "account_id": uuid4(),
-        "chart": ("resolved", "fixture:ref", 1, 1),
-        "tie_break": UUID(int=tie),
-    }
+def row(number):
+    return {"account_id": UUID(int=number), "chart": ("resolved", f"fixture:{number}", 1, 1),
+            "tie_break": uuid4()}
 
+VIEWER, DAY = UUID(int=99), date(2026, 12, 24)
 viewer = pages.Viewer(True, (1, 1, 1), ("resolved", "fixture:viewer", 1, 1))
-selection = mock.Mock(version="discovery.1.1.1.1.1")
+def selection(ranking=True, today=DAY):
+    return SimpleNamespace(version="discovery.1.1.1.1.1.1", ranking=ranking, today=today)
 calls = []
 
 class Port:
@@ -283,29 +321,72 @@ class Port:
         calls.append(1)
         return self.inner.evaluate_pair(request)
 
-found = {}
-with mock.patch.object(policy, "compatibility_port", lambda: Port("explicitly-synthetic-ready")):
-    found["empty"] = pages._recommend(uuid4(), viewer, [], selection)[0]
-    found["empty_calls"] = len(calls)
-with mock.patch.object(policy, "compatibility_port", lambda: None):
-    found["none"] = pages._recommend(uuid4(), viewer, [row(1)], selection)[0]
+class Said:
+    # A port that says, for each pair, the band given for Heat (every other Cool), or unsupported.
+    def __init__(self, given):
+        self.given = given
+    def evaluate_pair(self, request):
+        calls.append(1)
+        heat = self.given[request.candidate.engine_reference.value]
+        if heat is None:
+            return FixtureCompatibilityResult(CompatibilityStatus.UNSUPPORTED,
+                                              FixtureCase.UNSUPPORTED, policy.PROVENANCE)
+        ten = tuple((c, heat if c == "heat" else Band.COOL) for c in CATEGORIES)
+        return FixtureCompatibilityResult(CompatibilityStatus.READY,
+                                          FixtureCase.READY_SYNTHETIC, policy.PROVENANCE, ten)
+
+def recommend(port, rows, own=None, viewer_id=VIEWER, **chosen):
+    with mock.patch.object(policy, "compatibility_port", lambda: port):
+        state, entries = pages._recommend(
+            viewer_id, viewer, own or {}, rows, selection(**chosen))
+    return [state, [e["account_id"].int for e in entries]]
+
+found = {"empty": recommend(Port("explicitly-synthetic-ready"), [])}
+found["empty_calls"] = len(calls)
+found["none"] = recommend(None, [row(1)])
 for case in ("pending-chart", "engine-unavailable", "unsupported-contract"):
-    with mock.patch.object(policy, "compatibility_port", lambda case=case: Port(case)):
-        state, entries = pages._recommend(uuid4(), viewer, [row(1), row(2)], selection)
-        found[case] = [state, len(entries)]
-rows = [row(n) for n in (5, 1, 4, 2, 3)]
-with mock.patch.object(policy, "compatibility_port", lambda: Port("explicitly-synthetic-ready")):
-    state, entries = pages._recommend(uuid4(), viewer, rows, selection)
-    found["one_band"] = [e["tie_break"].int for e in entries]
-    with mock.patch.object(policy, "band", lambda result: None):
-        found["no_band"] = pages._recommend(uuid4(), viewer, rows, selection)[0]
-def banded(result):
-    return next(banded.values)
-banded.values = iter([0, 1, 0, 1, 0])
-with mock.patch.object(policy, "compatibility_port", lambda: Port("explicitly-synthetic-ready")):
-    with mock.patch.object(policy, "band", banded):
-        state, entries = pages._recommend(uuid4(), viewer, rows, selection)
-        found["two_bands"] = [e["tie_break"].int for e in entries]
+    found[case] = recommend(Port(case), [row(1), row(2)])
+
+everyone = [row(n) for n in range(1, 13)]
+def wants(level, importance=80, first="heat"):
+    return {c: Priority(importance if c == "heat" else 10, level if c == "heat" else None,
+                        c == first) for c in CATEGORIES}
+def keyed(own, numbers=range(1, 13), who=VIEWER, day=DAY, ranking=True):
+    return sorted(numbers, key=lambda n: keys.order(who, day, ranking, own, UUID(int=n)))
+# Three candidates in each band of Heat: 1, 5 and 9 Cool; 2, 6 and 10 Open; and so on.
+bands = {f"fixture:{n}": Band((n - 1) % 4) for n in range(1, 13)}
+in_band = lambda band: [n for n in range(1, 13) if (n - 1) % 4 == band]
+for name, level, wanted in (("glow", 95, (3, 2, 1, 0)), ("cool", 5, (0, 1, 2, 3)),):
+    own = wants(level)
+    found[name] = recommend(Said(bands), everyone, own) == [
+        "ready", [n for band in wanted for n in keyed(own, in_band(band))]]
+own = wants(50)
+near = in_band(0) + in_band(2)
+found["open"] = recommend(Said(bands), everyone, own) == [
+    "ready", keyed(own, in_band(1)) + keyed(own, near) + keyed(own, in_band(3))]
+# D5's order alone: nothing set, no level anywhere, an importance of 0, and ranking off.
+for name, own, chosen in (("nothing set", {}, {}), ("no level", wants(None), {}),
+                          ("importance 0", wants(95, 0, "drive"), {}),
+                          ("ranking off", wants(95), {"ranking": False})):
+    before = len(calls)
+    found[name] = [recommend(Said(bands), everyone, own, **chosen)
+                   == ["ready", keyed(own, **chosen)], len(calls) - before]
+# Ranking off changes neither the pair reads nor which pairs are left out.
+some = {**bands, "fixture:4": None, "fixture:7": None}
+found["off, unsupported left out"] = [recommend(Said(some), everyone, wants(95), ranking=ranking)
+    [1].count(n) for ranking in (True, False) for n in (4, 7, 1)]
+# One order for one set, however the rows were drawn; another for each other thing in the key.
+own = wants(None)
+first = recommend(Said(bands), everyone, own)[1]
+found["same again"] = recommend(Said(bands), everyone[::-1], own)[1] == first
+found["others"] = {name: recommend(Said(bands), everyone, *given, **chosen)[1] != first
+    for name, given, chosen in (
+        ("another day", (own,), {"today": date(2026, 12, 25)}),
+        ("another viewer", (own, UUID(int=98)), {}),
+        ("another set, same fits", (wants(None, 81),), {}),
+        ("another number one, same fits", (wants(None, 10, "drive"),), {}),
+        ("ranking off, same fits", (own,), {"ranking": False}),
+        ("nothing set", ({},), {}))}
 print(json.dumps(found))
 """
 
@@ -314,18 +395,167 @@ class RankingTests(unittest.TestCase):
     def test_the_ports_states_and_the_bands_order_recommendations(self) -> None:
         seen = last_json(under_discovery_settings(RANKING))
         # F07: no eligible candidate is an empty batch, with no provider call.
-        self.assertEqual(seen["empty"], "empty")
+        self.assertEqual(seen["empty"], ["empty", []])
         self.assertEqual(seen["empty_calls"], 0)
         # D6: no port is unavailable; the port's states are the batch's.
-        self.assertEqual(seen["none"], "unavailable")
-        self.assertEqual(seen["pending-chart"], ["pending", 0])
-        self.assertEqual(seen["engine-unavailable"], ["unavailable", 0])
-        self.assertEqual(seen["unsupported-contract"], ["empty", 0])
-        # One band: the tie-break orders it.
-        self.assertEqual(seen["one_band"], [1, 2, 3, 4, 5])
-        self.assertEqual(seen["no_band"], "empty")
-        # Bands first, then the tie-break within each (rows 5, 1, 4, 2, 3 in bands 0, 1, 0, 1, 0).
-        self.assertEqual(seen["two_bands"], [3, 4, 5, 1, 2])
+        self.assertEqual(seen["none"], ["unavailable", []])
+        self.assertEqual(seen["pending-chart"], ["pending", []])
+        self.assertEqual(seen["engine-unavailable"], ["unavailable", []])
+        self.assertEqual(seen["unsupported-contract"], ["empty", []])
+        # SV3-P (its brief's D2 and D5): the best fit first, and within one fit the keyed order.
+        for wanted in ("glow", "cool", "open"):
+            with self.subTest(wanted=wanted):
+                self.assertTrue(seen[wanted])
+        # Acceptance check 2: each of these has the keyed order alone, after asking for every pair.
+        for alone in ("nothing set", "no level", "importance 0", "ranking off"):
+            with self.subTest(alone=alone):
+                self.assertEqual(seen[alone], [True, 12])
+        self.assertEqual(seen["off, unsupported left out"], [0, 0, 1, 0, 0, 1])
+        # Acceptance check 4: one order for one viewer, day and set, however the rows were drawn.
+        self.assertTrue(seen["same again"])
+        self.assertEqual(len(seen["others"]), 6)
+        for name, differs in seen["others"].items():
+            with self.subTest(other=name):
+                self.assertTrue(differs)
+
+
+class OrderKeyTests(unittest.TestCase):
+    """SV3-P's D5: the key of recommendations' order within one fit (``keys.order``)."""
+
+    def test_the_place_is_a_mac_over_exactly_what_the_brief_names(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import hashlib, hmac, json
+from datetime import date
+from uuid import UUID, uuid4
+from django.conf import settings
+from django.test import override_settings
+from glow_discovery import keys
+from glow_domain.priorities import CATEGORIES, Priority
+viewer, candidate, day = uuid4(), uuid4(), date(2026, 12, 24)
+own = {c: Priority(n, None if n % 2 else n + 1, n == 9) for n, c in enumerate(CATEGORIES)}
+def by_hand(held, ranking=True):
+    # A second reading of the rule: HMAC-SHA256 under sha256(salt + SECRET_KEY).
+    text = json.dumps([str(viewer), "2026-12-24", ranking, held, str(candidate)],
+                      separators=(",", ":"))
+    key = hashlib.sha256(("glow_discovery.order" + settings.SECRET_KEY).encode()).digest()
+    return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+place = keys.order(viewer, day, True, own, candidate)
+off = keys.order(viewer, day, False, own, candidate)
+ten = [[p.importance, p.level, p.number_one] for p in own.values()]
+found = {"set": place == by_hand(ten), "ranking off": off == by_hand(ten, False) != place,
+         "nothing": keys.order(viewer, day, True, {}, candidate) == by_hand("nothing-set"),
+         "backwards": keys.order(viewer, day, True, dict(reversed(own.items())), candidate)
+             == place,
+         "salts": keys.ORDER_SALT != keys.CURSOR_SALT}
+with override_settings(SECRET_KEY="another-key-of-the-tests-own-" + "x" * 40):
+    found["key"] = keys.order(viewer, day, True, own, candidate) != place
+# Each part of what is held changes the place: any category's importance, level or mark.
+places = {place}
+for category, held in own.items():
+    for changed in (Priority(held.importance + 20, held.level, held.number_one),
+                    Priority(held.importance, 77, held.number_one),
+                    Priority(held.importance, held.level, not held.number_one)):
+        places.add(keys.order(viewer, day, True, {**own, category: changed}, candidate))
+found["parts"] = len(places)
+# Neighbours swapping what they hold, and a level that reads as the next one's importance.
+found["swapped"] = keys.order(viewer, day, True, {**own, "harmony": own["heat"],
+                              "heat": own["harmony"]}, candidate) != place
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(seen.pop("parts"), 31)
+        for what, holds in seen.items():
+            with self.subTest(what=what):
+                self.assertTrue(holds)
+
+
+class ZeroRuleTests(unittest.TestCase):
+    """SV3-P's D3 (OD-102): one text, asked one way by each of the two functions."""
+
+    def test_the_rule_is_one_function_asked_once_in_each_direction(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from glow_discovery import predicates as p
+print(json.dumps({
+    "viewer": [p.viewer_accepts().count(p.spares("v", "c")),
+               p.viewer_accepts().count(p.spares("c", "v"))],
+    "candidate": [p.candidate_accepts().count(p.spares("c", "v")),
+                  p.candidate_accepts().count(p.spares("v", "c"))],
+    "statements": {name: [getattr(p, name).count(p.spares("v", "c")),
+                          getattr(p, name).count(p.spares("c", "v"))]
+                   for name in ("SELECTION", "RECHECK", "PAIR", "VIEWER", "UNCONSUMED")},
+    "text": " ".join(p.spares("x", "y").split()),
+}))
+"""
+            )
+        )
+        self.assertEqual(seen["viewer"], [1, 0])
+        self.assertEqual(seen["candidate"], [1, 0])
+        self.assertEqual(
+            seen["statements"],
+            {
+                "SELECTION": [1, 1],
+                "RECHECK": [1, 1],
+                "PAIR": [1, 1],
+                "VIEWER": [0, 0],
+                "UNCONSUMED": [0, 0],
+            },
+        )
+        self.assertEqual(
+            seen["text"],
+            "(NOT %(zero_rule)s OR NOT EXISTS ( SELECT 1 FROM glow_persistence_discoverypriority n"
+            " JOIN glow_persistence_discoverypriority z ON z.category = n.category"
+            " WHERE n.account_id = y.account_id AND n.number_one"
+            " AND z.account_id = x.account_id AND z.importance = 0))",
+        )
+
+    def test_nothing_outside_the_predicates_reads_the_priorities_of_another(self) -> None:
+        # The table's name, and its model's, in every module of the API but its own definition: the
+        # predicates' one text and the viewer's own ten, and the owner's operations.
+        found = {}
+        for path in sorted(API_ROOT.rglob("*.py")):
+            relative = path.relative_to(API_ROOT)
+            if relative.parts[0] in {".venv", "tests"} or relative.parts[0] == "glow_persistence":
+                continue
+            text = path.read_text(encoding="utf-8")
+            count = text.count("glow_persistence_discoverypriority") + text.count(
+                "DiscoveryPriority"
+            )
+            if count:
+                found[str(relative)] = count
+        self.assertEqual(
+            found, {"glow_discovery/predicates.py": 3, "glow_profiles/operations.py": 5}
+        )
+
+    def test_the_viewers_own_ten_come_with_the_selection_and_go_no_further(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from glow_discovery import pages, predicates as p
+from glow_domain.priorities import Priority
+raw = {"heat": [80, 91, True], "drive": [0, None, False]}
+own = {"heat": Priority(80, 91, True), "drive": Priority(0, None, False)}
+print(json.dumps({
+    "read": [pages._own_priorities(raw) == own, pages._own_priorities(json.dumps(raw)) == own,
+             pages._own_priorities(None) == {}],
+    "of the viewer": "WHERE p.account_id = %(viewer)s" in p.OWN_PRIORITIES,
+    "where": [name for name in ("VIEWER", "SELECTION", "RECHECK", "PAIR", "UNCONSUMED")
+              if p.OWN_PRIORITIES in getattr(p, name)],
+}))
+"""
+            )
+        )
+        self.assertEqual(seen["read"], [True, True, True])
+        self.assertTrue(seen["of the viewer"])
+        self.assertEqual(seen["where"], ["SELECTION"])
+        source = ast.unparse(modules()["pages.py"])
+        self.assertIn("own = _own_priorities(row.pop('own_priorities'))", source)
 
 
 CONTRACT = """

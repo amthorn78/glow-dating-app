@@ -322,7 +322,9 @@ fixture are made at each use.
 **What changing `SECRET_KEY` does.** Django signs each session's stored data with
 it, so every session stops verifying: every pending sign-up, verification and
 reset ends, and every signed-in member signs in again. Every discovery cursor
-issued before stops being accepted. The count of every limit that the shared cache
+issued before stops being accepted, and recommendations get another order among the people who fit a
+member alike, on their next fresh page (SV3-P; `glow_discovery/keys.py`): the order of the day
+changes once more that day, and nothing stored does. The count of every limit that the shared cache
 holds, which are allauth's (sign-in, sign-up and the rest), starts again, because the cache stores
 each key as a digest keyed with it (below). The change limits' counts are rows of
 their own and stay (`ProfileChange`; SV2-L). Passwords
@@ -530,6 +532,34 @@ with nothing written.
 
 A member who needs more than the setting allows has support's lift, which moves no setting. The birth
 date's is refused while the account holds no date.
+
+## The discovery priorities' setting (SV3-P)
+
+What a member's discovery priorities do (OD-87, OD-102) is a setting too: `discovery.priorities`,
+in the same store. Migration 0018 seeds its version 1, and refuses to be reversed once a later
+version exists: it looks before it changes anything, and again after it has waited for the pointer.
+A publication applies to the next read, save and page. It is one of the settings a batch depends on,
+so it also makes every member's batches stale, and each asks for a fresh page. It makes no catalog
+stale.
+
+| Value | At launch | Fixed limits | The refusal's name |
+|---|---|---|---|
+| `ranking`: recommendations are put in the order of the member's fit | on | on or off | `schema` |
+| `zero_rule`: a category at 0 hides, both ways, the people whose number one it is | on | on or off | `schema` |
+| `starting_importance`: what each category reads at for a member who has set nothing | 50 | 1 to 100 | `priorities_starting_importance_1_to_100` |
+| `changes_a_day`: how many times a member can change their priorities in a UTC day | 10 | 3 to 50 | `priorities_changes_a_day_3_to_50` |
+
+- **`ranking` off** leaves only a keyed order of the day, another one than with it on, so the two
+  pages side by side do not show where a fit ends. Nothing stored changes, the zero rule stays, and
+  each pair is still asked for. **Switch it off at once if HDE changes its band mix:** the cut that
+  turns a level into a band holds only for the mix it has now.
+- **`zero_rule` off** makes 0 leave the category out of the order and hide nobody. It is the only thing
+  that ends what the rule lets one member work out about another (the
+  [SV3-P brief](../planning/sv3-p-discovery-priorities.md), D8). No number here does.
+- **`changes_a_day`** is for haste and cost. A lower number applies to the changes already counted that
+  day. Clearing the priorities uses no change and is never refused for it.
+- The ten categories, the cut and the rule's two directions are code, and no key is taken for them. The
+  member's own read says which of the two switches is off.
 
 ## Reproduce and later activation
 

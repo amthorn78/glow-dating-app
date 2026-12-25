@@ -239,6 +239,23 @@ export type OwnChangeLimit = {
   next_change_at: Instant | null;
 };
 /**
+ * One of the ten categories HDE compares two people by, in its order (SV3-P, D1; OD-87). These are the contract's names, never the words a member reads.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "DiscoveryCategory".
+ */
+export type DiscoveryCategory =
+  | 'harmony'
+  | 'heat'
+  | 'communication'
+  | 'alignment'
+  | 'comfort'
+  | 'consistency'
+  | 'expansion'
+  | 'creativity'
+  | 'drive'
+  | 'balance';
+/**
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "MediaIntent".
  */
@@ -306,7 +323,8 @@ export type AppIntent =
   | AreaIntent
   | SensitiveConsentIntent
   | AdultCheckIntent
-  | InteractionUndoIntent;
+  | InteractionUndoIntent
+  | PrioritiesIntent;
 /**
  * One of the four two-way list fields, with its own words and display choice, as a new choice (SV2, D3): list value IDs of the current catalog (policy_version), within the field's pick limit, or ["not-stated"] for orientation or relationship status. Orientation, relationship status and orientation's own words need the sensitive-fields consent. Looking for is always shown and has no own words; relationship status has no own words.
  *
@@ -325,6 +343,18 @@ export type ProfileFieldIntent = {
   value_ids: [string, ...string[]];
   own_words: OwnWords | null;
   shown: boolean;
+};
+/**
+ * The member's whole set of discovery priorities (SV3-P, D7; OD-87, OD-102): the number one and all ten categories, or null for both, which clears them. The expected version is the preferences' own, shared with the "show me" sets and the filters. The server also refuses, as invalid_request, a number one at 0 or below another category, which this schema cannot show. With no change left today the answer is rate_limited, not to be repeated; clearing is never refused for that.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "PrioritiesIntent".
+ */
+export type PrioritiesIntent = {
+  operation: 'priorities';
+  meta: CommandMeta;
+  number_one: DiscoveryCategory | null;
+  priorities: CategoryPriorities | null;
 };
 
 /**
@@ -372,7 +402,8 @@ export interface AppResponse {
     | InteractionUndoOutcome
     | OwnInteractionVersions
     | MatchList
-    | OwnChangeLimits;
+    | OwnChangeLimits
+    | OwnPriorities;
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -862,6 +893,49 @@ export interface OwnChangeLimits {
   };
 }
 /**
+ * The owner's own discovery priorities (SV3-P, D7), never returned to anyone else. A member who has set nothing, or cleared what they set, has no number one, and each category reads at its starting importance with no level. "changes" says how many changes are left in this UTC day and, only with none, when the next is possible. "ranking" and "zero_rule" say whether the order and the hiding are on, so that a client never says what the server does not do. It carries no band, no fit and nothing about another person. Additive: every existing DTO is unchanged, and this discriminator joins AppResponse as earlier additions did.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "OwnPriorities".
+ */
+export interface OwnPriorities {
+  kind: 'own_priorities';
+  version: number;
+  number_one: DiscoveryCategory | null;
+  priorities: CategoryPriorities;
+  changes: OwnChangeLimit;
+  ranking: boolean;
+  zero_rule: boolean;
+}
+/**
+ * The ten, keyed by name (SV3-P, D7; DM-122), so they have no order to get wrong: a missing or unknown one is refused here.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "CategoryPriorities".
+ */
+export interface CategoryPriorities {
+  harmony: CategoryPriority;
+  heat: CategoryPriority;
+  communication: CategoryPriority;
+  alignment: CategoryPriority;
+  comfort: CategoryPriority;
+  consistency: CategoryPriority;
+  expansion: CategoryPriority;
+  creativity: CategoryPriority;
+  drive: CategoryPriority;
+  balance: CategoryPriority;
+}
+/**
+ * What one category matters to the member (SV3-P, D1): how much, and how much of it they would like, or null for no level, a state of its own and not importance 0. Either keeps the category out of the order. Only an importance of 0 can hide anyone.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "CategoryPriority".
+ */
+export interface CategoryPriority {
+  importance: number;
+  level: number | null;
+}
+/**
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "CommandMeta".
  */
@@ -1219,7 +1293,8 @@ export interface AppResponse1 {
     | InteractionUndoOutcome
     | OwnInteractionVersions
     | MatchList
-    | OwnChangeLimits;
+    | OwnChangeLimits
+    | OwnPriorities;
 }
 /**
  * Immutable minimal interaction-family receipt. This is the original logical outcome, not a current projection or permission. No actor, profile data, private response or contact capability is retained.

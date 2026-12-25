@@ -778,7 +778,9 @@ class CommandTests(ComposedCase):
             covered,
             {"D2", "D3", "D5", "D6", "D7", "D14", "D10", "AT8", "D11", "D12", "D13"}
             # SV2-L's own checks, by its brief's numbers.
-            | {"SV2-L 2", "SV2-L 10"},
+            | {"SV2-L 2", "SV2-L 10"}
+            # SV3-P's own check, its brief's 11: the journey and the concurrency run.
+            | {"SV3-P 11"},
         )
         for case_id in (
             "routes.every_route_of_the_slices_answers",

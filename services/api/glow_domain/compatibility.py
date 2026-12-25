@@ -2,12 +2,21 @@
 
 There is no engine contract, engine math, wire adapter or cache storage here.
 The current result type cannot represent a genuine compatibility projection.
+
+**A ready result carries ten bands** (SV3-P; its brief's D2 and D6), one for each of
+``priorities.CATEGORIES``, and no other result carries any. **They are made up**
+(``sample_bands``): a hash of the pair's two references, which says nothing about either person or
+about HDE. The result that carries them always names its source, ``fixture``, and leaves them out of
+its own text, so that none is read as real or reaches a log by accident.
 """
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from enum import Enum
 
 from .identity import ChartMapping, ChartMappingState, require_nonblank
+from .priorities import CATEGORIES, LEVEL, Bands, level_band, ten_bands
 from .sample_environment import sample_environment
 
 PORT_VERSION = "gapp-hde-port-v1"
@@ -65,6 +74,8 @@ class FixtureCompatibilityResult:
     status: CompatibilityStatus
     case: FixtureCase
     provenance: FixtureProvenance
+    # Made up, and only on a ready result: the ten, in HDE's order whatever order they came in.
+    bands: Bands | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         expected = {
@@ -77,6 +88,12 @@ class FixtureCompatibilityResult:
             raise TypeError("Fixture compatibility requires explicit fixture provenance.")
         if self.case not in expected or expected[self.case] is not self.status:
             raise ValueError("Compatibility state must agree with its explicit synthetic case.")
+        if self.status is CompatibilityStatus.READY:
+            if self.bands is None:
+                raise ValueError("A ready result carries the ten bands.")
+            object.__setattr__(self, "bands", ten_bands(self.bands))
+        elif self.bands is not None:
+            raise ValueError("Only a ready result carries bands.")
 
     @property
     def synthetic(self) -> bool:
@@ -148,6 +165,23 @@ def fixture_cache_key(
     )
 
 
+SAMPLE_BANDS = "fixture:sample-bands"
+
+
+def sample_bands(first: str, second: str) -> Bands:
+    """**Made up** (SV3-P's D6): ten bands for a pair of chart references, the same both ways, in
+    about HDE's mix. Each is a hash of its category and the two references, turned into a level and
+    cut as a member's level is. They say nothing about either person or about HDE."""
+    pair = sorted((first, second))
+
+    def level(category: str) -> int:
+        text = json.dumps([SAMPLE_BANDS, category, *pair], separators=(",", ":"))
+        number = int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
+        return LEVEL[0] + number % LEVEL[1]
+
+    return tuple((category, level_band(level(category))) for category in CATEGORIES)
+
+
 @dataclass(frozen=True)
 class FixtureCompatibilityProvider:
     environment: str
@@ -176,4 +210,9 @@ class FixtureCompatibilityProvider:
             FixtureCase.UNSUPPORTED: CompatibilityStatus.UNSUPPORTED,
             FixtureCase.READY_SYNTHETIC: CompatibilityStatus.READY,
         }[case]
-        return FixtureCompatibilityResult(status, case, self.provenance)
+        bands: Bands | None = None
+        if status is CompatibilityStatus.READY:
+            first, second = request.viewer.engine_reference, request.candidate.engine_reference
+            assert first is not None and second is not None
+            bands = sample_bands(first.value, second.value)
+        return FixtureCompatibilityResult(status, case, self.provenance, bands)

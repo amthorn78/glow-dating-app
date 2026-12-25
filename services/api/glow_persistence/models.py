@@ -328,6 +328,11 @@ class Preferences(Record):
     minimum_age = models.PositiveSmallIntegerField(null=True, blank=True)
     maximum_age = models.PositiveSmallIntegerField(null=True, blank=True)
     distance_choice = models.CharField(max_length=100, null=True, blank=True)
+    # SV3-P (D7): how many times the member's discovery priorities changed on the UTC day of the
+    # last change that counted. The next day's first change starts the count again, so nothing
+    # sweeps it; clearing the priorities leaves it as it is.
+    priority_day = models.DateField(null=True, blank=True)
+    priority_changes = models.PositiveSmallIntegerField(default=0)
 
     class Meta(Record.Meta):
         constraints = Record.Meta.constraints + [
@@ -339,6 +344,76 @@ class Preferences(Record):
                 condition=Q(maximum_age__isnull=True)
                 | Q(minimum_age__isnull=False, maximum_age__gte=F("minimum_age")),
                 name="preferences_age_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(priority_day__isnull=True, priority_changes=0)
+                | Q(priority_day__isnull=False, priority_changes__gte=1),
+                name="preferences_priority_count",
+            ),
+        ]
+
+
+# SV3-P (D1): the ten categories HDE compares two people by, in its order. HDE's to change, never
+# the console's. A test holds this equal to ``glow_domain.priorities.CATEGORIES``.
+DISCOVERY_CATEGORIES = (
+    "harmony",
+    "heat",
+    "communication",
+    "alignment",
+    "comfort",
+    "consistency",
+    "expansion",
+    "creativity",
+    "drive",
+    "balance",
+)
+
+
+class DiscoveryPriority(Record):
+    """What one category matters to a member in discovery (SV3-P, migration 0017; its brief's D1;
+    OD-87, OD-102): how much (``importance``), how much of it they would like (``level``, or none),
+    and whether it is their number one. Deleted with the account.
+
+    **A member who has set nothing has no row,** and nor has one who cleared what they set: no
+    number one and no 0, so the zero rule never touches them. The table holds what one row, or two
+    of one kind, can show: the ranges, the names, one row a category, at most one number one an
+    account, and that a number one is never at 0. What spans the ten the writer holds, under the
+    account row's lock (``glow_profiles.operations.set_priorities``): all ten or none, and one
+    number one, at least as high as every other.
+
+    A row says what a member puts first, and what they set to 0. It is served to its owner alone,
+    logged nowhere and sent to no provider, HDE included."""
+
+    account = models.ForeignKey(AppAccount, on_delete=models.CASCADE)
+    category = models.CharField(max_length=16, choices=choices(*DISCOVERY_CATEGORIES))
+    importance = models.PositiveSmallIntegerField()
+    level = models.PositiveSmallIntegerField(null=True, blank=True)
+    number_one = models.BooleanField(default=False)
+
+    class Meta(Record.Meta):
+        constraints = Record.Meta.constraints + [
+            models.UniqueConstraint(
+                fields=["account", "category"], name="discovery_priority_category"
+            ),
+            models.CheckConstraint(
+                condition=Q(category__in=DISCOVERY_CATEGORIES), name="discovery_priority_name"
+            ),
+            models.CheckConstraint(
+                condition=Q(importance__gte=0, importance__lte=100),
+                name="discovery_priority_importance",
+            ),
+            models.CheckConstraint(
+                condition=Q(level__isnull=True) | Q(level__gte=1, level__lte=100),
+                name="discovery_priority_level",
+            ),
+            models.UniqueConstraint(
+                fields=["account"],
+                condition=Q(number_one=True),
+                name="discovery_priority_one_first",
+            ),
+            models.CheckConstraint(
+                condition=Q(number_one=False) | Q(importance__gte=1),
+                name="discovery_priority_first_counts",
             ),
         ]
 

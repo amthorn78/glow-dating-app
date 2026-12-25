@@ -57,6 +57,7 @@ from glow_ordering_proof.discovery_cases import (
 )
 from glow_ordering_proof.discovery_support import CHICAGO, LOS_ANGELES, DiscoveryContext
 from glow_ordering_proof.identity_support import Member, expect
+from glow_ordering_proof.profile_support import a_set
 
 INTERACTION = "/api/v1/discovery/interaction"
 UNDO = "/api/v1/discovery/interaction/undo"
@@ -874,9 +875,10 @@ def reciprocal_likes_at_once(ctx: DiscoveryContext) -> str:
 @case("concurrency.changes_during_a_like_are_seen", "9", "DB10", "D2", "D9", "D14")
 def changes_during_a_like_are_seen(ctx: DiscoveryContext) -> str:
     """DB10: each change of D14's list (a block, an unblock, a pause, a consent withdrawal, a
-    preference change, a settings publication), held at its commit while a like waits on its
-    locks, from separate connections, is seen by the like once it commits: the like is refused
-    with the generic stale response, or, after the unblock, applies."""
+    preference change, a settings publication; and since SV3-P a save of priorities that hides the
+    pair, by the target's number one and by the target's 0), held at its commit while a like waits
+    on its locks, from separate connections, is seen by the like once it commits: the like is
+    refused with the generic stale response, or, after the unblock, applies."""
     from glow_discovery import interactions
     from glow_domain import profile_settings as ps
     from glow_profiles import operations, staff
@@ -915,6 +917,25 @@ def changes_during_a_like_are_seen(ctx: DiscoveryContext) -> str:
         ctx.profiles.remember(target.account_id, body)
         return partial(operations.set_preferences, target.account_id, body)
 
+    def prioritize(actor: Member, target: Member) -> Callable[..., Any]:
+        # SV3-P's D3: the actor has Heat at 0, and the target makes Heat their number one.
+        own = a_set(heat=(0, None))
+        ctx.profiles.data(
+            ctx.profiles.prioritize(actor, "harmony", own), "own_priorities", "the actor's 0"
+        )
+        body = ctx.profiles.priorities_body(target, "heat")
+        ctx.profiles.remember(target.account_id, body)
+        return partial(operations.set_priorities, target.account_id, body)
+
+    def zero(actor: Member, target: Member) -> Callable[..., Any]:
+        # And the other way round: the actor's number one is Heat, and the target sets Heat to 0.
+        ctx.profiles.data(
+            ctx.profiles.prioritize(actor, "heat"), "own_priorities", "the actor's number one"
+        )
+        body = ctx.profiles.priorities_body(target, "drive", a_set(heat=(0, None)))
+        ctx.profiles.remember(target.account_id, body)
+        return partial(operations.set_priorities, target.account_id, body)
+
     def publish(actor: Member, target: Member) -> Callable[..., Any]:
         return partial(
             staff.publish_setting,
@@ -942,14 +963,21 @@ def changes_during_a_like_are_seen(ctx: DiscoveryContext) -> str:
         ("a pause", pause, "stale_version"),
         ("a consent withdrawal", withdraw, "stale_version"),
         ("a preference change", narrow, "stale_version"),
+        ("the target's number one, at 0 for the actor", prioritize, "stale_version"),
+        ("the target's 0, on the actor's number one", zero, "stale_version"),
         ("a settings publication", publish, "forbidden"),
     ]
     seen: list[str] = []
     for name, prepare, answer in changes:
         actor, target = ctx.visible(), ctx.visible()
-        page = ctx.page(actor)
+        if prepare in (prioritize, zero):
+            # The actor's own priorities come before their batch, which they would make stale.
+            writer = prepare(actor, target)
+            page = ctx.page(actor)
+        else:
+            page = ctx.page(actor)
+            writer = prepare(actor, target)
         expect(_pid(ctx, target) in ctx.ids(page), f"{name}: the target in the actor's batch")
-        writer = prepare(actor, target)
         body = _intent(ctx, actor, target, "like", page)
         held, like_probe = _Held("before_commit"), _Held()
         change = _Worker(partial(writer, probe=held))
@@ -2410,3 +2438,7 @@ def _as_a_client(run: Callable[[DiscoveryContext], str]) -> Callable[[DiscoveryC
 for _index, _entry in enumerate(CASES):
     if getattr(_entry.run, "__module__", None) == __name__:
         CASES[_index] = dataclasses.replace(_entry, run=_as_a_client(_entry.run))
+
+# SV3-P's cases register after these. Imported last, so that every name they take from here is
+# defined, whichever of the three modules is imported first.
+from glow_ordering_proof import priority_cases  # noqa: E402, F401

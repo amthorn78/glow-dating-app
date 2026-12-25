@@ -494,7 +494,8 @@
         "ProfileFieldIntent",
         "FiltersIntent",
         "AreaIntent",
-        "AreaQuery"
+        "AreaQuery",
+        "PrioritiesIntent"
       ],
       "response_contracts": [
         "OwnProfile",
@@ -505,7 +506,8 @@
         "NearestArea",
         "ProfileCatalog",
         "OwnCompletion",
-        "OwnChangeLimits"
+        "OwnChangeLimits",
+        "OwnPriorities"
       ],
       "private_projection": "Own fields/preferences; no other private preferences",
       "public_projection": "CandidateProfile allowlist only",
@@ -690,6 +692,9 @@
           "owner"
         ],
         "OwnChangeLimits": [
+          "owner"
+        ],
+        "OwnPriorities": [
           "owner"
         ]
       }

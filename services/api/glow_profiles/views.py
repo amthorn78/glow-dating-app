@@ -184,6 +184,15 @@ class FiltersView(_Route):
     command = staticmethod(_command(operations.set_filters))
 
 
+class PrioritiesView(_Route):
+    """What each category matters to the member in discovery, and their number one (SV3-P)."""
+
+    http_method_names = ["get", "post"]
+    reads = "priorities"
+    definition = "PrioritiesIntent"
+    command = staticmethod(_command(operations.set_priorities))
+
+
 class AreaView(_Route):
     http_method_names = ["get", "post"]
     reads = "area"

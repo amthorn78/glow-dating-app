@@ -35,6 +35,13 @@ Each predicate is written for a member alias (``v``, the viewer; ``c``, the cand
   operations), within the viewer's choice; two members in one area are at distance zero; a choice
   with no miles filters nothing; a choice the location setting does not offer fails. The distance is
   compared here and never selected.
+- **PREFERENCE, the zero rule** (SV3-P's D3; OD-102): neither member has set to 0 the category that
+  is the other's number one (``spares``, one direction, used for both). It reads the priorities'
+  own rows and no band. **A member with no row passes, and that is no exception to "every predicate
+  fails closed":** here an absent row is not something unknown, it says that the member has set
+  nothing, or cleared it, so they have no 0 and no number one. The writer holds all ten rows or none
+  (``glow_profiles.operations.set_priorities``). ``%(zero_rule)s``, the setting's switch, off: the
+  rule hides nobody.
 - **BLOCK:** no ``active`` block in either direction.
 - **Consumption** (D7; DM-60 Q5): no ``liked`` or ``passed`` row from the viewer to the candidate,
   and no ``Match`` row for the pair in any state (``active``, ``restricted`` or ``unmatched``). A
@@ -45,7 +52,8 @@ Each predicate is written for a member alias (``v``, the viewer; ``c``, the cand
   (``UNCONSUMED``) add it.
 
 Every predicate fails closed: a missing row reads as NULL or as no row, and a NULL is not a pass
-(``IS TRUE``). No statement selects a birth date, a coordinate, an area ID or a distance.
+(``IS TRUE``). No statement selects a birth date, a coordinate, an area ID or a distance, nor
+anyone's priorities but the viewer's own (``OWN_PRIORITIES``).
 """
 
 from __future__ import annotations
@@ -114,6 +122,17 @@ def fields(x: str, y: str) -> str:
     return " AND ".join(sees(x, y, field) for field in pf.FIELDS)
 
 
+def spares(x: str, y: str) -> str:
+    """The zero rule in one direction (SV3-P's D3): ``x`` has not set to 0 the category that is
+    ``y``'s number one. The only text of the rule; ``viewer_accepts`` and ``candidate_accepts`` each
+    ask it one way, so either member's 0 hides each from the other."""
+    return f"""(NOT %(zero_rule)s OR NOT EXISTS (
+        SELECT 1 FROM glow_persistence_discoverypriority n
+        JOIN glow_persistence_discoverypriority z ON z.category = n.category
+        WHERE n.account_id = {y}.account_id AND n.number_one
+          AND z.account_id = {x}.account_id AND z.importance = 0))"""
+
+
 def in_range(x: str, y: str) -> str:
     """``y``'s age lies within ``x``'s range (D4)."""
     return (
@@ -147,13 +166,14 @@ def distance(x: str, y: str) -> str:
 
 
 def viewer_accepts(v: str = "v", c: str = "c") -> str:
-    """The viewer's direction: the fields, the age range and the distance."""
-    return f"({fields(v, c)} AND {in_range(v, c)} AND {distance(v, c)})"
+    """The viewer's direction: the fields, the zero rule, the age range and the distance."""
+    return f"({fields(v, c)} AND {spares(v, c)} AND {in_range(v, c)} AND {distance(v, c)})"
 
 
 def candidate_accepts(v: str = "v", c: str = "c") -> str:
-    """The candidate's direction: the fields, and the age range under ``both_ways``."""
-    return f"({fields(c, v)} AND (NOT %(both_ways)s OR {in_range(c, v)}))"
+    """The candidate's direction: the fields, the zero rule, and the age range under
+    ``both_ways``."""
+    return f"({fields(c, v)} AND {spares(c, v)} AND (NOT %(both_ways)s OR {in_range(c, v)}))"
 
 
 def blocks(x: str, y: str) -> str:
@@ -230,10 +250,19 @@ CHART_COLUMNS = "{name}.state, {name}.engine_reference, {name}.version, {name}.b
 
 # D6 (DM-61 K2, replacing DM-60 Q2's keyed hash): the tie-break is a random value PostgreSQL draws
 # for each candidate inside the selection (``gen_random_uuid()``, core since PostgreSQL 13, from
-# its ``pg_strong_random``). No key exists, so none travels in a statement or reaches a log, and
+# its ``pg_strong_random``). It has no key, so none travels in a statement or reaches a log, and
 # nothing computable from the batch's and the profiles' IDs orders a batch. It is stored nowhere:
-# the entries' positions record the order it gives, and a new batch draws new values.
+# the entries' positions record the order it gives, and a new batch draws new values. It draws which
+# 100 a batch holds, and broader discovery's order; since SV3-P it does not order recommendations,
+# whose keyed order Python works out (``keys.order``).
 TIE_BREAK = "gen_random_uuid()"
+
+# The viewer's own ten (SV3-P's D5), for the fit and the order's key: each row's importance, level
+# and number-one mark by its category, in one row, NULL where they set nothing.
+OWN_PRIORITIES = """
+SELECT jsonb_object_agg(p.category, jsonb_build_array(p.importance, p.level, p.number_one)) AS ten
+FROM glow_persistence_discoverypriority p WHERE p.account_id = %(viewer)s
+"""
 
 # -- the statements --------------------------------------------------------------------------
 
@@ -246,12 +275,17 @@ FROM v {CHART.format(alias="v", name="chart")}
 
 # The batch's selection (D2, D6, D7): one statement, so one snapshot, holding every predicate and
 # consumption, ordered by the random tie-break and bounded by the batch's limit. For broader
-# discovery it also leaves out the viewer's current recommendations batch's candidates.
+# discovery it also leaves out the viewer's current recommendations batch's candidates. Each row
+# also brings the viewer's own ten, by which Python then orders recommendations (SV3-P): read here,
+# under the viewer's account lock, they are of the snapshot that applied the zero rule, and read
+# once (``MATERIALIZED``), not again for each candidate.
 SELECTION = f"""
 WITH v AS ({MEMBER} WHERE a.id = %(viewer)s),
-     c AS ({MEMBER} WHERE p.state = 'visible' AND a.state = 'active')
-SELECT {CARD}, {CHART_COLUMNS.format(name="chart")}, {TIE_BREAK} AS tie_break
-FROM v CROSS JOIN c {CHART.format(alias="c", name="chart")}
+     c AS ({MEMBER} WHERE p.state = 'visible' AND a.state = 'active'),
+     own AS MATERIALIZED ({OWN_PRIORITIES})
+SELECT {CARD}, {CHART_COLUMNS.format(name="chart")}, {TIE_BREAK} AS tie_break,
+       own.ten AS own_priorities
+FROM v CROSS JOIN c CROSS JOIN own {CHART.format(alias="c", name="chart")}
 WHERE {eligible()} AND {unconsumed()}
   AND (%(exclude_batch)s::uuid IS NULL OR NOT EXISTS (
     SELECT 1 FROM glow_persistence_recommendationentry x

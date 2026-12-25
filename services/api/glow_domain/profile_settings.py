@@ -31,6 +31,13 @@ and what counts as the change-and-revert pattern P07 reviews. Its closed schema 
 "looking for", which has no limit. It is seeded by migration 0016 with the reason ``OD-64``, and is
 not one of the catalog's settings, so a publication makes no member's catalog stale
 (``glow_profiles.change_limits``).
+
+The discovery priorities (SV3-P; OD-87, OD-102) have ``discovery.priorities``: whether the member's
+fit orders recommendations, whether a category at 0 hides the people whose number one it is, the
+importance each category starts at in the owner's read, and how many changes a member has in a UTC
+day. It is seeded by migration 0018 with the reason ``OD-87``, and is not one of the catalog's
+settings; it is one of the selection's (``glow_discovery.policy``), so a publication makes every
+batch stale. The ten categories, the band cut and the hiding's two directions are code.
 """
 
 from __future__ import annotations
@@ -68,10 +75,13 @@ PHOTO_CHECK = "media.photo_check"
 # SV2-L (OD-64): the change limits. It sorts between ``profile.age_range`` and ``profile.gender``,
 # its place in D19's one pointer order.
 CHANGE_LIMITS = "profile.change_limits"
+# SV3-P (OD-87): the discovery priorities. It sorts between ``consent.sensitive_profile`` and
+# ``discovery.rematch``, its place in D19's one pointer order.
+PRIORITIES = "discovery.priorities"
 
 # The settings migration 0007 seeds (SV2 Stage A), in its order; Stage B's media policy is
-# seeded by migration 0009 (D2; DM-57 U10), SV2-R's photo check toggle by migration 0012, and
-# SV2-L's change limits by migration 0016.
+# seeded by migration 0009 (D2; DM-57 U10), SV2-R's photo check toggle by migration 0012,
+# SV2-L's change limits by migration 0016, and SV3-P's discovery priorities by migration 0018.
 SEEDED_BY_0007: tuple[str, ...] = (
     GENDER_LIST,
     ORIENTATION_LIST,
@@ -88,7 +98,13 @@ SEEDED_BY_0007: tuple[str, ...] = (
     ONBOARDING_CONSENT,
     SENSITIVE_CONSENT,
 )
-ALL_SETTINGS: tuple[str, ...] = (*SEEDED_BY_0007, MEDIA_POLICY, PHOTO_CHECK, CHANGE_LIMITS)
+ALL_SETTINGS: tuple[str, ...] = (
+    *SEEDED_BY_0007,
+    MEDIA_POLICY,
+    PHOTO_CHECK,
+    CHANGE_LIMITS,
+    PRIORITIES,
+)
 # The settings a member's catalog read and their profile commands depend on, in this order.
 CATALOG_SETTINGS: tuple[str, ...] = (
     GENDER_LIST,
@@ -109,6 +125,8 @@ MEDIA_SEED_REASON = "development-media-1"
 PHOTO_CHECK_SEED_REASON = "OD-68"
 # SV2-L: the change limits are seeded with the register row of Nathan's direction, OD-64.
 CHANGE_LIMITS_SEED_REASON = "OD-64"
+# SV3-P: the discovery priorities are seeded with the register row of Nathan's direction, OD-87.
+PRIORITIES_SEED_REASON = "OD-87"
 LAUNCH_REASONS: dict[str, str] = {
     name: (
         "OD-61"
@@ -119,6 +137,8 @@ LAUNCH_REASONS: dict[str, str] = {
         if name == PHOTO_CHECK
         else CHANGE_LIMITS_SEED_REASON
         if name == CHANGE_LIMITS
+        else PRIORITIES_SEED_REASON
+        if name == PRIORITIES
         else "OD-60"
     )
     for name in ALL_SETTINGS
@@ -174,6 +194,8 @@ CHANGE_DAYS_30_TO_365 = "change_limit_days_30_to_365"
 CORRECTIONS_1_TO_3 = "birth_date_corrections_1_to_3"
 RETURNS_2_TO_5 = "change_review_returns_2_to_5"
 REVIEW_DAYS_60_TO_180 = "change_review_days_60_to_180"
+STARTING_IMPORTANCE_1_TO_100 = "priorities_starting_importance_1_to_100"
+CHANGES_A_DAY_3_TO_50 = "priorities_changes_a_day_3_to_50"
 
 # The media policy's ceilings (D10; DM-52 B31): development-media-1's types, bytes and declared
 # pixels until PV04 proves a real decode path's limits, and the contract's 20 collection entries
@@ -198,6 +220,12 @@ CHANGE_DAYS = (30, 365)
 CORRECTIONS = (1, 3)
 REVIEW_RETURNS = (2, 5)
 REVIEW_DAYS = (60, 180)
+
+# The range each number of the discovery priorities stays in (SV3-P's D4). Code, never data: a
+# member always starts with every category counting, always has a few changes in a day, and never so
+# many that a day's pair reads have no bound (50 changes ask for 5,000 at most).
+STARTING_IMPORTANCE = (1, 100)
+CHANGES_A_DAY = (3, 50)
 
 FIXED_LIMITS: dict[str, str] = {
     MATCHING_USES_LIST_VALUES: "matching uses list values",
@@ -240,6 +268,8 @@ FIXED_LIMITS: dict[str, str] = {
     REVIEW_DAYS_60_TO_180: (
         "returns are looked for within 60 to 180 days, the longest a setting can keep a digest"
     ),
+    STARTING_IMPORTANCE_1_TO_100: "a category starts at an importance of 1 to 100, never at 0",
+    CHANGES_A_DAY_3_TO_50: "a member always has from 3 to 50 changes of their priorities in a day",
 }
 
 ONBOARDING_TEXT = (
@@ -347,6 +377,14 @@ LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
         "fields": {field: {"changes": 2, "days": 30} for field in LIMITED_FIELDS},
         "birth_date": {"corrections": 1},
         "review": {"returns": 2, "days": 90},
+    },
+    # SV3-P (OD-87, OD-102): the fit orders recommendations, a category at 0 hides both ways the
+    # people whose number one it is, each category starts at 50, and a day holds ten changes.
+    PRIORITIES: {
+        "ranking": True,
+        "zero_rule": True,
+        "starting_importance": 50,
+        "changes_a_day": 10,
     },
 }
 
@@ -638,6 +676,21 @@ def _change_limit_refusals(content: Any) -> list[str]:
     return [limit for number, (low, high), limit in ranged if not low <= number <= high]
 
 
+def _priorities_refusals(content: Any) -> list[str]:
+    """SV3-P's D4: the discovery priorities' closed schema, two switches and two whole numbers, then
+    each number's range in code."""
+    keys = ("ranking", "zero_rule", "starting_importance", "changes_a_day")
+    if not _keys(content, keys) or not (_bool(content["ranking"]) and _bool(content["zero_rule"])):
+        return [SCHEMA]
+    ranged = (
+        (content["starting_importance"], STARTING_IMPORTANCE, STARTING_IMPORTANCE_1_TO_100),
+        (content["changes_a_day"], CHANGES_A_DAY, CHANGES_A_DAY_3_TO_50),
+    )
+    if any(type(number) is not int for number, _range, _limit in ranged):
+        return [SCHEMA]
+    return [limit for number, (low, high), limit in ranged if not low <= number <= high]
+
+
 def _consent_refusals(content: Any) -> list[str]:
     if not _keys(content, ("development", "text")) or not _bool(content["development"]):
         return [SCHEMA]
@@ -680,6 +733,8 @@ def publication_refusals(
         found = _photo_check_refusals(content)
     elif name == CHANGE_LIMITS:
         found = _change_limit_refusals(content)
+    elif name == PRIORITIES:
+        found = _priorities_refusals(content)
     else:
         found = [SCHEMA]
     return tuple(dict.fromkeys(found))

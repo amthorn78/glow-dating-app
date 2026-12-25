@@ -628,7 +628,7 @@ App Manager 16 read the correction whole at its code head, `253704a`, with this 
 - **The limit it states on 0016** is accepted, for the review and DM-121 to judge: the reversal looks, then deletes, with no lock held. DM-120's form has none, and a reversal is an operator's act.
 - **One wording mended here:** `configuration.md` called the limits in the shared cache allauth's sign-in limits, in two places. They are sign-up's and others' too.
 
-**What its report addresses to the manager, and where each goes:** the carried entry on `read_unlocked`'s docstring, closed; the branch's move while it worked, merged with no conflict; no open question; no new defect on `main`. **Next:** PR70's run and Codex on the commit that holds [the review prompt](../../ephemeral/2026-12-24-sv2-l-c1-review-prompt.md); a full exact-head review; DM-121.
+**What its report addresses to the manager, and where each goes:** the carried entry on `read_unlocked`'s docstring, closed; the branch's move while it worked, merged with no conflict; no open question; no new defect on `main`. **Next:** PR70's run and Codex on the commit that holds [the review prompt](https://github.com/amthorn78/glow-dating-app/blob/0e3c077cc0fd79c388d0885e96110a18db084b56/docs/ephemeral/2026-12-24-sv2-l-c1-review-prompt.md); a full exact-head review; DM-121.
 
 ## Exact-head review of C1 (24 December 2026)
 
@@ -654,3 +654,17 @@ App Manager 16 read the correction whole at its code head, `253704a`, with this 
 - **N3 and N4** (BH1): B6's entry had a wrong ground and a rule that did not cover N3. In its new words P11 chooses, before its first application to a database that lasts, between reversals that refuse and a plan that forbids them for all five files.
 - **N2** (BH4): a third home, `staff.py`'s docstring, joins the carried entry.
 - **A mark** (BH3) is a return *at or past* the pattern, as the code has it. The brief and `data-model.md` now say so.
+
+## The merge: SV2-L is closed (24 December 2026)
+
+- **PR70** (SV2-L with C1, and App Manager 16's records) merged into `main` at `0e3c077` on 24 December 2026, 20:05:34 UTC, with the expected head `5574e53` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `253704a`.
+- **The gates, on `5574e53`** (DM-121, BH5):
+  - after `253704a` only Markdown changed, and after `dba49ef` only what BH5 names;
+  - PR run 51656526959, first attempt: all thirteen jobs, with "Application checks passed"; API 1052, proof 510, contracts 57; profile 91, composed 54; the concurrency run with 876 writes, 13 pushes and no deadlock;
+  - the exact-head reviews of `eb75c57` and `253704a`, each finding with its disposition (DM-120, DM-121);
+  - **Codex** was asked once on that head, by marking the draft ready, and refused on the account's usage limits (20:05:16 UTC). It had read the branch at `8f75a0d`, with no major issue, and refused `9d45bca` and `d54ce00` for the same reason (OD-100). So it never read C1, whose independent reading is its exact-head review.
+- **`main`'s push run** 51658345531 on `0e3c077`: first attempt, all thirteen jobs, with "Application checks passed" (20:15:33 UTC); API 1052, proof 510, contracts 57, Stream proof 648; ordering 56, 108 and 66, identity 55, profile 91, discovery 70, chat 80, composed 54; the concurrency run with 624 writes, 14 pushes and no deadlock.
+- **The branch cleanup** (run 51658345625) deleted exactly three merged session branches, each head as recorded: `claude/keen-cray-sn76tl` (`5da2758`), `docs/sv2-l-review` (`4035756`) and `claude/brave-johnson-ihnapk` (`2a69cc8`). It kept `main`, the four branches on `KEEP` and the unmerged `revert-62-…`.
+- **Pruned,** their links pinned at `0e3c077`: the prompts of SV2-L and C1, their two review prompts, and the consultations DM-119, DM-120 and DM-121.
+- **What SV2-L leaves,** each with its home in the carried-items file: the screens' notice and what is left (AC2); support's lift, the review of the marks, a list that must keep one live value, and an account that entered a date under 18 (P07); the consents' words, export and deletion (P08); the reversal of five migrations, before P11's first application to a database that lasts (B6). **What binds:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+- **Next:** SV3-P, the discovery priorities: its brief, for the Dev Manager's first read (D-07; DM-122).

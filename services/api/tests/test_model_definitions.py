@@ -47,8 +47,8 @@ assert not loader.applied_migrations
 # settings' versions, the area table, the field choices, the "show me" sets and the identity
 # verification record), and SV2 Stage B's two (0008: a photo's objects and its upload grant),
 # and SV4 B1's two (0014: the notification ledger and the pending token discards), and SV2-L's
-# one (0015: the counted changes).
-assert len([key for key in state.models if key[0] == 'glow_persistence']) == 45
+# one (0015: the counted changes), and SV3-P's one (0017: the discovery priorities).
+assert len([key for key in state.models if key[0] == 'glow_persistence']) == 46
 assert connections['default'].connection is None
 """)
 
@@ -324,9 +324,10 @@ for name, previous in (('0006_area_table', '0005_profiles_settings'),
 # interaction's retired_at, follows 0012 (test_sv4_a1_migration_follows_0012), and SV4 B1's 0014,
 # F12's devices and settings, follows 0013 (test_sv4_b1_migration_follows_0013), and SV2-L's 0015
 # and 0016, the counted changes and their limits' seed, follow 0014
-# (test_sv2l_migrations_follow_0014), each pinned as written.
+# (test_sv2l_migrations_follow_0014), and SV3-P's 0017 and 0018, the discovery priorities and their
+# setting's seed, follow 0016 (test_sv3p_migrations_follow_0016), each pinned as written.
 leaves = loader.graph.leaf_nodes('glow_persistence')
-assert leaves == [('glow_persistence', '0016_change_limits_seed')], leaves
+assert leaves == [('glow_persistence', '0018_priorities_seed')], leaves
 migrations = Path.cwd() / 'glow_persistence' / 'migrations'
 for name in ('0005_profiles_settings', '0006_area_table', '0007_settings_launch_defaults'):
     source = (migrations / f'{name}.py').read_text()
@@ -340,11 +341,12 @@ spec = importlib.util.spec_from_file_location(
     'seed_0007', migrations / '0007_settings_launch_defaults.py')
 seed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed)
-# Stage B seeds the media policy in 0009, SV2-R the photo check's toggle in 0012 and SV2-L the
-# change limits in 0016, so 0007 holds every setting but those three.
+# Stage B seeds the media policy in 0009, SV2-R the photo check's toggle in 0012, SV2-L the change
+# limits in 0016 and SV3-P the discovery priorities in 0018, so 0007 holds every setting but those
+# four.
 assert seed.SEED == {name: ps.LAUNCH_DEFAULTS[name] for name in ps.SEEDED_BY_0007}
 assert set(seed.SEED) == set(ps.ALL_SETTINGS) - {
-    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS}
+    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS, ps.PRIORITIES}
 """)
 
     def test_sv2_stage_b_migrations_follow_0007(self):
@@ -796,6 +798,155 @@ assert [(i.fields, i.name) for i in change.indexes] == [
 assert not [r for r in change.related_objects]
 from glow_domain import profile_settings as ps
 assert m.CHANGE_LIMIT_FIELDS == (*ps.LIMITED_FIELDS, 'birth_date')
+""")
+
+    def test_sv3p_migrations_follow_0016(self):
+        # SV3-P (its brief's D1, D4 and D7; OD-87, OD-102): 0017 adds the priorities' table and the
+        # preferences row's two columns, and 0018 seeds ``discovery.priorities``' version 1 with the
+        # reason OD-87, as 0016 followed 0015, and nothing else; 0001 to 0016 are unchanged (above).
+        # Each is pinned as written.
+        import hashlib
+
+        migrations = API_ROOT / "glow_persistence" / "migrations"
+        pinned = {
+            "0017_discovery_priority.py": (
+                "9fb1b709de5e28ca0ca982da31b257986b29466cce48768fed5325e8dd6b088e"
+            ),
+            "0018_priorities_seed.py": (
+                "2a1d515eeff07015e1cf6a780f3d8c1bd5c422c3505b9a0afe201d992a7f50d8"
+            ),
+        }
+        for name, digest in pinned.items():
+            with self.subTest(migration=name):
+                content = (migrations / name).read_bytes()
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
+        self.check_script("""
+from django.db.migrations.operations.special import RunPython
+loader = MigrationLoader(None)
+schema = loader.disk_migrations[('glow_persistence', '0017_discovery_priority')]
+assert schema.dependencies == [('glow_persistence', '0016_change_limits_seed')]
+assert {type(op).__name__ for op in schema.operations} == {
+    'CreateModel', 'AddField', 'AddConstraint'}
+assert [op.name for op in schema.operations if type(op).__name__ == 'CreateModel'] == [
+    'DiscoveryPriority']
+assert sorted((op.model_name, op.name) for op in schema.operations
+              if type(op).__name__ == 'AddField') == [
+    ('discoverypriority', 'account'), ('preferences', 'priority_changes'),
+    ('preferences', 'priority_day')]
+data = loader.disk_migrations[('glow_persistence', '0018_priorities_seed')]
+assert data.dependencies == [('glow_persistence', '0017_discovery_priority')]
+assert [type(op) for op in data.operations] == [RunPython]
+assert data.operations[0].reversible
+# The reversal rolls back whole only inside the migration's own transaction.
+assert data.atomic is True
+migrations = Path.cwd() / 'glow_persistence' / 'migrations'
+for name in ('0017_discovery_priority', '0018_priorities_seed'):
+    source = (migrations / f'{name}.py').read_text()
+    assert 'RunSQL' not in source and 'OutboxEvent' not in source, name
+source = (migrations / '0018_priorities_seed.py').read_text()
+for word in ('seed_launch_default', 'scope="settings"', 'policy_version=f"{NAME}.v1"',
+             'number=1', 'after_version=1', 'before_version=None'):
+    assert word in source, word
+import importlib.util
+from glow_domain import profile_settings as ps
+spec = importlib.util.spec_from_file_location('seed_0018', migrations / '0018_priorities_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+assert seed.NAME == ps.PRIORITIES == 'discovery.priorities'
+assert seed.SEED == ps.LAUNCH_DEFAULTS[ps.PRIORITIES]
+assert seed.REASON == ps.LAUNCH_REASONS[ps.PRIORITIES] == 'OD-87'
+assert seed.LAUNCH_SUBJECT == ps.LAUNCH_SUBJECT
+""")
+
+    def test_sv3p_the_seeds_reversal_looks_again_after_the_pointers_delete(self):
+        # SV3-P (its brief's D4; DM-121, BH1): refused before anything changes once a later version
+        # exists, and refused again when one appears while the pointer's delete waits for the
+        # publication that holds it. There, raising is what rolls the whole reversal back.
+        self.check_script("""
+import importlib.util
+from types import SimpleNamespace
+from django.db.migrations.exceptions import IrreversibleError
+spec = importlib.util.spec_from_file_location('seed_0018',
+    Path.cwd() / 'glow_persistence' / 'migrations' / '0018_priorities_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+other = 'media.photo_check'
+def reverse(numbers, published_while_waiting=False):
+    # The three tables in memory, with another setting's rows beside this one's.
+    versions = [{'id': f'{name}.{n}', 'name': name, 'number': n}
+                for name, held in ((seed.NAME, numbers), (other, (1, 2))) for n in held]
+    tables = {
+        'SettingVersion': versions,
+        'PolicyRevision': [{'id': name, 'name': name} for name in (seed.NAME, other)],
+        'StaffAudit': [{'id': row['id'], 'object_id': row['id'], 'action': 'seed_launch_default'}
+                       for row in versions],
+    }
+    before = {name: list(rows) for name, rows in tables.items()}
+    deleted = []
+    class Rows:
+        def __init__(self, table, where=None): self.table, self.where = table, where or {}
+        def using(self, alias): return self
+        def filter(self, **where): return Rows(self.table, {**self.where, **where})
+        def found(self):
+            tests = {'__gt': lambda held, asked: held > asked, '__in': lambda h, a: h in a}
+            def fits(row):
+                for key, asked in self.where.items():
+                    name, mark, how = key.partition('__')
+                    if not tests.get(mark + how, lambda h, a: h == a)(row[name], asked):
+                        return False
+                return True
+            return [row for row in tables[self.table] if fits(row)]
+        def exists(self): return bool(self.found())
+        def values_list(self, name, flat): return [row[name] for row in self.found()]
+        def delete(self):
+            gone = self.found()
+            deleted.append(self.table)
+            if self.table == 'PolicyRevision' and published_while_waiting:
+                tables['SettingVersion'].append(
+                    {'id': f'{seed.NAME}.2', 'name': seed.NAME, 'number': 2})
+            tables[self.table] = [r for r in tables[self.table] if r not in gone]
+    apps = SimpleNamespace(get_model=lambda app, name: SimpleNamespace(objects=Rows(name)))
+    editor = SimpleNamespace(connection=SimpleNamespace(alias='default'))
+    try:
+        seed.remove_priorities(apps, editor)
+        raised = False
+    except IrreversibleError:
+        raised = True
+    return raised, {name for name in tables if tables[name] != before[name]}, tables, deleted
+for numbers in ((1, 2), (1, 2, 3)):
+    raised, changed, _, deleted = reverse(numbers)
+    assert raised and changed == set() and deleted == [], (numbers, raised, changed)
+raised, changed, tables, deleted = reverse((1,))
+assert not raised and changed == {'SettingVersion', 'PolicyRevision', 'StaffAudit'}, changed
+assert deleted == ['StaffAudit', 'PolicyRevision', 'SettingVersion'], deleted
+assert {row['name'] for row in tables['SettingVersion']} == {other}
+assert [row['name'] for row in tables['PolicyRevision']] == [other]
+assert {row['object_id'] for row in tables['StaffAudit']} == {f'{other}.1', f'{other}.2'}
+# The first look finds nothing; the publication commits while the pointer's delete waits for it.
+raised, _, _, deleted = reverse((1,), published_while_waiting=True)
+assert raised and deleted == ['StaffAudit', 'PolicyRevision'], (raised, deleted)
+""")
+
+    def test_sv3p_the_priorities_hold_only_what_d1_and_d7_name(self):
+        # SV3-P (its brief's D1 and D7): a row holds what one category matters to one member, and
+        # the preferences row counts a day's changes. No band, no fit and nothing of anyone else.
+        self.check_script("""
+row = m.DiscoveryPriority._meta
+assert {f.name for f in row.get_fields()} == {'id', 'created_at', 'updated_at', 'version',
+    'account', 'category', 'importance', 'level', 'number_one'}
+assert row.get_field('account').remote_field.on_delete is models.CASCADE
+assert row.get_field('level').null and not row.get_field('importance').null
+assert row.get_field('number_one').default is False
+assert {c.name for c in row.constraints} == {'glow_persistence_discoverypriority_version',
+    'discovery_priority_category', 'discovery_priority_name', 'discovery_priority_importance',
+    'discovery_priority_level', 'discovery_priority_one_first', 'discovery_priority_first_counts'}
+assert not [r for r in row.related_objects]
+from glow_domain import priorities
+assert m.DISCOVERY_CATEGORIES == priorities.CATEGORIES
+assert [value for value, _ in row.get_field('category').choices] == list(priorities.CATEGORIES)
+own = m.Preferences._meta
+assert own.get_field('priority_day').null and own.get_field('priority_changes').default == 0
+assert 'preferences_priority_count' in {c.name for c in own.constraints}
 """)
 
     def test_sv2_stage_b_models_hold_only_what_d10_needs(self):

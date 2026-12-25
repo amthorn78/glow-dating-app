@@ -20,7 +20,8 @@ identity verification SV2's suite writes in setup. Then:
 - **Counters:** statements per page request (``count_statements``, through the connection's execute
   wrapper, which logs nothing) and compatibility port calls (``counting_port``);
 - **The plans** (D14; DB11): each candidate query's ``EXPLAIN (ANALYZE, BUFFERS)``. No statement
-  carries a key (the tie-break is drawn in the selection; DM-61 K2), so a plan's text holds none;
+  carries a key (the tie-break is drawn in the selection, DM-61 K2, and the order of
+  recommendations is worked out after it, SV3-P's D5), so a plan's text holds none;
 - **Statements as sent** (``record_statements``; DM-61 K2, Codex's CX2): every statement a block
   runs on this thread's connection, with its parameters and its text as the client-side binding
   cursor sends it (``mogrify``), checked against every value derived from ``SECRET_KEY``
@@ -42,6 +43,7 @@ from uuid import UUID, uuid4
 
 from glow_ordering_proof.identity_support import CaseFailed, Member, Reply, expect
 from glow_ordering_proof.profile_support import (
+    CATEGORIES,
     ProfileContext,
     ValueLedger,
     db_today,
@@ -67,15 +69,16 @@ HMAC_BLOCK = 64
 def derived_from_secret_key() -> list[str]:
     """Every value derived from the settings' ``SECRET_KEY`` that no statement may carry (DM-61
     K2; Codex's CX2), as lower-case hexadecimal: the cursors' derived key (``salted_hmac``'s
-    ``sha256(salt + SECRET_KEY)``), and the removed keyed tie-break's derived key and its two
-    HMAC pads (RFC 2104), which the old selection sent as parameters."""
+    ``sha256(salt + SECRET_KEY)``), that of recommendations' order within one fit (SV3-P's D5),
+    and the removed keyed tie-break's derived key and its two HMAC pads (RFC 2104), which the old
+    selection sent as parameters."""
     from django.conf import settings
     from glow_discovery import keys
 
     secret = str(settings.SECRET_KEY)
     found = [
         hashlib.sha256((salt + secret).encode("utf-8")).hexdigest()
-        for salt in (keys.CURSOR_SALT, REMOVED_TIE_BREAK_SALT)
+        for salt in (keys.CURSOR_SALT, keys.ORDER_SALT, REMOVED_TIE_BREAK_SALT)
     ]
     key = hashlib.sha256((REMOVED_TIE_BREAK_SALT + secret).encode("utf-8")).digest()
     key = key.ljust(HMAC_BLOCK, b"\x00")
@@ -443,8 +446,10 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
     """``count`` visible members written directly in setup, each with every row SV2's completion
     reads (onboarding consent at the current version, the adult age state with its date, a profile
     with a summary and an area, gender and "looking for", an approved photo, a resolved chart and an
-    identity verification), every "show me" set at all and the launch filters. Their emails are
-    synthetic (``@example.invalid``) and their passwords unusable; none signs in."""
+    identity verification), every "show me" set at all and the launch filters. Two in three also
+    hold a whole set of discovery priorities, one in ten of them for each number one, each with two
+    other categories at 0 (SV3-P), so that the plans meet the zero rule over a filled table. Their
+    emails are synthetic (``@example.invalid``) and their passwords unusable; none signs in."""
     from django.contrib.auth import get_user_model
     from django.utils import timezone
     from glow_persistence.models import (
@@ -453,6 +458,7 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
         Area,
         BirthInput,
         ConsentDecision,
+        DiscoveryPriority,
         EngineIdentity,
         IdentityVerification,
         MediaAsset,
@@ -533,6 +539,20 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
             PreferenceSetEntry(account_id=a, field=f, value_id="all")
             for a in ids
             for f in ("gender", "orientation", "looking_for", "relationship_status")
+        ]
+    )
+    DiscoveryPriority.objects.bulk_create(
+        [
+            DiscoveryPriority(
+                account_id=a,
+                category=category,
+                importance=0 if (place - i) % 10 in (3, 7) else 80 if place == i % 10 else 50,
+                level=None if place % 2 else 1 + (i + place) % 100,
+                number_one=place == i % 10,
+            )
+            for i, a in enumerate(ids)
+            if i % 3
+            for place, category in enumerate(CATEGORIES)
         ]
     )
     genders = ("woman", "man", "non-binary")
