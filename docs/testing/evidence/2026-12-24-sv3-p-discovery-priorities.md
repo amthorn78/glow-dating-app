@@ -381,3 +381,133 @@ App Manager 16 read the application's diff whole at its code head, `bc9abfa`, wi
 **The manager's trial of the settled form** (a copy of the merge that holds DM-123's report, no database): 13 changed lines in three files. The same two tests move.
 
 **Next:** C1, from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-prompt.md); a delta review at 60 non-test lines or fewer; the merge, on DM-123's four conditions (BJ8).
+
+## C1: the order's key holds the ranking switch (25 December 2026)
+
+- **What it is:** the correction that DM-123 settles (BJ1, BJ2, BJ7 and BJ8), from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-prompt.md), revision 1, at `10d49c6c3d8a7677d9bef1b3b4dd3a96ca7349fa` of `claude/practical-maxwell-nw906f`. Nathan started the session.
+- **The branch:** `claude/vigilant-ptolemy-yowh17`, this session's own, in place of the prompt's `claude/sv3-p-c1`, as the prompt allows. **The code head:** `b60c7a0559edecb79e2f5776dfc30abd1b316555`, one commit. The records commit, this section alone, follows its run.
+- **Where it ran:** `Glow App - No Stream`. Neither names check printed anything, outside or inside the empty environment. Present, names only: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN` and `GH_NO_UPDATE_NOTIFIER`. Every install, test, lint and proof command began in an empty environment, with only its own variables by name. Git, the GitHub client and the small model below ran in the session's own shell. Python 3.12.14.
+- **The start gate** passed whole: `HEAD` was the prompt's commit, that commit was on the live branch, the code was the reviewed code, no path moved, and no C1 section existed. The checkout was shallow and was unshallowed first.
+
+### What changed, and why
+
+| Point | What | Why |
+|---|---|---|
+| BJ1, the key | `keys.order` takes whether `ranking` is on, and its message is the viewer, the UTC day, that switch, the ten as held, and the candidate. `pages._recommend` gives it the selection's own value | Two pages in one order, with different fits, show where the fits end. With the switch off every fit is alike, so that page was a key to the ranked one |
+| BJ2, the words in the code | `keys.py`'s docstring has the Dev Manager's two passages, and `_recommend`'s says that the key holds the switch | The next developer finds there what the key leaves out until the integration: the viewer's chart, and HDE's bands and mix |
+| BJ7, the writer | `set_priorities` clears only where `number_one` and `priorities` are both null. The line changed in place | An empty object, or a number one alone, cleared a set where only the parser stood in the way |
+
+The zero rule's switch and the viewer's chart are not in the key, as BJ1 and OD-104 have it. The message is still one JSON list, where a switch reads as nothing else can, so no two different inputs give one message.
+
+**Lines, as `git diff --numstat` counts them** from the prompt's commit to the code head, in files that are neither Markdown nor tests: **37**, of the 60 allowed.
+
+| File | Added | Removed |
+|---|---|---|
+| `services/api/glow_discovery/keys.py` | 18 | 10 |
+| `services/api/glow_discovery/pages.py` | 5 | 2 |
+| `services/api/glow_profiles/operations.py` | 1 | 1 |
+
+### The tests
+
+| Test | What it shows |
+|---|---|
+| `RankingTests` (API) | `ranking` off has the keyed order of its own. New: where every fit is equal, off has another order than on |
+| `OrderKeyTests` (API) | The place is the MAC over the message with the switch in it, on and off, by the test's own second reading |
+| `PolicyTests.test_each_switch_of_the_priorities_is_read_as_it_is_set_and_not_as_the_other` (API), new | Each of the four settings of `ranking` and `zero_rule`: `ranking` as the page works by it, and `zero_rule` as the statement is given it |
+| `CommandTests.test_only_null_for_both_clears_and_every_other_half_set_is_refused` (API), new | An empty object, the same with a number one, a number one alone, and ten with no number one: each refused, with nothing written. Null for both clears |
+| `priorities.one_order_a_day_for_one_set` | The same new check on the database, by a publication of the setting. The order comes back once it is on again. That order's digests join those that no statement may carry: 60 in place of 48 |
+| `sv3p.a_whole_set_is_saved_read_and_cleared`, `sv3p.each_malformed_set_is_refused_with_nothing_written` | `_within_one_utc_day`, as the others have it |
+| `priorities.a_page_follows_the_fit` (its third set), `priorities.a_save_makes_both_batches_stale` | Each first takes a category in which its people's bands differ (`_differing`) |
+
+**`_differing` asks a little more than the journey's `_their_order`.** The third set's level is 31, in Open, and Cool and Warm are both one band from it. So bands that differ can still fit alike there. The helper asks that they differ in how far they are from the set's own level, which is what the assertion needs.
+
+**Each earlier test changed,** all of them named by the prompt:
+
+- **`test_the_ports_states_and_the_bands_order_recommendations`:** `ranking` off is compared with the order that the key now gives it, and five other things that change the order are six.
+- **`test_the_place_is_a_mac_over_exactly_what_the_brief_names`:** the message read by hand has the switch.
+- **`priority_cases.py`:** `_expected` and the digests of `one_order_a_day` take the switch, and that case's "each of the four differs" and "four orders" say five. The two chance cases take their category as above.
+- **`discovery_cases.py`:** `digests` gives the switch as on.
+- **`profile_cases.py`:** the guard on two cases.
+
+No assertion was weakened, and no test outside that list changed. With the application's change alone, those two of the API's 1,084 tests failed, and none of the proof's 514.
+
+### The words
+
+- **The guides:** `production-contracts.md`, the order's message (line 220), and that the positions keep the draw's order for broader discovery only (219); `configuration.md`, what `ranking` off leaves; `data-model.md`, that a like or a pass takes six settings.
+- **This record,** four lines above, as the review has them: the target's save in each direction (two places), the digests that a case works out, and 0017's other index, the foreign key's.
+- **Counts:** no guide states the API's or the proof's number of offline tests, and no suite's case count moved. So neither README changed. The proof README's sentence on `one_order_a_day` is still true, and does not name the new check.
+
+### The reversals
+
+Each in a copy of the tree, one change at a time. All are caught.
+
+| Reversal | What fails |
+|---|---|
+| The switch left out of the message | `test_the_place_is_a_mac_over_exactly_what_the_brief_names` ("set", "ranking off", "nothing"); `test_the_ports_states_and_the_bands_order_recommendations` ("ranking off, same fits"); on the database, `priorities.one_order_a_day_for_one_set`: each of the five differs |
+| `_recommend` passes a constant, on | The ranking test: "ranking off" ([False, 12] != [True, 12]) and "ranking off, same fits"; on the database, `priorities.a_page_follows_the_fit`: ranking off: the keyed order alone, and `priorities.one_order_a_day_for_one_set`: ranking off: the keyed one of its own |
+| `_recommend` passes a constant, off | The ranking test: "glow", "cool", "open", "nothing set", "no level", "importance 0" and "ranking off, same fits" |
+| The writer's old line, `clears = not chosen` | The writer's new test: `['applied', '']` where `['refused', 'priorities:not_the_ten']` was due |
+| Null asked of `priorities` alone | The same: a number one alone is applied, and clears |
+| `ranking` read the wrong way round | The switches' test, all four settings ([False, True] != [True, True]) |
+| `zero_rule` read the wrong way round | The same, all four ([True, False] != [True, True]) |
+| `ranking` read from `zero_rule` | The same, where the two differ ([False, False] != [True, False]) |
+| `zero_rule` read from `ranking` | The same, where the two differ ([True, True] != [True, False]) |
+| The statement given `ranking` for `zero_rule` | The same, where the two differ ([True, True] != [True, False]) |
+
+**The two that no reversal of the application can show:**
+
+- **Midnight.** With the day turned in the process at the clearing, and at the repeat, each of the two profile cases fails without its guard ("clearing uses no change and gives none back"; "a repeat of one save answers as it did"), and passes with it.
+- **Chance.** A small model over the app's own `sample_bands`, 75,000 made-up crowds: the old third set gave one fit alone in 19 of them, about 1 in 4,000, and the old set of the other case in 1. With `_differing`, none in either.
+
+### Every check
+
+| Check | Result |
+|---|---|
+| Trusted classifier from `0e3c077`, outside the checkout, `python3 -I`, `--merge-base`, to the code head | `"full": true` |
+| The diff from the prompt's commit | 12 files, all in the owned paths |
+| API: `manage.py check`, `ruff check`, `ruff format --check`, `mypy` | clean |
+| API: `manage.py test tests`, every module | 1,086 pass (1,084 before) |
+| Proof: offline tests, Ruff, mypy | 514 pass, as before; clean |
+
+The offline tests ran here module by module, four at once. CI runs each suite whole in one process.
+
+**Local database runs: iteration, not evidence.** PostgreSQL 16.16 from a local binary, on loopback, with generated credentials and markers, one cluster a run, each removed afterwards. Whole: profile 98 of 98, discovery 76 of 76, every scan clean. The composed suite, which uses `_expected`, did not run here.
+
+### The run of record
+
+**[Run 51729442269](https://github.com/amthorn78/glow-dating-app/actions/runs/51729442269)** on `b60c7a0559edecb79e2f5776dfc30abd1b316555`: the push's own run, first attempt, 25 December 2026, 05:07:51 to 05:18:36 UTC. **Thirteen of thirteen jobs succeeded, with "Application checks passed".**
+
+| Job | Result | Time |
+|---|---|---|
+| Change scope | success | 0 min 05 s |
+| API checks | success | 2 min 21 s |
+| API artifact checks | success | 0 min 26 s |
+| API mobile smoke | success | 1 min 38 s |
+| Mobile checks | success | 6 min 25 s |
+| Stream proof checks | success | 1 min 18 s |
+| Database proof checks (ordering) | success | 10 min 31 s |
+| Database proof checks (identity) | success | 2 min 33 s |
+| Database proof checks (profile) | success | 4 min 18 s |
+| Database proof checks (discovery) | success | 5 min 56 s |
+| Database proof checks (chat) | success | 6 min 06 s |
+| Database proof checks (composed) | success | 5 min 16 s |
+| Foundation gate | success | 0 min 02 s |
+
+| Suite | Cases | Before |
+|---|---|---|
+| Ordering: reference, adapter, read | 56 of 56, 108 of 108, 66 of 66 | the same |
+| Identity | 55 of 55 | 55 |
+| Profile | 98 of 98 | 98 |
+| Discovery | 76 of 76 | 76 |
+| Chat | 80 of 80 | 80 |
+| Composed | 54 of 54 | 54 |
+| API, proof, contract and Stream proof tests | 1,086, 514, 60 and 648 | 1,084, 514, 60 and 648 |
+
+Every secret and value scan of the database suites is clean. The concurrency run made 791 writes of 22 kinds, with no deadlock. No run was dispatched or run again, and none was cancelled.
+
+### Limits
+
+- **What the key does not close** is as DM-123 has it: the viewer's own chart, and HDE's bands and mix, wait for the integration ("Carried to P11B").
+- **The order of the day changed once** for everyone with this commit, since the message did. Nothing is served and nothing stored keeps it.
+- **The local databases were PostgreSQL 16,** not the workflow's 17.11, since no container could run here.
+- **No review has read this.** The delta review and DM-123's four conditions (BJ8) follow.
