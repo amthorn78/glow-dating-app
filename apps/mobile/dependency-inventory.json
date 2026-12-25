@@ -2460,6 +2460,13 @@
       "integrity": "sha512-hRoJlode+hg5ZNlR+3tkfkUliIybdTpD5lkAvHQ9yaXseGf7XVO9Ib2GPEIOuaJJbo7YWYbNpDDRfo8Dhf6/xA=="
     },
     {
+      "path": "node_modules/expo-secure-store",
+      "version": "58.0.4",
+      "license": "MIT",
+      "development": false,
+      "integrity": "sha512-NOsccElIP6A/uVli0qLKgM4LJfvJgrz7fFgV72F1dAPgKnYDpiG5ppNK88k1MZxwb1DCDSKYKA+qMI4kxPPzMg=="
+    },
+    {
       "path": "node_modules/expo-server",
       "version": "58.0.6",
       "license": "MIT",

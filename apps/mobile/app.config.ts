@@ -36,7 +36,9 @@ const config: ExpoConfig = {
   plugins: ['expo-router', ['expo-image-picker', {
     photosPermission: 'Choose a synthetic test photo for the private media preview.',
     cameraPermission: false, microphonePermission: false,
-  }]],
+  }],
+  // It keeps Android's backup away from what a sign-in leaves on the phone. Nothing here asks for a face.
+  ['expo-secure-store', { faceIDPermission: false }]],
   experiments: { typedRoutes: true },
   ios: { supportsTablet: true },
   android: { blockedPermissions: ['android.permission.RECORD_AUDIO'] },
