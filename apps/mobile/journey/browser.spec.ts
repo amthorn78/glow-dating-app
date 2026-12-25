@@ -291,7 +291,8 @@ const faults = (page: Page, usual: boolean) => page.evaluate(({ colours, styles,
       whole.removeAttribute('id'); whole.textContent = word; whole.style.cssText += ';position:absolute;white-space:nowrap;width:auto;max-width:none;visibility:hidden';
       node.parentElement!.append(whole);
       const width = whole.getBoundingClientRect().width; whole.remove();
-      if (width <= window.innerWidth) found.push(`split: ${word} (${Math.round(width)} wide)`);
+      // A word as wide as the page itself, to one point, does not fit across it. "password." is 320 or 321 at 200%, by the browser's revision.
+      if (width < window.innerWidth - 1) found.push(`split: ${word} (${Math.round(width)} wide)`);
     }
   }
   boxes.forEach((one, at) => boxes.slice(at + 1).forEach(two => {
