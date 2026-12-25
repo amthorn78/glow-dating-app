@@ -208,6 +208,50 @@ test('a paused member who also lacks something is in onboarding: no bar, and the
   }
 });
 
+test('a pause that fails keeps two tabs from the press on, and Discover stays closed; asked again it is saved, and a resume brings three', async ({ page }) => {
+  await eligible(page);
+  await active(page, 'tab-you').click();
+  await expect(screen(page, 'profile')).toBeVisible();
+  const outcome = async (value: string) => {
+    if (!await active(page, `profile-outcome-${value}`).isVisible()) await active(page, 'profile-outcomes').click();
+    await active(page, `profile-outcome-${value}`).click();
+  };
+  await outcome('error');
+  // Every form that the bar takes, frame by frame, from before the press until after the answer.
+  await page.evaluate(() => {
+    const seen: string[] = []; Object.assign(window, { bars: seen });
+    const watch = () => {
+      const now = [...document.querySelectorAll('[role="tab"]')].filter(node => node.checkVisibility()).map(node => node.getAttribute('aria-label')).join(' ') || 'none';
+      if (seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  const bars = () => page.evaluate(() => (window as unknown as { bars: string[] }).bars);
+  await expect.poll(bars).toEqual(['Discover Matches You']);
+  await active(page, 'profile-pause').click();
+  await expect(screen(page, 'profile').getByRole('alert')).toBeVisible();
+  await expect(active(page, 'profile-pause')).toBeVisible();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await bars()).toEqual(['Discover Matches You', 'Matches You']);
+  for (const route of ['/matches', '/conversations']) {
+    await type(page, route);
+    await expect(screen(page, route.slice(1))).toBeVisible();
+    await tabs(page, ['Matches', 'You']);
+  }
+  await type(page, '/recommended');
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(screen(page, 'profile')).toBeVisible();
+  await expect(page.getByTestId('screen-recommended')).toHaveCount(0);
+  await tabs(page, ['Matches', 'You']);
+  await outcome('success');
+  await active(page, 'profile-pause').click();
+  await expect(active(page, 'profile-resume')).toBeEnabled();
+  await tabs(page, ['Matches', 'You']);
+  await active(page, 'profile-resume').click();
+  await tabs(page, ['Discover', 'Matches', 'You']);
+});
+
 test('the tabs are named, say which one is selected, and never pile up screens; the logo has its name and the icons are silent', async ({ page }) => {
   await eligible(page);
   await page.evaluate(() => document.fonts.ready);
@@ -223,7 +267,8 @@ test('the tabs are named, say which one is selected, and never pile up screens; 
   const logo = (await active(page, 'logo').boundingBox())!;
   expect(logo.height).toBeGreaterThanOrEqual(24);
   // The drawing's own names are never heard: each stands inside a hidden element, or inside the logo's one name.
-  expect(await page.locator('svg').evaluateAll(nodes => nodes.filter(node => !node.closest('[aria-hidden="true"], [role="img"]')).length)).toBe(0);
+  const heard = () => page.locator('svg').evaluateAll(nodes => nodes.filter(node => !node.closest('[aria-hidden="true"], [role="img"]')).length);
+  expect(await heard()).toBe(0);
   const history = await page.evaluate(() => window.history.length);
   const first = { discover: 'recommended', matches: 'matches', you: 'profile' } as const;
   for (const tab of ['matches', 'you', 'matches', 'discover', 'you', 'discover', 'matches', 'you', 'discover', 'matches'] as const) {
@@ -235,6 +280,22 @@ test('the tabs are named, say which one is selected, and never pile up screens; 
     }
   }
   expect(await page.evaluate(() => window.history.length)).toBe(history);
+  // The selected tab, pressed on its second screen, goes back to its first, with one copy of it.
+  await active(page, 'open-conversations').click();
+  await expect(screen(page, 'conversations')).toBeVisible();
+  await active(page, 'tab-matches').click();
+  await expect(screen(page, 'matches')).toBeVisible();
+  await expect(page.getByTestId('screen-conversations')).toHaveCount(0);
+  await expect(page.getByTestId('screen-matches')).toHaveCount(1);
+  await active(page, 'tab-discover').click();
+  await page.getByRole('button', { name: 'Explore more', exact: true }).click();
+  await expect(screen(page, 'explore')).toBeVisible();
+  await active(page, 'tab-discover').click();
+  await expect(screen(page, 'recommended')).toBeVisible();
+  await expect(page.getByTestId('screen-explore')).toHaveCount(0);
+  await expect(page.getByTestId('screen-recommended')).toHaveCount(1);
+  await active(page, 'tab-matches').click();
+  await expect(screen(page, 'matches')).toBeVisible();
   // After screens opened over the tabs, too: one copy of each tab's screen, and the keyboard presses a tab.
   await active(page, 'open-conversations').click();
   await expect(screen(page, 'conversations')).toBeVisible();
@@ -250,6 +311,10 @@ test('the tabs are named, say which one is selected, and never pile up screens; 
   const mark = page.getByRole('checkbox').filter({ visible: true }).first();
   await expect(mark).toHaveText(/^Demo option A/);
   await expect(mark).toHaveAccessibleName(/^Demo option A/);
+  // A mark that is on is drawn, and as silent as every icon.
+  await expect(mark).toBeChecked();
+  await expect(mark.locator('svg')).toHaveCount(1);
+  expect(await heard()).toBe(0);
   await active(page, 'preferences-cancel').click();
   await active(page, 'tab-matches').click();
   await expect(screen(page, 'matches')).toBeVisible();

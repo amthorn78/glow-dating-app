@@ -14,15 +14,19 @@ export const tabOf = (path: string): Tab | undefined => TABS.find(tab => (tab.sc
 
 /**
  * The tabs that a member is shown: three with every requirement met, the second and the third while
- * the profile is paused and nothing else is missing, and none for anyone else. It says what the bar
+ * the profile is paused and nothing else is missing, and none for anyone else. A profile counts as
+ * paused from the press, as the store has it: with nothing missing, only a pause that was asked makes
+ * a visible profile undiscoverable, whether it is being saved or has failed. It says what the bar
  * shows and never what may be opened: `canAccessRoute` stays the one guard, and members who see no
  * bar go on opening the screens under it by the same buttons and addresses.
  */
-export function tabsFor(state: OnboardingSnapshot, profiles: Pick<ProfileSnapshot, 'profile' | 'requirements'>): readonly Tab[] {
+export function tabsFor(state: OnboardingSnapshot, profiles: Pick<ProfileSnapshot, 'profile' | 'requirements' | 'canDiscover'>): readonly Tab[] {
   if (state.stage === 'eligible') return TABS;
   const current = state.account?.state === 'active' && state.account.session_state === 'valid' && state.adult === 'pass' &&
     state.consent.state === 'accepted' && state.consent.policy_version === FIXTURE_POLICY.version;
-  return current && profiles.profile?.visibility === 'paused' && profiles.requirements.length === 0 ? TABS.slice(1) : [];
+  const visibility = profiles.profile?.visibility;
+  const paused = visibility === 'paused' || (visibility === 'visible' && !profiles.canDiscover);
+  return current && paused && profiles.requirements.length === 0 ? TABS.slice(1) : [];
 }
 
 /** Whether the labels stand side by side, each inside its own share of the bar. Until all are measured, they do. */
