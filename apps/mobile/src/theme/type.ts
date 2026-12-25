@@ -15,3 +15,17 @@ export function standIn(family: string | undefined, loaded: ReadonlySet<string>,
   if (!bundled(family) || loaded.has(family)) return null;
   return { fontFamily: web ? fontFallback.join(', ') : undefined, fontWeight: fontFamilies[family].fontWeight };
 }
+
+/**
+ * The one flat style that a phone's text is given. React Native sends a phone what changed between
+ * two styles, and in a list of styles it would miss a family that comes back when a later entry
+ * goes: text already on the screen would then lose the stand-in's weight and never get its face.
+ * In one object the family is absent, then there.
+ */
+export function flatFace<Style extends { fontFamily?: string | undefined }>(style: Style, loaded: ReadonlySet<string>): Omit<Style, 'fontFamily'> & Face {
+  const face = standIn(style.fontFamily, loaded, false);
+  if (!face) return style;
+  const late: Omit<Style, 'fontFamily'> & Face = { ...style, fontWeight: face.fontWeight };
+  delete late.fontFamily;
+  return late;
+}

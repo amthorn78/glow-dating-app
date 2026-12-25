@@ -2,7 +2,7 @@ import { useState, type ComponentProps } from 'react';
 import { Platform, Pressable as NativePressable, StyleSheet, Text as NativeText, TextInput as NativeTextInput, type PressableStateCallbackType, type StyleProp, type ViewStyle } from 'react-native';
 import { useLoadedFonts } from '../theme/fonts';
 import { theme } from '../theme/tokens';
-import { standIn } from '../theme/type';
+import { flatFace, standIn } from '../theme/type';
 
 /**
  * What the chat screen takes from React Native, beside the text of this module, in one import: its
@@ -13,14 +13,20 @@ export type { HostInstance, LayoutChangeEvent, NativeScrollEvent, NativeSyntheti
 
 const web = Platform.OS === 'web';
 
-/** The phone's own font stands in for a bundled face that is not there (yet); see `standIn`. */
+/** For an element of the browser's own: what stands in for a bundled face that is not there (yet); see `standIn`. */
 export function useStandIn(style: ComponentProps<typeof NativeText>['style']) {
   return standIn(StyleSheet.flatten(style)?.fontFamily, useLoadedFonts(), web);
 }
 
+/** The style with its font or the stand-in: a list on the web, one flat object on a phone (see `flatFace`). */
+function useFace(...style: ComponentProps<typeof NativeText>['style'][]) {
+  const loaded = useLoadedFonts(), flat = StyleSheet.flatten(style) ?? {};
+  return web ? [focus.browser, ...style, standIn(flat.fontFamily, loaded, true)] : flatFace(flat, loaded);
+}
+
 /** Every text of the app goes through here, so none depends on a font having loaded. */
 export function Text(props: ComponentProps<typeof NativeText>) {
-  return <NativeText {...props} style={[focus.browser, props.style, useStandIn(props.style)]} />;
+  return <NativeText {...props} style={useFace(props.style)} />;
 }
 
 /**
@@ -29,7 +35,7 @@ export function Text(props: ComponentProps<typeof NativeText>) {
  */
 export function TextInput({ onFocus, onBlur, ...props }: ComponentProps<typeof NativeTextInput>) {
   const [focused, setFocused] = useState(false);
-  return <NativeTextInput {...props} style={[focus.browser, props.style, useStandIn(props.style), !web && focused && focus.ring]}
+  return <NativeTextInput {...props} style={useFace(props.style, !web && focused && focus.ring)}
     onFocus={event => { setFocused(true); onFocus?.(event); }} onBlur={event => { setFocused(false); onBlur?.(event); }} />;
 }
 

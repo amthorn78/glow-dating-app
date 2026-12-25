@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DevelopmentProfile } from '../contracts/recommendations';
 import { theme } from '../theme/tokens';
 import { Pressable, Text, TextInput } from './primitives';
-import { Icon, LightField, Logo } from './vectors';
+import { Icon, LightField, Logo, Tick } from './vectors';
 
 const { color, type, space, radius, size, border, opacity } = theme;
 
@@ -76,11 +76,12 @@ export function Feedback({ error, message, busy }: { error: string | null; messa
 }
 
 export function Field({ label, hint, ...props }: TextInputProps & { label: string; hint?: string }) {
+  // Android fills behind selected words with this colour as it is, so there it is one that the words are checked on.
   return <View style={styles.fieldGroup}>
     <Text style={styles.fieldLabel}>{label}</Text>
     {hint && <Text style={styles.hint}>{hint}</Text>}
     <TextInput accessibilityLabel={label} accessibilityHint={hint} autoCorrect={false} autoCapitalize="none"
-      placeholderTextColor={color.text.hint} selectionColor={color.line.control} cursorColor={color.text.primary} style={styles.input} {...props} />
+      placeholderTextColor={color.text.hint} selectionColor={Platform.OS === 'android' ? color.bg.raised : color.line.control} selectionHandleColor={color.text.primary} cursorColor={color.text.primary} style={styles.input} {...props} />
   </View>;
 }
 
@@ -100,7 +101,7 @@ export function Checkbox({ text, label = text, checked, onPress, disabled = fals
 }) {
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }} aria-checked={checked}
     testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, checked && styles.choiceSelected]}>
-    <View style={[styles.mark, styles.box, checked && styles.markOn, checked && styles.boxOn]} aria-hidden>{checked && <View style={styles.tick} />}</View>
+    <View style={[styles.mark, styles.box, checked && styles.markOn, checked && styles.boxOn]} aria-hidden>{checked && <Tick />}</View>
     <Text style={styles.choiceText}>{text}</Text>
   </Pressable>;
 }
@@ -160,7 +161,6 @@ export const styles = StyleSheet.create({
   dot: { width: space[2], height: space[2], borderRadius: radius.pill, backgroundColor: color.text.primary },
   box: { borderRadius: space[1] },
   boxOn: { backgroundColor: color.text.primary },
-  tick: { width: space[2], height: space[3], marginTop: -border.focus, borderRightWidth: border.focus, borderBottomWidth: border.focus, borderColor: color.bg.base, transform: [{ rotate: '45deg' }] },
   safe: { flex: 1, backgroundColor: color.bg.base },
   page: { padding: space[6], paddingBottom: space[10], gap: space[6], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: space[2] },

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { contrastChecks, fontFamilies, theme } from './tokens.ts';
-import { standIn } from './type.ts';
+import { flatFace, standIn } from './type.ts';
 
 /** The brand's own checks (its `tools/check_tokens.py`), repeated on the app's generated copy. */
 const luminance = (hex: string) => {
@@ -55,6 +55,10 @@ test('the generated file names its source and has not been edited by hand', () =
   assert.equal(createHash('sha256').update(body!).digest('hex'), recorded, 'run scripts/theme-tokens.mjs instead of editing the file');
 });
 
+test('a target is never planned under 48 points', () => {
+  for (const name of ['touchMin', 'button', 'input'] as const) assert.ok(theme.size[name] >= 48, name);
+});
+
 test('each text style names one bundled family and no weight; the weight belongs to the stand-in alone', () => {
   assert.deepEqual(Object.keys(theme.type), ['display', 'title', 'heading', 'body', 'label', 'small', 'eyebrow', 'bandLabel']);
   const all = new Set(Object.keys(fontFamilies)), none = new Set<string>();
@@ -68,6 +72,11 @@ test('each text style names one bundled family and no weight; the weight belongs
     assert.deepEqual(standIn(style.fontFamily, none, false), { fontFamily: undefined, fontWeight });
     assert.deepEqual(standIn(style.fontFamily, none, true), { fontFamily: 'system-ui, sans-serif', fontWeight });
   }
+  // A phone's text already on the screen gets its face when it comes: the family is absent, then there, and the weight goes.
+  const title = { ...theme.type.display, color: theme.color.text.primary }, { fontFamily, ...rest } = title;
+  assert.deepEqual(flatFace(title, none), { ...rest, fontWeight: '700' });
+  assert.equal('fontFamily' in flatFace(title, none), false);
+  assert.deepEqual(flatFace(title, all), { ...rest, fontFamily });
   assert.equal(standIn('Another Face', none, false), null);
   assert.equal(standIn(undefined, none, false), null);
 });
