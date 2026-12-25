@@ -51,3 +51,14 @@ test('a write that fails is wanted still, and the last word wins whatever order 
   await vault.retry();
   assert.deepEqual([store.entries.size, vault.settled('glow.code')], [0, true]);
 });
+
+test('a write that failed after it took effect is not taken for one that did nothing: the deletion that follows still reaches the store', async () => {
+  const store = new LastingStore(), vault = new Vault(store), write = store.write.bind(store);
+  // The store has answered that nothing is there, so a deletion would be needless if the write had done nothing.
+  assert.deepEqual(await vault.read(CODE_NAME), { value: null });
+  store.write = async (name, value) => { await write(name, value); throw new Error('too late'); };
+  assert.equal(await vault.keep(CODE_NAME, writeCode({ step: 'verify', token: 't' })), false);
+  assert.equal(store.entries.size, 1);
+  assert.equal(await vault.keep(CODE_NAME, null), true);
+  assert.deepEqual([store.entries.size, store.log.at(-1)?.act], [0, 'remove']);
+});

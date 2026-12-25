@@ -313,6 +313,82 @@ test('a write that fails leaves the session to live until the app closes, and is
   assert.equal((await open()).account.getSnapshot().step, 'signed_in');
 });
 
+for (const unread of [null, 'glow.session.3']) test(`a sign-in made before secure storage had answered is stored once it does, ${unread ? 'with one entry still unread' : 'with every entry read'}`, async () => {
+  const { server, store, open, entries } = world();
+  store.refuses = () => true;
+  const { account } = await open();
+  account.signInInstead();
+  store.refuses = (_, name) => name === unread;
+  await account.signIn('someone@example.invalid', 'a long password');
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept], ['signed_in', true]);
+  assert.deepEqual(entries(), { 'glow.session.1': { v: 1, state: 'open', refresh: server.sessions[0]!.refresh } });
+  store.refuses = () => false;
+  assert.equal((await open()).account.getSnapshot().step, 'signed_in');
+});
+
+test('one that secure storage refuses until later is stored when the app comes to the front', async () => {
+  const { store, open, entries } = world();
+  store.refuses = () => true;
+  const { account } = await open();
+  account.signInInstead();
+  await account.signIn('someone@example.invalid', 'a long password');
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept, entries()], ['signed_in', false, {}]);
+  store.refuses = () => false;
+  await account.front();
+  assert.deepEqual([account.getSnapshot().kept, Object.values(entries()).map(({ state }) => state)], [true, ['open']]);
+});
+
+/** The writes of a log, and the most entries that said `open` at any one moment of it. */
+const written = (log: ReturnType<typeof world>['store']['log']) => {
+  const states = new Map<string, string>(), writes: string[] = [];
+  let most = 0;
+  for (const { act, name, value } of log) {
+    const state = value === null ? 'gone' : (JSON.parse(value) as { state?: string }).state;
+    if (!name.startsWith('glow.session') || !state) continue;
+    states.set(name, state);
+    if (act === 'write') writes.push(`${name.slice(5)}:${state}`);
+    most = Math.max(most, [...states.values()].filter(each => each === 'open').length);
+  }
+  return { writes, most };
+};
+for (const unread of [null, 'glow.session.4']) test(`an old entry that says open is marked before the new sign-in is stored, ${unread ? 'with one entry still unread' : 'with every entry read'}`, async () => {
+  const { server, store, open, signedIn } = world();
+  await signedIn();
+  store.refuses = () => true;
+  const { account } = await open();
+  account.signInInstead();
+  store.refuses = (_, name) => name === unread;
+  await account.signIn('another@example.invalid', 'another password');
+  const { writes, most } = written(store.log);
+  assert.deepEqual([writes.slice(0, 3), most], [['session.1:open', 'session.1:ending', 'session.2:open'], 1]);
+  assert.equal(account.getSnapshot().kept, true);
+  store.refuses = () => false;
+  assert.equal((await open()).account.getSnapshot().step, 'signed_in');
+  assert.equal(server.sessions[1]!.alive, true);
+});
+
+test('the same order holds when an earlier sign-out ends while the entries are being read', async () => {
+  const { server, store, open, signedIn } = world();
+  await signedIn();
+  store.refuses = () => true;
+  const { account } = await open();
+  account.signInInstead();
+  await account.signIn('another@example.invalid', 'another password');
+  let end = () => undefined as void, answer = () => undefined as void;
+  server.upset(SIGN_OUT, async found => { await new Promise<void>(resolve => { end = resolve; }); return found; });
+  const leaving = account.signOut();
+  await account.signIn('third@example.invalid', 'a third password');
+  assert.equal(account.getSnapshot().kept, false);
+  store.refuses = () => false;
+  const read = store.read.bind(store);
+  store.read = async name => { if (name === 'glow.session.4') await new Promise<void>(resolve => { answer = resolve; }); return read(name); };
+  const front = account.front();
+  await settle(); end(); await settle(); answer();
+  await Promise.all([front, leaving]);
+  const { writes, most } = written(store.log);
+  assert.deepEqual([writes.slice(0, 3), most, account.getSnapshot().kept], [['session.1:open', 'session.1:ending', 'session.2:open'], 1, true]);
+});
+
 test('a sign-out whose mark cannot be written says so, goes on, and is marked at the front', async () => {
   const { server, store, signedIn, entries } = world();
   const { account } = await signedIn();
@@ -322,6 +398,35 @@ test('a sign-out whose mark cannot be written says so, goes on, and is marked at
   store.refuses = () => false;
   await account.front();
   assert.deepEqual([account.getSnapshot().leaving, entries()['glow.session.1']?.state], ['waiting', 'ending']);
+});
+
+for (const refused of [true, false]) test(`while the server has not answered a sign-out, ${refused ? 'the app says at once that the mark could not be stored' : 'a mark that is stored says nothing yet'}`, async () => {
+  const { server, store, signedIn, entries } = world();
+  const { account } = await signedIn();
+  let answer = () => undefined as void;
+  server.upset(SIGN_OUT, async found => { await new Promise<void>(resolve => { answer = resolve; }); return found; });
+  store.refuses = act => refused && act === 'write';
+  const said: (string | null)[] = [];
+  account.subscribe(() => { said.push(account.getSnapshot().leaving); });
+  const leaving = account.signOut();
+  await settle();
+  assert.equal(server.count(SIGN_OUT, 'DELETE'), 1);
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().leaving, entries()['glow.session.1']?.state], ['signed_out', refused ? 'unsaved' : null, refused ? 'open' : 'ending']);
+  if (!refused) assert.ok(said.every(each => each === null));
+  answer(); await leaving;
+  assert.deepEqual([account.getSnapshot().leaving, server.sessions[0]!.alive, entries()], [null, false, {}]);
+});
+
+test('the start alone finishes a sign-out from before: nothing else is asked for', async () => {
+  const { server, open, signedIn, entries } = world();
+  const { account } = await signedIn();
+  server.away = true;
+  await account.signOut();
+  server.away = false;
+  assert.deepEqual([server.sessions[0]!.alive, entries()['glow.session.1']?.state], [true, 'ending']);
+  const again = await open(); await settle();
+  assert.deepEqual([server.sessions[0]!.alive, entries()], [false, {}]);
+  assert.deepEqual([again.account.getSnapshot().step, again.account.getSnapshot().leaving], ['signed_out', null]);
 });
 
 test('two entries that both say open are both ended, and neither is opened', async () => {
