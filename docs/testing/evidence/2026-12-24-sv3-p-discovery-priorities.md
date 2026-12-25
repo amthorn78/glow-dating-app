@@ -511,3 +511,16 @@ Every secret and value scan of the database suites is clean. The concurrency run
 - **The order of the day changed once** for everyone with this commit, since the message did. Nothing is served and nothing stored keeps it.
 - **The local databases were PostgreSQL 16,** not the workflow's 17.11, since no container could run here.
 - **No review has read this.** The delta review and DM-123's four conditions (BJ8) follow.
+
+## Manager verification of C1 (25 December 2026)
+
+App Manager 16 read C1's diff whole at its code head, `b60c7a0`, against DM-123's BJ1, BJ2, BJ7 and BJ8, the brief's revision 4 and the prompt. **C1 is what they ask, and nothing else.** The branch is merged into the manager branch.
+
+- **The run of record,** 51729442269: a push of `b60c7a0`, first attempt, thirteen of thirteen jobs, "Application checks passed". The counts, read from the jobs' logs, are the record's: 1086, 514, 60 and 648 tests; ordering 56, 108 and 66, identity 55, profile 98, discovery 76, chat 80, composed 54; 791 writes of 22 kinds, no deadlock. `priorities.one_order_a_day_for_one_set` found five orders, none alike, and none of 60 digests in a statement.
+- **The trusted classifier:** `"full": true`. **The diff:** twelve files, each an owned path. **Non-test lines: 37,** counted again: `keys.py` 18 and 10, `pages.py` 5 and 2, `operations.py` 1 and 1.
+- **Run again by the manager,** on an export of `b60c7a0`, with no database: the API's 1086 tests and the proof's 514. All pass.
+- **The Dev Manager's words** are in as given, in `keys.py`, `production-contracts.md` and `configuration.md`.
+- **Earlier assertions:** three state a new value, each named by the prompt or its rule. None is weaker.
+- **The manager's own reversals,** five, offline, none of them in the record's list. Four fail a test: the switch turned round for the key alone; the message's parts in another order; a clearing on either null; a clearing on a null number one alone. **One passes every test:** the key the same on and off for a member who has set nothing. All of that member's fits are alike either way, so the manager sees nothing that it could show. The delta review is asked.
+
+**DM-123's four conditions** (BJ8): the first holds. The third holds so far. The second is the delta review, from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-delta-review-prompt.md), and the fourth is the run on the final head.
