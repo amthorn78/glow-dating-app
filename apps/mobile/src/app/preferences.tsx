@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '../components/primitives';
-import { Button, Checkbox, styles } from '../components/ui';
+import { Button, Checkbox, StatusText, styles } from '../components/ui';
 import { ProfileOutcomeControl, ProfileScreen } from '../components/profile-controls';
 import { useProfiles } from '../onboarding/context';
 import { FIXTURE_PREFERENCE_POLICY } from '../profiles/policy';
@@ -26,7 +26,7 @@ export default function PreferencesScreen() {
     <View style={styles.notice}>
       <Text style={styles.eyebrow}>PROVISIONAL PREVIEW CHOICES</Text>
       <Text style={styles.small}>These fictional examples let you try editing. Launch preferences and matching rules have not been selected.</Text>
-      {!policyCurrent && <Text style={styles.error} accessibilityRole="alert">The preference choices have changed or are unavailable. Refresh before saving. Discovery remains unavailable.</Text>}
+      {!policyCurrent && <StatusText kind="error" accessibilityRole="alert">The preference choices have changed or are unavailable. Refresh before saving. Discovery remains unavailable.</StatusText>}
     </View>
     {FIXTURE_PREFERENCE_POLICY.dimensions.map(dimension => <View key={dimension.id} style={styles.group}>
       <Text style={styles.subtitle} accessibilityRole="header">{dimension.label}</Text>

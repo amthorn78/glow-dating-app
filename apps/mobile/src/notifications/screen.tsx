@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '../components/primitives';
-import { Button, styles } from '../components/ui';
+import { Button, StatusText, styles } from '../components/ui';
 import { OnboardingScreen } from '../onboarding/shell';
 import { useNotifications } from './context';
 import { NotificationFixtureControls } from './controls';
@@ -29,8 +29,8 @@ export function NotificationSettingsScreen() {
           disabled={!ready || state.busy} onPress={() => void store.setKind(kind, !state[kind])} />
       </View>)}
     </View>
-    {state.denied && <Text style={styles.body} accessibilityRole="alert" testID="notifications-denied">{DENIED}</Text>}
-    {state.error && <Text style={styles.error} accessibilityRole="alert" testID="notifications-error">{FAILURE_COPY[state.error]}</Text>}
+    {state.denied && <StatusText kind="information" accessibilityRole="alert" testID="notifications-denied">{DENIED}</StatusText>}
+    {state.error && <StatusText kind="error" accessibilityRole="alert" testID="notifications-error">{FAILURE_COPY[state.error]}</StatusText>}
     {state.status === 'error' && <Button label="Load notification settings again" testID="notifications-reload" secondary onPress={() => void store.load()} />}
     <NotificationFixtureControls />
     <Button label="Return to your profile" testID="notifications-profile" secondary onPress={() => router.push('/profile')} />

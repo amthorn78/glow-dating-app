@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, type PropsWithChildren } from 'react';
+import { useCallback, useEffect, useRef, type ComponentProps, type PropsWithChildren } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DevelopmentProfile } from '../contracts/recommendations';
 import { theme } from '../theme/tokens';
 import { Pressable, Text, TextInput } from './primitives';
+import { Icon, LightField, Logo } from './vectors';
 
 const { color, type, space, radius, size, border, opacity } = theme;
 
@@ -40,6 +41,16 @@ export function focusText(node: HostInstance | null) {
   } else AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
 }
 
+export function BrandHeader() {
+  return <View style={styles.headerRow}><Logo /><Text style={styles.eyebrow}>A LITTLE MORE CONNECTION</Text></View>;
+}
+
+/** An error or a piece of news: its icon says nothing that the words do not. */
+export function StatusText({ kind, style, ...props }: ComponentProps<typeof Text> & { kind: 'error' | 'information' }) {
+  return <View style={styles.statusRow}><Icon name={kind} tone={kind === 'error' ? 'danger' : 'secondary'} />
+    <Text {...props} style={[kind === 'error' ? styles.error : styles.body, style, styles.flex]} /></View>;
+}
+
 export function ScreenTitle({ children }: { children: string }) {
   const ref = useRef<HostInstance>(null);
   useFocusEffect(useCallback(() => {
@@ -59,8 +70,8 @@ export function Feedback({ error, message, busy }: { error: string | null; messa
   if (!error && !message && !busy) return null;
   return <View style={styles.notice} accessibilityLiveRegion="polite" testID="feedback">
     {busy && <Text style={styles.body} accessibilityRole="progressbar">Working on this fixture…</Text>}
-    {error && <Text ref={ref} accessible accessibilityRole="alert" style={styles.error}>{error}</Text>}
-    {!error && message && <Text style={styles.body}>{message}</Text>}
+    {error && <StatusText kind="error" ref={ref} accessible accessibilityRole="alert">{error}</StatusText>}
+    {!error && message && <StatusText kind="information">{message}</StatusText>}
   </View>;
 }
 
@@ -105,9 +116,12 @@ export function Button({ label, onPress, secondary = false, disabled = false, hi
 }
 
 export function PreviewNotice() {
-  return <View style={styles.notice}>
-    <Text style={styles.eyebrow}>DEVELOPMENT PREVIEW</Text>
-    <Text style={styles.noticeText}>Fictional people and interactions. No live compatibility or messaging.</Text>
+  return <View style={[styles.notice, styles.statusRow]}>
+    <Icon name="information" tone="secondary" />
+    <View style={[styles.flex, styles.noticeWords]}>
+      <Text style={styles.eyebrow}>DEVELOPMENT PREVIEW</Text>
+      <Text style={styles.noticeText}>Fictional people and interactions. No live compatibility or messaging.</Text>
+    </View>
   </View>;
 }
 
@@ -115,6 +129,7 @@ export function ProfileCard({ profile }: { profile: DevelopmentProfile }) {
   return <View style={styles.card}>
     <View style={styles.portrait} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.portraitField}>
+        <LightField />
         <View style={styles.chip}><Text style={styles.initial}>{profile.display_name.slice(0, 1)}</Text></View>
       </View>
       <Text style={styles.portraitLabel}>FICTIONAL PROFILE</Text>
@@ -148,7 +163,6 @@ export const styles = StyleSheet.create({
   tick: { width: space[2], height: space[3], marginTop: -border.focus, borderRightWidth: border.focus, borderBottomWidth: border.focus, borderColor: color.bg.base, transform: [{ rotate: '45deg' }] },
   safe: { flex: 1, backgroundColor: color.bg.base },
   page: { padding: space[6], paddingBottom: space[10], gap: space[6], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
-  brand: { ...type.display, color: color.text.primary },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: space[2] },
   eyebrow: { ...type.eyebrow, color: color.text.hint },
   title: { ...type.display, color: color.text.primary },
@@ -157,10 +171,12 @@ export const styles = StyleSheet.create({
   small: { ...type.small, color: color.text.secondary },
   hint: { ...type.small, color: color.text.hint },
   notice: { backgroundColor: color.bg.surface, padding: space[4], gap: space[2], borderRadius: radius.panel, borderWidth: border.width, borderColor: color.line.subtle },
+  noticeWords: { gap: space[1] },
+  statusRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   noticeText: { ...type.small, color: color.text.primary },
   card: { backgroundColor: color.bg.surface, borderRadius: radius.card, overflow: 'hidden', borderWidth: border.width, borderColor: color.line.subtle },
   portrait: { gap: space[3] },
-  portraitField: { minHeight: size.touchMin * 4.5, backgroundColor: color.bg.raised, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  portraitField: { minHeight: size.touchMin * 4.5, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   chip: { minWidth: size.touchMin + space[5], minHeight: size.touchMin + space[5], padding: space[3], borderRadius: radius.pill, borderWidth: border.width, borderColor: color.line.subtle, backgroundColor: color.bg.surface, alignItems: 'center', justifyContent: 'center' },
   initial: { ...type.title, color: color.text.primary },
   portraitLabel: { ...type.eyebrow, color: color.text.hint, paddingHorizontal: space[5] },

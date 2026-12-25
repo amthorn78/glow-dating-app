@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type Host
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationMessage } from '../contracts/generated/gapp-api-v1';
 import { Text } from '../components/primitives';
-import { Button, Field, Page, PreviewNotice, ScreenTitle, styles } from '../components/ui';
+import { Button, Field, Page, PreviewNotice, ScreenTitle, StatusText, styles } from '../components/ui';
 import { ActionButton } from '../interactions/action-button';
 import { useInteractions } from '../interactions/context';
 import { useChat } from './context';
@@ -38,7 +38,7 @@ export function ConversationsScreen() {
     <PreviewNotice />
     <ScreenTitle>Your conversations</ScreenTitle>
     <Text style={styles.body}>A conversation opens with a mutual match. Messages in this preview are fictional and last only for this session.</Text>
-    {list.error && <Text style={styles.error} accessibilityRole="alert" testID="conversations-error">{LIST_COPY[list.error]}</Text>}
+    {list.error && <StatusText kind="error" accessibilityRole="alert" testID="conversations-error">{LIST_COPY[list.error]}</StatusText>}
     <View style={styles.group} testID="conversation-list">
       {list.status === 'loading' && <Text style={styles.body}>Loading your conversations…</Text>}
       {list.status === 'ready' && list.conversations.length === 0 && <Text style={styles.body} testID="conversations-empty">No conversations yet. A conversation opens with a mutual match.</Text>}
@@ -77,7 +77,7 @@ function Composer() {
       autoCapitalize="sentences" testID="composer-input" />
     <ActionButton label="Send message" testID="composer-send" disabled={pending} onPress={() => void store.send()} />
     {pending && <Text style={styles.body} accessibilityRole="progressbar" testID="send-pending">Sending your message…</Text>}
-    {state.send.status === 'error' && state.send.error && <Text style={styles.error} accessibilityRole="alert" testID="send-error">{SEND_COPY[state.send.error]}</Text>}
+    {state.send.status === 'error' && state.send.error && <StatusText kind="error" accessibilityRole="alert" testID="send-error">{SEND_COPY[state.send.error]}</StatusText>}
     {state.send.canRetry && <ActionButton label="Retry the same message" testID="send-retry" secondary disabled={pending} onPress={() => void store.retrySend()} />}
   </View>;
 }
@@ -153,17 +153,17 @@ export function ConversationScreen() {
     <PreviewNotice />
     <ScreenTitle>{!revoked && name ? `Conversation with ${name}` : 'Conversation'}</ScreenTitle>
     {revoked ? <View style={styles.notice} testID="conversation-revoked">
-      <Text style={styles.subtitle} accessibilityRole="alert">{READ_COPY[conversation.error ?? 'unavailable']}</Text>
+      <StatusText kind="information" style={styles.subtitle} accessibilityRole="alert">{READ_COPY[conversation.error ?? 'unavailable']}</StatusText>
       <Text style={styles.body}>{REVOKED_DETAIL}</Text>
     </View> : <>
       {conversation.status === 'loading' && <Text style={styles.body} accessibilityRole="progressbar">Loading messages…</Text>}
       {conversation.status === 'error' && conversation.error && <View style={styles.notice} testID="conversation-error">
-        <Text style={styles.error} accessibilityRole="alert">{READ_COPY[conversation.error]}</Text>
+        <StatusText kind="error" accessibilityRole="alert">{READ_COPY[conversation.error]}</StatusText>
         <Button label="Try again" testID="conversation-retry" secondary onPress={() => store.retryRead()} />
       </View>}
       {conversation.hasOlder && <Button label="Show earlier messages" testID="conversation-older" secondary
         disabled={conversation.older === 'loading'} onPress={() => void store.loadOlder()} />}
-      {conversation.older === 'error' && <Text style={styles.error} accessibilityRole="alert">Earlier messages could not be loaded. Try again.</Text>}
+      {conversation.older === 'error' && <StatusText kind="error" accessibilityRole="alert">Earlier messages could not be loaded. Try again.</StatusText>}
       <View style={styles.group} testID="message-list">
         {conversation.status === 'ready' && conversation.messages.length === 0 && <Text style={styles.body} testID="conversation-empty">No messages yet.</Text>}
         {conversation.messages.map(message => <MessageRow key={message.submission_id} message={message} name={name ?? 'Your match'}

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { Text } from '../components/primitives';
-import { Button, Page, PreviewNotice, ProfileCard, ScreenTitle, styles } from '../components/ui';
+import { BrandHeader, Button, Page, PreviewNotice, ProfileCard, ScreenTitle, StatusText, styles } from '../components/ui';
 import { useOnboarding } from '../onboarding/context';
 import { NextPageButton } from './next-page-button';
 import { useDiscovery } from './context';
@@ -21,7 +21,7 @@ export function DiscoveryScreen({ mode }: { mode: DiscoveryMode }) {
   const submitting = interactionState.status === 'pending';
   const hasPage = state.status === 'ready' || state.status === 'partial';
   return <Page testID={recommended ? 'screen-recommended' : 'screen-explore'}>
-    {recommended ? <View style={styles.headerRow}><Text style={styles.brand}>glow</Text><Text style={styles.eyebrow}>A LITTLE MORE CONNECTION</Text></View>
+    {recommended ? <BrandHeader />
       : <Button label="Back to recommended" secondary onPress={() => router.replace('/recommended')} />}
     <PreviewNotice />
     <View style={styles.group}><Text style={styles.eyebrow}>{recommended ? 'RECOMMENDED FIRST' : 'EXPLORE MORE'}</Text>
@@ -32,7 +32,7 @@ export function DiscoveryScreen({ mode }: { mode: DiscoveryMode }) {
     <View testID="discovery-status" accessibilityLiveRegion="polite" style={styles.group}>
       {loading && <><ActivityIndicator color={theme.color.text.secondary} accessibilityLabel="Loading fictional profiles" /><Text style={styles.body}>Loading preview…</Text></>}
       {state.status === 'reload_required' && <><Text style={styles.subtitle}>This preview has changed.</Text><Text style={styles.body}>Refresh to see the current selection.</Text></>}
-      {state.status === 'error' && <><Text style={styles.subtitle}>The preview could not load.</Text><Text style={styles.body}>The preview is offline or unavailable. Try refreshing when you are ready.</Text></>}
+      {state.status === 'error' && <><StatusText kind="error" style={styles.subtitle}>The preview could not load.</StatusText><Text style={styles.body}>The preview is offline or unavailable. Try refreshing when you are ready.</Text></>}
       {state.status === 'empty' && <><Text style={styles.subtitle}>No people in this preview.</Text><Text style={styles.body}>You can refresh to check the selection again.</Text></>}
       {state.status === 'partial' && <Text style={styles.body}>Some compatibility results are pending or unavailable. You can still browse these eligible fictional profiles.</Text>}
       {hasPage && <Text style={styles.small}>Page {state.pageNumber}. {state.complete ? 'You have reached the end of this preview.' : 'More fictional people follow.'}</Text>}
