@@ -22,7 +22,7 @@ function forms(kind: Kind, value: string): Set<string> {
 }
 
 /** How many of the ledger's values each text holds. */
-function scan(ledger: string, texts: string[]) {
+export function scan(ledger: string, texts: string[]) {
   const held: Record<Kind, number> = { token: 0, password: 0, code: 0, address: 0 }, found = texts.map(() => 0);
   for (const line of ledger.split('\n').filter(Boolean)) {
     const [kind, value] = JSON.parse(line) as [Kind, unknown];
@@ -47,4 +47,5 @@ function main([ledger, minimum, ...files]: string[]): number {
   console.log(passed ? 'the scan is clean' : 'the scan did NOT pass');
   return passed ? 0 : 3;
 }
-if (import.meta.main) process.exit(main(process.argv.slice(2)));
+// The browser's suite uses `scan` itself; only the command runs this.
+if (/[\\/]scan\.ts$/.test(process.argv[1] ?? '')) process.exit(main(process.argv.slice(2)));

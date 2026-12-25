@@ -2196,6 +2196,7 @@ jobs:
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
     name: App journey checks
     runs-on: ubuntu-24.04
+    # On a usual run about 6 minutes. With a Chromium install that is stopped, the pause and the retry, 17 more.
     timeout-minutes: 30
     env:
       EXPO_OFFLINE: '1'
@@ -2232,6 +2233,17 @@ jobs:
       - name: "AC1: show that the scan of this job's output finds each value of a run, in each form"
         working-directory: apps/mobile
         run: node --test journey/scan.test.ts
+      # The same app in `server` mode, as the harness's web pages and as both phones' bundles (check 13).
+      # It is made with the address that the server of this job answers on.
+      - name: "AC1: export the app in server mode, and show that the phones' bundles hold the phone's secure store"
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_GLOW_MODE: server
+          EXPO_PUBLIC_GLOW_API_BASE_URL: http://127.0.0.1:8081
+        run: |
+          GLOW_RENDERED_TESTS=1 npm run export:journey
+          npm run export:development
+          npm run test:journey:bundles
       # AC1-B (AC1's brief, D12): the app's account journey against the composed server, which the
       # proof's composed-serve runs with its worker in one process. The database is the composed
       # suite's (P06.DB's D4), prepared by that job's own steps: a disposable PostgreSQL 17.11 that
@@ -2357,9 +2369,7 @@ jobs:
             || { echo "FAIL: the output of the migrations is withheld"; exit 1; }
           cat "$DIR/journey-prepared.log"
           test "$prepared" -eq 0
-          mkdir -m 700 "$DIR/pages"
-          printf '<!doctype html><title>Glow</title>\n' > "$DIR/pages/index.html"
-          "${composed[@]}" python -m glow_ordering_proof composed-serve --pages "$DIR/pages" --port 8081 --code-port 8082 \
+          "${composed[@]}" python -m glow_ordering_proof composed-serve --pages ../../apps/mobile/.work/journey-pages --port 8081 --code-port 8082 \
             > "$DIR/serving.out" 2> "$DIR/serving.log" < /dev/null &
           echo "$!" > "$DIR/serving.pid"
           for _ in $(seq 60); do grep -q '"composed_serving"' "$DIR/serving.out" && break; sleep 1; done
@@ -2389,6 +2399,61 @@ jobs:
             echo "FAIL: the scan did not pass"; exit 1
           fi
           test "$status" -eq 0
+          date +%s > "$DIR/client-finished"
+      # Mobile checks' own install, with its limits and its one retry; its comment says why each part is so.
+      - name: Install Chromium for the journey in a browser
+        id: chromium
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: apps/mobile
+        run: npx playwright install --with-deps chromium
+      - name: Wait 60 s before the one retry of the Chromium install (DM-59 item 7)
+        if: steps.chromium.outcome == 'failure'
+        run: echo "::warning::the Chromium install failed on its first attempt; retrying once after 60 s" && sleep 60
+      - name: Retry the Chromium install once (DM-59 item 7)
+        if: steps.chromium.outcome == 'failure'
+        timeout-minutes: 6
+        working-directory: apps/mobile
+        run: |
+          left() { pgrep -l -f 'playwright install' || true; pgrep -l -x 'apt-get|dpkg' || true; }
+          echo "left by the first attempt:"; left
+          pkill -KILL -f 'playwright install' || true
+          # A plain signal first: during a download apt-get ends at once, and dpkg can finish a package.
+          sudo pkill -TERM -x apt-get || true
+          for _ in $(seq 30); do test -n "$(left)" || break; sleep 1; done
+          sudo pkill -KILL -x 'apt-get|dpkg' || true
+          sleep 1
+          echo "left now:"; left
+          test -z "$(left)"
+          npx playwright install chromium
+      - name: "AC1: walk the journey in a browser on the same server, and show that its output holds nothing of the run"
+        shell: bash
+        working-directory: apps/mobile
+        env:
+          DIR: ${{ steps.credentials.outputs.dir }}
+        run: |
+          umask 077
+          # The server allows one network address 20 sign-ups a minute, and the client's run has just used most of them.
+          while [ $(($(date +%s) - $(cat "$DIR/client-finished"))) -lt 61 ]; do sleep 1; done
+          set +e
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 CI=1 \
+            GLOW_JOURNEY_ORIGIN=http://127.0.0.1:8081 GLOW_JOURNEY_CODE_PORT=8082 GLOW_JOURNEY_PYTHON=python \
+            GLOW_JOURNEY_LEDGER="$DIR/browser-ledger" \
+            npm run test:journey:browser > "$DIR/journey-browser.log" 2>&1
+          status=$?
+          node journey/scan.ts "$DIR/browser-ledger" 5 "$DIR/journey-browser.log" \
+            && (cd ../../proofs/postgres-ordering && python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/journey-browser.log")
+          scan=$?
+          # A failed case leaves a page's text behind. Nothing of it is kept.
+          rm -rf .work/journey-results
+          set -e
+          if [ "$scan" -eq 0 ]; then
+            cat "$DIR/journey-browser.log"
+          else
+            echo "the full output is withheld: $(grep -c '✓' "$DIR/journey-browser.log" || true) cases passed, $(grep -c '✘' "$DIR/journey-browser.log" || true) failed"
+            echo "FAIL: the scan did not pass"; exit 1
+          fi
+          test "$status" -eq 0
       - name: "AC1: stop the server, and show that its own log holds nothing of the run"
         shell: bash
         working-directory: apps/mobile
@@ -2398,7 +2463,8 @@ jobs:
           kill -TERM "$(cat "$DIR/serving.pid")"
           for _ in $(seq 60); do kill -0 "$(cat "$DIR/serving.pid")" 2>/dev/null || break; sleep 1; done
           if kill -0 "$(cat "$DIR/serving.pid")" 2>/dev/null; then echo "FAIL: the server did not stop"; exit 1; fi
-          node journey/scan.ts "$DIR/client-ledger" 5 "$DIR/serving.log" "$DIR/serving.out"
+          cat "$DIR/client-ledger" "$DIR/browser-ledger" > "$DIR/ledger"
+          node journey/scan.ts "$DIR/ledger" 10 "$DIR/serving.log" "$DIR/serving.out"
           cd ../../proofs/postgres-ordering
           python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/serving.log"
           # One declared event a line, and nothing else: a refusal of the command's own would be a line on its output.

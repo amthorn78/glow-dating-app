@@ -42,6 +42,7 @@ export class Sessions {
   #found: Session[] = [];
   /** Somebody has signed in since the app started. An entry that can only be read after that is not opened over them. */
   #begun = false;
+  #loading: Promise<boolean> | null = null;
   #finishing: Promise<void> | null = null;
   #asked = false;
   /** Told when the server has ended the open session, and when anything that `leaving` says may have changed. */
@@ -60,8 +61,9 @@ export class Sessions {
   }
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
 
-  /** Reads each entry that the store has not answered for. False while one is still unread. */
-  async load(): Promise<boolean> {
+  /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. False while one is still unread. */
+  load(): Promise<boolean> { return this.#loading ??= this.#load().finally(() => { this.#loading = null; }); }
+  async #load(): Promise<boolean> {
     let all = true;
     for (const name of SESSION_NAMES) {
       if (this.#vault.known(name)) continue;

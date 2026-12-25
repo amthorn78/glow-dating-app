@@ -8,6 +8,8 @@ import { TabBar } from '../components/tab-bar';
 import { Page, styles } from '../components/ui';
 import { OnboardingProvider, useOnboarding } from '../onboarding/context';
 import { canAccessRoute, sanitizeDestination } from '../onboarding/routes';
+import { ServerRoot } from '../account/root';
+import { isServerMode } from '../config/development';
 import { developmentPreviewAvailable } from '../config/release-guard';
 import { FontProvider } from '../theme/fonts';
 import { theme } from '../theme/tokens';
@@ -71,5 +73,7 @@ export default function RootLayout() {
     return <SafeAreaProvider><Page><Text style={styles.title}>Development preview unavailable</Text>
       <Text style={styles.body}>This foundation has no production mode.</Text></Page></SafeAreaProvider>;
   }
-  return <SafeAreaProvider><StatusBar style="light" /><ThemeProvider value={navigationTheme}><FontProvider><OnboardingProvider><Navigation /></OnboardingProvider></FontProvider></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><StatusBar style="light" /><ThemeProvider value={navigationTheme}><FontProvider>
+    {isServerMode() ? <ServerRoot /> : <OnboardingProvider><Navigation /></OnboardingProvider>}
+  </FontProvider></ThemeProvider></SafeAreaProvider>;
 }

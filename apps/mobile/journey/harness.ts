@@ -6,14 +6,16 @@
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import type { Kind } from './scan.ts';
 
 const named = (name: string): string => { const value = process.env[name]; if (!value) throw new Error(`${name} is not set.`); return value; };
 export const SERVER = named('GLOW_JOURNEY_ORIGIN');
-const CODE_PORT = named('GLOW_JOURNEY_CODE_PORT'), PYTHON = named('GLOW_JOURNEY_PYTHON'), LEDGER = named('GLOW_JOURNEY_LEDGER');
-const PROOF = fileURLToPath(new URL('../../../proofs/postgres-ordering/', import.meta.url));
+export const LEDGER = named('GLOW_JOURNEY_LEDGER');
+const CODE_PORT = named('GLOW_JOURNEY_CODE_PORT'), PYTHON = named('GLOW_JOURNEY_PYTHON');
+/** Both runs start in `apps/mobile`, by its npm scripts. */
+const PROOF = resolve('../../proofs/postgres-ordering');
 
 const recorded = new Set<string>();
 /** Writes a value into the run's ledger, which `scan.ts` then looks for in all that the job would show. */

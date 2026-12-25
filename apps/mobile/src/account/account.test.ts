@@ -96,6 +96,35 @@ test('the wait after a message is ten seconds for the address that was mailed, a
   assert.equal(await limited('other@example.invalid'), 'wait');
   clock.move(10_000);
   assert.equal(await limited(EMAIL), 'wait');
+  // Once the address is confirmed, a limit on it is one of tries, however lately it was mailed.
+  await account.signUp(EMAIL, PASSWORD); await account.confirm(CODE); await account.signOut();
+  assert.equal(await limited(EMAIL), 'wait');
+});
+
+test('a new code comes by signing in again, and in recovery by asking again: never by the route that sends one again, which the server refuses while a code is pending', async () => {
+  const { server, open } = world(), { account } = await open();
+  await account.signUp(EMAIL, PASSWORD);
+  account.askAgain(); assert.equal(account.getSnapshot().step, 'verify_again');
+  account.haveCode(); assert.equal(account.getSnapshot().step, 'verify');
+  account.askAgain();
+  server.upset('auth/login', () => ANSWERS.codeSent('verify_email', S)); await account.signIn(EMAIL, PASSWORD);
+  assert.deepEqual(said(account), ['verify', 'new_code']);
+  assert.equal(account.back(), true); await settle();
+  account.recover(); await account.askRecovery(EMAIL); await account.recoverAgain(); await account.askRecovery(EMAIL);
+  assert.equal(account.getSnapshot().step, 'recover_code');
+  assert.deepEqual(server.asked.map(({ method, path }) => `${method} ${path.replace('/_allauth/app/v1/', '')}`), ['POST auth/signup', 'POST auth/login', 'POST auth/password/request', 'POST auth/password/request']);
+});
+
+test('Android\'s back button goes back one step, and is the phone\'s own where there is none', async () => {
+  for (const [step, back] of [['signed_out', 'signed_out'], ['verify', 'signed_out'], ['verify_again', 'verify'], ['recover', 'signed_out'], ['recover_code', 'signed_out'], ['recover_password', 'signed_out']] as const) {
+    const made = world(), account = await AT[step]!(made);
+    assert.equal(account.back(), step !== 'signed_out', step); await settle();
+    assert.equal(account.getSnapshot().step, back);
+    // The person has gone back, so the step's token is gone too.
+    assert.equal(made.entries()['glow.code'] !== undefined, back === 'verify', step);
+  }
+  const { account } = await world().signedIn();
+  assert.equal(account.back(), false);
 });
 
 test('an address or a password left empty, and a code that no mail holds, go nowhere', async () => {
@@ -150,6 +179,35 @@ test('from an entry that cannot be read the person can sign in anew, and the old
   store.refuses = () => false;
   await account.front(); await sessions.finish();
   assert.deepEqual([account.getSnapshot().step, server.sessions.map(({ alive }) => alive), entries()], ['signed_out', [false, false], {}]);
+});
+
+test('an old entry that can be read again is ended beside the new sign-in, which the next start then opens', async () => {
+  for (const when of ['before the sign-in ends', 'at the front'] as const) {
+    const { server, store, open, signedIn, entries } = world();
+    await signedIn();
+    store.refuses = (act, name) => act === 'read' && name === 'glow.session.1';
+    const { account, sessions } = await open();
+    account.signInInstead();
+    if (when === 'before the sign-in ends') store.refuses = () => false;
+    await account.signIn('another@example.invalid', PASSWORD);
+    store.refuses = () => false;
+    // Twice at once, as a phone can say it: each entry is still read once and ended once.
+    if (when === 'at the front') await Promise.all([account.front(), account.front()]);
+    await sessions.finish(); await settle();
+    assert.deepEqual([account.getSnapshot().step, server.sessions.map(({ alive }) => alive), Object.values(entries()).map(({ state }) => state)], ['signed_in', [false, true], ['open']], when);
+    assert.equal((await open()).account.getSnapshot().step, 'signed_in');
+  }
+});
+
+test('coming to the front twice at once reads an entry once, so its token is sent once', async () => {
+  const { server, store, open, signedIn } = world();
+  await signedIn();
+  store.refuses = act => act === 'read';
+  const { account } = await open();
+  account.signInInstead(); store.refuses = () => false;
+  await Promise.all([account.front(), account.front(), account.front()]);
+  assert.equal(account.getSnapshot().step, 'signed_in');
+  assert.deepEqual([server.count('tokens/refresh'), server.sessions[0]!.alive], [1, true]);
 });
 
 test('no line of the service\'s own is ever said, and each line of Glow\'s is plain: no password called wrong, no provider, no digit in an error', () => {

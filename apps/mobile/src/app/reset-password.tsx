@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
+import { NewPasswordScreen } from '../account/screens';
 import { Text } from '../components/primitives';
 import { Button, Field, styles } from '../components/ui';
+import { isServerMode } from '../config/development';
 import { useOnboarding } from '../onboarding/context';
 import { FixtureOutcomeControl, OnboardingScreen } from '../onboarding/shell';
 import { FIXTURE_PASSWORD, type FixtureOutcome } from '../onboarding/store';
 
-export default function ResetPasswordScreen() {
+function FixtureResetPasswordScreen() {
   const { state, store } = useOnboarding();
   const [password, setPassword] = useState('');
   const [outcome, setOutcome] = useState<FixtureOutcome>('success');
@@ -27,3 +29,5 @@ export default function ResetPasswordScreen() {
     <FixtureOutcomeControl value={outcome} onChange={setOutcome} />
   </OnboardingScreen>;
 }
+
+export default isServerMode() ? NewPasswordScreen : FixtureResetPasswordScreen;

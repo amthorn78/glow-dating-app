@@ -81,10 +81,10 @@ export class Account {
   async front(): Promise<void> {
     if (!this.#started) return;
     await this.#sessions.wake();
-    if (this.#state.step === 'signed_out' && !this.#state.doing) {
-      // An entry that could not be read when the person chose to sign in anew.
+    if (['signed_out', 'signed_in'].includes(this.#state.step) && !this.#state.doing) {
+      // An entry that could not be read when the person chose to sign in anew. Beside a new sign-in it is ended.
       await this.#sessions.load();
-      if (this.#sessions.open) await this.#open();
+      if (this.#state.step === 'signed_out' && this.#sessions.open) await this.#open();
     } else if (this.#state.step === 'unread') await this.#open();
     else if (this.#state.step === 'unreachable') await this.#run('reaching', () => this.#check('app'));
     await this.#sessions.finish();
@@ -175,7 +175,7 @@ export class Account {
 
   // -- Recovery ------------------------------------------------------------------------------
 
-  recover(): void { if (this.#state.step === 'signed_out' && !this.#state.doing) this.#show({ step: 'recover', notice: null }); }
+  recover(typed = ''): void { if (this.#state.step === 'signed_out' && !this.#state.doing) this.#show({ step: 'recover', notice: null, address: typed.trim() || this.#state.address }); }
 
   askRecovery(email: string): Promise<void> {
     const address = email.trim();
@@ -213,6 +213,13 @@ export class Account {
   }
   async #recoveryOver(notice: NoticeKey): Promise<void> { await this.#dropCode(); this.#show({ step: 'recover', notice }); }
 
+  /** From the code back to the address: in recovery a new code comes by asking again. */
+  async recoverAgain(): Promise<void> {
+    if (this.#state.step !== 'recover_code' || this.#state.doing) return;
+    this.#show({ step: 'recover', notice: null });
+    await this.#dropCode();
+  }
+
   // -- Leaving -------------------------------------------------------------------------------
 
   /** Back to account entry from any step before a sign-in. A code that was asked for is given up. */
@@ -220,6 +227,12 @@ export class Account {
     if (this.#state.doing || !['verify', 'verify_again', 'recover', 'recover_code', 'recover_password'].includes(this.#state.step)) return;
     this.#show({ step: 'signed_out', notice: null });
     await this.#dropCode();
+  }
+  /** Android's own back button. False where it has no step to go back to, and then it leaves the app as ever. */
+  back(): boolean {
+    if (['opening', 'unread', 'unreachable', 'signed_in', 'signed_out'].includes(this.#state.step)) return false;
+    if (this.#state.step === 'verify_again' && this.#code) this.haveCode(); else void this.leave();
+    return true;
   }
   /** From an entry that could not be read: the person signs in anew, and what is there is ended once it can be read. */
   signInInstead(): void { if (this.#state.step === 'unread' && !this.#state.doing) this.#show({ step: 'signed_out', notice: null }); }
@@ -235,7 +248,10 @@ export class Account {
   // -- What the answers do -------------------------------------------------------------------
 
   async #signedIn(pair: Parameters<Sessions['begin']>[0], since: number): Promise<void> {
+    // The address is confirmed, so no message about it is sent again, and no limit is one of messages.
+    this.#mailed = null;
     await this.#sessions.begin(pair, since);
+    await this.#sessions.load();
     // In this order, so that a stop between the two leaves a sign-in and never neither.
     await this.#dropCode();
     this.#show({ step: 'opening' });

@@ -347,10 +347,10 @@ test('a sign-out from each screen with the bar, then back, is account entry', as
   }
 });
 
-/** Text at 200%, as the earlier cases double it: React Native Web always reports the phone's setting as 1. */
+/** Text at 200%, as the earlier cases double it, and its letter spacing with it, as on Android: React Native Web always reports the phone's setting as 1. */
 const scaleText = (page: Page, factor: number) => page.evaluate(by => {
-  const sizes = Array.from(document.querySelectorAll<HTMLElement>('#root div, #root input, #root button')).map(node => [node, parseFloat(getComputedStyle(node).fontSize), parseFloat(getComputedStyle(node).lineHeight)] as const);
-  for (const [node, size, line] of sizes) { node.style.fontSize = `${size * by}px`; if (line) node.style.lineHeight = `${line * by}px`; }
+  const sizes = Array.from(document.querySelectorAll<HTMLElement>('#root div, #root input, #root button')).map(node => [node, parseFloat(getComputedStyle(node).fontSize), parseFloat(getComputedStyle(node).lineHeight), parseFloat(getComputedStyle(node).letterSpacing)] as const);
+  for (const [node, size, line, spacing] of sizes) { node.style.fontSize = `${size * by}px`; if (line) node.style.lineHeight = `${line * by}px`; if (spacing) node.style.letterSpacing = `${spacing * by}px`; }
 }, factor);
 /** Check 4: nothing visible is cut, leaves the page or lies over other words, and every target has its 48 points. */
 const layoutFaults = (page: Page) => page.evaluate(() => {
