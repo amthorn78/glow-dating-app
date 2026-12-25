@@ -10,16 +10,16 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BJ.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `0e3c077` (PR70: SV2-L with C1, DM-119's to DM-121's texts). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
-- **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 (no HDE design decision), OD-81; the repository public (OD-51).
+- **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.23): stage 1: SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L.
-- **Owner directions:** OD-01 to OD-102. **Review log:** DM-01 to DM-123. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-104. **Review log:** DM-01 to DM-123. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (25 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | Nathan, who carries [DM-123](../ephemeral/2026-12-25-dm-123-sv3-p-review.md) to Dev Manager 10 and relays the answer | What the order's key holds, and the correction's forms | Asks Nathan for the answer |
+| App Manager 16 | Nathan, who carries [DM-123](../ephemeral/2026-12-25-dm-123-sv3-p-review.md) to Dev Manager 10 and relays the answer | The order's key and the correction's forms; what depends on HDE waits for the integration plan (OD-104) | Asks Nathan for the answer |
 
 ## Next actions
 
