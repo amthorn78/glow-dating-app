@@ -152,7 +152,8 @@ def _recommend(
     """D6: the batch's state and its entries, in the order of the viewer's fit, the best first, and
     within one fit in the keyed order of this viewer, day and set of priorities (SV3-P's D2 and D5).
     With the setting's ``ranking`` off every ready pair has one fit, so the keyed order is the whole
-    of it; each pair is still asked for, since the port also says which to leave out."""
+    of it; each pair is still asked for, since the port also says which to leave out. The key holds
+    whether ``ranking`` is on, so that order is another one than the ranked page's (DM-123)."""
     if not rows:
         return "empty", []
     port = policy.compatibility_port()
@@ -172,7 +173,9 @@ def _recommend(
         statuses.add(result.status)
         if result.bands is not None:
             apart = fit(own, result.bands) if selection.ranking else 0
-            place = keys.order(viewer_id, selection.today, own, row["account_id"])
+            place = keys.order(
+                viewer_id, selection.today, selection.ranking, own, row["account_id"]
+            )
             ranked.append((apart, place, row))
     if CompatibilityStatus.UNAVAILABLE in statuses:
         return "unavailable", []

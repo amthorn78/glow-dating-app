@@ -549,9 +549,10 @@ stale.
 | `starting_importance`: what each category reads at for a member who has set nothing | 50 | 1 to 100 | `priorities_starting_importance_1_to_100` |
 | `changes_a_day`: how many times a member can change their priorities in a UTC day | 10 | 3 to 50 | `priorities_changes_a_day_3_to_50` |
 
-- **`ranking` off** leaves the keyed order of the day alone. Nothing stored changes, the zero rule
-  stays, and each pair is still asked for. **Switch it off at once if HDE changes its band mix:** the
-  cut that turns a level into a band holds only for the mix it has now.
+- **`ranking` off** leaves only a keyed order of the day, another one than with it on, so the two
+  pages side by side do not show where a fit ends. Nothing stored changes, the zero rule stays, and
+  each pair is still asked for. **Switch it off at once if HDE changes its band mix:** the cut that
+  turns a level into a band holds only for the mix it has now.
 - **`zero_rule` off** makes 0 leave the category out of the order and hide nobody. It is the only thing
   that ends what the rule lets one member work out about another (the
   [SV3-P brief](../planning/sv3-p-discovery-priorities.md), D8). No number here does.

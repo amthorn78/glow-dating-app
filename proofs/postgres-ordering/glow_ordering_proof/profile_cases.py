@@ -6438,6 +6438,7 @@ def _within_one_utc_day(
 
 
 @case("sv3p.a_whole_set_is_saved_read_and_cleared", "SV3-P 5", "SV3-P 6", "SV3-P 7", "D1", "D7")
+@_within_one_utc_day
 def sv3p_saved_and_cleared(ctx: ProfileContext) -> str:
     from glow_persistence.models import OutboxEvent, Preferences
 
@@ -6540,6 +6541,7 @@ def sv3p_saved_and_cleared(ctx: ProfileContext) -> str:
 
 
 @case("sv3p.each_malformed_set_is_refused_with_nothing_written", "SV3-P 6", "D1", "D7")
+@_within_one_utc_day
 def sv3p_refusals(ctx: ProfileContext) -> str:
     member = ctx.ready_member()
     first = ctx.priorities_body(member, "heat", a_set(heat=(80, 95)))

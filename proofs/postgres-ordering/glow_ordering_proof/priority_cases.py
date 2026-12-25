@@ -171,12 +171,23 @@ def _expected(
     ranked = []
     for member in members:
         bands = {name: int(band) for name, band in sample_bands(own, _reference(member))}
-        place = keys.order(viewer.account_id, on, held, member.account_id)
+        place = keys.order(viewer.account_id, on, ranking, held, member.account_id)
         ctx.profiles.ledger.add(place)
         fit = _fit_by_hand(chosen, bands) if ranking else 0
         ranked.append((fit, place, ctx.profile_id(member)))
     ranked.sort()
     return [profile for _, _, profile in ranked], [fit for fit, _, _ in ranked]
+
+
+def _differing(ctx: DiscoveryContext, viewer: Member, members: list[Member], level: int) -> str:
+    """A category in which these people's made-up bands differ in how far they are from ``level``,
+    as the journey's ``_their_order`` finds one. So a set that weighs it gives more than one fit,
+    whatever bands the run's own references make."""
+    for category in CATEGORIES:
+        chosen = a_set(**{category: (100, level)})
+        if len(set(_expected(ctx, viewer, members, category, chosen)[1])) > 1:
+            return category
+    raise CaseFailed("the made-up bands differ in some category")
 
 
 def _order(ctx: DiscoveryContext, viewer: Member, among: list[Member]) -> list[str]:
@@ -375,6 +386,7 @@ def page_follows_the_fit(ctx: DiscoveryContext) -> str:
     members = [ctx.visible() for _ in range(14)]
     # Every edge of the cut, in some category; a level at an importance of 0; and none at all.
     edges = (30, 31, 65, 66, 90, 91, 100, 1)
+    one = _differing(ctx, viewer, members, 31)
     chosen: list[tuple[str | None, Set | None]] = [
         ("heat", a_set(heat=(100, 91), harmony=(60, 1), drive=(30, 50), comfort=(0, 100))),
         (
@@ -385,7 +397,7 @@ def page_follows_the_fit(ctx: DiscoveryContext) -> str:
                 balance=(100, 66),
             ),
         ),
-        ("comfort", a_set(comfort=(100, 31))),
+        (one, a_set(**{one: (100, 31)})),
     ]
     alone: list[tuple[str | None, Set | None]] = [
         ("heat", a_set(heat=(100, None))),
@@ -439,8 +451,10 @@ def page_follows_the_fit(ctx: DiscoveryContext) -> str:
 @_within_one_utc_day
 def one_order_a_day(ctx: DiscoveryContext) -> str:
     """D5: for one viewer over the same people, one set of priorities has one order in a UTC day.
-    Another day, another viewer, and another set that gives the same fits each have another. No
-    statement carries a digest of any of them."""
+    Another day, another viewer, another set that gives the same fits, and the ranking switched off
+    each have another. No statement carries a digest of any of them."""
+    from glow_domain import profile_settings as ps
+
     from glow_ordering_proof.discovery_support import derived_from_secret_key, record_statements
 
     viewer, other = ctx.visible(), ctx.visible()
@@ -468,22 +482,35 @@ def one_order_a_day(ctx: DiscoveryContext) -> str:
         # The first set again: its order is the one it had.
         _save(ctx, viewer, *sets[0])
         expect(_order(ctx, viewer, members) == orders["a set"], "one set's order comes back")
+        # The same set and the same fits, with the ranking off: another order, until it is on again.
+        launch = ctx.current(ps.PRIORITIES)
+        try:
+            ctx.publish(ps.PRIORITIES, {**launch, "ranking": False})
+            orders["ranking off"] = _order(ctx, viewer, members)
+        finally:
+            ctx.publish(ps.PRIORITIES, launch)
+        expect(_order(ctx, viewer, members) == orders["a set"], "and again once it is on")
     expect(
         orders["the next day"] == _expected(ctx, viewer, members, *sets[1], day=tomorrow)[0],
         "the next day's is that day's",
     )
     expect(
-        len({tuple(order) for order in orders.values()}) == len(orders), "each of the four differs"
+        orders["ranking off"] == _expected(ctx, viewer, members, *sets[0], ranking=False)[0],
+        "ranking off: the keyed one of its own",
+    )
+    expect(
+        len({tuple(order) for order in orders.values()}) == len(orders), "each of the five differs"
     )
     from glow_discovery import keys
 
     digests = [
-        keys.order(who.account_id, day, _held(*own), member.account_id)
-        for who, day, own in (
-            (viewer, db_today(), sets[0]),
-            (viewer, db_today(), sets[1]),
-            (viewer, tomorrow, sets[1]),
-            (other, db_today(), sets[1]),
+        keys.order(who.account_id, day, ranking, _held(*own), member.account_id)
+        for who, day, ranking, own in (
+            (viewer, db_today(), True, sets[0]),
+            (viewer, db_today(), True, sets[1]),
+            (viewer, tomorrow, True, sets[1]),
+            (other, db_today(), True, sets[1]),
+            (viewer, db_today(), False, sets[0]),
         )
         for member in members
     ]
@@ -493,7 +520,7 @@ def one_order_a_day(ctx: DiscoveryContext) -> str:
         sent.holds([*digests, *derived_from_secret_key()]) == 0,
         "no statement or parameter carries a digest or a derived key",
     )
-    return f"four orders of 12 people, none alike; none of {len(digests)} digests in a statement"
+    return f"five orders of 12 people, none alike; none of {len(digests)} digests in a statement"
 
 
 @case("priorities.a_save_makes_both_batches_stale", "SV3-P 5", "D5", "D7")
@@ -510,8 +537,12 @@ def a_save_makes_batches_stale(ctx: DiscoveryContext) -> str:
 
     viewer = ctx.visible()
     members = [ctx.visible() for _ in range(6)]
-    chosen = a_set(heat=(90, 95), drive=(40, 20))
-    _save(ctx, viewer, "heat", chosen)
+    # The bands differ in the first. No difference in the second can make up for one in it, since
+    # 90 and 40 times whole numbers up to 3 are never equal: so there is more than one fit.
+    first = _differing(ctx, viewer, members, 95)
+    second = next(category for category in CATEGORIES if category != first)
+    chosen = a_set(**{first: (90, 95), second: (40, 20)})
+    _save(ctx, viewer, first, chosen)
 
     def cursors() -> dict[str, str]:
         """A cursor of each collection, both over everyone: broader's batch comes first, while the
@@ -522,7 +553,7 @@ def a_save_makes_batches_stale(ctx: DiscoveryContext) -> str:
         }
 
     held = cursors()
-    _save(ctx, viewer, "heat", chosen)
+    _save(ctx, viewer, first, chosen)
     for collection, cursor in held.items():
         page = ctx.page(viewer, collection, cursor, 1)
         expect(page["state"] == "ready", f"{collection}: the same set again leaves it fresh")
@@ -533,7 +564,7 @@ def a_save_makes_batches_stale(ctx: DiscoveryContext) -> str:
             reply = ctx.stale(viewer, collection, cursor, f"{collection}: {what}")
             shapes.append(json.dumps(_stale_shape(reply), sort_keys=True))
 
-    _save(ctx, viewer, "heat", a_set(heat=(90, 95)))
+    _save(ctx, viewer, first, a_set(**{first: (90, 95)}))
     stale("a changed set")
     held = cursors()
     _save(ctx, viewer, None)
@@ -544,7 +575,7 @@ def a_save_makes_batches_stale(ctx: DiscoveryContext) -> str:
     expect(len(set(shapes)) == 1, "each the same generic answer")
 
     # A save held at its commit, and a page that starts then: the page waits, and is of one moment.
-    body = ctx.profiles.priorities_body(viewer, "heat", chosen)
+    body = ctx.profiles.priorities_body(viewer, first, chosen)
     ctx.profiles.remember(viewer.account_id, body)
     saving, paging = _Held("before_commit"), _Held()
     save = _Worker(partial(operations.set_priorities, viewer.account_id, body, probe=saving))
@@ -580,7 +611,7 @@ def a_save_makes_batches_stale(ctx: DiscoveryContext) -> str:
         "the batch records the version the save left",
     )
     if db_today() == began:
-        order, fits = _expected(ctx, viewer, members, "heat", chosen)
+        order, fits = _expected(ctx, viewer, members, first, chosen)
         expect(len(set(fits)) > 1, "more than one fit")
         shown = [str(card["profile_id"]) for card in data["items"]]
         expect(shown == order, "and is ordered by the set the save left")

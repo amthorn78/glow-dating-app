@@ -777,7 +777,7 @@ def set_priorities(
             )
             for category, given in (intent["priorities"] or {}).items()
         }
-        clears = not chosen
+        clears = intent["number_one"] is None and intent["priorities"] is None
         refusal = None if clears else priorities.set_refusal(chosen)
         if refusal:
             raise Refused(INVALID_REQUEST, f"priorities:{refusal}")
