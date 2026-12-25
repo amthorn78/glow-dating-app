@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.10 · **Recorded:** 23 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM17-19 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM17-23 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -37,7 +37,7 @@ Each rule gives:
 
 - **Rule:** Every time written into a record, the handoff or a Notion page comes from a clock reading. A scorer request's send time is the one the scoring skill prints in its reading ("Sent …"), never typed. In a shell command, take it from `date -u` through a variable inside the same command that writes it. In a tool call (a Notion or GitHub write), take it from a clock read in an earlier call whose output the write uses. Never type a time, write it from memory, or read the clock in a call sent in parallel with the write.
 - **Check:** the clock's printed line comes before the write and equals the time written; the read-back shows the same time.
-- **Sources:** AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25, AM12-04, AM12-11, AM12-19, AM12-20, AM12-23, AM12-28.
+- **Sources:** AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25, AM12-04, AM12-11, AM12-19, AM12-20, AM12-23, AM12-28, AM17-20.
 - **Changed:** AM9-04 had the records script take the time as an argument. AM10-17 and AM10-18 moved the clock into the writing command, with no typed time. AM11-25 extended the rule to tool writes and excluded a clock read sent alongside the write. AM2-05's own step, printing the UTC time beside each scorer request, is now done by the scoring skill, which prints the send time in its reading (DM-76).
 - **Home:** PF02.
 
@@ -54,7 +54,7 @@ Each rule gives:
 
 - **Rule:** The sweep's search terms include, besides the old phrase: a met condition's own words ("conditional on", "pending", "until"); a replaced setting's name and its state in plain words; a replaced design's own words (such as "keyed"); and, for a new rule, the action it forbids under every name it goes by (for OD-58: re-run, rerun, delete, "goes to Nathan"). The search covers `docs`, `.github`, code comments and every governing text, not only the brief or the line being replaced. They include a role holder's name when a manager or Dev Manager changes, in every brief's status line. For a claim found false, or a stale sentence a session reports in one place, they include the claim's own words, searched in every docstring and document before that place is treated as the only one.
 - **Check:** the batch's record or commit lists each term searched; no living document matches.
-- **Sources:** AM3-22, AM9-12, AM10-09, AM11-14, AM13-12, AM14-01, AM14-06, AM15-02, AM16-21.
+- **Sources:** AM3-22, AM9-12, AM10-09, AM11-14, AM13-12, AM14-01, AM14-06, AM15-02, AM16-21, AM17-23.
 - **Changed:** 1.9 added the role holder's name and the false claim's words.
 - **Home:** PF02, adding to the manager workflow, step 5, "Supersession sweep".
 
@@ -434,7 +434,7 @@ Each rule gives:
 
 - **Rule (cited):** *every*, *no* or *never* only after tracing each path; a source's qualifiers in its own words; every count in a message to Nathan checked against its source; what clears a stuck state named. PF02 adds: "no record names this", "none is known" or "new" is said only after a search of the repository for the thing itself.
 - **Check:** as the checklist states.
-- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03, AM16-12, AM16-14, AM16-15, AM16-17, AM16-19, AM16-24, AM16-27, AM16-28, AM17-05, AM17-06, AM17-08.
+- **Sources:** AM5-08, AM7-06, AM7-08, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM11-16, AM13-09, AM15-03, AM16-12, AM16-14, AM16-15, AM16-17, AM16-19, AM16-24, AM16-27, AM16-28, AM17-05, AM17-06, AM17-08, AM17-22.
 - **Home:** the manager workflow, "Claims: a checklist" (DM-01 P8); PF02 for the search before "no record".
 
 #### PF02-R52 — Trace a state's end, cite only lines read, and keep a bound's hedge
@@ -456,7 +456,7 @@ Each rule gives:
 
 - **Rule:** Give an implementer's claim (a live result, a completeness claim, a statement about build output) as the session's until a review or the manager's own check confirms it, and name the view or check behind a live result cited as a decision's basis. A verification that meets "any", "every" or "all" tries at least two forms the session did not list, records each with its result, and still attributes the claim. A residual said to be reachable "only through" one route is tested against every input that reaches the check. No test over source proves "through any binding", so the manager never makes such a claim in its own words, and a brief asks for named forms and a stated guarantee with its limits. A session's claim is not turned into an instruction or a line of the record's own voice before it is checked. Before a verification is written, each sentence that the session adds to a guide or changes there, and each row of its own list for the review, is read against the code line it speaks of; a changed sentence also against what it said before.
 - **Check:** the record attributes the claim and lists the manager's own forms with their results; the verification names each added or changed sentence, and each row, that it did not check.
-- **Sources:** AM3-13, AM5-06, AM8-21, AM9-03, AM12-15, AM13-08, AM15-02, AM17-03, AM17-07.
+- **Sources:** AM3-13, AM5-06, AM8-21, AM9-03, AM12-15, AM13-08, AM15-02, AM17-03, AM17-07, AM17-21.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" (DM-01 P8). The addition is AM9-03's, as DM-38 4.1 and 4.2 strengthen it.
 
 #### PF02-R55 — Follow a stray read to every result
@@ -593,15 +593,15 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 
 | Mechanism | Count | Entries | Rules |
 |---|---|---|---|
-| A time written before the clock was read, or not captured | 7 | AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25 | R01 |
-| A supersession sweep that missed a home, a term or Notion | 23 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26, AM12-40, AM12-45, AM13-12, AM14-01, AM14-06, AM15-02, AM16-21, AM16-23 | R02 to R05 |
+| A time written before the clock was read, or not captured | 8 | AM2-05, AM9-04, AM10-17, AM10-18, AM11-03, AM11-07, AM11-25, AM17-20 | R01 |
+| A supersession sweep that missed a home, a term or Notion | 24 | AM3-08, AM3-10, AM3-22, AM4-07, AM5-10, AM5-13, AM5-22, AM9-12, AM10-09, AM11-11, AM11-12, AM11-14, AM11-15, AM11-20, AM11-26, AM12-40, AM12-45, AM13-12, AM14-01, AM14-06, AM15-02, AM16-21, AM16-23, AM17-23 | R02 to R05 |
 | A Notion status left stale in a property, body or row the update did not touch | 9 | AM3-23, AM5-02, AM5-03, AM5-07, AM5-09, AM8-07, AM12-38, AM13-13, AM13-17 | R08 to R10 |
 | A Notion read-back that checked only the edited strings, leaving standing lines stale | 28 | AM3-09, AM8-11, AM8-13, AM8-22, AM9-01, AM9-07, AM10-05, AM10-08, AM10-20, AM10-21, AM10-22, AM11-02, AM11-08, AM12-35, AM12-36, AM12-41, AM13-06, AM13-10, AM13-22, AM13-24, AM14-05, AM15-01, AM15-10, AM15-16, AM15-19, AM16-02, AM16-04, AM16-07 | R09, R11, R12 |
 | An edit that replaced a list or an opening but left the sentence after it | 4 | AM10-07, AM11-02, AM11-08, AM11-19 | R06, R11, R16 |
 | A later push that cancelled an earlier push's runs, a run of record among them | 8 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03, AM16-05 | R33, R35; R21 and R07 for the errors that forced a correcting push |
-| A session's or a source's claim repeated without checking | 14 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11, AM17-03, AM17-07 | R17, R28, R29, R53, R54 |
+| A session's or a source's claim repeated without checking | 15 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11, AM17-03, AM17-07, AM17-21 | R17, R28, R29, R53, R54 |
 | A count or figure not derived from its source | 18 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-15, AM16-18, AM17-01 | R51 to R53 |
-| A summary that said more than, or other than, its source | 23 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19, AM16-22, AM16-24, AM16-27, AM16-28, AM16-29, AM17-05, AM17-06, AM17-08 | R13, R46, R50 to R52, R59 |
+| A summary that said more than, or other than, its source | 24 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19, AM16-22, AM16-24, AM16-27, AM16-28, AM16-29, AM17-05, AM17-06, AM17-08, AM17-22 | R13, R46, R50 to R52, R59 |
 | Something named in a brief, prompt or proposal without reading the code | 24 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20, AM16-13, AM16-14, AM16-16, AM16-17, AM16-20, AM17-09, AM17-11, AM17-13, AM17-16, AM17-17 | R14, R15, R23 to R25, R51, R57 |
 | An earlier test, case, reader, list or entry that a brief or prompt did not name | 20 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17, AM16-25, AM16-26, AM17-02, AM17-10, AM17-14, AM17-18 | R14, R23, R25, R30 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |

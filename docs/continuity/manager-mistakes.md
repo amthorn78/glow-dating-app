@@ -346,8 +346,20 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-17 | 25 Dec 2026 | accuracy | A carried entry says of a pause that failed that it "was not saved but still holds", and asks the real profile to say so. That is the sample store's way. On the server a pause that failed hides nobody, so the entry asked for a false sentence that would hurt a member. The manager had not read the server's `set_visibility`. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-127, BN1) |
 | AM17-18 | 25 Dec 2026 | completeness | Five points of AC1-A were carried to the wrong item: three to AC2 and two to AC3, against PF01 §8, where the first tab's screens are AC3's and the profile is AC2's. And one was carried nowhere: when the buttons that repeat a tab go, a member with no bar needs another way to those screens. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-127, BN2) |
 | AM17-19 | 25 Dec 2026 | completeness | A row put into AC1-B's table has `rendered/look.spec.ts` look for split words. The manager had not tried it. It fails on the case's first screen, on a file that AC1-B may not change, and would have stopped that session. Breaks PF02-R25, a repeat | Dev Manager 10 (DM-127, BN3) |
+| AM17-20 | 25 Dec 2026 | accuracy | Twice, the time of a branch listing was written into Notion ahead of the clock: 17:00 for 16:31, and 18:00 for 17:55 (UTC). Breaks PF02-R01, a repeat | App Manager 17, in each sync's read-back |
+| AM17-21 | 25 Dec 2026 | accuracy | AC1-A's verification passed its check 4, "no label is cut with text at 200%", on a case that enlarges every element but the titles. The manager had read the case, and not what its selector leaves out. Breaks PF02-R54 | AC1-B's session |
+| AM17-22 | 25 Dec 2026 | accuracy | AC1's brief, check 6: "A stop at any point leaves the sign-out to be finished, and opens no private screen." A stop between the press and the end of the mark's one write does neither, and nothing can change that. D9 itself claims less. Breaks PF02-R51 | AC1-B's session, by its table of stops |
+| AM17-23 | 25 Dec 2026 | accuracy | Since SV3-P, the discovery suite's `SECRET_KEY` keys the order of recommendations. The carried entry named the workflow's comment that says otherwise, and not the CI policy, which said the same (App Manager 16's batch). Breaks PF02-R03, a repeat | AC1-B's session |
 
 ## App Manager 17
+
+### AM17-20 to AM17-23 — Two times, two claims and a sweep (accuracy)
+
+- **What happened:** a listing's time was written from an estimate, twice (AM17-20). A test's name was taken for what the test does: "text at 200%" left the titles as they were (AM17-21). A check promised "any point", while the design it checks has one write before which nothing is stored (AM17-22). And a stale sentence, reported in one file, was not looked for by its own words in the others (AM17-23).
+- **Caught by:** the manager's read-back; and AC1-B's session, for the other three.
+- **Effect:** the two times stood in Notion for minutes. AC1-A's screens do hold with the titles in, by two runs. The brief's check 6 stands as written until the Dev Manager's words replace it. The CI policy said something untrue of the discovery suite's key for a day.
+- **Correction:** AC1-A's record says what the case did not show, and AC1-B C1 closes it; the CI policy is corrected; the pre-merge read is asked for check 6's words.
+- **Prevention:** PF02-R01, R03, R51 and R54 stand.
 
 ### AM17-17 to AM17-19 — Three faults in what was carried from AC1-A's review (accuracy, completeness)
 

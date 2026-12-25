@@ -177,3 +177,36 @@ What was looked for beyond the brief, and what was found:
 - **The journey's folder** is `apps/mobile/journey/`, by the prompt's words. `testing.ts` is in `src/account/`, as chat's is, and the second root cannot reach it.
 - **The browser's run waits** until a minute has passed since the client's, because the server allows one address 20 sign-ups a minute.
 - **Text on a phone set to very large type** was measured in Chromium alone.
+
+## Manager verification of AC1-B (25 December 2026)
+
+App Manager 17 read the change whole at its code head, `2fe1e2f`, with its tests, the workflow, the guides and this record, against the brief's revision 2, DM-126, DM-127 and the prompt. **The manager finds each decision of D6 to D12 in the code, in the owned paths, with no earlier assertion changed but those that the prompt names, and two faults in what the app does.** The branch is merged into the manager branch, and [correction C1](../../ephemeral/2026-12-25-ac1-b-c1-prompt.md) comes before the review.
+
+- **The run of record,** 51834175717: a push of `2fe1e2f`, first attempt, fourteen of fourteen jobs, "Application checks passed". **The new job's steps and log, read one by one:** each step ran but the two retries of an install; 3 cases of the scan, 3 of the bundles, 15 without a browser, 8 in Chromium; 250 tokens, 36 passwords, 22 codes and 22 addresses looked for in the server's log, and none found; the container, the credentials and the ledgers removed. It uploaded nothing.
+- **The workflow's change, read whole:** the job, its place in both of the gate's lists, the Mobile job's 30 minutes, and comments. No other job's steps change. **The trusted classifier,** from `main`: `"full": true`. **The diff:** 60 files, each an owned path.
+- **The new package:** the lockfile and the inventory gain one entry, `expo-secure-store` 58.0.4, as in the manager's own trial of the install.
+- **Run again by the manager,** after a clean install from the pushed lock: types, lint, Expo's own check and the 826 unit tests; the pages exported in `server` mode, and the six screens looked at with stubbed answers. All pass. The manager starts no database, so the two journeys are CI's.
+- **The manager's own reversals,** 26, each in a copy, against the unit tests of `src/account`, `src/api` and `src/components`. **Sixteen failed a test.** Of the ten that did not, three change nothing that can be seen, three are held by the journey's job, by reading, and one, Android's back button, waits for a phone. **Three matter, and C1 has them:** the start that finishes an old sign-out, the listener that tells the client that the app is in front, and a write that failed after it took effect.
+
+**The two faults,** each shown by a trial on the session's own stand-ins:
+
+| Fault | What happens | Against |
+|---|---|---|
+| A sign-in made after secure storage did not answer is never stored, though it answers again | "This device could not store your sign-in" stays, no return to the front changes it, and the app opened again is signed out, with the session alive on the server | D7: a write that fails is tried again at the front |
+| A sign-out whose mark cannot be written says so only when the first attempt to end the session is over | For as long as the server is silent the screen says "You are signed out.", and the app closed and opened then is signed in | D9: the screen says it if the mark could not be written |
+
+**What the session addresses to the manager:**
+
+| Point | The manager's answer |
+|---|---|
+| The brand's title "Choose a new password." is split at 320 points with text at 200% | **Left as it is, and carried** to AC2 for the brand, with the lines that the session wrote. One word, at the smallest width and twice the text. The measure's one point of room is right: that word is as wide as the page |
+| Check 6's gap, between the press on "Sign out" and the end of that write | **Right, and it cannot be closed:** nothing can be stored before it is written. The check's "at any point" says too much (AM17-22). The pre-merge read is asked for its words |
+| A sign-in whose answer is lost leaves a session for up to 30 days | **A stated limit.** No device holds its token, and a new password ends it |
+| Android's package does not report a write that failed | **Carried** to P09.2, with what else only a phone shows |
+| `rendered/look.spec.ts` never enlarges a title | **Right** (AM17-21). C1, Part 3. AC1-A's record says so now |
+| The CI policy on the discovery suite's `SECRET_KEY`; the guide on Docker | **Right, both corrected** with this section (AM17-23). So is the policy's count of the gate's jobs, which stayed at eleven in one sentence |
+| Docker's daemon started by hand; some reads in the session's own shell | **Accepted:** the prompt allows a throwaway database, and the shell had passed the names check |
+
+**One point of the manager's own:** after a sign-out, account entry still shows the address of the person who left. The brief does not say what becomes of it, so C1 leaves it alone. The review and the pre-merge read are asked, and AC2 has the entry.
+
+**Next:** C1, in the same session; its verification; a draft pull request and its run; the exact-head review of the whole, with its threat model.
