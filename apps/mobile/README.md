@@ -44,17 +44,17 @@ Recommended and broader discovery use finite queues with accessible browsing con
 
 ## The look
 
-**One file holds every colour, text style and measure:** `src/theme/tokens.ts`, the night theme. It is generated from the brand's token source in `amthorn78/glow-docs`, which the app cannot read when it is built. Never edit it. To take a changed value, run the script with a clone of that repository and, if it is not the clone's `HEAD`, the commit to read:
+**One file holds every colour and text style, and the brand's own measures:** `src/theme/tokens.ts`, the night theme. A few sizes that belong to one component are written there. It is generated from the brand's token source in `amthorn78/glow-docs`, which the app cannot read when it is built. Never edit it. To take a changed value, run the script with a clone of that repository and, if it is not the clone's `HEAD`, the commit to read:
 
 ```sh
 node scripts/theme-tokens.mjs <path of a glow-docs clone> [commit]
 ```
 
-The file's header names the commit, the source's SHA-256 and its own body's, so a hand edit fails a test. `src/theme/tokens.test.ts` repeats the brand's contrast checks on it, and `src/theme/only-tokens.test.ts` finds a colour or a text style written anywhere else in `src/` or in `app.config.ts`. Use the styles of `src/components/ui.tsx`, and `Text`, `TextInput` and `Pressable` from `src/components/primitives.tsx`: they hold the stand-in font and the focus ring.
+The file's header names the commit, the source's SHA-256 and its own body's, so a hand edit fails a test. `src/theme/tokens.test.ts` repeats the brand's contrast checks on it, and `src/theme/only-tokens.test.ts` looks for a colour or a text style written by hand anywhere else in `src/` or in `app.config.ts`, in the forms that it lists; the rendered cases read what was drawn. Use the styles of `src/components/ui.tsx`, and `Text`, `TextInput` and `Pressable` from `src/components/primitives.tsx`: they hold the stand-in font and the focus ring.
 
 **Fonts** are files of the app, loaded beside the screens and never in front of them (`src/theme/fonts.tsx`). Until one has loaded, or if it never does, the phone's own font stands in at the same size and weight. Each file has a family name of its own, so no style sets a weight beside one.
 
-**The tab bar** (`src/components/tab-bar.tsx`) is drawn under the one stack, on `/recommended`, `/explore`, `/matches`, `/conversations` and `/profile`; every other screen opens over the tabs. `tabsFor` in `src/components/tabs.ts` says who sees it: three tabs with every requirement met, the second and the third while the profile is paused and nothing else is missing, none otherwise. A profile counts as paused from the moment the member asks for it, so a pause that is being saved, or that failed, keeps the two tabs. **It guards nothing.** `canAccessRoute` decides what opens, and a member in onboarding still opens the second and third tabs' screens without a bar. A tab goes back to its screen with `router.dismissTo`, so tabs never pile up screens. When the measured labels do not fit side by side, the bar takes a row for each tab.
+**The tab bar** (`src/components/tab-bar.tsx`) is drawn under the one stack, on `/recommended`, `/explore`, `/matches`, `/conversations` and `/profile`; every other screen opens over the tabs. `tabsFor` in `src/components/tabs.ts` says who sees it: three tabs for a member who can be discovered (the app's stage `eligible`), the second and the third while the profile is paused and nothing else is missing, none otherwise. A profile counts as paused from the moment the member asks for it, so a pause that is being saved, or that failed, keeps the two tabs. **It guards nothing.** `canAccessRoute` decides what opens, and a member in onboarding still opens the second and third tabs' screens without a bar. A tab goes back to its screen with `router.dismissTo`, so tabs never pile up screens. When the measured labels do not fit side by side, the bar takes a row for each tab.
 
 | Asset | Source | Licence |
 |---|---|---|

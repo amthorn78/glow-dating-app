@@ -342,8 +342,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-13 | 25 Dec 2026 | accuracy | AC1-A's prompt says who sees the tab bar by the saved state alone. The store counts a member as paused from the moment they ask, which the manager had read (`pauseRequested`). So the bar went away while a pause was being saved, and stayed away after one that failed. Breaks PF02-R14, a repeat | AC1-A's session, which asked and left the rule as it was |
 | AM17-14 | 25 Dec 2026 | completeness | AC1-A's prompt lists the tests that read source files, without `display-rule.test.ts`, which edits the chat screen's import line. It was in the manager's own notes of the sweep. Breaks PF02-R25, a repeat | AC1-A's session |
 | AM17-15 | 25 Dec 2026 | process | The TypeSafe reading in a prompt's header names a mode of Claude Code, and the word alone switched it on, against the reading itself, which had it off. Eight agents ran one review. No rule covered it | AC1-A's session |
+| AM17-16 | 25 Dec 2026 | accuracy | AC1-A's prompt gives a reason for a rule on fonts: Android "looks for another file" when a weight stands beside a bundled face. For a face that is loaded as the app runs, it applies the weight to that face. The manager wrote it from memory of the documentation, and a comment in the code repeats it. The rule itself is right. Breaks PF02-R14, a repeat | AC1-A's exact-head review, finding 3 |
 
 ## App Manager 17
+
+### AM17-16 — A reason about Android, from memory (accuracy)
+
+- **What happened:** AC1-A's prompt told the session to set no `fontWeight` beside a bundled typeface, and gave a reason that holds for typefaces built into the app, and not for ones loaded as it runs. The installed source says so in a comment of its own (`ReactFontManager.kt`, `getTypeface`).
+- **Caught by:** AC1-A's exact-head review.
+- **Effect:** none on what the app does. A comment in `src/theme/type.ts` gives the false reason.
+- **Correction:** the comment goes to AC1-B, whose owned paths gain the file.
+- **Prevention:** PF02-R14 stands: a mechanism named in a prompt is read in the installed source first, a platform's included.
 
 ### AM17-13 to AM17-15 — What AC1-A's prompt got wrong (accuracy, completeness, process)
 
