@@ -1,4 +1,4 @@
-# Current handoff — App Manager 16 (24 December 2026; SV3-P is built and verified; its exact-head review is next)
+# Current handoff — App Manager 16 (25 December 2026; SV3-P's review asks for a correction; DM-123 is next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,22 +13,22 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 (no HDE design decision), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.23): stage 1: SV3-P (OD-87), AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L.
-- **Owner directions:** OD-01 to OD-102. **Review log:** DM-01 to DM-122. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-102. **Review log:** DM-01 to DM-123. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
-## Waiting checkpoint (24 December 2026)
+## Waiting checkpoint (25 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 16 | The pull request's run on this commit, and Codex, asked once; then Nathan, who starts the review and relays its report | SV3-P's exact-head review, from [its prompt](../ephemeral/2026-12-24-sv3-p-review-prompt.md), in either environment (DM-120, BG8) | Diagnoses a failed run (OD-21); asks Nathan for the report |
+| App Manager 16 | Nathan, who carries [DM-123](../ephemeral/2026-12-25-dm-123-sv3-p-review.md) to Dev Manager 10 and relays the answer | What the order's key holds, and the correction's forms | Asks Nathan for the answer |
 
 ## Next actions
 
-1. **SV3-P, the discovery priorities of OD-87 and OD-102** (PF01 §8, "Server slices"): [its brief](../planning/sv3-p-discovery-priorities.md), revision 3, holds DM-122's words (`4a85885`, BI1 to BI8). It is built, verified and on the manager branch (code `bc9abfa`; [the record](../testing/evidence/2026-12-24-sv3-p-discovery-priorities.md)). **Next:** the full exact-head review; DM-123, with the session's question on the order's key ("Deferred conditions"); any correction; the merge. **SV2-L is closed** ([the receipt](../testing/evidence/2026-12-24-sv2-l-change-limits.md), "The merge: SV2-L is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **SV3-P, the discovery priorities of OD-87 and OD-102** (PF01 §8, "Server slices"): [its brief](../planning/sv3-p-discovery-priorities.md), revision 3, holds DM-122's words (`4a85885`, BI1 to BI8). It is built and on the manager branch (code `bc9abfa`; [the record](../testing/evidence/2026-12-24-sv3-p-discovery-priorities.md)), in PR71. [Its exact-head review](../testing/evidence/2026-12-25-sv3-p-review.md) asks for changes. **Next:** DM-123; the brief's revision 4 and the correction, C1; its review; DM-124, the pre-merge read; the merge. **SV2-L is closed** ([the receipt](../testing/evidence/2026-12-24-sv2-l-change-limits.md), "The merge: SV2-L is closed"). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
-## Branches and PRs (24 December 2026)
+## Branches and PRs (25 December 2026)
 
-- **Open PRs:** one, a draft, from the manager branch: SV3-P. It opens on the commit that holds this line.
+- **Open PRs:** one, a draft, from the manager branch: PR71 (SV3-P).
 - **Remote branches, seven:** `main` (`0e3c077`); `claude/awesome-thompson-wm2tut` (`085dbae`, SV3-P's session, merged here; the cleanup takes it); `claude/practical-maxwell-nw906f` (App Manager 16's); `claude/dev-manager` (`4a85885`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

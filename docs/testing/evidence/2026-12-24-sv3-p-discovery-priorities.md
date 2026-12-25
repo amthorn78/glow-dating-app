@@ -344,3 +344,31 @@ App Manager 16 read the application's diff whole at its code head, `bc9abfa`, wi
 
 **Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](../../ephemeral/2026-12-24-sv3-p-review-prompt.md), with its threat model.
 
+## Exact-head review of SV3-P (25 December 2026)
+
+- **The review:** an independent session in `Glow App - No Stream`, from the review prompt's revision 1 at `9641652`, of code head `bc9abfa` ([its report](2026-12-25-sv3-p-review.md)). **Verdict: changes requested. Three findings are should-fix and four are nits.** It found no defect that is already on `main`. Start gate and classification passed.
+- **How the report came:** Nathan relayed the session's closing note. The manager read the report itself in the review session and stored it word for word.
+- **What it ran:** the API's 1084 tests, the proof's 514, the contract's 60 and 1108, lint, format and types; the profile, discovery and composed suites on a local PostgreSQL 16.16, 98, 76 and 54 cases, with four probes of its own beside them; 27 reversals.
+- **What it read on GitHub:** PR71's run 51687331645 on `9641652`, thirteen of thirteen jobs. **Codex** refused on the account's usage limits at 23:35:55 UTC on 24 December, which does not block (OD-100). So this review is the only independent reading.
+
+| Finding | What | The manager's check | Disposition (App Manager 16; the forms go to DM-123) |
+|---|---|---|---|
+| 1, should fix; a security boundary | The order's key does not hold the `ranking` switch. A page with it off beside a page with it on shows where every fit ends | **Right,** as the manager's own model had it: every edge in 300 of 300 crowds, and none with the switch in the key | A correction, C1: the switch joins the key |
+| 2, should fix; a security boundary | Nor does it hold the viewer's own chart. A page under a new chart keeps every place and changes the fits | **Right.** On 300 made-up crowds the two pages leave no doubt: move one edge by one place, and they contradict it. Not reachable today, since the sample resolver gives an account one reference for good (`chart_fixtures.py`, `_tag`) | C1 takes it too: the chart's engine reference joins the key. The review's prompt had asked what else belongs there; the manager had modelled the switch alone |
+| 3, should fix; a claim that C17 and P11 rest on | The brief's D8 says that one account can use two dates at launch. It can use any number of times and places on each | **Right,** by the code: `count_correction` returns at once where the date is the one held | The brief's words, and the P11 plan (AM16-27) |
+| 4, nit | Two cases expect "more than one fit" of made-up bands, and can fail by chance | **Right:** 1 in about 4,300 for the first, by the manager's own sum | C1, which opens that file: the case makes sure of it |
+| 5, nit | Two profile cases compare `changes_left` over two saves, with no guard for midnight, UTC | **Right.** This record's line on midnight says that such cases run once more. Two do not | C1: the guard the others have |
+| 6, nit | Eight places in this record, two guides and a docstring | **Right,** each read. One is the manager's: the P11 plan's entry on the database's log does not name the priorities | C1 takes the record, the guides and the docstring. The P11 plan's entry gains the priorities now |
+| 7, nit | No offline test sees the zero rule's switch read the wrong way round. And the writer takes an empty object for a clearing, where only the parser stops it | **Right.** The manager had found the first | C1: an offline test, and one line in the writer |
+
+**One thing the manager adds to finding 2.** With the chart in the key, a birth time a minute away gives nearly the same fits in a new order. Nothing counts such a save. On the same crowds two such looks show every edge exactly in 69 of 100, and three in 95; with 2 in 100 of the bands changed at each look, three looks still place nearly every edge to within three people. So the key closes the certain leak, where two charts really differ. **Only a limit on giving new birth details closes the rest,** and real charts make it matter. It goes to DM-123, for P11B.
+
+**The other form, tried and not proposed:** each candidate's own fit in the key, in place of the chart. The same birth details again would then tell nothing. But two charts that really differ would share the places of everyone whose fit stays, and on the same crowds that still narrows the edges down.
+
+**From its threat model,** two ways that nothing stops, and that the brief does not say:
+- **The zero rule is no block.** The person it hides can move or clear their own number one, is then seen again, and a match made then stays. The brief's D3 and AC3's notice are to say so.
+- **A known person's birth details,** typed in by someone else, show that person's bands with everyone shown, once charts are real. That is C17's and P11B's, with finding 3.
+
+**The manager's trial of the form** (a copy of `9641652`, no database): the key with both parts, and the writer's line, 20 changed lines before docstrings. Two of the API's 1084 tests move, both the order's own (`OrderKeyTests` and `RankingTests`), and none of the proof's 514; format and types pass. Three places in the database suites work out the order by hand, and move with it.
+
+**Next:** DM-123, for the forms and the kind of review; then C1.

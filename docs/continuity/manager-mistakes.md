@@ -324,8 +324,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-24 | 24 Dec 2026 | accuracy | SV3-P's brief, revision 2, made three claims stronger than its design. D5 said that one order for a day tells less than new draws; to someone who keeps changing their priorities it tells more. D8 said that the limit on changes slows what the zero rule tells; four saves give it. And "no other control leaves people out", in the brief and in PF01 1.23, forgets the "show me" sets, the age range and the distance. No effect: corrected before the prompt. Breaks PF02-R51, a repeat | Dev Manager 10, in DM-122 (BI1, BI4, BI8) |
 | AM16-25 | 24 Dec 2026 | completeness | The same brief left out three things. The P11 plan's "Recommendations from a random 100" asks for the opposite of D2, and was not named. The manager's own trial refused a save without a number one, and the brief did not say so. And a member could not take back what they had set. No effect: corrected before the prompt. Breaks PF02-R30, a repeat | Dev Manager 10, in DM-122 (BI2, BI5) |
 | AM16-26 | 24 Dec 2026 | completeness | SV3-P's prompt put the new command into the profile suite's `pointers.one_order_in_every_transaction`, and did not see that a later case, on stored digests, holds the whole list of commands (`COMMAND_OPERATIONS`). The session had to extend a list on how a request is kept, which the prompt told it to stop at, and asked. The search was for the settings, the routes and the kinds of write, not for the commands. No effect: the check is wider. Breaks PF02-R25, a repeat | The implementation session |
+| AM16-27 | 25 Dec 2026 | accuracy | SV3-P's brief, D8, says that one account can use two birth dates at launch, as the measure of what one account can try. SV2-L counts the date alone. Another time or place on the same date is another chart, and nothing counts it. C17's answer and P11 would have rested on the sentence. Breaks PF02-R51, a repeat | SV3-P's exact-head review |
 
 ## App Manager 16
+
+### AM16-27 — A limit named by what it counts, and not by what it leaves (accuracy)
+
+- **What happened:** D8 measures how many invented birth dates a person can try. It says "One account can use two dates at launch (SV2-L)". True of dates. But a chart comes from the date, the time and the place, and `count_correction` looks at the date alone. The manager had written SV2-L's brief too, whose limit is on the date, and did not set the two side by side.
+- **Caught by:** SV3-P's exact-head review, by reading and with a probe on the database.
+- **Effect:** none yet. The sentence is there for C17's answer and for P11, which would have taken two for the number.
+- **Correction:** the brief's D8 and the P11 plan, with DM-123's words.
+- **Prevention:** PF02-R51 as it stands. A limit cited as a bound is followed to what it leaves uncounted, in its own code.
 
 ### AM16-26 — A list of commands that the prompt's own addition had to extend (completeness)
 
