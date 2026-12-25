@@ -334,8 +334,21 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-05 | 25 Dec 2026 | accuracy | DM-125 says that both chance failures are carried "with the repair written down". The carried entry had one for the new case and none for the scans' eight digits. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-125, BL5) |
 | AM17-06 | 25 Dec 2026 | accuracy | Two statements on the review's findings were traced along one path only. The brief gave one reason for S1 at every setting; at launch it is the count alone that refuses the member. And N1's "At 1 each is refused and nothing is lost", in the carried entry and the record, is not so once support has lifted the limit. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-125, BL1 and BL2) |
 | AM17-07 | 25 Dec 2026 | accuracy | The contract guide's paragraph on the limits said that the first birth date does not count. SV2-L2's session replaced that sentence, and the manager's verification, and then its repair of N3, let the fact go. The next sentence says that a new date counts at either writer. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-125, BL4) |
+| AM17-08 | 25 Dec 2026 | accuracy | AC1's brief says that one provider's store "builds every sample back-end", and that one file holds "every text style". The store makes three, and two web buttons set their own styles. The manager had read the store and the file, and not searched for the rest. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-126, BM2) |
+| AM17-09 | 25 Dec 2026 | completeness | AC1's owned paths left out files that each session must change: for AC1-A the header's word and four folders of screens; for AC1-B a test that pins the gate's list, the test of the mode's guard, the link filter and two guides. AC1-B would have failed CI. Breaks PF02-R23, a repeat | Dev Manager 10 (DM-126, BM2) |
+| AM17-10 | 25 Dec 2026 | completeness | AC1's brief did not list six carried entries that name its files or its subject, and sent others on to AC2, AC3, P09 and P11B without a line under any of them. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-126, BM2 and BM9) |
+| AM17-11 | 25 Dec 2026 | accuracy | AC1's brief has the screen offer a new code after a failed one. The server refuses that while a code is pending (409), which SV1's own record says (F-7). The manager named the step and did not read the route. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-126, BM9) |
+| AM17-12 | 25 Dec 2026 | accuracy | Two pairs of sentences in AC1's brief do not agree: who sees the tab bar (D5), and whether a refresh with no answer may be sent a third time (D8 and check 5). Breaks PF02-R18, a repeat | Dev Manager 10 (DM-126, BM4 and BM7) |
 
 ## App Manager 17
+
+### AM17-08 to AM17-12 — Five gaps in AC1's brief, found at its first read (accuracy, completeness)
+
+- **What happened:** the manager wrote AC1's brief in the turn that closed SV2-L2. It read the app's layout, its store, its style file and the server's identity suite, and tried the web export. It did not search the app for the other places that hold a colour, a style, a sample or the mode (AM17-08, AM17-09), the workflow's tests for the gate's list (AM17-09), or the carried-items file for each owned file's name (AM17-10). It wrote what the screen does after a failed code from the contract guide, and did not read the resend route (AM17-11). And it did not set the sentences on the bar, or those on a refresh, beside each other (AM17-12).
+- **Caught by:** Dev Manager 10, DM-126, BM2, BM4, BM7 and BM9, by reading the code and by running the gate's test with a fourteenth job.
+- **Effect:** none on code: no prompt had been written. As it stood, AC1-A could not have restyled some screens, AC1-B would have stopped on a test that it could not change, and its screen could not have been built.
+- **Correction:** the Dev Manager's 45 pairs of words, in revision 2 and in the carried-items file.
+- **Prevention:** PF02-R23 gains a sentence: a brief's owned paths come from a search for what changes, over the whole component. PF02-R30 gains two: the search of the carried-items file is by each owned file's name, and an entry that is sent on is written under its new item in the same batch. R14, R18 and R51 stand as they are.
 
 ### AM17-07 — A repaired sentence that no longer said what the old one did (accuracy)
 
