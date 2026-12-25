@@ -524,3 +524,17 @@ App Manager 16 read C1's diff whole at its code head, `b60c7a0`, against DM-123'
 - **The manager's own reversals,** five, offline, none of them in the record's list. Four fail a test: the switch turned round for the key alone; the message's parts in another order; a clearing on either null; a clearing on a null number one alone. **One passes every test:** the key the same on and off for a member who has set nothing. All of that member's fits are alike either way, so the manager sees nothing that it could show. The delta review is asked.
 
 **DM-123's four conditions** (BJ8): the first holds. The third holds so far. The second is the delta review, from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-delta-review-prompt.md), and the fourth is the run on the final head.
+
+## Delta review of C1 (25 December 2026)
+
+- **The review:** an independent session in `Glow App - No Stream`, from the delta review prompt's revision 1 at `c9af524`, of code head `b60c7a0` ([its report](2026-12-25-sv3-p-c1-delta-review.md)). **Verdict: approve with nits. Three nits, none in a correction class.** It found no defect that is already on `main`. Start gate and classification passed; it counted 37 non-test lines.
+- **What it ran:** the API's 1086 tests and the proof's 514, with lint, format and types; the profile and discovery suites on a local PostgreSQL 16.16, 98 and 76 cases; ten of the record's reversals and fourteen of its own; a page against a publication of the switch, in all four orders.
+- **What it read on GitHub:** the runs of `b60c7a0` and of `c9af524`, thirteen of thirteen jobs each. **Codex** refused `c9af524` on its usage limits at 05:35:02 UTC, which does not block (OD-100). So this review is the only independent reading of C1.
+
+| Finding | What | The manager's check | Disposition |
+|---|---|---|---|
+| 1, nit | What the key leaves out names the viewer's chart, and HDE's bands and mix, and not a new chart of someone shown | **Right.** On the manager's model of 300 crowds that one person alone moves, in 218, and no one else in any. A move says that a fit ends somewhere between. Nothing reaches it today | Carried: "Carried to P11B", the order of recommendations. With it, the reviewer's point that a release which changes the fit's own rule does the same |
+| 2, nit | `keys.py`'s "so no page is a key to another" says too much: two sets with the same fits show, between them, where the fits end, at the cost of two changes | **Right:** every edge was among those shown in 300 of 300 crowds, and exactly the edges in 185. D5 and D8 state the cost | Carried: the next change to `keys.py` |
+| 3, nit | No test sees the key the same on and off for a member who has set nothing | **The manager's own finding, confirmed as harmless:** that member's people all fit alike, so there is no edge to show | A stated limit. No test is owed |
+
+**DM-123's four conditions** (BJ8): the review finds the first and the third to hold at `c9af524`. Its own approval is the second. What follows `c9af524` is this section, the report, the two carried entries and the standing records. The fourth is the run and Codex on the final head.
