@@ -26,8 +26,9 @@ automated check (``PhotoCheckPort``) only: while it is off a photo in review is 
 toggle's own subject and reason, and while it is on the check decides (``glow_profiles.media``).
 
 The change limits (SV2-L; OD-64) are ``profile.change_limits``: how often a member may change their
-own gender, orientation and relationship status, how many times they may correct their birth date,
-and what counts as the change-and-revert pattern P07 reviews. Its closed schema has no key for
+own gender, orientation and relationship status, how many times they may correct their birth
+details by themselves (OD-103; the key, ``birth_date.corrections``, keeps the date's name), and what
+counts as the change-and-revert pattern P07 reviews. Its closed schema has no key for
 "looking for", which has no limit. It is seeded by migration 0016 with the reason ``OD-64``, and is
 not one of the catalog's settings, so a publication makes no member's catalog stale
 (``glow_profiles.change_limits``).
@@ -260,7 +261,7 @@ FIXED_LIMITS: dict[str, str] = {
         "gender, orientation and relationship status each always have a limit, from 1 to 5 changes"
     ),
     CHANGE_DAYS_30_TO_365: "a change counts for 30 to 365 days",
-    CORRECTIONS_1_TO_3: "a member has from 1 to 3 corrections of the birth date of their own",
+    CORRECTIONS_1_TO_3: "a member has from 1 to 3 corrections of the birth details of their own",
     RETURNS_2_TO_5: (
         "the pattern takes from 2 to 5 returns, so one change and its return is never marked, and"
         " the signal is never switched off"
@@ -372,7 +373,7 @@ LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
     # SV2-R (OD-68; DM-84 section 5): the automated photo check is off at launch.
     PHOTO_CHECK: {"enabled": False},
     # SV2-L (OD-64): two changes in any 30 days to each of the three fields, one correction of the
-    # birth date, and two returns within 90 days as the pattern for review.
+    # birth details (OD-103), and two returns within 90 days as the pattern for review.
     CHANGE_LIMITS: {
         "fields": {field: {"changes": 2, "days": 30} for field in LIMITED_FIELDS},
         "birth_date": {"corrections": 1},

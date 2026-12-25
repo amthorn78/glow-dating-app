@@ -570,8 +570,8 @@ def _own_change_limit(left: Any) -> dict[str, Any]:
 
 def own_change_limits(left: Mapping[str, Any], corrections_left: int) -> dict[str, Any]:
     """SV2-L's D4: for each limited field how many changes are left and, with none, when the next
-    is possible (``change_limits.Left``); and the birth date's corrections. Never a value, a
-    change already made or a mark of the review's."""
+    is possible (``change_limits.Left``); and the birth details' corrections, under the date's name
+    (SV2-L2). Never a value, a change already made or a mark of the review's."""
     return {
         "kind": "own_change_limits",
         **{field: _own_change_limit(left[field]) for field in ps.LIMITED_FIELDS},

@@ -504,34 +504,35 @@ cannot establish a connection.
 | Django's sessions (`django_session`) | Past `expire_date` | |
 | The shared cache (`glow_server_cache`) | Past `expires` | |
 | Outbox events, with their notification ledger rows | `delivered` 30 days ago (provisional; A05) | `message_submitted`, which chat's history, list, unread count and read cursor are read from; any event that is not `delivered`, `dead_letter` above all; and a type the sweep's own list does not name (`events_unlisted` counts those) |
-| Counted changes (`ProfileChange`; SV2-L) | The digest of the value left, once the review's days are over (90 at launch; `digests_cleared`). The row, once it is also older than its field's days (30 at launch; `changes_removed`); a marked one waits 180 days for P07's review, or its field's days if those are more (provisional; A05) | A birth date's, whose limit has no window |
+| Counted changes (`ProfileChange`; SV2-L) | The digest of the value left, once the review's days are over (90 at launch; `digests_cleared`). The row, once it is also older than its field's days (30 at launch; `changes_removed`); a marked one waits 180 days for P07's review, or its field's days if those are more (provisional; A05) | A correction of the birth details (the field `birth_date`), whose limit has no window |
 
 How to start it, and its proof: [local development](local-development.md) and the
 [proof README](../../proofs/postgres-ordering/README.md), "The composed suite".
 
 ## The change limits' setting (SV2-L)
 
-How often a member can change their own gender, orientation, relationship status and birth date
-(OD-64) is a setting, not a variable of this guide: `profile.change_limits`, in the settings store
-with the other product choices ([data model](../architecture/data-model.md), `PolicyRevision` and
-`SettingVersion`). Migration 0016 seeds its version 1, and refuses to be reversed once a later version
-exists. A staff publication writes the next one, which applies at once, to the changes already counted
-too, and makes no member's catalog stale. **One exception (DM-120):** no publication brings back an
-account that a date under 18 has reset and that has a correction counted. None is left to it, whatever
-`birth_date.corrections` says. The code holds the limits below, which no publication can cross: one that tries is refused by the limit's name,
+How often a member can change their own gender, orientation and relationship status (OD-64), and
+correct their birth details by themselves (OD-103), is a setting, not a variable of this guide:
+`profile.change_limits`, in the settings store with the other product choices
+([data model](../architecture/data-model.md), `PolicyRevision` and `SettingVersion`). Migration 0016
+seeds its version 1, and refuses to be reversed once a later version exists. A staff publication writes
+the next one, which applies at once, to the changes already counted too, and makes no member's catalog
+stale. **One exception (DM-120):** no publication brings back an account that a date under 18 has reset
+and that has a correction counted. None is left to it, whatever `birth_date.corrections` says. The code
+holds the limits below, which no publication can cross: one that tries is refused by the limit's name,
 with nothing written.
 
 | Value | At launch | Fixed limits | The refusal's name |
 |---|---|---|---|
 | `fields.<field>.changes`, for gender, orientation and relationship status each | 2 | 1 to 5 | `change_limit_changes_1_to_5` |
 | `fields.<field>.days`, the rolling window | 30 | 30 to 365 | `change_limit_days_30_to_365` |
-| `birth_date.corrections`, with no window | 1 | 1 to 3 | `birth_date_corrections_1_to_3` |
+| `birth_date.corrections`, of all the birth details together, with no window: the date, the time, its precision, the place, the time zone and its source. One save is one correction. The key keeps the date's name (SV2-L2) | 1 | 1 to 3 | `birth_date_corrections_1_to_3` |
 | `review.returns`, the returns that make the pattern P07 reviews | 2 | 2 to 5 | `change_review_returns_2_to_5` |
 | `review.days`, for the pattern, and after which the sweep clears a digest of a value left | 90 | 60 to 180 | `change_review_days_60_to_180` |
 | A key for "looking for" | none | none can be added | `looking_for_has_no_change_limit` |
 
 A member who needs more than the setting allows has support's lift, which moves no setting. The birth
-date's is refused while the account holds no date.
+details' is refused while the account holds no date.
 
 ## The discovery priorities' setting (SV3-P)
 
