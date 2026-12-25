@@ -23,6 +23,50 @@ test('three tabs with every requirement met, two while the profile is paused, th
   assert.deepEqual(shown(store), ['Discover', 'Matches', 'You']);
 });
 
+test('a pause counts from the press: two tabs while it is saved, after each way it can fail, and until a resume is saved', async () => {
+  for (const outcome of ['error', 'malformed', 'stale'] as const) {
+    const store = eligible(), visibility = () => store.profiles.getSnapshot().profile?.visibility;
+    const asked = store.profiles.setVisibility('pause', outcome);
+    assert.deepEqual([visibility(), store.profiles.getSnapshot().busy], ['visible', true], outcome);
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    await asked;
+    assert.ok(store.profiles.getSnapshot().error, outcome);
+    assert.equal(visibility(), 'visible', outcome);
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    // The tabs left out are the ones whose screens are closed, and the others open.
+    for (const tab of TABS) for (const screen of tab.screens) assert.equal(canAccessRoute(screen, store.getSnapshot()), tab.name !== 'discover', screen);
+    await store.profiles.reload();
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    const again = store.profiles.setVisibility('pause');
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    await again;
+    assert.equal(visibility(), 'paused', outcome);
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    await store.profiles.setVisibility('resume', outcome);
+    assert.equal(visibility(), 'paused', outcome);
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    const resumed = store.profiles.setVisibility('resume');
+    assert.deepEqual(shown(store), ['Matches', 'You'], outcome);
+    await resumed;
+    assert.deepEqual(shown(store), ['Discover', 'Matches', 'You'], outcome);
+  }
+});
+
+test('a member who asked for a pause and then lacks something sees no tab', async () => {
+  for (const change of ['media', 'policy'] as const) {
+    const store = eligible();
+    await store.profiles.setVisibility('pause', 'error');
+    assert.deepEqual(shown(store), ['Matches', 'You']);
+    store.profiles.developmentChange(change);
+    assert.ok(store.profiles.getSnapshot().requirements.length > 0, change);
+    assert.deepEqual(shown(store), [], change);
+  }
+  // The store also takes such a profile's visibility back, so the requirement is asked for by itself here.
+  const store = eligible();
+  await store.profiles.setVisibility('pause', 'error');
+  assert.deepEqual(tabsFor(store.getSnapshot(), { ...store.profiles.getSnapshot(), requirements: ['Approved photos'] }), []);
+});
+
 test('no tab for a signed-out, unverified, onboarding or restricted member', () => {
   for (const scenario of ['new', 'underage', 'unknown_policy', 'stale_consent', 'withdrawn_consent', 'suspended', 'deletion_pending'] as const) {
     const store = eligible();

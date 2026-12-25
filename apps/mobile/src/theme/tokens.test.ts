@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { contrastChecks, fontFamilies, theme } from './tokens.ts';
-import { flatFace, standIn } from './type.ts';
+import { flatFace, standIn, textStyle } from './type.ts';
 
 /** The brand's own checks (its `tools/check_tokens.py`), repeated on the app's generated copy. */
 const luminance = (hex: string) => {
@@ -79,6 +79,29 @@ test('each text style names one bundled family and no weight; the weight belongs
   assert.deepEqual(flatFace(title, all), { ...rest, fontFamily });
   assert.equal(standIn('Another Face', none, false), null);
   assert.equal(standIn(undefined, none, false), null);
+});
+
+test('a phone\'s text is one flat style, which gains its family when the face comes; the web\'s is a list with the stand-in at its end', () => {
+  const all = new Set(Object.keys(fontFamilies)), none = new Set<string>();
+  const { fontFamily, ...rest } = theme.type.display, color = theme.color.text.primary;
+  const styles = [{}, [{ ...theme.type.display, color: theme.color.text.hint }, false, undefined, [{ color }, null]]];
+  // React Native compares two lists entry by entry, and would send a phone the end of the weight and never the family.
+  const late = textStyle(styles, none, false), there = textStyle(styles, all, false);
+  assert.deepEqual(late, { ...rest, color, fontWeight: '700' });
+  assert.equal('fontFamily' in late, false);
+  assert.deepEqual(there, { ...rest, color, fontFamily });
+  assert.equal('fontWeight' in there, false);
+  assert.deepEqual(textStyle(styles, none, true), [styles, { fontFamily: 'system-ui, sans-serif', fontWeight: '700' }]);
+  assert.deepEqual(textStyle(styles, all, true), [styles, null]);
+});
+
+test('text and fields take their style from that one choice, and the primitives make none of their own', () => {
+  const source = readFileSync(new URL('../components/primitives.tsx', import.meta.url), 'utf8');
+  assert.match(source, /\nfunction useFace\(\.\.\.style: StyleProp<TextStyle>\[\]\): StyleProp<TextStyle> \{\n {2}return textStyle\(\[focus\.browser, \.\.\.style\] as StyleList<TextStyle>, useLoadedFonts\(\), web\);\n\}\n/);
+  const given = [...source.matchAll(/<(NativeText|NativeTextInput)\b[^\n]*? style=\{([^\n]*?)\}(?: \/>|\n)/g)].map(([, element, style]) => [element, style]);
+  assert.deepEqual(given, [['NativeText', 'useFace(props.style)'], ['NativeTextInput', 'useFace(props.style, !web && focused && focus.ring)']]);
+  assert.equal(source.match(/<NativeText(?:Input)?\b/g)?.length, 2);
+  assert.equal(source.match(/\bstandIn\(/g)?.length, 1, 'only the web button\'s own hook asks for the stand-in by itself');
 });
 
 test('the four font files are the ones the record names, with their licence texts, and load from the app itself', () => {

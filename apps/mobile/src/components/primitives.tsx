@@ -1,8 +1,8 @@
 import { useState, type ComponentProps } from 'react';
-import { Platform, Pressable as NativePressable, StyleSheet, Text as NativeText, TextInput as NativeTextInput, type PressableStateCallbackType, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable as NativePressable, StyleSheet, Text as NativeText, TextInput as NativeTextInput, type PressableStateCallbackType, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useLoadedFonts } from '../theme/fonts';
 import { theme } from '../theme/tokens';
-import { flatFace, standIn } from '../theme/type';
+import { standIn, textStyle, type StyleList } from '../theme/type';
 
 /**
  * What the chat screen takes from React Native, beside the text of this module, in one import: its
@@ -18,10 +18,9 @@ export function useStandIn(style: ComponentProps<typeof NativeText>['style']) {
   return standIn(StyleSheet.flatten(style)?.fontFamily, useLoadedFonts(), web);
 }
 
-/** The style with its font or the stand-in: a list on the web, one flat object on a phone (see `flatFace`). */
-function useFace(...style: ComponentProps<typeof NativeText>['style'][]) {
-  const loaded = useLoadedFonts(), flat = StyleSheet.flatten(style) ?? {};
-  return web ? [focus.browser, ...style, standIn(flat.fontFamily, loaded, true)] : flatFace(flat, loaded);
+/** The style with its font or the stand-in. Its form, on the web and on a phone, is `textStyle`'s choice. */
+function useFace(...style: StyleProp<TextStyle>[]): StyleProp<TextStyle> {
+  return textStyle([focus.browser, ...style] as StyleList<TextStyle>, useLoadedFonts(), web);
 }
 
 /** Every text of the app goes through here, so none depends on a font having loaded. */
