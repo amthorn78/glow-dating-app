@@ -1,7 +1,7 @@
 # SV2-L2 — The limit on birth details
 
 - **Work ID:** SV2-L2 (PF01 1.24, §8, "Server slices", "The limit on birth details").
-- **Status: brief, revision 2, 25 December 2026, by App Manager 17.** The Dev Manager approved revision 1 with conditions BK1 to BK8 ([DM-124](../continuity/dev-manager/reviews/2026-12-25-dm-124-sv2-l2-brief.md)), whose words are in; revision 2 needs no further read. The implementation prompt is [here](../ephemeral/2026-12-25-sv2-l2-prompt.md).
+- **Status: brief, revision 2, 25 December 2026, by App Manager 17.** The Dev Manager approved revision 1 with conditions BK1 to BK8 ([DM-124](../continuity/dev-manager/reviews/2026-12-25-dm-124-sv2-l2-brief.md)), whose words are in; revision 2 needs no further read. It is built and verified at `b34a53e`, from [its prompt](../ephemeral/2026-12-25-sv2-l2-prompt.md); [the record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md) has the run. Next: the [exact-head review](../ephemeral/2026-12-25-sv2-l2-review-prompt.md).
 - **Owner:** Nathan Amthor, by OD-103 and OD-105. **Manager:** App Manager 17, from 25 December 2026; App Manager 16 wrote revision 1. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `412af1c` (PR71). Every line cited below was read there.
 - **Nathan's decisions,** 25 December 2026. OD-103: *"I may only want to allow it once for a correction, and then if they need to have it done again for some reason, they need to go through support. I don't want them to be able to casually just recalculate."* OD-105: it is built before the app's birth-details screen (AC2). OD-104: what depends on HDE waits for the integration.
@@ -118,3 +118,4 @@ Full scope: code and the contract's words.
 
 - **Revision 1** (25 December 2026): the brief, for the Dev Manager's first read as DM-124.
 - **Revision 2** (25 December 2026, App Manager 17): DM-124's 17 pairs for this file, by script, and the brief then read whole (PF02-R18). App Manager 17 built D1 again on a copy: the same 55 lines, and no offline test of the API's or the proof's moves; with F03's answer in the registry, the one contract test named above moves, and no other.
+- **SV2-L2** (25 December 2026; `claude/nifty-pasteur-jduzly`): built at `b34a53e`, run 51753456876, thirteen of thirteen jobs; verified and merged into the manager branch by App Manager 17.

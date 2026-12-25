@@ -191,3 +191,24 @@ In the brief's words (D5): "another account; a chart asked for again by the work
 - The offline tests' tables, clock and settings are stand-ins. What PostgreSQL adds, the locks above all, is the suites'.
 - `ON_THE_DATE_HELD` is held to the model's states by a test, not by the database.
 - **Deviations:** the branch's name; the commands named above that ran outside the empty environment; and two comments changed in earlier tests, with no assertion.
+
+## Manager verification of SV2-L2 (25 December 2026)
+
+App Manager 17 read the change whole at its code head, `b34a53e`, with the contract, the guides' changes, this record and the new tests and cases, against the brief's revision 2, DM-124 and the prompt. **The manager finds D1's table, cell by cell, and each other decision of the brief in the code, in the owned paths, and no earlier assertion weakened but the one that states the old rule.** The branch is merged into the manager branch.
+
+- **The run of record,** 51753456876: a push of `b34a53e`, first attempt, thirteen of thirteen jobs, "Application checks passed". The counts, read from the jobs' logs, are the record's: 1100, 515, 60 and 648 tests, the contract package's 1108 and the app's 691 and 104; ordering 56, 108 and 66, identity 55, profile 108, discovery 76, chat 80, composed 55; the concurrency run with 549 writes of 22 kinds and no deadlock.
+- **The trusted classifier:** `"full": true`. **The diff:** 24 files, each an owned path, 19 of them not Markdown. The contract's schema changes in one description, in DM-124's words.
+- **Run again by the manager,** on an export of `b34a53e`, with no database: the API's 1100 tests, the proof's 515 and the contract's 60; lint, format and types on the API and the proof. All pass.
+- **The manager's own reversals,** ten, offline, each in a copy: the source stored from the zone's name; the time compared without its seconds; the caller not saying what the save is; an unknown state that changes nothing; the unchanged save's key naming the next version; the unchanged save ending as `applied`, and without its recompute; the eligibility step always counting; the first details counting; and the refusal under another field's code. **All ten fail a test.**
+- **The concurrency run made fewer writes:** 549, where the three runs before it made 791, 850 and 859. The machine also took 27 to 34 percent longer over the 52 other cases that the four runs share, which accounts for most of it. Every kind's floor was met. The pull request's run is a second reading, and the review is asked.
+
+**What the session addresses to the manager:**
+
+| Point | The manager's answer |
+|---|---|
+| After a new consent version, the same details keep the consent version they were given under | **Left as it is, and carried** to P11B. The acceptance has its own record, and no code compares the two (searched: `consent_version`). The review is asked to judge it |
+| The same place in another Unicode form takes the correction | **Carried** to AC2, beside DM-124's two points on the birth form |
+| Migrations 0015 and 0016 still say "birth date" in their docstrings | **A stated limit.** They say what the limit was when they were written |
+| Some read-only commands ran outside the empty environment | Noted. No forbidden name was present, and no value was read or printed |
+
+**Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](../../ephemeral/2026-12-25-sv2-l2-review-prompt.md), with its threat model.

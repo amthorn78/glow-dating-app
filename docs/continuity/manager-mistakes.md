@@ -327,6 +327,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-27 | 25 Dec 2026 | accuracy | SV3-P's brief, D8, says that one account can use two birth dates at launch, as the measure of what one account can try. SV2-L counts the date alone. Another time or place on the same date is another chart, and nothing counts it. C17's answer and P11 would have rested on the sentence. Breaks PF02-R51, a repeat | SV3-P's exact-head review |
 | AM16-28 | 25 Dec 2026 | accuracy | Two claims in DM-123 and SV3-P's record were not so. D5's proposed bullet said that the order's key holds what can change the fits on the viewer's side, and in the next sentence that it leaves one such thing out; it leaves out two. And the record gave a known person's birth details to "C17's and P11B's", where neither entry named them. No effect: the Dev Manager's words replace both. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-123, BJ2 and BJ6) |
 | AM16-29 | 25 Dec 2026 | accuracy | The manager read OD-104, "some of these things can be left", as sending OD-103's limit on birth details to the integration. The count is the app's own and does not depend on HDE. The register called it the manager's reading; five other places stated it as settled. Nathan chose the other time (OD-105). No effect on code. Breaks PF02-R50, a repeat | Dev Manager 10 (DM-123, BJ4) |
+| AM17-01 | 25 Dec 2026 | accuracy | While verifying SV2-L2, told Nathan that the run's machine was "about 28% slower on the same 54 cases". The manager had two totals on screen, and had not counted the cases or worked out the range. It is 27 to 34 percent, over 52 cases. No decision rested on it; it was counted before the record and the review's prompt were committed. Breaks PF02-R53, a repeat | App Manager 17, counting it for the record |
+
+## App Manager 17
+
+### AM17-01 — A percentage told before it was counted (accuracy)
+
+- **What happened:** the manager compared SV2-L2's composed run with three earlier ones by a script that printed each total. It wrote "about 28% slower on the same 54 cases" to Nathan from those totals. The script had left out the concurrency run's own two cases, so 52 are compared; and against the three runs one by one the range is 27 to 34 percent.
+- **Caught by:** App Manager 17, by a command that counts both, run for the record.
+- **Effect:** none. It was a line on the way, and no decision rested on it.
+- **Correction:** the record and the review's prompt have the counted figures, and Nathan was told in the next message.
+- **Prevention:** PF02-R53 as it stands: the command that counts runs, and its output is read, before a figure is told to Nathan, in a line on the way too.
 
 ## App Manager 16
 
