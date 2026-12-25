@@ -70,7 +70,7 @@ Worked out before the custody code, and listed whole before its tests. `sessions
 | | Secure storage did not answer | Entry | Glow could not read your sign-in on this device. Unlock the device and try again, or sign in. |
 | | The session is over | Account | Your sign-in has ended. Sign in again to go on. |
 | Signed in | Sign-out with no connection | Account | You are signed out on this device. Glow could not finish that yet, and will try again by itself. |
-| | One whose mark could not be written | Account | You are signed out for now, but this device could not store that. Keep Glow open until this message goes away. |
+| | One whose mark could not be written, as soon as that write has failed and whatever the server does (C1) | Account | You are signed out for now, but this device could not store that. Keep Glow open until this message goes away. |
 
 **Words written here, for the brand:** every line in the table that is not marked; those for an empty field, a password that is short, common, all numbers or close to the address, "You are signed out." and a sign-in that could not be stored (`copy.ts`); the seven waiting lines (`DOING`); and on the screens the titles "Almost there.", "Not quite ready." and "You are signed in.", the text under the last, the texts for signing in and for asking for a new code, the label "Code from the message", the hints "Use at least ten characters." and "Eight letters. You can leave out the dash.", and the buttons "Confirm address", "Enter the code", "Check the code", "Send a new message", "Try again" and "Sign out". The header has the logo without the tagline, as the copy pass has it.
 
@@ -210,3 +210,39 @@ App Manager 17 read the change whole at its code head, `2fe1e2f`, with its tests
 **One point of the manager's own:** after a sign-out, account entry still shows the address of the person who left. The brief does not say what becomes of it, so C1 leaves it alone. The review and the pre-merge read are asked, and AC2 has the entry.
 
 **Next:** C1, in the same session; its verification; a draft pull request and its run; the exact-head review of the whole, with its threat model.
+
+## Correction C1
+
+- **Prompt:** [C1](../../ephemeral/2026-12-25-ac1-b-c1-prompt.md), revision 1, at `1add16a9a484a5dd9bee74420efa5b7bdafe38d4`. **Branch:** `claude/beautiful-planck-9agcxa`, a new session's own, from that commit. **Code head:** `93b3447`, after `9a16317`.
+- **Where it ran:** 25 December 2026, in `Glow App - No Stream`. Installs, tests and builds ran in an environment that begins empty; Git, `gh` and Docker ran in the shell itself. Neither names check printed anything, in the shell or in the empty environment; `AWS_*` and `GH_TOKEN`/`GITHUB_TOKEN` names were there. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
+- **Size:** 28 lines added and 8 removed in `sessions.ts`, the one file that is not a test. **No earlier assertion changed.**
+
+**Part 1, a sign-in is stored as soon as the store answers.** After each load, an open session without a name is stored under a free one, and what the load found open is marked first. With an entry still unread both happen too, once somebody has signed in: nothing found is opened over them, so nothing is left to wait for. Two points go beyond the case that the prompt describes, and are its rule applied:
+
+- **At the front, a session without a name has the entries read at every step** (`wake`, one line). `front()` reads none at the step `unreachable`, so a sign-in with no word of the server on the account stayed in memory although the store had answered again.
+- **The order holds where an earlier sign-out frees a name while the entries are being read.** `#forget` stored the waiting sign-in by itself, before an old entry that the load had just found open was marked. Both now go through one method, `#place`.
+
+**Part 2, a sign-out that could not be stored says so at once.** `leaving` is `unsaved` from the moment that the mark's write has failed, or that no name was free for it. A mark that is written, or still being written, changes nothing.
+
+**Part 3:** the start alone; the return to the front, in the browser's case of the sign-out finished later; the write that failed after it took effect; and titles in `scaleText` and `layoutFaults`. That case now also shows that each title it enlarges is twice as large, and that a title cut by its width or by its height is found.
+
+| Reversal, each in a copy | What failed |
+|---|---|
+| Nothing stored after a load | Six cases: `kept` is `false` for `true`; no `session.2:open` |
+| The new session stored before the old one is marked | Two cases: 2 entries that say open at one moment, for 1 |
+| Nothing stored while one entry is unread | Two cases |
+| A freed name taken before the mark | "The same order holds": 2 for 1 |
+| No entry read at the front | The step `unreachable`: `false` for `true` |
+| `unsaved` only after an attempt | `null` for `'unsaved'` |
+| `unsaved` said of a mark that was written; or before its write has ended | `'unsaved'` for `null`, and two earlier cases; the list of all that was said |
+| The start without `finish()` | The session is alive, and its entry marked |
+| No `AppState` listener, in the browser on the real server | The waiting line stays: 1 for 0, after 10 seconds |
+| What is held not forgotten before a write | One entry left for none; the last act `write` for `remove` |
+| Titles left out of `scaleText`; out of `layoutFaults` | 32 for 64 pixels; no fault for "cut: Start with a little trust." |
+
+**Checks.** `npm run check`, 837 unit tests (826 before). In another Chromium revision, for iteration: the rendered suite, 116, and the journey on a throwaway PostgreSQL from the pinned image, 15 without a browser and 8 in it, each output scanned clean; the database was removed. The trusted classifier from `main` (`290d9a9`): `"full": true`. **The run of record:** [51842480708](https://github.com/amthorn78/glow-dating-app/actions/runs/51842480708), a push of `93b3447`, first attempt: fourteen of fourteen jobs, "Application checks passed". **App journey checks,** 5:56: 3 for the scan, 3 for the bundles, 15 without a browser, 8 in Chromium; 255 tokens, 36 passwords, 22 codes and 22 addresses looked for in the server's log, none found. **Mobile checks,** 7:39: 837 unit tests, 1,108 contract tests, 116 rendered cases. The run before it, 51842358342 on `9a16317`, was cancelled by the push of `93b3447`.
+
+**Left as they are:**
+
+- **A session signed out before it ever had a name** gets none when the store answers again, unless a refresh gives it a new token. The line "Keep Glow open" stays until the server has ended it. Closed before that, the app is signed out, and the session lives on at the server for up to 30 days, with no device that holds its token.
+- **A mark that is refused while the next write is taken** still leaves two entries that say open, as before C1. Neither is opened, and both are ended.

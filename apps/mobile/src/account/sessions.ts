@@ -22,11 +22,13 @@ type Session = {
   quiet: Failure | null;
   /** An attempt to end it has gone by, and did not finish. */
   tried: boolean;
+  /** Secure storage did not take the mark of its sign-out. */
+  unmarked: boolean;
   /** The server has refused its refresh token. Its name may be another session's by now. */
   over: boolean;
 };
 const held = (entry: SessionEntry, name: SessionName | null): Session =>
-  ({ name, ...entry, access: null, renewing: null, quiet: null, tried: name !== null && entry.state === 'ending', over: false });
+  ({ name, ...entry, access: null, renewing: null, quiet: null, tried: name !== null && entry.state === 'ending', unmarked: false, over: false });
 
 /**
  * Custody of the sessions that this device holds a refresh token for: at most one that is open, and
@@ -56,7 +58,7 @@ export class Sessions {
   get kept(): boolean { return this.#current !== null && this.#stored(this.#current); }
   /** What is left of earlier sign-outs: one that waits for the server, or one whose mark could not be written. */
   get leaving(): 'waiting' | 'unsaved' | null {
-    if (this.#ending.some(session => session.tried && !this.#stored(session))) return 'unsaved';
+    if (this.#ending.some(session => (session.tried || session.unmarked) && !this.#stored(session))) return 'unsaved';
     return this.#ending.some(session => session.tried) ? 'waiting' : null;
   }
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
@@ -74,14 +76,16 @@ export class Sessions {
       if (!entry) { await this.#vault.keep(name, null); continue; }
       (entry.state === 'ending' ? this.#ending : this.#found).push(held(entry, name));
     }
-    if (!all) return false;
+    // Until somebody signs in, one of them can still be the one to open, and only all of them show which.
+    if (!all && !this.#begun) return false;
     const found = this.#found;
     this.#found = [];
     // Two that say `open` mean that a sign-out could not be marked. Which one it was is not known, so neither is opened.
     if (found.length === 1 && !this.#current && !this.#begun) this.#current = found[0]!;
     else for (const session of found) await this.#leave(session);
+    await this.#place();
     this.onChanged();
-    return true;
+    return all;
   }
 
   /** A new sign-in. Its refresh token is stored before its access token is used. */
@@ -146,6 +150,8 @@ export class Sessions {
   async wake(): Promise<void> {
     if (this.#current) this.#current.quiet = null;
     await this.#vault.retry();
+    // One without a name has no write to try again: the entries are read, at whatever step the person is.
+    if (this.#current && !this.#current.name) await this.load();
     this.onChanged();
   }
 
@@ -180,13 +186,27 @@ export class Sessions {
   async #leave(session: Session): Promise<void> {
     session.state = 'ending';
     this.#ending.push(session);
-    await this.#save(session);
+    if (await this.#save(session)) return;
+    session.unmarked = true;
+    this.onChanged();
   }
 
-  async #save(session: Session): Promise<void> {
+  /**
+   * Stores a sign-in that found no name free, once one is. What was found open is marked first, so
+   * that no stop leaves two entries that both say `open`.
+   */
+  async #place(): Promise<void> {
+    if (!this.#current || this.#current.name) return;
+    for (const earlier of this.#found.splice(0)) await this.#leave(earlier);
+    if (this.#current && !this.#current.name) await this.#save(this.#current);
+  }
+
+  /** False means that secure storage has not taken it, or that no name was free. */
+  async #save(session: Session): Promise<boolean> {
     session.name ??= SESSION_NAMES.find(name => this.#vault.empty(name)) ?? null;
-    if (session.name) await this.#vault.keep(session.name, writeSession(session));
+    const taken = session.name !== null && await this.#vault.keep(session.name, writeSession(session));
     this.onChanged();
+    return taken;
   }
 
   #fresh({ access }: Session): string | null {
@@ -239,7 +259,7 @@ export class Sessions {
     if (wasOpen) this.onEnded();
     if (session.name) await this.#vault.keep(session.name, null);
     // A sign-in that found every name taken can have this one now.
-    if (this.#current && !this.#current.name) await this.#save(this.#current);
+    await this.#place();
     this.onChanged();
   }
 }

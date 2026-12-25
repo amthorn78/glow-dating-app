@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test as base, type Page, type Route } from '@playwright/test';
-import { NOTICES } from '../src/account/copy';
+import { LEAVING, NOTICES } from '../src/account/copy';
 import { SAFE_ROUTES } from '../src/onboarding/routes';
 import { fontFamilies, theme } from '../src/theme/tokens';
 import { counted, LEDGER, mailedCode, newAddress, newPassword, otherCode, recordAnswer, recordRequest, room } from './harness';
@@ -214,6 +214,21 @@ test('after a server\'s fault and with no connection, the screen says what to do
   await details(page, { ...member, password: newPassword() }, 'sign-in');
   await ended;
   await expect(active(page, 'account-leaving')).toHaveCount(0);
+  // With nothing asked of the server, it is the return to the front that sets it off.
+  await details(page, member, 'sign-in');
+  await expect(screen(page, 'signed-in')).toBeVisible();
+  await page.route(SESSION, lose); await page.route(REFRESH, lose);
+  await press(page, 'sign-out');
+  await expect(active(page, 'account-leaving')).toHaveText(LEAVING.waiting);
+  await page.unroute(SESSION); await page.unroute(REFRESH);
+  let asked = 0;
+  page.on('request', request => { if (API.test(request.url())) asked += 1; });
+  await page.waitForTimeout(1_000);
+  expect(asked, 'nothing happens by itself').toBe(0);
+  await expect(active(page, 'account-leaving')).toBeVisible();
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(active(page, 'account-leaving')).toHaveCount(0);
+  await says(page, 'signed_out');
 });
 
 test('a taken address at sign-up, and one with no account at recovery, show what any other shows, through the code\'s screen and its limit', async ({ page }) => {
