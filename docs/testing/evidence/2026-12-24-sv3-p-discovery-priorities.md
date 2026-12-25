@@ -342,7 +342,7 @@ App Manager 16 read the application's diff whole at its code head, `bc9abfa`, wi
 
 **A point of the manager's, for the review:** two cases expect a set over made-up bands to give more than one fit. By chance all could fit alike: about 1 run in 4,000 for the third set of `priorities.a_page_follows_the_fit`, by the manager's count.
 
-**Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](../../ephemeral/2026-12-24-sv3-p-review-prompt.md), with its threat model.
+**Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](https://github.com/amthorn78/glow-dating-app/blob/412af1c2ba3d852b6b5368632529bf10058ce987/docs/ephemeral/2026-12-24-sv3-p-review-prompt.md), with its threat model.
 
 ## Exact-head review of SV3-P (25 December 2026)
 
@@ -380,11 +380,11 @@ App Manager 16 read the application's diff whole at its code head, `bc9abfa`, wi
 
 **The manager's trial of the settled form** (a copy of the merge that holds DM-123's report, no database): 13 changed lines in three files. The same two tests move.
 
-**Next:** C1, from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-prompt.md); a delta review at 60 non-test lines or fewer; the merge, on DM-123's four conditions (BJ8).
+**Next:** C1, from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/412af1c2ba3d852b6b5368632529bf10058ce987/docs/ephemeral/2026-12-25-sv3-p-c1-prompt.md); a delta review at 60 non-test lines or fewer; the merge, on DM-123's four conditions (BJ8).
 
 ## C1: the order's key holds the ranking switch (25 December 2026)
 
-- **What it is:** the correction that DM-123 settles (BJ1, BJ2, BJ7 and BJ8), from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-prompt.md), revision 1, at `10d49c6c3d8a7677d9bef1b3b4dd3a96ca7349fa` of `claude/practical-maxwell-nw906f`. Nathan started the session.
+- **What it is:** the correction that DM-123 settles (BJ1, BJ2, BJ7 and BJ8), from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/412af1c2ba3d852b6b5368632529bf10058ce987/docs/ephemeral/2026-12-25-sv3-p-c1-prompt.md), revision 1, at `10d49c6c3d8a7677d9bef1b3b4dd3a96ca7349fa` of `claude/practical-maxwell-nw906f`. Nathan started the session.
 - **The branch:** `claude/vigilant-ptolemy-yowh17`, this session's own, in place of the prompt's `claude/sv3-p-c1`, as the prompt allows. **The code head:** `b60c7a0559edecb79e2f5776dfc30abd1b316555`, one commit. The records commit, this section alone, follows its run.
 - **Where it ran:** `Glow App - No Stream`. Neither names check printed anything, outside or inside the empty environment. Present, names only: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN` and `GH_NO_UPDATE_NOTIFIER`. Every install, test, lint and proof command began in an empty environment, with only its own variables by name. Git, the GitHub client and the small model below ran in the session's own shell. Python 3.12.14.
 - **The start gate** passed whole: `HEAD` was the prompt's commit, that commit was on the live branch, the code was the reviewed code, no path moved, and no C1 section existed. The checkout was shallow and was unshallowed first.
@@ -523,7 +523,7 @@ App Manager 16 read C1's diff whole at its code head, `b60c7a0`, against DM-123'
 - **Earlier assertions:** three state a new value, each named by the prompt or its rule. None is weaker.
 - **The manager's own reversals,** five, offline, none of them in the record's list. Four fail a test: the switch turned round for the key alone; the message's parts in another order; a clearing on either null; a clearing on a null number one alone. **One passes every test:** the key the same on and off for a member who has set nothing. All of that member's fits are alike either way, so the manager sees nothing that it could show. The delta review is asked.
 
-**DM-123's four conditions** (BJ8): the first holds. The third holds so far. The second is the delta review, from [its prompt](../../ephemeral/2026-12-25-sv3-p-c1-delta-review-prompt.md), and the fourth is the run on the final head.
+**DM-123's four conditions** (BJ8): the first holds. The third holds so far. The second is the delta review, from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/412af1c2ba3d852b6b5368632529bf10058ce987/docs/ephemeral/2026-12-25-sv3-p-c1-delta-review-prompt.md), and the fourth is the run on the final head.
 
 ## Delta review of C1 (25 December 2026)
 
@@ -538,3 +538,17 @@ App Manager 16 read C1's diff whole at its code head, `b60c7a0`, against DM-123'
 | 3, nit | No test sees the key the same on and off for a member who has set nothing | **The manager's own finding, confirmed as harmless:** that member's people all fit alike, so there is no edge to show | A stated limit. No test is owed |
 
 **DM-123's four conditions** (BJ8): the review finds the first and the third to hold at `c9af524`. Its own approval is the second. What follows `c9af524` is this section, the report, the two carried entries and the standing records. The fourth is the run and Codex on the final head.
+
+## The merge: SV3-P is closed (25 December 2026)
+
+- **PR71** (SV3-P with C1, and App Manager 16's records) merged into `main` at `412af1c` on 25 December 2026, 06:29:58 UTC, with the expected head `b4fd151` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `b60c7a0`.
+- **The gates, on `b4fd151`** (DM-123, BJ8, all four):
+  - C1's non-test code is BJ1's message and its caller, BJ7's line, and docstrings, 37 lines, with no assertion weakened; the delta review agrees;
+  - that review approves, with nothing in a correction class;
+  - after `612df8d` only C1, DM-123's words and reports, the records, and the mistakes log with its places in PF02 were added;
+  - PR run 51738492248, first attempt: all thirteen jobs, with "Application checks passed"; API 1086, proof 514, contracts 60, Stream proof 648; ordering 56, 108 and 66, identity 55, profile 98, discovery 76, chat 80, composed 54; the concurrency run with 859 writes of 22 kinds and no deadlock. **Codex** was asked once on that head, by marking the draft ready, and refused on the account's usage limits (06:29:22 UTC). It refused `9641652`, `10d49c6` and `c9af524` for the same reason (OD-100). So it never read SV3-P: its independent readings are the exact-head review of `bc9abfa` and the delta review of `b60c7a0`.
+- **`main`'s push run** 51739889330 on `412af1c`, first attempt, finished 06:38:36 UTC: all thirteen jobs, with "Application checks passed"; API 1086, proof 514, contracts 60, Stream proof 648; ordering 56, 108 and 66, identity 55, profile 98, discovery 76, chat 80, composed 54; the concurrency run with 850 writes of 22 kinds and no deadlock.
+- **The branch cleanup** (run 51739889210) deleted exactly two merged session branches, each head as recorded: `claude/awesome-thompson-wm2tut` (`085dbae`) and `claude/vigilant-ptolemy-yowh17` (`6a44120`). It kept `main`, the four branches on `KEEP` and the unmerged `revert-62-…`.
+- **Pruned,** their links pinned at `412af1c`: the prompts of SV3-P and C1, their two review prompts, and the consultations DM-122 and DM-123.
+- **What SV3-P leaves,** each with its home in the carried-items file: sign-up's number one (AC2, a question for Nathan); the screen, its notice and its words (AC3); the setting's screen, and what a restriction stops (P07); export, deletion, the consents' words and Heat (P08); both stores' declarations (P09); the adapter's mapping, what stands in the order's key for the viewer's chart and HDE's bands, the random 100 and a bound on the pair reads (P11B).
+- **Next:** SV2-L2, the limit on birth details (OD-103, OD-105): its brief, for the Dev Manager's first read (D-07; DM-124).
