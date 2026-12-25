@@ -401,20 +401,21 @@ production catalog's paths map stays empty, and the sealed server route is
 
 - **`OwnChangeLimits`** (`kind: own_change_limits`): `gender`, `orientation` and
   `relationship_status`, each an `OwnChangeLimit`, and `birth_date`, whose one field is
-  `corrections_left`. "Looking for" has no limit and is not in it.
+  `corrections_left`: the corrections of all the birth details, under the date's name (SV2-L2, below).
+  "Looking for" has no limit and is not in it.
 - **`OwnChangeLimit`:** `changes_left` and `next_change_at`, an `Instant` or null. One
   `if`/`then`/`else` ties the two: a time is given exactly when `changes_left` is 0. The generated
-  types do not show that rule. The birth date has no time, since none brings a correction back.
+  types do not show that rule. The birth details have no time, since none brings a correction back.
 - **The numbers' maximum, 100, is a transport ceiling,** above the 5 changes and 3 corrections that
   the console can publish at most (`glow_domain/profile_settings.py`). So changing one of those
   limits in code needs no new contract.
 - **Nothing that was changed:** no value, no date, no digest, no time of a past change, and no word on
   the review's marks. Each DTO is closed, and the corpus rejects each such field.
 - **The registry** (`flows-v1.json`): F02's and F04's response contracts each gain `OwnChangeLimits`,
-  projected to its `owner` only, after their existing ones; no request contract and no transition
-  changes. `tests/test_transition_contract.py`'s `SV2LContractTests` gives the allowed example and the
+  projected to its `owner` only, after their existing ones, and F03's does since SV2-L2; no request
+  contract and no transition changes. `tests/test_transition_contract.py`'s `SV2LContractTests` gives the allowed example and the
   forbidden ones (another member, a participant, a revoked session, staff, the system, a provider and
-  the public: `not_found`), and pins both lists, the rule above and the two closed answers.
+  the public: `not_found`), and pins the three lists, the rule above and the two closed answers.
 - **The shared corpus** gains 67 cases (10 valid, 57 invalid): each DTO's valid forms, from nothing
   used to every limit reached; none left with no time, and one left with a time; each field missing,
   one too many ("looking for"), or null; each number negative, over the ceiling, fractional, a string,
@@ -462,4 +463,21 @@ route is activated: the production catalog's paths map stays empty, and the seal
   `OwnFilters` and `OwnPreferences` with a priority, each still invalid; through Python and the
   generated validators.
 - **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`; `gapp-dev-v1.ts` is
+  unchanged, and a second `npm run generate` changes nothing.
+
+## SV2-L2: one correction for all the birth details
+
+SV2-L2 ([brief](../../docs/planning/sv2-l2-birth-details.md), revision 2, D1 and D2; OD-103; DM-124,
+BK4) widens the one correction that `OwnChangeLimits` counts, from the birth date to any of the birth
+details: the date, the time, its precision, the place, the time zone and its source. One save is one
+correction, whatever it changes.
+
+- **The payload is closed, so nothing in it moves:** the key stays `birth_date` and its field
+  `corrections_left`. The description of `OwnChangeLimits` alone changes. It says what the count covers,
+  and when details on the date that `OwnAgeState` holds take none and so can be saved with 0 left:
+  before the first are held, and while the resolution in `OwnBirthInput` is `missing`, `ambiguous`,
+  `unsupported` or `unavailable`.
+- **The registry:** F03's response contracts gain `OwnChangeLimits` after `OwnBirthInput`, projected to
+  its `owner` only, and `SV2LContractTests` pins it. No request contract and no transition changes.
+- **Regeneration** rewrites that description in `gapp-api-v1.ts` and `validators.js`. The corpus is
   unchanged, and a second `npm run generate` changes nothing.

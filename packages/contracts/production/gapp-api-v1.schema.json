@@ -5142,7 +5142,7 @@
           }
         }
       },
-      "description": "The owner's own change limits (SV2-L, D4; OD-64), never returned to anyone else: each limited field's, and how many corrections of the birth date are left, which no time brings back. Answered before a profile exists. A client reads it before a member uses their last change, and again after a refusal rate_limited, whose code alone says neither what is left nor when. \"Looking for\" has no limit and is not in it. It carries no value, date held, past change or mark. Additive: every existing DTO is unchanged, and this discriminator joins AppResponse as earlier additions did."
+      "description": "The owner's own change limits (SV2-L, D4; OD-64), never returned to anyone else: each limited field's, and how many corrections of the birth details are left, which no time brings back. One save is one correction, whatever it changes of the date, the time, its precision, the place, the time zone and its source (SV2-L2; OD-103); the key keeps the date's name. Details with the date that OwnAgeState holds take none before the first are held, nor while the resolution in OwnBirthInput is missing, ambiguous, unsupported or unavailable: they can then be saved with 0 left. Answered before a profile exists. A client reads it before a member uses their last change, and again after a refusal rate_limited, whose code alone says neither what is left nor when. \"Looking for\" has no limit and is not in it. It carries no value, date held, past change or mark. Additive: every existing DTO is unchanged, and this discriminator joins AppResponse as earlier additions did."
     },
     "DiscoveryCategory": {
       "enum": [

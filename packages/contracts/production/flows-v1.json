@@ -319,7 +319,8 @@
         "BirthInputIntent"
       ],
       "response_contracts": [
-        "OwnBirthInput"
+        "OwnBirthInput",
+        "OwnChangeLimits"
       ],
       "private_projection": "Own entered civil facts and resolution; opaque engine mapping stays server-private",
       "public_projection": "None",
@@ -479,6 +480,9 @@
       "forbidden": "Every unlisted transition; wrong actor/object; stale version; unknown required policy; denied/unknown eligibility when required.",
       "projection_roles": {
         "OwnBirthInput": [
+          "owner"
+        ],
+        "OwnChangeLimits": [
           "owner"
         ]
       }
