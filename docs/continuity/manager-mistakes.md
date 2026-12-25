@@ -327,6 +327,71 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-27 | 25 Dec 2026 | accuracy | SV3-P's brief, D8, says that one account can use two birth dates at launch, as the measure of what one account can try. SV2-L counts the date alone. Another time or place on the same date is another chart, and nothing counts it. C17's answer and P11 would have rested on the sentence. Breaks PF02-R51, a repeat | SV3-P's exact-head review |
 | AM16-28 | 25 Dec 2026 | accuracy | Two claims in DM-123 and SV3-P's record were not so. D5's proposed bullet said that the order's key holds what can change the fits on the viewer's side, and in the next sentence that it leaves one such thing out; it leaves out two. And the record gave a known person's birth details to "C17's and P11B's", where neither entry named them. No effect: the Dev Manager's words replace both. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-123, BJ2 and BJ6) |
 | AM16-29 | 25 Dec 2026 | accuracy | The manager read OD-104, "some of these things can be left", as sending OD-103's limit on birth details to the integration. The count is the app's own and does not depend on HDE. The register called it the manager's reading; five other places stated it as settled. Nathan chose the other time (OD-105). No effect on code. Breaks PF02-R50, a repeat | Dev Manager 10 (DM-123, BJ4) |
+| AM17-01 | 25 Dec 2026 | accuracy | While verifying SV2-L2, told Nathan that the run's machine was "about 28% slower on the same 54 cases". The manager had two totals on screen, and had not counted the cases or worked out the range. It is 27 to 34 percent, over 52 cases. No decision rested on it; it was counted before the record and the review's prompt were committed. Breaks PF02-R53, a repeat | App Manager 17, counting it for the record |
+| AM17-02 | 25 Dec 2026 | accuracy | SV2-L2's brief says that the rules for a date under 18 stay, and so did its prompt's sweep and the manager's verification. Their code does stay. The count they read now holds the time and the place too, so correcting either ends the one way back after such a date. Neither text said so, and Nathan had not been told. Breaks PF02-R25, a repeat | SV2-L2's exact-head review, S1 |
+| AM17-03 | 25 Dec 2026 | accuracy | The manager's verification of SV2-L2 says that it read the record and the guides' changes, and passed two sentences that the code contradicts: an expired key is safe because "the version it names is old", which an unchanged save's is not; and the first birth details never count, which they do on another date than the eligibility step's. Breaks PF02-R54, a repeat | SV2-L2's exact-head review, N1 and N3 |
+| AM17-04 | 25 Dec 2026 | accuracy | DM-125 gave the Dev Manager a word diff from `987da3f`, the commit of its own last report. That tree is its branch's own, which is older, so the diff has 227 files. From `2d3fbc8`, the manager-branch commit it last read, it has 18. The command had not been run. Breaks PF02-R20, a repeat | Dev Manager 10 (DM-125) |
+| AM17-05 | 25 Dec 2026 | accuracy | DM-125 says that both chance failures are carried "with the repair written down". The carried entry had one for the new case and none for the scans' eight digits. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-125, BL5) |
+| AM17-06 | 25 Dec 2026 | accuracy | Two statements on the review's findings were traced along one path only. The brief gave one reason for S1 at every setting; at launch it is the count alone that refuses the member. And N1's "At 1 each is refused and nothing is lost", in the carried entry and the record, is not so once support has lifted the limit. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-125, BL1 and BL2) |
+| AM17-07 | 25 Dec 2026 | accuracy | The contract guide's paragraph on the limits said that the first birth date does not count. SV2-L2's session replaced that sentence, and the manager's verification, and then its repair of N3, let the fact go. The next sentence says that a new date counts at either writer. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-125, BL4) |
+
+## App Manager 17
+
+### AM17-07 — A repaired sentence that no longer said what the old one did (accuracy)
+
+- **What happened:** on `main` the contract guide says "nor does the first birth date". SV2-L2 made it "nor do the first birth details", which N3 found too wide. The manager narrowed it to "on the date that `OwnAgeState` holds", and compared the new words with the code, not with the sentence they replaced.
+- **Caught by:** Dev Manager 10, DM-125, BL4.
+- **Effect:** none on code; `data-model.md` had the fact right. The guide was wrong on the pull request only.
+- **Correction:** BL4's words.
+- **Prevention:** PF02-R54, whose rule now has a changed sentence read against what it said before, in the Dev Manager's words (BL3).
+
+### AM17-06 — Two findings explained by one path each (accuracy)
+
+- **What happened:** the manager ran S1 at a setting of 1 and of 3, saw the same refusal, and gave it one reason, a third chart at launch. It did not ask which rule refuses at each. At launch the count alone does, by OD-103; above 1 it is DM-120's rule, for the age. For N1 it ran the old command at 1 and at 2, and not after support's lift, where at 1 it is applied and takes the correction that the lift gave back.
+- **Caught by:** Dev Manager 10, DM-125, BL1 and BL2, by running both.
+- **Effect:** the decision stands. N1's deadline would have been too late: the console's lift, and not only a higher number, needs it closed. Nobody can reach it today, since the lift has no route.
+- **Correction:** BL1's and BL2's words. The manager ran both again, with the same result. The record's row on N1 is corrected.
+- **Prevention:** PF02-R51 as it stands. A statement that nothing is lost is tried after each command that changes the count, support's included.
+
+### AM17-05 — A repair said to be written down that was not (accuracy)
+
+- **What happened:** the consultation speaks of N2 and the scans' bare digits together, "with the repair written down". The review tried a repair for N2 only, and the carried entry has only that one.
+- **Caught by:** Dev Manager 10, DM-125, BL5.
+- **Effect:** none. The next session would have had to find one.
+- **Correction:** BL5's words give the scans' repair.
+- **Prevention:** PF02-R51 as it stands: a sentence on two things is checked for each.
+
+### AM17-04 — A diff command given and not run (accuracy)
+
+- **What happened:** DM-125 asks for "the words since your last read" by a diff from `987da3f`. That is the Dev Manager's report commit, on its own branch, whose tree has not had the manager branch's changes. The manager had not run it.
+- **Caught by:** Dev Manager 10, DM-125, which read from `2d3fbc8` in its place.
+- **Effect:** none on the read. It cost the Dev Manager the finding of the right commit.
+- **Correction:** the next consultation gives the diff from the manager-branch commit that the Dev Manager last read, which its report names: `c076778` for DM-126.
+- **Prevention:** PF02-R20 as it stands, for a consultation too: each command in it is run before it is given, and its count of files read.
+
+### AM17-03 — Two of a session's sentences passed without the code beside them (accuracy)
+
+- **What happened:** the verification read SV2-L2's record and guides whole, for sense and against the brief. It did not set each new sentence beside the line it speaks of. The record's row on an expired key was the session's own finding for the review, and the manager did not test it. The contract guide's "nor do the first birth details" is contradicted by an offline test in the same change ("another date, 1 left").
+- **Caught by:** SV2-L2's exact-head review: N1, on PostgreSQL, and N3.
+- **Effect:** none on code. At one correction the old command is refused, until support has lifted the limit (AM17-06).
+- **Correction:** the guide is corrected, the record's row is marked, and N1 is carried to P07 with a warning in `configuration.md`.
+- **Prevention:** PF02-R54 gains the step: each sentence that a session adds to a guide, and each row of its own list for the review, is read against its code line before the verification is written.
+
+### AM17-02 — A count that came to hold more, and a reader of it that nobody named (accuracy)
+
+- **What happened:** SV2-L2 widens one count, from corrected dates to corrected birth details. `corrections_left` reads that count for a second purpose: after a date under 18, an account with a correction counted cannot return by itself. The brief says of those rules "All of it stays". App Manager 16 wrote that in revision 1; App Manager 17 kept it in revision 2, listed `corrections_left` in the prompt's sweep, and verified the code. None of the three says what that reader now does.
+- **Caught by:** SV2-L2's exact-head review, S1, on PostgreSQL with both versions.
+- **Effect:** no code is wrong by the brief's words. A consequence for members went unstated, to the Dev Manager in DM-124 and to Nathan.
+- **Correction:** stated in the brief's revision 3, both guides, and AC2's and P07's entries. The decision goes to the Dev Manager in DM-125, and Nathan is told.
+- **Prevention:** PF02-R25's first step gains a sentence: where a count, a state or a setting comes to hold more or less, each place that reads it is listed with what it now does, one whose code does not change included.
+
+### AM17-01 — A percentage told before it was counted (accuracy)
+
+- **What happened:** the manager compared SV2-L2's composed run with three earlier ones by a script that printed each total. It wrote "about 28% slower on the same 54 cases" to Nathan from those totals. The script had left out the concurrency run's own two cases, so 52 are compared; and against the three runs one by one the range is 27 to 34 percent.
+- **Caught by:** App Manager 17, by a command that counts both, run for the record.
+- **Effect:** none. It was a line on the way, and no decision rested on it.
+- **Correction:** the record and the review's prompt have the counted figures, and Nathan was told in the next message.
+- **Prevention:** PF02-R53 as it stands: the command that counts runs, and its output is read, before a figure is told to Nathan, in a line on the way too.
 
 ## App Manager 16
 

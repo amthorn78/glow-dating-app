@@ -37,15 +37,17 @@ first. The last looks up its setting before that, in two reads:
   out here and not worked out from the slices' own names. A type in neither is kept, and counted
   (``events_unlisted``): keeping a row too long can be put right, and removing one that something
   reads cannot. A test fails until a new type is put in one of the two.
-- **A birth date's counted correction:** its limit has no window, so the row stays with the account.
+- **A counted correction of the birth details:** its limit has no window, so the row, whose field is
+  ``birth_date``, stays with the account.
 
 **What a run that stops half way leaves:** each step commits whole or not at all, so a run that ends
 between two leaves the later ones as they were, and the next run goes on.
 
-A row another transaction holds is skipped, never waited for, and left for the next run. The one
-wait is the last step's, for a publication, and its connection's lock timeout ends it: the step then
-fails alone. The report holds counts only, and nothing here logs or returns a key, a session, a
-digest or an identifier.
+A primary row another transaction holds is skipped, never waited for, and left for the next run. Two
+steps can wait: the events step's delete, for a notification ledger row that another transaction
+holds; and the last step, for a publication. The connection's lock timeout ends either wait, and the
+step then fails alone. The report holds counts only, and nothing here logs or returns a key, a
+session, a digest or an identifier.
 """
 
 from __future__ import annotations
@@ -148,7 +150,8 @@ EVENTS = (
     " SELECT (SELECT count(*) FROM events), (SELECT count(*) FROM entries)"
 )
 # One statement for both, so a run takes at most the bound's rows of the table. ``kept`` is how long
-# each field's rows stay, marked and not. A field it does not name, the birth date, is never taken.
+# each field's rows stay, marked and not. A field it does not name, which is the birth details'
+# ``birth_date``, is never taken.
 # The locked row's table is named in the statement itself, as the proof's lock scan asks.
 CHANGES = (
     "WITH kept (field, marked, age) AS"

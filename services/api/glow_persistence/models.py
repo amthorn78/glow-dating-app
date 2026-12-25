@@ -489,14 +489,16 @@ CHANGE_LIMIT_FIELDS = ("gender", "orientation", "relationship_status", "birth_da
 
 
 class ProfileChange(Record):
-    """One counted change of a member's own gender, orientation, relationship status or birth date
-    (SV2-L, migration 0015; its brief's D6; OD-64). Written by ``glow_profiles.change_limits``
+    """One counted change of a member's own gender, orientation, relationship status or birth
+    details (SV2-L, migration 0015; its brief's D6; OD-64). The birth details' field is
+    ``birth_date``: one row is one correction of any of them, and does not say of which (SV2-L2;
+    OD-103). Written by ``glow_profiles.change_limits``
     alone, under the account row's lock; the retention sweep clears its digest, then removes it.
 
     **Never a value.** ``left_digest`` is a keyed digest of the set of values the member left, its
     salt naming the account and the field, so it can only answer "is this the value they left?". It
     is served nowhere, the app logs it nowhere, and it has an end. PostgreSQL's own log can hold it
-    when a statement fails, which is P11's to settle. A birth date's row has none.
+    when a statement fails, which is P11's to settle. A row of the birth details has none.
 
     ``changed_at`` is the transaction's ``clock_timestamp()``, from which each window runs.
     ``counts`` is false once support has lifted the limit (D7). ``returned`` says that the change
@@ -592,6 +594,10 @@ class IdentityVerification(Record):
 
 
 class BirthInput(Record):
+    """One private revision of a member's birth details, the current one being the newest. A save
+    of the details held makes none while a chart is asked for or held, nor where none came out
+    (SV2-L2's D1; ``glow_profiles.change_limits.birth_save``)."""
+
     account = models.ForeignKey(AppAccount, on_delete=models.CASCADE)
     birth_date = models.DateField()
     local_time = models.TimeField(null=True, blank=True)

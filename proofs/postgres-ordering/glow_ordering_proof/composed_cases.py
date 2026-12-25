@@ -1,6 +1,6 @@
 """The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10;
 SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14; SV2-L and its C1, its brief's acceptance checks 2 and
-10).
+10; SV2-L2, its brief's acceptance check 11).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -24,7 +24,8 @@ own database backend, and its own WSGI application, called over HTTP on a loopba
 - **The change limits** (SV2-L; OD-64): two commands of one member at the same moment, each over
   HTTP to a server of its own, with one change left; the retention's step for the counted changes,
   in the command and in the worker's lane; and, since its correction C1 (DM-120), that step beside a
-  publication of its setting, in both orders.
+  publication of its setting, in both orders. Since SV2-L2 (OD-103), the birth details held, given
+  again, with the worker's step after them and the chart port's calls counted.
 
 **The journey, and who plays what** (D14; DM-107). Two members sign up, verify by the mailed code,
 consent, give their birth details, complete their profiles and photos, discover and like each
@@ -91,7 +92,7 @@ PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 54
+CASE_COUNT = 55
 
 
 @dataclass
@@ -4112,7 +4113,7 @@ def _birth_events_of(member: Member) -> list[str]:
 
 # =============================================================================================
 # The change limits (SV2-L, its brief's D3, D4 and D6; OD-64): its acceptance checks 2 and 10, as
-# "SV2-L <n>"
+# "SV2-L <n>"; and SV2-L2's (OD-103), its 11, as "SV2-L2 <n>"
 # =============================================================================================
 
 
@@ -4268,6 +4269,98 @@ def limits_at_once(ctx: ComposedContext) -> str:
         for server in servers:
             server.stop()
     return "of two choices, and of two dates, one passes; the other is 429 with nothing stored"
+
+
+@case("limits.the_same_birth_details_ask_for_no_chart", "SV2-L2 11")
+def limits_the_same_details(ctx: ComposedContext) -> str:
+    """The birth details, sent over HTTP, and the worker's own step after each save, with the calls
+    of the chart's port counted: one for each version. The same details again, while the chart is
+    asked for and once it is held, ask nothing, by the event or by the sweep, and the mapping stays.
+    A correction asks once more. A save that the limit refuses asks nothing."""
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from django.utils import timezone
+    from glow_persistence.models import BirthInput
+    from glow_server import connections, samples, worker
+
+    from glow_ordering_proof.profile_support import BIRTH
+
+    _clear_limits()
+    profiles = ctx.profiles
+    resolver = samples.chart_resolver()
+    real, asked = resolver.resolve, []
+
+    def counting(given: Any, version: str, key: str) -> Any:
+        asked.append((given.account_id.value, version, key))
+        return real(given, version, key)
+
+    def sent(member: Member, **changed: str) -> Reply:
+        """The details held, as their owner reads them, with what is changed."""
+        held = profiles.get(member, BIRTH, "birth_input")
+        for value in changed.values():
+            profiles.values.add(value)
+        body = {
+            "operation": "birth_input",
+            "meta": profiles.meta(held["version"]),
+            "input": {**held["input"], **changed},
+        }
+        return profiles.command(member, BIRTH, body)
+
+    with connections.single_worker(), patch.object(resolver, "resolve", side_effect=counting):
+        loop = worker.Worker(threading.Event())
+        _drain(loop)
+        member, first = _born(ctx)
+
+        def calls() -> list[tuple[str, str]]:
+            """The worker's turn, its sweep of older inputs included, and this member's calls."""
+            BirthInput.objects.filter(account_id=member.account_id).update(
+                updated_at=timezone.now() - timedelta(minutes=2)
+            )
+            loop.due.pop("chart", None)
+            _drain(loop)
+            whose = str(member.account_id)
+            return [(version, key) for account, version, key in asked if account == whose]
+
+        def standing() -> tuple[Any, ...]:
+            row = _mapping(ctx, member)
+            revisions = BirthInput.objects.filter(account_id=member.account_id).order_by("version")
+            return (
+                [(str(one.pk), one.state, _birth_events(one)) for one in revisions],
+                None if row is None else (row.state, row.version, row.birth_input_id),
+            )
+
+        before = standing()
+        again = profiles.data(sent(member), "birth_input", "the same, while a chart is asked for")
+        expect(
+            (again["version"], again["resolution"]) == (1, "pending") and standing() == before,
+            "no version and no event",
+        )
+        once = [("1", str(first.pk))]
+        expect(calls() == once, "the port is asked once, for the one version")
+        held = standing()
+        expect(held[0] == [(str(first.pk), "resolved", ["delivered"])], "and its chart is held")
+        again = profiles.data(sent(member), "birth_input", "the same, once a chart is held")
+        expect(
+            (again["version"], again["resolution"]) == (1, "resolved") and standing() == held,
+            "no version, no event, and the mapping as it was",
+        )
+        expect(calls() == once and standing() == held, "the worker asks nothing for it")
+        corrected = profiles.data(
+            sent(member, local_time="05:06:07"), "birth_input", "the correction"
+        )
+        twice = [*once, ("2", corrected["input_id"])]
+        expect(calls() == twice, "the port is asked once more, for the second version")
+        held = standing()
+        profiles.refused(
+            sent(member, place_label=f"Synthetic Town {uuid4().hex[:8]}"),
+            429,
+            "rate_limited",
+            "a second correction",
+        )
+        profiles.data(sent(member), "birth_input", "and the same again, with none left")
+        expect(calls() == twice and standing() == held, "neither asks for a chart")
+    return "the port is asked once for each version, and for no unchanged or refused save"
 
 
 def _expired_request_key() -> UUID:

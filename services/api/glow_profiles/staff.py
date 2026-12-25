@@ -24,8 +24,10 @@ from its caller in code, and no member route reaches any of these. Each takes a 
   (``requirement_removed``).
 - ``lift_change_limit``: SV2-L's D7 (OD-64). The changes counted so far in one field stop counting,
   so the member can change it again. For gender, orientation and relationship status no reason is
-  asked, and none is taken. For the birth date the staff member gives one, and an account whose age
-  state is ``unknown`` is refused: a lift never brings back an account that entered a date under 18.
+  asked, and none is taken. For the birth details, whose one count keeps the date's name (SV2-L2;
+  OD-103), the staff member gives one. An account whose age state is ``unknown`` is then refused, so
+  no lift brings back an account that a date under 18 has reset. One given earlier, while the
+  account was an adult's, gives its one return back.
 - ``marked_changes``: SV2-L's D6, the marked change-and-revert patterns for P07's review: a read,
   which writes nothing.
 """
@@ -338,9 +340,10 @@ def lift_change_limit(
     reason: str | None = None,
     probe: TransactionProbe | None = None,
 ) -> Result:
-    """SV2-L's D7: the changes counted so far in ``field`` stop counting. ``no_change``, with
-    nothing written, when none counts now. The audit row names the account and the field, so that
-    an account's earlier lifts can be listed. The review's pattern is not touched."""
+    """SV2-L's D7: the changes counted so far in ``field`` stop counting, the corrections of all
+    the birth details for ``birth_date``. ``no_change``, with nothing written, when none counts now.
+    The audit row names the account and the field, so that an account's earlier lifts can be listed.
+    The review's pattern is not touched."""
     of_the_date = field == change_limits.BIRTH_DATE
     if not of_the_date and field not in ps.LIMITED_FIELDS:
         return Result("refused", INVALID_REQUEST, "unknown_limit")

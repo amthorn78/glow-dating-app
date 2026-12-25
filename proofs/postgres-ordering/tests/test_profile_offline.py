@@ -746,12 +746,14 @@ class ProfilePlanTests(unittest.TestCase):
         # the count changes with Stage B's cases); Stage B's correction C1's three (DM-58 item 9);
         # Stage B's correction C2's two (the exact-head review's F1 and F5). Re-pinned by SV2-R
         # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; by SV2-L: its fourteen,
-        # named below too; and by SV3-P: its seven, named below, the last in the plan.
-        self.assertEqual(profile_cases.CASE_COUNT, 98)
+        # named below too; by SV3-P: its seven, named below; and by SV2-L2: its ten, named below,
+        # the last in the plan.
+        self.assertEqual(profile_cases.CASE_COUNT, 108)
         self.assertEqual(len(profile_cases.plan()), profile_cases.CASE_COUNT)
         self.assertEqual(profile_cases.plan()[69:77], SV2R_CASES)
         self.assertEqual(profile_cases.plan()[77:91], SV2L_CASES)
-        self.assertEqual(profile_cases.plan()[91:], SV3P_CASES)
+        self.assertEqual(profile_cases.plan()[91:98], SV3P_CASES)
+        self.assertEqual(profile_cases.plan()[98:], SV2L2_CASES)
 
     def test_sv2rs_own_cases_name_its_checks(self) -> None:
         # SV2-R (its brief, "Earlier tests"; DM-93 ZZ4, as SV3's correction B-C1's B_C1_CASES):
@@ -825,6 +827,29 @@ class ProfilePlanTests(unittest.TestCase):
         self.assertEqual(
             tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv3p.")),
             SV3P_CASES,
+        )
+
+    def test_sv2l2s_own_cases_name_its_checks(self) -> None:
+        # SV2-L2 (its brief's acceptance checks), as SV2-L's: its own cases, by name, each under its
+        # own prefix, naming at least one of its checks as "SV2-L2 <n>" and none of SV2's or
+        # SV2-L's; and each check that needs this database, 1 to 10, named by a case. Check 11, the
+        # worker's step, is the composed suite's, and 12 is every suite's.
+        entries = {entry.case_id: entry for entry in profile_cases.CASES}
+        named: set[str] = set()
+        for case_id in SV2L2_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("sv2l2."))
+                checks = {c for c in entries[case_id].checks if c.startswith("SV2-L2 ")}
+                self.assertTrue(checks, "names at least one of SV2-L2's checks")
+                named |= checks
+                self.assertFalse(
+                    {c for c in entries[case_id].checks if c.isdigit() or c.startswith("SV2-L ")},
+                    "no check number of SV2's or SV2-L's",
+                )
+        self.assertEqual(named, {f"SV2-L2 {number}" for number in range(1, 11)})
+        self.assertEqual(
+            tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv2l2.")),
+            SV2L2_CASES,
         )
 
     def test_a_set_of_priorities_is_seen_in_each_form_the_code_could_print(self) -> None:
@@ -913,6 +938,19 @@ SV3P_CASES = (
     "sv3p.the_settings_reversal_is_refused_once_a_later_version_exists",
     "sv3p.a_publication_applies_at_once_within_the_fixed_limits",
     "sv3p.malformed_direct_writes_are_refused",
+)
+# SV2-L2's own cases, in the plan's order.
+SV2L2_CASES = (
+    "sv2l2.the_details_held_given_again_change_nothing",
+    "sv2l2.each_of_the_six_takes_the_one_correction",
+    "sv2l2.a_date_corrected_first_and_the_details_after_it_are_one",
+    "sv2l2.where_no_chart_came_out_other_details_are_free",
+    "sv2l2.a_return_after_a_date_under_18_takes_one_and_no_more",
+    "sv2l2.support_gives_one_correction_back_for_any_of_the_six",
+    "sv2l2.two_saves_at_once_take_one_correction",
+    "sv2l2.a_date_under_18_comes_before_the_limit_and_the_comparison",
+    "sv2l2.at_three_corrections_the_read_and_the_writers_agree",
+    "sv2l2.a_refused_or_unchanged_save_leaves_nothing_of_what_was_typed",
 )
 
 

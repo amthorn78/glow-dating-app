@@ -1047,12 +1047,13 @@ class SV4StageATwoContractTests(unittest.TestCase):
 
 class SV2LContractTests(unittest.TestCase):
     """SV2-L (its brief's D4; OD-64; DM-119's BF4): the change limits' own read,
-    ``OwnChangeLimits``, joins F02's and F04's responses, projected to the owner only. The two
-    answers that hold a field's value and the birth date stay closed, so neither gains a count.
-    No request contract and no transition is added."""
+    ``OwnChangeLimits``, joins F02's and F04's responses, projected to the owner only, and F03's
+    since SV2-L2, whose one count is of all the birth details (OD-103). The two answers that hold a
+    field's value and the birth date stay closed, so neither gains a count. No request contract and
+    no transition is added."""
 
     def test_the_change_limits_are_the_owners_own_and_additive(self):
-        for flow_id in ("F02", "F04"):
+        for flow_id in ("F02", "F03", "F04"):
             self.assertEqual(
                 read_projection(flow_id, "OwnChangeLimits", OWNER), "allowed", flow_id
             )
@@ -1084,6 +1085,8 @@ class SV2LContractTests(unittest.TestCase):
                     "OwnAgeState",
                     "OwnChangeLimits",
                 ],
+                # SV2-L2: appended after it.
+                "F03": ["OwnBirthInput", "OwnChangeLimits"],
                 "F04": [
                     "OwnProfile",
                     "OwnPreferences",
@@ -1122,7 +1125,7 @@ class SV2LContractTests(unittest.TestCase):
             ],
         )
         self.assertEqual(sorted(field["properties"]), ["changes_left", "next_change_at"])
-        # The three limited fields and the birth date's corrections, and nothing else: no
+        # The three limited fields and the birth details' corrections, and nothing else: no
         # "looking for", no value, and no change made.
         self.assertEqual(
             limits["required"],

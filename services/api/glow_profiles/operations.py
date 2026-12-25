@@ -11,9 +11,9 @@ Each command is one transaction (``tx.run``) that:
    receipt with a current projection, and with another intent is ``idempotency_conflict``;
 4. checks the expected version, then the request against the current settings, then writes, bumps
    the account's counters, emits its outbox events and stores its keyed idempotency record (D17).
-   A change of gender, orientation, relationship status or the birth date is held to its limit
-   between the checks and the first write (``change_limits``; OD-64), and so is a new set of
-   discovery priorities (``set_priorities``; SV3-P's D7).
+   A change of gender, orientation, relationship status or the birth details is held to its limit
+   between the checks and the first write (``change_limits``; OD-64, OD-103), and so is a new set
+   of discovery priorities (``set_priorities``; SV3-P's D7).
 
 ``glow_chat``'s reviewed writers (onboarding consent's accept and withdraw; pause and resume) nest
 inside as savepoints; any result of theirs but ``applied`` or ``no_change`` rolls the whole
@@ -1182,9 +1182,10 @@ def adult_check(
     (``_reset_failing_date``); a passing new date keeps the state with that date. A new date
     also makes a current birth input that holds another stop being current. It ends with D9's
     recompute: a pass can complete the profile, and a birth input that stopped being current
-    demotes a ``visible`` one. A passing date that replaces one, or that follows a reset, takes a
-    correction, and with none left is refused ``rate_limited`` with nothing written (SV2-L;
-    OD-64). The limit comes last, so it never keeps a date under 18 from its reset."""
+    demotes a ``visible`` one. A passing date that replaces one, or that follows a reset, takes the
+    correction of the birth details, which both writers share, and with none left is refused
+    ``rate_limited`` with nothing written (SV2-L; OD-64, OD-103). The limit comes last, so it never
+    keeps a date under 18 from its reset."""
     operation = "adult_check"
     digest = idempotency.digest(operation, intent)
 
@@ -1272,7 +1273,8 @@ def adult_check(
 def save_birth_input(
     account_id: UUID, intent: dict[str, Any], *, probe: TransactionProbe | None = None
 ) -> Result:
-    """F03's owner ``submit``, ``correct`` and ``change``: a new private revision, ``pending``.
+    """F03's owner ``submit``, ``correct`` and ``change``: a new private revision, ``pending``,
+    unless it gives the details held once more.
     It needs the adult pass and the current onboarding consent (P04's ``/birth``). A birth time is
     required (Nathan: "birth time is required at signup"). A new revision returns any mapping to
     ``pending``; another date changes the age state's date and reruns the adult check (D7). The
@@ -1281,8 +1283,15 @@ def save_birth_input(
     stored, while the failing rerun commits (DM-54; ``_reset_failing_date``). It ends with D9's
     recompute,
     which demotes a ``visible`` profile, since a new revision's chart is not resolved. SV2 creates
-    no ``EngineIdentity`` and resolves nothing. Another passing date takes a correction, as at the
-    eligibility step, and with none left the whole input is refused ``rate_limited`` (SV2-L)."""
+    no ``EngineIdentity`` and resolves nothing.
+
+    **The limit** (SV2-L2's D1; OD-103; ``change_limits.birth_save``). Another passing date takes a
+    correction, as at the eligibility step, and so does a change of the time, its precision, the
+    place, the time zone or its source while a chart is asked for or held: one, whatever the save
+    changes. With none left the whole input is refused ``rate_limited`` with nothing written. The
+    same details again, but for ``missing`` and ``unavailable`` ones, are ``no_change``: no
+    revision, no chart asked for and no correction, as when the eligibility step is given the date
+    held."""
     operation = "birth_input"
     digest = idempotency.digest(operation, intent)
 
@@ -1334,18 +1343,41 @@ def save_birth_input(
         if any(text is not None and not text.strip() for text in texts):
             # The chart port's blank is Python's, which has U+001C to U+001F beside the wire's.
             raise Refused(INVALID_REQUEST, "birth_text_blank")
+        # SV2-L2's D1: the six details as the row holds them, compared and stored as they are here.
+        entered = {
+            "birth_date": born,
+            "local_time": time.fromisoformat(given["local_time"]),
+            "time_precision": given["time_precision"],
+            "place_label": given["place_label"],
+            "timezone_name": given["timezone_name"],
+            "timezone_provenance": given["timezone_provenance"],
+        }
+        save = change_limits.birth_save(age, current, entered)
+        if save == change_limits.UNCHANGED:
+            # The details held, once more: it ends as ``adult_check`` does on the date held.
+            recompute.recompute(tx, account_id, now, writer=recompute.OTHER_FLOW)
+            idempotency.store(
+                account_id,
+                operation,
+                _key(intent),
+                digest,
+                result_ref=current.id,
+                result_version=int(current.version),
+                now=now,
+            )
+            return Result("no_change", data=_birth_projection(current, account_id))
         limits = found[ps.CHANGE_LIMITS].content
-        change_limits.count_correction(account_id, age, born, limits, now)
+        change_limits.count_correction(account_id, age, born, limits, now, save=save)
         accepted = requirements.latest_decision(account_id, ONBOARDING_CONSENT_PURPOSE)
         revision = BirthInput.objects.create(
             account_id=account_id,
             version=1 if current is None else int(current.version) + 1,
-            birth_date=born,
-            local_time=time.fromisoformat(given["local_time"]),
-            time_precision=given["time_precision"],
-            place_label=given["place_label"],
-            timezone_name=given["timezone_name"],
-            timezone_provenance=given["timezone_provenance"],
+            birth_date=entered["birth_date"],
+            local_time=entered["local_time"],
+            time_precision=entered["time_precision"],
+            place_label=entered["place_label"],
+            timezone_name=entered["timezone_name"],
+            timezone_provenance=entered["timezone_provenance"],
             consent_version=accepted.policy_version,
             state="pending",
         )

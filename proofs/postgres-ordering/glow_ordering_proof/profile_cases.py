@@ -2,9 +2,10 @@
 D9, D11, D13, D17 and D18; SV2 Stage B, checks 10 and 13 with check 9's photo requirement and
 checks 11 and 12 for the photo routes, with D9, D10, D17 and D19; SV2-R, its brief's acceptance
 checks 1 to 7 and 9 as ``"SV2-R <n>"``, in its own ``sv2r.`` cases; SV2-L, its brief's checks 1 to 9
-and 12 as ``"SV2-L <n>"``, in its own ``sv2l.`` cases, the last in the plan), each run through the
-HTTP endpoints with Django's test client on the disposable profile database, signed in through SV1's
-identity routes.
+and 12 as ``"SV2-L <n>"``, in its own ``sv2l.`` cases; SV3-P's ``sv3p.`` cases; and SV2-L2, its
+brief's checks 1 to 10 as ``"SV2-L2 <n>"``, in its own ``sv2l2.`` cases, the last in the plan), each
+run through the HTTP endpoints with Django's test client on the disposable profile database, signed
+in through SV1's identity routes.
 
 Every case makes its own synthetic members. Settings are global: a case that publishes adds test
 values only (no launch value changes), and every case reads the catalog it acts on. Each case
@@ -75,9 +76,9 @@ CASES: list[Case] = []
 # The suite's case count, pinned (C2, finding 15): a case lost or added without this changing
 # fails the run before any case runs, and the offline tests. SV2 Stage B's correction C2 adds
 # two (a hold stopping the check's approval; migration 0008's constraints), SV2-R eight, its own
-# ``sv2r.`` cases (OD-68; DM-93 ZZ4), SV2-L fourteen, its own ``sv2l.`` cases (OD-64), and SV3-P
-# seven, its own ``sv3p.`` cases (OD-87, OD-102).
-CASE_COUNT = 98
+# ``sv2r.`` cases (OD-68; DM-93 ZZ4), SV2-L fourteen, its own ``sv2l.`` cases (OD-64), SV3-P
+# seven, its own ``sv3p.`` cases (OD-87, OD-102), and SV2-L2 ten, its own ``sv2l2.`` cases (OD-103).
+CASE_COUNT = 108
 
 
 def case(
@@ -1256,6 +1257,9 @@ def birth_revisions(ctx: ProfileContext) -> str:
     )
     expect(second["version"] == 2 and second["input_id"] != first["input_id"], "a new revision")
     BirthInput.objects.filter(pk=second["input_id"]).update(state="resolved")
+    # The first took the member's one correction (SV2-L2; OD-103), so support lifts the limit first.
+    lifted = _lift(member, "birth_date", reason="SV2-L2-proof")
+    expect(lifted.outcome == "applied", "support lifts the limit before the second change")
     third = ctx.data(ctx.birth_input(member, born, local_time="09:08:07"), "birth_input", "change")
     expect(third["version"] == 3 and third["resolution"] == "pending", "a change, pending")
     expect(BirthInput.objects.filter(account_id=member.account_id).count() == 3, "three revisions")
@@ -5371,13 +5375,13 @@ def sv2l_birth_date(ctx: ProfileContext) -> str:
     expect(held(member) == ("self_declared_adult", other), "the corrected date is held")
     stored = _found_in_database((third,))
     expect(stored == [], f"no table holds a date the limit refused{_named(stored)}")
-    # With none left, the date held passes at both writers, and a new time of birth with it.
+    # With none left, the date held passes at both writers: at the birth input, while the details
+    # are ``missing``. A new time of birth after it is another correction (SV2-L2; OD-103).
     ctx.data(ctx.adult(member, other), "own_age_state", "the date held")
     ctx.data(ctx.birth_input(member, other), "birth_input", "the date held, at the birth input")
-    ctx.data(
-        ctx.birth_input(member, other, local_time="05:16:28"),
-        "birth_input",
-        "another time of birth",
+    expect(
+        _refused_by_its_limit(ctx, member, ctx.birth_input, other, local_time="05:16:28"),
+        "another time of birth is refused, with nothing written",
     )
     expect(len(_changes_of(member, "birth_date")) == 1, "nothing more is counted")
     # No window: the correction still counts more than a year later.
@@ -6924,6 +6928,546 @@ def _check_constraints_now() -> None:
 
     with connection.cursor() as cursor:
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
+# =============================================================================================
+# SV2-L2 (its brief's D1 to D3; OD-103; DM-124): one correction for all the birth details. SV2-L2's
+# own cases, naming its acceptance checks as "SV2-L2 <n>". Check 11, the worker's step, is the
+# composed suite's, and check 12 is every suite's.
+#
+# No case waits. A state that only the port's answer brings (``ambiguous``, ``unsupported``), or
+# that no code writes (``unavailable``), is set in the disposable database by the case
+# (``_in_state``).
+# =============================================================================================
+
+
+def _details(born: str, *, local_time: str = "03:17:41") -> dict[str, Any]:
+    """The six details of a birth input, each text the caller's own."""
+    tag = uuid4().hex[:8]
+    return {
+        "birth_date": born,
+        "local_time": local_time,
+        "time_precision": "known",
+        "place_label": f"Synthetic Town {tag}",
+        "timezone_name": f"Synthetic/Zone-{tag}",
+        "timezone_provenance": f"synthetic source {tag}",
+    }
+
+
+def _each_alone(
+    held: dict[str, Any], born: str, *, local_time: str = "05:26:39"
+) -> dict[str, dict[str, Any]]:
+    """The details held with another value of one of the six, for each of them."""
+    other = _details(born, local_time=local_time)
+    other["time_precision"] = "known" if held["time_precision"] == "approximate" else "approximate"
+    return {detail: {**held, detail: other[detail]} for detail in held}
+
+
+def _birth_command(
+    ctx: ProfileContext, member: Any, details: dict[str, Any], *, ahead: int = 0
+) -> dict[str, Any]:
+    """The member's command with these details, which expects the version held, or ``ahead`` more.
+    Its values go to the ledger; the precision is a word of the contract's."""
+    from glow_persistence.models import BirthInput
+
+    held = BirthInput.objects.filter(account_id=member.account_id).order_by("-version")
+    for detail, value in details.items():
+        if detail != "time_precision":
+            ctx.values.add(value)
+    return {
+        "operation": "birth_input",
+        "meta": ctx.meta((held.values_list("version", flat=True).first() or 0) + ahead),
+        "input": dict(details),
+    }
+
+
+def _refuses(ctx: ProfileContext, member: Any, details: dict[str, Any]) -> bool:
+    """Whether the limit refuses these details, with nothing written, and the read says why."""
+    body = _birth_command(ctx, member, details)
+    return _corrections(ctx, member) == 0 and _refused_by_its_limit(
+        ctx, member, ctx.command, BIRTH, body
+    )
+
+
+def _changes_nothing(ctx: ProfileContext, member: Any, details: dict[str, Any]) -> bool:
+    """Whether these details pass and leave all as it was, the account's versions and every event
+    included, but for the key's own record; and whether the answer is what is held."""
+    held = ctx.get(member, BIRTH, "birth_input")
+    account, rows, records, *counts = _limits_snapshot(member.account_id)
+    reply = ctx.command(member, BIRTH, _birth_command(ctx, member, details))
+    answer = ctx.data(reply, "birth_input", "the details held, once more")
+    after = _limits_snapshot(member.account_id)
+    return (
+        answer == held
+        and (after[0], after[1], list(after[3:])) == (account, rows, counts)
+        and len(after[2]) == len(records) + 1
+        and all(record in after[2] for record in records)
+    )
+
+
+def _saves(ctx: ProfileContext, member: Any, details: dict[str, Any], *, takes: int) -> None:
+    """These details pass as a new version that takes so many corrections, and the member's read
+    says before and after it what the writer does (check 9)."""
+    from glow_persistence.models import BirthInput
+
+    revisions = BirthInput.objects.filter(account_id=member.account_id)
+    left, counted, version = (
+        _corrections(ctx, member),
+        len(_changes_of(member, "birth_date")),
+        revisions.count(),
+    )
+    reply = ctx.command(member, BIRTH, _birth_command(ctx, member, details))
+    saved = ctx.data(reply, "birth_input", "details that pass")
+    expect(saved["input"] == details, "they are held as they were given")
+    expect(
+        (saved["version"], saved["resolution"]) == (version + 1, "pending"),
+        "in a new version, whose chart is asked for",
+    )
+    expect(
+        len(_changes_of(member, "birth_date")) == counted + takes,
+        "one correction is counted" if takes else "no correction is counted",
+    )
+    expect(
+        left >= takes and _corrections(ctx, member) == left - takes,
+        "and the read said so before, and says so after",
+    )
+
+
+def _in_state(member: Any, resolution: str) -> None:
+    """HARNESS WRITE: the state of the details held, which no save of a member's leaves so."""
+    from glow_persistence.models import BirthInput
+
+    held = BirthInput.objects.filter(account_id=member.account_id).order_by("-version")[0]
+    BirthInput.objects.filter(pk=held.pk).update(state=resolution)
+
+
+def _entrant(ctx: ProfileContext, born: str, **more: Any) -> tuple[Any, dict[str, Any]]:
+    """A member with their first birth details, which are free."""
+    member, details = ctx.member(), _details(born, **more)
+    ctx.accept_onboarding(member)
+    ctx.data(ctx.adult(member, born), "own_age_state", "the first date")
+    _saves(ctx, member, details, takes=0)
+    expect(_corrections(ctx, member) == 1, "the one correction is left")
+    return member, details
+
+
+@case("sv2l2.the_details_held_given_again_change_nothing", "SV2-L2 1", "SV2-L2 9", "OD-103")
+def sv2l2_the_same(ctx: ProfileContext) -> str:
+    from glow_persistence.models import BirthInput, EngineIdentity, OutboxEvent
+
+    member = ctx.ready_member()
+    held = ctx.get(member, BIRTH, "birth_input")["input"]
+    expect(_changes_nothing(ctx, member, held), "while a chart is asked for: nothing")
+    seed_chart(member.account_id)
+    ctx.data(ctx.profile(member), "own_profile", "the completing edit")
+    expect(_profile_row(member.account_id).state == "visible", "the profile is visible")
+    standing = _account(member.account_id)
+    chart = EngineIdentity.objects.get(account_id=member.account_id)
+    expect(_changes_nothing(ctx, member, held), "while a chart is held: nothing")
+    expect(_profile_row(member.account_id).state == "visible", "it stays visible")
+    after = _account(member.account_id)
+    expect(
+        (after.version, after.eligibility_version, after.preferences_version)
+        == (standing.version, standing.eligibility_version, standing.preferences_version),
+        "no version of the account's moves, so no batch goes stale",
+    )
+    kept = EngineIdentity.objects.get(account_id=member.account_id)
+    expect(
+        (kept.state, kept.engine_reference, kept.version)
+        == ("resolved", chart.engine_reference, chart.version),
+        "and its chart stays",
+    )
+    expect(_changes_of(member, "birth_date") == [], "nothing is counted")
+    # The key's record is kept: a replay answers the same, and other details under it are refused.
+    body = _birth_command(ctx, member, held)
+    first = ctx.data(ctx.command(member, BIRTH, body), "birth_input", "the same, by a kept key")
+    before = _limits_snapshot(member.account_id)
+    again = ctx.data(ctx.command(member, BIRTH, body), "birth_input", "its replay")
+    other = {**body, "input": _each_alone(held, years_ago(31, days=-131))["place_label"]}
+    ctx.values.add(other["input"]["place_label"])
+    ctx.refused(ctx.command(member, BIRTH, other), 409, "idempotency_conflict", "others under it")
+    expect(
+        again == first and _limits_snapshot(member.account_id) == before,
+        "the replay answers as before, and neither writes anything",
+    )
+    stale = _birth_command(ctx, member, held, ahead=1)
+    ctx.refused(ctx.command(member, BIRTH, stale), 409, "stale_version", "a version not held")
+    # With none left they still pass, and still change nothing.
+    changed = _each_alone(held, years_ago(31, days=-131))["local_time"]
+    _saves(ctx, member, changed, takes=1)
+    expect(_changes_nothing(ctx, member, changed), "with none left: nothing, and no refusal")
+    revisions = BirthInput.objects.filter(account_id=member.account_id).values_list("pk", flat=True)
+    submitted = OutboxEvent.objects.filter(
+        event_type="birth_input_submitted", aggregate_id__in=list(revisions)
+    )
+    expect(submitted.count() == 2, "a chart was asked for twice in all, once for each version")
+    # The first details are free, with none left too.
+    newcomer = ctx.member()
+    ctx.accept_onboarding(newcomer)
+    corrected = years_ago(32, days=-131)
+    for born in (years_ago(30, days=-131), corrected):
+        ctx.data(ctx.adult(newcomer, born), "own_age_state", "a date, then its correction")
+    expect(_corrections(ctx, newcomer) == 0, "none is left before the first details")
+    _saves(ctx, newcomer, _details(corrected), takes=0)
+    return "the same six: no version, event, chart or correction, pending or resolved"
+
+
+@case("sv2l2.each_of_the_six_takes_the_one_correction", "SV2-L2 2", "SV2-L2 9", "OD-103")
+def sv2l2_each_of_the_six(ctx: ProfileContext) -> str:
+    born, other, third = (years_ago(years, days=-132) for years in (30, 31, 32))
+    refusals = 0
+    for index, detail in enumerate(_details(born)):
+        member, held = _entrant(ctx, born)
+        if index % 2:
+            seed_chart(member.account_id)
+        changed = _each_alone(held, other)[detail]
+        _saves(ctx, member, changed, takes=1)
+        for further in _each_alone(changed, third, local_time="06:35:48").values():
+            expect(_refuses(ctx, member, further), "the next change of any of the six is refused")
+            refusals += 1
+        expect(_refuses(ctx, member, held), "and so are the details before the correction")
+    # A text that differs by its case, or by a space, is another: the server compares as stored.
+    for change in (str.upper, lambda text: f"{text} "):
+        member, held = _entrant(ctx, born)
+        _saves(ctx, member, {**held, "place_label": change(held["place_label"])}, takes=1)
+    # One save of all six is one correction.
+    member, held = _entrant(ctx, born)
+    everything = {detail: alone[detail] for detail, alone in _each_alone(held, other).items()}
+    expect(all(everything[detail] != held[detail] for detail in held), "all six differ")
+    _saves(ctx, member, everything, takes=1)
+    expect(_refuses(ctx, member, held), "and none is left")
+    return f"each of the six alone takes the one correction, all six take one; {refusals} refused"
+
+
+@case("sv2l2.a_date_corrected_first_and_the_details_after_it_are_one", "SV2-L2 3", "SV2-L2 9")
+def sv2l2_across_the_writers(ctx: ProfileContext) -> str:
+    born, other, third = (years_ago(years, days=-133) for years in (30, 31, 32))
+    member, held = _entrant(ctx, born)
+    seed_chart(member.account_id)
+    ctx.data(ctx.adult(member, other), "own_age_state", "the date, corrected")
+    current = ctx.get(member, BIRTH, "birth_input")
+    expect(
+        (current["resolution"], current["input"]["birth_date"]) == ("missing", born),
+        "the details are missing, and keep their old date",
+    )
+    expect(len(_changes_of(member, "birth_date")) == 1, "one correction is counted")
+    # The old six detail another date than the one held: free, they would move it back uncounted.
+    expect(_refuses(ctx, member, held), "the old six, with their old date, are refused")
+    expect(ctx.get(member, ADULT, "own_age_state")["birth_date"] == other, "the date held stays")
+    again = {
+        **held,
+        "birth_date": other,
+        "local_time": "05:26:39",
+        "place_label": _details(other)["place_label"],
+    }
+    _saves(ctx, member, again, takes=0)
+    expect(len(_changes_of(member, "birth_date")) == 1, "one correction in all, and not two")
+    for further in _each_alone(again, third, local_time="06:35:48").values():
+        expect(_refuses(ctx, member, further), "a further change is refused at the birth details")
+    expect(_refused_by_its_limit(ctx, member, ctx.adult, third), "and at the eligibility step")
+    return "a date corrected at the eligibility step, then the details: one correction"
+
+
+@case("sv2l2.where_no_chart_came_out_other_details_are_free", "SV2-L2 4", "SV2-L2 9", "OD-103")
+def sv2l2_no_chart(ctx: ProfileContext) -> str:
+    born, other, third = (years_ago(years, days=-134) for years in (30, 31, 32))
+    for resolution in ("ambiguous", "unsupported", "unavailable"):
+        member, held = _entrant(ctx, born)
+        # With one correction left, then with none, others on the date held take none.
+        for details in (held, _each_alone(held, other)["birth_date"]):
+            if details is not held:
+                _in_state(member, resolution)
+                _saves(ctx, member, details, takes=1)
+                expect(_corrections(ctx, member) == 0, "a new date takes the correction")
+            _in_state(member, resolution)
+            if resolution == "unavailable":
+                # Only the member can ask again there, so the same details do.
+                _saves(ctx, member, details, takes=0)
+            else:
+                expect(_changes_nothing(ctx, member, details), "the same details change nothing")
+            for tried in ("local_time", "place_label", "timezone_name"):
+                _in_state(member, resolution)
+                standing = ctx.get(member, BIRTH, "birth_input")["input"]
+                _saves(ctx, member, _each_alone(standing, other)[tried], takes=0)
+        _in_state(member, resolution)
+        standing = ctx.get(member, BIRTH, "birth_input")["input"]
+        expect(
+            _refuses(ctx, member, {**standing, "birth_date": third})
+            and _refused_by_its_limit(ctx, member, ctx.adult, third),
+            "with none left a new date is refused, at each writer",
+        )
+        # Once a chart is asked for again, the limit holds again.
+        _saves(ctx, member, _each_alone(standing, other)["place_label"], takes=0)
+        standing = ctx.get(member, BIRTH, "birth_input")["input"]
+        expect(
+            _refuses(ctx, member, _each_alone(standing, other)["timezone_name"]),
+            "while it is asked for, others are refused",
+        )
+    return "ambiguous, unsupported and unavailable: others are free, and a new date counts"
+
+
+@case("sv2l2.a_return_after_a_date_under_18_takes_one_and_no_more", "SV2-L2 5", "SV2-L2 9")
+def sv2l2_a_return(ctx: ProfileContext) -> str:
+    minor = years_ago(16, days=-35)
+    born, third = years_ago(30, days=-135), years_ago(32, days=-135)
+    for route in (ADULT, BIRTH):
+        for tried in (None, "local_time"):
+            member, held = _entrant(ctx, born)
+            seed_chart(member.account_id)
+            failing = (
+                ctx.adult(member, minor)
+                if route == ADULT
+                else ctx.command(
+                    member, BIRTH, _birth_command(ctx, member, {**held, "birth_date": minor})
+                )
+            )
+            ctx.refused(failing, 403, "forbidden", "a date under 18")
+            expect(_changes_of(member, "birth_date") == [], "it counts nothing itself")
+            ctx.data(ctx.adult(member, born), "own_age_state", "the account returns")
+            expect(len(_changes_of(member, "birth_date")) == 1, "which takes the correction")
+            expect(
+                ctx.get(member, BIRTH, "birth_input")["resolution"] == "missing",
+                "its details are asked for again",
+            )
+            details = held if tried is None else _each_alone(held, third)[tried]
+            _saves(ctx, member, details, takes=0)
+            expect(
+                _refuses(ctx, member, _each_alone(details, third)["place_label"]),
+                "and then none is left",
+            )
+    return "the details given again, the same or others, take nothing more than the return did"
+
+
+@case("sv2l2.support_gives_one_correction_back_for_any_of_the_six", "SV2-L2 6", "SV2-L2 9")
+def sv2l2_lift(ctx: ProfileContext) -> str:
+    from glow_persistence.models import StaffAudit
+
+    member, held = _entrant(ctx, years_ago(30, days=-136))
+    lifts = 0
+    for years, detail in enumerate(held, start=31):
+        held = _each_alone(held, years_ago(years, days=-136))[detail]
+        _saves(ctx, member, held, takes=1)
+        further = _each_alone(held, years_ago(40, days=-136), local_time="06:35:48")
+        expect(_refuses(ctx, member, further["place_label"]), "none is left")
+        lifted = _lift(member, "birth_date", reason="SV2-L2-proof")
+        expect(lifted.outcome == "applied", "support lifts the limit")
+        lifts += 1
+        expect(_corrections(ctx, member) == 1, "one is left again")
+        expect(_changes_nothing(ctx, member, held), "the same details do not take it")
+    audits = StaffAudit.objects.filter(object_id=member.account_id)
+    expect(audits.count() == lifts, "each lift is audited once")
+    # Refused while no date is held: before the first, and after one under 18.
+    ctx.refused(ctx.adult(member, years_ago(16, days=-36)), 403, "forbidden", "a date under 18")
+    for one in (member, ctx.member()):
+        refused = _lift(one, "birth_date", reason="SV2-L2-proof")
+        expect(
+            (refused.outcome, refused.code, refused.reason)
+            == ("refused", "state_conflict", "age_state_unknown"),
+            "a lift is refused while no date is held",
+        )
+    expect(audits.count() == lifts, "and is not audited")
+    return f"{lifts} lifts, each for another of the six; refused while no date is held"
+
+
+@case("sv2l2.two_saves_at_once_take_one_correction", "SV2-L2 7", "OD-103")
+def sv2l2_at_once(ctx: ProfileContext) -> str:
+    from glow_domain.chat import TransactionProbe
+    from glow_profiles import operations
+
+    from glow_ordering_proof.concurrency import Hold, PidSlot, Worker
+    from glow_ordering_proof.observe import observe_lock_wait
+
+    writers = {"birth_input": operations.save_birth_input, "adult_check": operations.adult_check}
+    waits = []
+
+    def one_of(member: Any, bodies: tuple[dict[str, Any], dict[str, Any]]) -> None:
+        """The first command, held once it has written and before it commits; the second, started
+        then and seen waiting; the first, let go. The second names the version that the first
+        leaves, so that nothing but the limit can refuse it."""
+        hold, slot = Hold(), PidSlot()
+        holder, arriver = Worker("sv2l2-first"), Worker("sv2l2-second")
+        send_first, send_second = (writers[body["operation"]] for body in bodies)
+        try:
+            probe = TransactionProbe(on_begin=slot.set, before_commit=hold.point)
+            one = holder.submit(lambda: send_first(member.account_id, bodies[0], probe=probe))
+            expect(hold.wait_held(), "the first command holds the account row")
+            arriver_pid = arriver.run(_backend_pid)
+            other = arriver.submit(lambda: send_second(member.account_id, bodies[1]))
+            wait = observe_lock_wait(arriver_pid, holder_pid=slot.wait(), finished=other.done)
+            hold.release.set()
+            first, second = one.result(timeout=30), other.result(timeout=30)
+        finally:
+            hold.release.set()
+            holder.close()
+            arriver.close()
+        ctx.remember(member.account_id, bodies[0])
+        waits.append(wait)
+        expect(wait.observed, "the second waited on the first's account row lock")
+        expect(first.outcome == "applied", "the first takes the correction")
+        expect(
+            (second.outcome, second.code, second.reason)
+            == ("refused", "rate_limited", "change_limit:birth_date"),
+            "the second is refused by the limit",
+        )
+        expect(len(_changes_of(member, "birth_date")) == 1, "one is counted for the two")
+
+    def checked(member: Any, born: str) -> dict[str, Any]:
+        """The eligibility step's command. No save here moves the date, nor so its version."""
+        ctx.values.add(born)
+        return {
+            "operation": "adult_check",
+            "meta": ctx.meta(ctx.get(member, ADULT, "own_age_state")["version"]),
+            "birth_date": born,
+        }
+
+    # 1. Two saves of the details, on the one date.
+    born, other = years_ago(30, days=-137), years_ago(31, days=-137)
+    member, held = _entrant(ctx, born)
+    alone = _each_alone(held, other)
+    one_of(
+        member,
+        (
+            _birth_command(ctx, member, alone["place_label"]),
+            _birth_command(ctx, member, alone["local_time"], ahead=1),
+        ),
+    )
+    expect(
+        ctx.get(member, BIRTH, "birth_input")["input"] == alone["place_label"],
+        "the first's details are held",
+    )
+    # 2. One of each writer, in both orders: a new date, and another time on the date before it.
+    member, held = _entrant(ctx, born)
+    alone = _each_alone(held, other)
+    one_of(member, (checked(member, other), _birth_command(ctx, member, alone["local_time"])))
+    member, held = _entrant(ctx, born)
+    alone = _each_alone(held, other)
+    one_of(member, (_birth_command(ctx, member, alone["local_time"]), checked(member, other)))
+    expect(ctx.get(member, ADULT, "own_age_state")["birth_date"] == born, "the date stays")
+    return "one of each two passes; " + "; ".join(seen.summary() for seen in waits)
+
+
+@case("sv2l2.a_date_under_18_comes_before_the_limit_and_the_comparison", "SV2-L2 8", "OD-103")
+def sv2l2_under_18(ctx: ProfileContext) -> str:
+    from contextlib import nullcontext
+
+    from glow_domain import profile_settings as ps
+
+    minor, born = years_ago(16, days=-37), years_ago(30, days=-138)
+    other = years_ago(31, days=-138)
+    for setting in (None, ps.CHANGE_LIMITS, ps.ONBOARDING_CONSENT):
+        for route in (ADULT, BIRTH):
+            member, held = _entrant(ctx, born)
+            held = _each_alone(held, other)["local_time"]
+            _saves(ctx, member, held, takes=1)
+            with nullcontext() if setting is None else _setting_broken(setting):
+                if setting is not None:
+                    before = _limits_snapshot(member.account_id)
+                    for passing in (held, _each_alone(held, other)["place_label"]):
+                        body = _birth_command(ctx, member, passing)
+                        ctx.refused(
+                            ctx.command(member, BIRTH, body), 409, "policy_unresolved", "a save"
+                        )
+                    expect(_limits_snapshot(member.account_id) == before, "nothing is written")
+                failing = (
+                    ctx.adult(member, minor)
+                    if route == ADULT
+                    else ctx.command(
+                        member, BIRTH, _birth_command(ctx, member, {**held, "birth_date": minor})
+                    )
+                )
+                ctx.refused(failing, 403, "forbidden", "a date under 18, with none left")
+                standing = ctx.get(member, ADULT, "own_age_state")
+                expect(
+                    (standing["state"], standing["birth_date"]) == ("unknown", None),
+                    "the reset commits",
+                )
+                current = ctx.get(member, BIRTH, "birth_input")
+                expect(
+                    (current["resolution"], current["input"]) == ("missing", held),
+                    "and the details held are missing, with nothing of the others",
+                )
+            expect(len(_changes_of(member, "birth_date")) == 1, "it counts nothing")
+    return "judged first at each writer: with none left, and with either setting broken"
+
+
+@case("sv2l2.at_three_corrections_the_read_and_the_writers_agree", "SV2-L2 9", "D2", "OD-103")
+def sv2l2_three(ctx: ProfileContext) -> str:
+    from glow_domain import profile_settings as ps
+    from glow_profiles import settings_store
+
+    born, second, third = (years_ago(years, days=-139) for years in (30, 31, 32))
+    member, held = _entrant(ctx, born)
+    launch = settings_store.read_unlocked(ps.CHANGE_LIMITS).content
+    most = {**launch, "birth_date": {"corrections": 3}}
+    try:
+        expect(ctx.publish(ps.CHANGE_LIMITS, most).outcome == "applied", "3 are published")
+        expect(_corrections(ctx, member) == 3, "three are left")
+        held = _each_alone(held, second)["local_time"]
+        _saves(ctx, member, held, takes=1)
+        expect(_changes_nothing(ctx, member, held), "the same take none")
+        ctx.data(ctx.adult(member, second), "own_age_state", "the date, at the eligibility step")
+        expect(_corrections(ctx, member) == 1, "which takes the second")
+        held = {**_each_alone(held, third)["place_label"], "birth_date": second}
+        _saves(ctx, member, held, takes=0)
+        held = {**_each_alone(held, third)["timezone_name"], "birth_date": third}
+        _saves(ctx, member, held, takes=1)
+        for further in _each_alone(held, born, local_time="06:35:48").values():
+            expect(_refuses(ctx, member, further), "none is left, for any of the six")
+        expect(_refused_by_its_limit(ctx, member, ctx.adult, born), "nor at the other writer")
+        for resolution in ("ambiguous", "unsupported", "unavailable"):
+            _in_state(member, resolution)
+            held = _each_alone(held, born)["place_label"]
+            _saves(ctx, member, held, takes=0)
+        expect(len(_changes_of(member, "birth_date")) == 3, "three are counted in all")
+    finally:
+        restored = ctx.publish(ps.CHANGE_LIMITS, launch)
+    expect(restored.outcome == "applied", "the launch values again")
+    expect(_refuses(ctx, member, _each_alone(held, born)["place_label"]), "and none is left")
+    return "three corrections at both writers, each as the read said; a save that takes none passes"
+
+
+@case("sv2l2.a_refused_or_unchanged_save_leaves_nothing_of_what_was_typed", "SV2-L2 10")
+def sv2l2_leaves_nothing(ctx: ProfileContext) -> str:
+    def texts(details: dict[str, Any]) -> tuple[str, ...]:
+        """All but the precision, a word that the contract's own names hold."""
+        return tuple(str(value) for detail, value in details.items() if detail != "time_precision")
+
+    member, first = _entrant(ctx, years_ago(30, days=-140), local_time="02:48:53")
+    bystander = ctx.member()
+    held = _each_alone(first, years_ago(31, days=-140))["place_label"]
+    _saves(ctx, member, held, takes=1)
+    own = {"glow_persistence_accountagestate.birth_date"} | {
+        f"glow_persistence_birthinput.{detail}" for detail in held
+    }
+    # 1. Refused: in no table, no event, no answer and no header; the suite's own scans hold each of
+    # these values too, and read every log line and write of the run.
+    typed = _details(years_ago(32, days=-140), local_time="19:52:07")
+    typed["time_precision"] = "approximate"
+    served, sent = len(ctx.served), len(ctx.headers)
+    expect(_refuses(ctx, member, typed), "all six, typed anew, are refused")
+    ctx.refused(ctx.call(bystander, "GET", BIRTH), 404, "not_found", "another member's read")
+    ctx.get(member, BIRTH, "birth_input")
+    answers = json.dumps(ctx.served[served:], ensure_ascii=False) + "\n".join(ctx.headers[sent:])
+    expect(not any(text in answers for text in texts(typed)), "no answer holds one of them")
+    stored = _found_in_database(texts(typed))
+    expect(stored == [], f"nor does any table{_named(stored)}")
+    # 2. Unchanged: they are where they were, in the member's own rows alone, and in their answer.
+    expect(_changes_nothing(ctx, member, held), "the details held, once more")
+    served = len(ctx.served)
+    ctx.data(
+        ctx.command(member, BIRTH, _birth_command(ctx, member, held)), "birth_input", "and again"
+    )
+    expect(all(text in json.dumps(ctx.served[served:]) for text in texts(held)), "in its answer")
+    stored = _found_in_database(texts(held))
+    expect(
+        bool(stored) and set(stored) <= own, f"in the member's own columns alone{_named(stored)}"
+    )
+    (row,) = _changes_of(member, "birth_date")
+    expect(
+        (row.left_digest, row.returned, row.marked) == (None, False, False),
+        "the correction's row says nothing of what changed",
+    )
+    return "a refused save's six are in no table and no answer, an unchanged one's in its owner's"
 
 
 # Every kind of SV2 command that stores an idempotency record (a field's operation by its root).

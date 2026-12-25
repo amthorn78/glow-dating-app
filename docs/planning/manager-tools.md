@@ -1,6 +1,6 @@
 # Manager tools
 
-Small commands the managers run often, kept here so that no manager's session files hold the only copy (OD-31). Written by App Manager 15 on 23 December 2026, from what it ran in SV5. They are aids: the rule each one serves stays in its home. Notion's two checks are in [GAPP-PF02](../pf-canon/GAPP-PF02-Manager-Practice-Rules.md), R11 and R12.
+Small commands the managers run often, kept here so that no manager's session files hold the only copy (OD-31). Written by App Manager 15 on 23 December 2026, from what it ran in SV5; App Manager 16 added the records check and the script for the offline suites on 25 December 2026. They are aids: the rule each one serves stays in its home. Notion's two checks are in [GAPP-PF02](../pf-canon/GAPP-PF02-Manager-Practice-Rules.md), R11 and R12.
 
 ## Apply a Dev Manager report's words
 
@@ -69,5 +69,49 @@ cat $D/*.txt | grep -hoE 'Ran [0-9]+ tests|[A-Z]+ VERDICT: [A-Z]+|== VERDICT: .*
 ## Verify a session's code
 
 - **Clean copies:** `git archive <head> | tar -x -C <empty folder>`, never the checkout. Each package has a virtual environment of its own from its lock, made with `pip install --require-hashes`, outside the checkout. Every command runs under `env -i` with only its own variables.
-- **The API's suite** runs in about 40 seconds as four processes, each with a quarter of `tests/test_*.py` as module names; the proof's as two. Add the counts of `Ran N tests` and compare them with the report's.
+- **The API's suite and the proof's** run together in about 70 seconds, in seven processes. Save this outside the checkout as `suites.sh`, with the two virtual environments beside it as `venvs/api` and `venvs/proof`, and run `bash suites.sh <tree> <empty folder>`. Add the counts of `Ran N tests` and compare them with the report's.
+
+```bash
+T=$1; O=$2; S=$(cd "$(dirname "$0")" && pwd)
+E="env -i PATH=$HOME/.local/bin:/usr/bin:/bin HOME=$HOME LANG=C.UTF-8 GLOW_ENV=test PYTHONDONTWRITEBYTECODE=1"
+part() {  # name, parts, command
+  local name=$1 n=$2 i j m; shift 2; m=($(ls tests/test_*.py | sed 's/\.py$//; s/\//./'))
+  for i in $(seq 0 $((n - 1))); do
+    local mine=(); for j in "${!m[@]}"; do [ $((j % n)) = $i ] && mine+=("${m[$j]}"); done
+    $E "$@" "${mine[@]}" > "$O/$name$i.txt" 2>&1 &
+  done
+}
+cd "$T/services/api" && part api 4 "$S/venvs/api/bin/python" manage.py test
+cd "$T/proofs/postgres-ordering" && part proof 3 "$S/venvs/proof/bin/python" -m unittest
+wait
+for f in "$O"/*.txt; do echo "$(basename "$f"): $(grep -E '^Ran|^OK|^FAILED' "$f" | tr '\n' ' ')"; done
+grep -hE '^(FAIL|ERROR):' "$O"/*.txt | sort | uniq -c
+```
+
 - **Reversals of the manager's own:** in a copy for each, replace one passage that occurs exactly once, run the test modules it should break, and read which test fails. One that no test catches is a finding (App Manager 15 found one in SV5 B-C1 that way).
+
+## Check a records batch
+
+Save it outside the checkout, and run it at the repository's root with `python3 -I` before each records commit. It lists the relative links that lead nowhere (17 old ones stand), each mistake that [GAPP-PF02](../pf-canon/GAPP-PF02-Manager-Practice-Rules.md) places nowhere (PF02-R69; none is expected), and each count in its section 6 that differs from its list. Then `git diff --check`, and the handoff's size, under 5,000 bytes.
+
+```python
+import os, re, subprocess
+
+names = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.md"], capture_output=True, text=True).stdout.split("\n")
+broken = 0
+for name in filter(os.path.exists, names):
+    text = re.sub(r"`{3}.*?`{3}", "", open(name, errors="replace").read(), flags=re.S)
+    for link in re.findall(r"\]\((?!https?:|mailto:|#)([^)\s]+)\)", text):
+        if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(name), link.split("#")[0]))):
+            broken += 1
+            print("BROKEN", name, link)
+print("broken links", broken)
+ids = re.findall(r"^\| (AM\d+-\d+) \|", open("docs/continuity/manager-mistakes.md").read(), re.M)
+canon = open("docs/pf-canon/GAPP-PF02-Manager-Practice-Rules.md").read()
+body = canon[: canon.index("## 9. Revision history")]
+print(len(ids), "mistakes; placed nowhere:", [i for i in ids if not re.search(re.escape(i) + r"\b", body)])
+for row in canon[canon.index("## 6") : canon.index("## 7")].split("\n"):
+    cells = re.match(r"\| (.+?) \| (\d+) \| (.+?) \|", row)
+    if cells and int(cells[2]) != len(re.findall(r"AM\d+-\d+", cells[3])):
+        print("COUNT", cells[1])
+```
