@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, styles } from '../components/ui';
 import { OnboardingScreen } from '../onboarding/shell';
 import { useNotifications } from './context';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, styles } from '../components/ui';
 import { useOnboarding } from '../onboarding/context';
 import { FixtureOutcomeControl, OnboardingScreen } from '../onboarding/shell';

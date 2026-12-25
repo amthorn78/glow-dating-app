@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { Stack, router, useGlobalSearchParams, usePathname, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, Text } from 'react-native';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Page, colors, styles } from '../components/ui';
+import { Text } from '../components/primitives';
+import { Page, styles } from '../components/ui';
 import { OnboardingProvider, useOnboarding } from '../onboarding/context';
 import { canAccessRoute, sanitizeDestination } from '../onboarding/routes';
 import { developmentPreviewAvailable } from '../config/release-guard';
 import { FontProvider } from '../theme/fonts';
+import { theme } from '../theme/tokens';
 
 function Navigation() {
   const { state } = useOnboarding();
@@ -33,7 +35,7 @@ function Navigation() {
     redirecting.current = true;
     router.replace('/');
   }, [invalidKnownLocation, navigation?.key]);
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.bg.base } }}>
     <Stack.Screen name="index" />
     <Stack.Protected guard={canAccessRoute('/account', state)}><Stack.Screen name="account" /></Stack.Protected>
     <Stack.Protected guard={canAccessRoute('/verify', state)}><Stack.Screen name="verify" /></Stack.Protected>

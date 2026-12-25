@@ -1,5 +1,6 @@
 import { useState, type PropsWithChildren } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './primitives';
 import { Button, Choice, Feedback, styles } from './ui';
 import { useProfiles } from '../onboarding/context';
 import { OnboardingScreen } from '../onboarding/shell';

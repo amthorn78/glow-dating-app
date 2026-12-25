@@ -1,13 +1,15 @@
 import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { Button, Page, PreviewNotice, ProfileCard, ScreenTitle, colors, styles } from '../components/ui';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '../components/primitives';
+import { Button, Page, PreviewNotice, ProfileCard, ScreenTitle, styles } from '../components/ui';
 import { useOnboarding } from '../onboarding/context';
 import { NextPageButton } from './next-page-button';
 import { useDiscovery } from './context';
 import type { DiscoveryMode } from './fixture-adapter';
 import { useInteractions } from '../interactions/context';
 import { CandidateActions, InteractionFeedback } from '../interactions/controls';
+import { theme } from '../theme/tokens';
 
 export function DiscoveryScreen({ mode }: { mode: DiscoveryMode }) {
   const { store } = useOnboarding();
@@ -19,7 +21,7 @@ export function DiscoveryScreen({ mode }: { mode: DiscoveryMode }) {
   const submitting = interactionState.status === 'pending';
   const hasPage = state.status === 'ready' || state.status === 'partial';
   return <Page testID={recommended ? 'screen-recommended' : 'screen-explore'}>
-    {recommended ? <View style={styles.headerRow}><Text style={styles.brand}>glow</Text><Text style={styles.tag}>A LITTLE MORE CONNECTION</Text></View>
+    {recommended ? <View style={styles.headerRow}><Text style={styles.brand}>glow</Text><Text style={styles.eyebrow}>A LITTLE MORE CONNECTION</Text></View>
       : <Button label="Back to recommended" secondary onPress={() => router.replace('/recommended')} />}
     <PreviewNotice />
     <View style={styles.group}><Text style={styles.eyebrow}>{recommended ? 'RECOMMENDED FIRST' : 'EXPLORE MORE'}</Text>
@@ -28,7 +30,7 @@ export function DiscoveryScreen({ mode }: { mode: DiscoveryMode }) {
         : 'The same eligible fictional people, in a different order. Each view keeps its place when you switch.'}</Text>
     </View>
     <View testID="discovery-status" accessibilityLiveRegion="polite" style={styles.group}>
-      {loading && <><ActivityIndicator color={colors.accent} accessibilityLabel="Loading fictional profiles" /><Text style={styles.body}>Loading preview…</Text></>}
+      {loading && <><ActivityIndicator color={theme.color.text.secondary} accessibilityLabel="Loading fictional profiles" /><Text style={styles.body}>Loading preview…</Text></>}
       {state.status === 'reload_required' && <><Text style={styles.subtitle}>This preview has changed.</Text><Text style={styles.body}>Refresh to see the current selection.</Text></>}
       {state.status === 'error' && <><Text style={styles.subtitle}>The preview could not load.</Text><Text style={styles.body}>The preview is offline or unavailable. Try refreshing when you are ready.</Text></>}
       {state.status === 'empty' && <><Text style={styles.subtitle}>No people in this preview.</Text><Text style={styles.body}>You can refresh to check the selection again.</Text></>}

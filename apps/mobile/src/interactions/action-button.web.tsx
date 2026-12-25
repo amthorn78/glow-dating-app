@@ -1,14 +1,22 @@
-import { colors } from '../components/ui';
+import type { CSSProperties } from 'react';
+import { useStandIn } from '../components/primitives';
+import { theme } from '../theme/tokens';
 import type { ActionButtonProps } from './action-button';
+
+const { action, focus } = theme.color, { label } = theme.type;
+const look: CSSProperties = {
+  minHeight: theme.size.button, padding: `${theme.space[3]}px ${theme.space[5]}px`, borderRadius: theme.radius.button, borderStyle: 'solid',
+  ...label, lineHeight: `${label.lineHeight}px`, textAlign: 'center', overflowWrap: 'anywhere',
+  outlineColor: focus.ring, outlineWidth: theme.border.focus, outlineOffset: theme.border.focus,
+};
 
 /** Retain keyboard focus during a delayed submission. The store also rejects
  * duplicate commands; disabled presentation is never command authority. */
-export function ActionButton({ label, testID, disabled, onPress, secondary = false }: ActionButtonProps) {
-  return <button type="button" data-testid={testID} aria-label={label} aria-disabled={disabled}
+export function ActionButton({ label: text, testID, disabled, onPress, secondary = false }: ActionButtonProps) {
+  const { bg, text: ink } = secondary ? action.secondary : action.primary;
+  return <button type="button" data-testid={testID} aria-label={text} aria-disabled={disabled}
     onClick={() => { if (!disabled) onPress(); }}
-    style={{ minHeight: 52, padding: '15px 20px', border: secondary ? `1px solid ${colors.border}` : 0,
-      borderRadius: 14, backgroundColor: secondary ? colors.raised : colors.accent,
-      color: secondary ? colors.text : colors.accentInk, fontFamily: 'inherit', fontSize: 17,
-      fontWeight: 700, textAlign: 'center', opacity: disabled ? 0.55 : 1,
-      cursor: disabled ? 'default' : 'pointer', overflowWrap: 'anywhere' }}>{label}</button>;
+    style={{ ...look, borderWidth: secondary ? theme.border.width : 0, borderColor: secondary ? action.secondary.border : bg,
+      backgroundColor: bg, color: ink, ...useStandIn(label), opacity: disabled ? theme.opacity.disabled : 1,
+      cursor: disabled ? 'default' : 'pointer' }}>{text}</button>;
 }

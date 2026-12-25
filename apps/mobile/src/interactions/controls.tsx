@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { router, useIsFocused } from 'expo-router';
-import { Text, View, type HostInstance } from 'react-native';
+import { View, type HostInstance } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, focusText, styles } from '../components/ui';
 import type { DiscoveryMode } from '../discovery/fixture-adapter';
 import { useInteractions } from './context';

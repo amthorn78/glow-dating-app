@@ -1,10 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, type PropsWithChildren } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View,
-  type HostInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type HostInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ConversationMessage } from '../contracts/generated/gapp-api-v1';
-import { Button, Field, Page, PreviewNotice, ScreenTitle, colors, styles } from '../components/ui';
+import { Text } from '../components/primitives';
+import { Button, Field, Page, PreviewNotice, ScreenTitle, styles } from '../components/ui';
 import { ActionButton } from '../interactions/action-button';
 import { useInteractions } from '../interactions/context';
 import { useChat } from './context';
@@ -12,6 +12,7 @@ import { ChatFixtureControls } from './controls';
 import { DELIVERY_COPY, LIST_COPY, READ_COPY, REVOKED_DETAIL, SEND_COPY, UNAVAILABLE_MESSAGE, timeLabel } from './copy';
 import { conversationRow } from './rows';
 import type { ChatStore } from './store';
+import { theme } from '../theme/tokens';
 import { visibleMessages, type Box, type VisibleArea } from './visibility';
 
 /** Names come from Glow's own match projections, never from a chat response (ADR 0003, decision 1). */
@@ -177,6 +178,6 @@ export function ConversationScreen() {
 }
 
 const chat = StyleSheet.create({
-  own: { borderColor: colors.accent, marginLeft: 32 },
-  other: { marginRight: 32 },
+  own: { borderColor: theme.color.line.control, marginLeft: theme.space[8] },
+  other: { marginRight: theme.space[8] },
 });

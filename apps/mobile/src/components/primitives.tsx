@@ -1,0 +1,37 @@
+import { useState, type ComponentProps } from 'react';
+import { Platform, Pressable as NativePressable, StyleSheet, Text as NativeText, TextInput as NativeTextInput, type PressableStateCallbackType, type StyleProp, type ViewStyle } from 'react-native';
+import { useLoadedFonts } from '../theme/fonts';
+import { theme } from '../theme/tokens';
+import { standIn } from '../theme/type';
+
+const web = Platform.OS === 'web';
+
+/** The phone's own font stands in for a bundled face that is not there (yet); see `standIn`. */
+export function useStandIn(style: ComponentProps<typeof NativeText>['style']) {
+  return standIn(StyleSheet.flatten(style)?.fontFamily, useLoadedFonts(), web);
+}
+
+/** Every text of the app goes through here, so none depends on a font having loaded. */
+export function Text(props: ComponentProps<typeof NativeText>) {
+  return <NativeText {...props} style={[focus.browser, props.style, useStandIn(props.style)]} />;
+}
+
+/**
+ * Keyboard and switch focus. A browser draws its own ring, on keyboard focus only, and takes the
+ * colour and width from here; elsewhere the ring is drawn while the control holds focus.
+ */
+export function TextInput({ onFocus, onBlur, ...props }: ComponentProps<typeof NativeTextInput>) {
+  const [focused, setFocused] = useState(false);
+  return <NativeTextInput {...props} style={[focus.browser, props.style, useStandIn(props.style), !web && focused && focus.ring]}
+    onFocus={event => { setFocused(true); onFocus?.(event); }} onBlur={event => { setFocused(false); onBlur?.(event); }} />;
+}
+
+export function Pressable({ style, onFocus, onBlur, ...props }: ComponentProps<typeof NativePressable>) {
+  const [focused, setFocused] = useState(false);
+  const own = (state: PressableStateCallbackType): StyleProp<ViewStyle> => typeof style === 'function' ? style(state) : style;
+  return <NativePressable {...props} style={state => [focus.browser, own(state), !web && focused && focus.ring]}
+    onFocus={event => { setFocused(true); onFocus?.(event); }} onBlur={event => { setFocused(false); onBlur?.(event); }} />;
+}
+
+const ring = { outlineColor: theme.color.focus.ring, outlineWidth: theme.border.focus, outlineOffset: theme.border.focus } as const;
+const focus = StyleSheet.create({ browser: web ? ring : {}, ring: { ...ring, outlineStyle: 'solid' } });
