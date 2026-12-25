@@ -160,6 +160,8 @@ SV5 closed with PR69's merge at `23c7429`. Its four sections (from SV4, and to A
 
 ## Carried to AC1's brief (DM-108, 22 December 2026)
 
+**In its brief:** [AC1](ac1-app-foundation.md), "Carried entries this item takes up", says where each point goes (revision 1; DM-126 reads it).
+
 - **allauth's upgrade.** The pin, 65.21.1, is six releases behind 65.23.3 (22 December 2026). What changed since in parts Glow uses:
   - fixes: a password change or reset cancels a sign-in in progress (65.23.2); callers whose IPv4 addresses arrive in IPv6 form no longer share one rate limit, and a deeply nested JSON body no longer causes a server error (65.23.0);
   - new: three routes, and a second way to reauthenticate, by a mailed code, on unless a setting says otherwise (65.22.0). SV1's rule is the password alone (its brief's D3), so the upgrade sets `ACCOUNT_REAUTHENTICATION_METHODS` to it.

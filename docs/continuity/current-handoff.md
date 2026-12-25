@@ -1,4 +1,4 @@
-# Current handoff — App Manager 17 (25 December 2026; SV2-L2 is closed; AC1's brief is next)
+# Current handoff — App Manager 17 (25 December 2026; SV2-L2 is closed; AC1's brief goes to the Dev Manager)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,17 +13,17 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.24): stage 1: AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2.
-- **Owner directions:** OD-01 to OD-106. **Review log:** DM-01 to DM-125. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-106. **Review log:** DM-01 to DM-126. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (25 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| Nobody | – | App Manager 17 writes AC1's brief | – |
+| App Manager 17 | Nathan, then Dev Manager 10 | [DM-126](../ephemeral/2026-12-25-dm-126-ac1-brief.md): AC1's brief, before any prompt | Read `claude/dev-manager`, then ask Nathan |
 
 ## Next actions
 
-1. **AC1, the app's foundation** (PF01 §8, "The app's real client"; the [M09 record](../testing/evidence/2026-11-18-m09-project-status-review.md), section 4.3, item 5): its brief, by App Manager 17, folds in "Carried to AC1's brief" in the [carried-items file](../planning/carried-to-later-items.md) and goes to the Dev Manager as DM-126, before any prompt, with the review log's open row for it. It says whether allauth's upgrade waits: on 25 December 65.23.3 was still the latest, with neither of OD-94's fixes. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111). SV2-L2's receipt is in [its record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md).
+1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 1, in two sessions, the look and then the account journey on the real server, goes to the Dev Manager as [DM-126](../ephemeral/2026-12-25-dm-126-ac1-brief.md). **Next:** its answer goes into revision 2; then AC1-A's prompt, which Nathan runs. The brief does not wait for allauth's upgrade: on 25 December 65.23.3 was still the latest, with neither of OD-94's fixes. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111). SV2-L2's receipt is in [its record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109 and DM-110 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
