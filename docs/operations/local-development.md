@@ -137,6 +137,25 @@ step 5's command says why), `database_not_ready`, `port_unavailable`, `address_i
 `server_unreachable`. `worker_ended` means the worker stopped by itself, and the command with it.
 The phone's photo upload has no way in yet: AC2 needs one.
 
+**The app's account journey** (AC1-B) runs on these two commands, from `apps/mobile/`. Export its
+pages with the address that the server will answer on, start `composed-serve` with
+`--pages ../../apps/mobile/.work/journey-pages`, then run either of its two runs:
+
+```bash
+GLOW_RENDERED_TESTS=1 EXPO_OFFLINE=1 EXPO_PUBLIC_GLOW_MODE=server EXPO_PUBLIC_GLOW_API_BASE_URL=http://127.0.0.1:8081 npm run export:journey
+```
+
+```bash
+GLOW_JOURNEY_ORIGIN=http://127.0.0.1:8081 GLOW_JOURNEY_CODE_PORT=8082 GLOW_JOURNEY_PYTHON=<dir>/bin/python GLOW_JOURNEY_LEDGER=<private file> npm run test:journey
+```
+
+`GLOW_JOURNEY_PYTHON` is the interpreter with the proof's lock; the runs start `composed-code` with
+it. The ledger holds every token, password, code and address of the run: keep it in a private
+directory, and delete it after. `npm run test:journey:browser`, with the same four names, walks the
+six screens in Chromium, where the note on the pinned revision below applies. The server allows one
+address 20 sign-ups a minute, so leave a minute between two runs. No step of either needs a secret,
+and `README.md` in `apps/mobile` says what each shows.
+
 ### Run the outbox worker locally
 
 Use the same isolated server interpreter and disposable, already migrated proof database
@@ -167,7 +186,7 @@ cp .env.example .env
 npm start
 ```
 
-The development wrapper defaults to `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture`. Expo loads mobile dotenv using its own tooling; the wrapper/runtime guards still reject release modes. Leave `EXPO_PUBLIC_GLOW_API_BASE_URL` unset for the bundled fixture experience. A simulator smoke connection may use the example loopback origin; physical-device reachability is unproven, and the API still binds only loopback. The public-origin parser accepting private HTTP does not make that server reachable over a LAN.
+The development wrapper defaults to `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture`, and also takes `EXPO_PUBLIC_GLOW_MODE=server` with an origin in `EXPO_PUBLIC_GLOW_API_BASE_URL`: the account journey against Glow's own server, development only (AC1-B). Expo loads mobile dotenv using its own tooling; the wrapper/runtime guards still reject release modes. Leave `EXPO_PUBLIC_GLOW_API_BASE_URL` unset for the bundled fixture experience. A simulator smoke connection may use the example loopback origin; physical-device reachability is unproven, and the API still binds only loopback. The public-origin parser accepting private HTTP does not make that server reachable over a LAN.
 
 ## Checks
 
