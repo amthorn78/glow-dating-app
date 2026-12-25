@@ -339,8 +339,19 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-10 | 25 Dec 2026 | completeness | AC1's brief did not list six carried entries that name its files or its subject, and sent others on to AC2, AC3, P09 and P11B without a line under any of them. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-126, BM2 and BM9) |
 | AM17-11 | 25 Dec 2026 | accuracy | AC1's brief has the screen offer a new code after a failed one. The server refuses that while a code is pending (409), which SV1's own record says (F-7). The manager named the step and did not read the route. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-126, BM9) |
 | AM17-12 | 25 Dec 2026 | accuracy | Two pairs of sentences in AC1's brief do not agree: who sees the tab bar (D5), and whether a refresh with no answer may be sent a third time (D8 and check 5). Breaks PF02-R18, a repeat | Dev Manager 10 (DM-126, BM4 and BM7) |
+| AM17-13 | 25 Dec 2026 | accuracy | AC1-A's prompt says who sees the tab bar by the saved state alone. The store counts a member as paused from the moment they ask, which the manager had read (`pauseRequested`). So the bar went away while a pause was being saved, and stayed away after one that failed. Breaks PF02-R14, a repeat | AC1-A's session, which asked and left the rule as it was |
+| AM17-14 | 25 Dec 2026 | completeness | AC1-A's prompt lists the tests that read source files, without `display-rule.test.ts`, which edits the chat screen's import line. It was in the manager's own notes of the sweep. Breaks PF02-R25, a repeat | AC1-A's session |
+| AM17-15 | 25 Dec 2026 | process | The TypeSafe reading in a prompt's header names a mode of Claude Code, and the word alone switched it on, against the reading itself, which had it off. Eight agents ran one review. No rule covered it | AC1-A's session |
 
 ## App Manager 17
+
+### AM17-13 to AM17-15 — What AC1-A's prompt got wrong (accuracy, completeness, process)
+
+- **What happened:** the manager put the brief's "whose profile is paused" into the app's own terms from the saved state, although it had read that the store keeps a second mark from the press until a pause is saved (AM17-13). It left one test out when it copied its notes of the sweep into the prompt (AM17-14). And it put the reading into the header as the skill prints it, with a word that Claude Code acts on wherever it stands in a pasted message (AM17-15).
+- **Caught by:** AC1-A's session, in its report.
+- **Effect:** the bar's gap is reproduced, and correction C1 closes it before the review. The missed test changed nothing: the session left it alone. The mode cost Nathan the work of eight agents, who found one real fault.
+- **Correction:** C1; the brief's D5 gains the sentence.
+- **Prevention:** PF02-R14 and R25 stand. The manager workflow's step 3 gains a sentence for AM17-15, and C1's prompt has it: the words of the reading ask for nothing. PF02-R68 names it.
 
 ### AM17-08 to AM17-12 — Five gaps in AC1's brief, found at its first read (accuracy, completeness)
 

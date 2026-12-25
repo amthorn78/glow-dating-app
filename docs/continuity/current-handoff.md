@@ -1,4 +1,4 @@
-# Current handoff — App Manager 17 (25 December 2026; AC1's brief is approved; AC1-A's prompt goes to Nathan)
+# Current handoff — App Manager 17 (25 December 2026; AC1-A is built and verified; its correction C1 goes to Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 17 | Nathan, then the session he starts | AC1-A's report, from [its prompt](../ephemeral/2026-12-25-ac1-a-prompt.md) | Look for its branch, then ask Nathan |
+| App Manager 17 | Nathan, then the session he starts | AC1-A C1's report, from [its prompt](../ephemeral/2026-12-25-ac1-a-c1-prompt.md), in AC1-A's own session | Look at `claude/vibrant-einstein-spq5bd`, then ask Nathan |
 
 ## Next actions
 
-1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md) (BM1 to BM12). Two sessions: **AC1-A**, the look, whose [prompt](../ephemeral/2026-12-25-ac1-a-prompt.md) Nathan runs now; then AC1-B, the account journey on the real server. **After AC1-A's report:** the manager's verification, with the typefaces', icons' and logo's sources on their page under AC1's row in Notion; a draft PR; the exact-head review; the pre-merge read (what it holds is in the review log's "Deferred conditions"); the merge. AC1 does not wait for allauth's upgrade: on 25 December 65.23.3 was still the latest, with neither of OD-94's fixes. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111). SV2-L2's receipt is in [its record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md).
+1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md) (BM1 to BM12). Two sessions: **AC1-A**, the look, is built, verified and merged here ([record](../testing/evidence/2026-12-25-ac1-a-look.md)); then AC1-B, the account journey on the real server. **Now:** [C1](../ephemeral/2026-12-25-ac1-a-c1-prompt.md), the bar while a pause is asked. **After its report:** its verification; a draft PR and its run; the exact-head review of the whole of AC1-A; the pre-merge read (what it holds is in the review log's "Deferred conditions"); the merge. AC1 does not wait for allauth's upgrade: on 25 December 65.23.3 was still the latest, with neither of OD-94's fixes. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111). SV2-L2's receipt is in [its record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110 and DM-126 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (25 December 2026)
 
 - **Open PRs:** none.
-- **Remote branches, six:** `main` (`ff444fc`); `claude/practical-maxwell-nw906f` (App Manager 17's); `claude/dev-manager` (`0cfa274`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, seven:** AC1-A's session, `claude/vibrant-einstein-spq5bd` (`07617a5`, merged here; the cleanup takes it after the merge to `main`); `main` (`ff444fc`); `claude/practical-maxwell-nw906f` (App Manager 17's); `claude/dev-manager` (`0cfa274`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
