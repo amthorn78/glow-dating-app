@@ -1,0 +1,179 @@
+# AC1-B — The client and the account journey: evidence
+
+- **Item:** AC1-B, by [the brief](../../planning/ac1-app-foundation.md), revision 2 (D1 to D3, D6 to D12), and [its prompt](../../ephemeral/2026-12-25-ac1-b-prompt.md), revision 1, at `822b337f5d89a30368bc334e8a0a52d0752b3b77`.
+- **Branch:** `claude/awesome-maxwell-v3qwml`, the session's own, from that commit. **Code head:** `2fe1e2f`. Five commits: `584e08a` the client, `36f032e` its run and the job, `0bcb467` the mode, the screens and the browser's journey, `72cd909` the guides, `2fe1e2f` a correction ("Checks").
+- **Run of record:** [51834175717](https://github.com/amthorn78/glow-dating-app/actions/runs/51834175717) on `2fe1e2f`: fourteen of fourteen jobs, "Application checks passed".
+- **Where it ran:** 25 December 2026, in `Glow App - No Stream`. Installs, builds, tests, commits and pushes ran in an environment that begins empty; reads of the tree and of the runs' logs ran in the session's own shell too. Docker's daemon was started by hand for the throwaway database. Neither names check printed anything, before the wrapper or in it. `AWS_*` and `GH_TOKEN`/`GITHUB_TOKEN` names were there (OD-76); the first was passed by name to `gh`, and no value was read. Node 24.19.0, npm 11.9.0, Python 3.12.14. The start gate passed. GitHub was read by `gh api`.
+- **All four parts are built.** Part 2 had a green run of its own first, 51829607112 on `36f032e`, fourteen of fourteen.
+
+## What was built
+
+**Part 1, the client** (`src/api/`, `src/account/`; D7, D8, D9, D11). It imports no React Native: its request function, secure store, clock and "in front" are given to it, so Node's test runner runs all of it.
+
+- **`transport.ts`:** one origin, JSON only, `redirect: 'error'`, `credentials: 'omit'`, and 35 seconds for an answer. The server's own limit is 10 seconds unless it is set, and 30 at most, so 35 is above any setting. In the installed source of Expo's `fetch`, both phones honour both settings (`NativeRequest.kt`, `NativeResponse.kt`; `NativeResponse.swift`, `ExpoURLSessionTask.swift`). `EXPO_PUBLIC_USE_RN_FETCH`, which would bring React Native's own back, is refused by `app.config.ts` like any name that is not reviewed.
+- **`sign-in-answers.ts`:** the closed decoder for allauth's routes, from the forms that the composed server was seen to answer in. **`glow-api.ts`:** each route with the answers that it gives; any other, however well formed, is a fault. Glow's own route goes by the generated validators.
+- **`vault.ts`:** five fixed names, `glow.session.1` to `.4` and `glow.code`. It holds what the app wants in each entry and what the store is known to hold, so a write that fails is wanted still, and the last word wins.
+- **`sessions.ts`:** custody. One refresh at a time, stored before it is used; a sign-out marked by one write and finished by the server's refusal of the refresh token.
+- **`account.ts`, `copy.ts`:** the steps, and what is said after each answer.
+- **Three stores behind one interface:** `phone-store.ts` with `secure-store.ts`; `secure-store.web.ts`, in memory; and `LastingStore` in `testing.ts`, which outlives a client and can refuse.
+
+**Part 2, the job** (D12): "App journey checks", id `app-journey`, in both of the gate's lists. It prepares the composed suite's database by that job's own steps and runs `journey/client.test.ts` against `composed-serve`.
+
+**Part 3, the mode and the screens** (D6, D10): `server` is allowed at the four places, and a missing or unsafe origin ends the build in that mode. The second root is `src/account/root.tsx`. **The step alone opens a screen** (`routes.ts`), so no address and no link chooses one; a parameter in an address is taken away. "You are signed in" is on `/`. `journey/browser.spec.ts` walks the six screens.
+
+**Part 4:** the guides that the brief names, `apps/mobile/README.md` and `AGENTS.md`, and the CI policy. Pictures of the six screens, in three sheets, went to Nathan in the session; none is committed.
+
+**The new package:** `expo-secure-store` 58.0.4, MIT, with no install script and nothing under it, by `AGENTS.md`'s steps, its version made exact by hand. One lock entry and one inventory entry. The introspected configuration has both of Android's backup rules and no Face ID text.
+
+## The table of stops
+
+Worked out before the custody code, and listed whole before its tests. `sessions.test.ts` stops the app at every operation, before it takes effect and after ("done"), and `journey/client.test.ts` does the same on the real server.
+
+| During | Stopped at | Secure storage then holds | The next start |
+|---|---|---|---|
+| A sign-in after a code | 1. The code goes to the server | The code's entry | The code's screen. If it had arrived, the server says that the step is over, and the person signs in |
+| | 2. The session's entry is written | The code's entry; "done": both | As above; "done": signed in |
+| | 3. The code's entry goes; 4. The account is asked for | The session's entry | Signed in |
+| A refresh | 1. It goes to the server | The old token | Signed in. If it had arrived, that token is used up: the person is asked to sign in |
+| | 2. The new token is written | The old one; "done": the new one | Asked to sign in; "done": signed in |
+| | 3. The request that waited goes | The new token | Signed in |
+| A sign-out | 1. The mark is written | The entry, still open; "done": marked | **Signed in, as if it had not been pressed;** "done": signed out |
+| | 2. A refresh; 3. its token is written; 4. the sign-out; 5. the refresh that shows it; 6. the entry goes | The marked entry | Signed out, no private screen, and the session is ended on the server |
+
+**Check 6 has one gap, by this table:** a stop between the press and the end of that one write. Nothing is sent or asked before the write, so the gap is as short as one write is.
+
+## The table of answers and words
+
+`account.test.ts` holds each row. Words marked † are the brand's copy pass's.
+
+| Screen | After | It then shows | And says |
+|---|---|---|---|
+| Account | A code is on its way, for a free address or a taken one | Verify | Glow sent a message to your email address. Open it to confirm the address is yours. † |
+| | A password that is too short, common, all numbers, or like the address | Account | What is wrong with it, one thing at a time |
+| | No whole address | Account | That is not a whole email address. Check it, then try again. |
+| | A refused sign-in; a right password whose last step failed | Account | Glow could not sign you in. Check your email address and password, then try again. |
+| | A limit | Account | There were too many tries. Wait a few minutes, then try again. |
+| Verify | A wrong code | Verify | That code did not work. Check the message, then enter the code again. |
+| | One that ran out, or any after three wrong ones | Verify, with the address kept and the password asked for | That code no longer works. Enter your password, and Glow will send you a new one. |
+| | A new code | Verify | Glow sent you a new code. Only the newest one works. |
+| | Within ten seconds of the last message | Verify | Glow sent a message to this address a moment ago. Wait a few seconds, then try again. |
+| | A server's fault, which can have spent the code | Verify | Something went wrong on our side. Try the code again, or get a new one. |
+| Recovery | An address, with an account or without | Recovery, the code | If the address belongs to an account, Glow sent it a message with a code. The code works for three minutes. |
+| | One that ran out, or any after three wrong ones | Recovery, the address | That code no longer works. Send for a new one below. |
+| New password | It is saved | Account | Your new password is saved. Sign in with it now. |
+| | The time ran out | Recovery, the address | The time to save a password ran out. Send for a new code below. If you just saved a password, try to sign in with it. |
+| | A fault, or no answer | New password | Glow cannot tell if your new password was saved. Check your connection, then save it again. |
+| Any | A server's fault | The same | Something went wrong on our side. Wait a few minutes, then try again. |
+| | No connection | The same | Glow did not answer. Check your connection, then try again. |
+| | A code of the service's with no words here | The same | Glow could not take that. Check what you entered, then try again. |
+| Entry | No connection, with a sign-in kept | Entry | Glow did not answer. Your sign-in is still on this device. Check your connection, then try again. |
+| | Secure storage did not answer | Entry | Glow could not read your sign-in on this device. Unlock the device and try again, or sign in. |
+| | The session is over | Account | Your sign-in has ended. Sign in again to go on. |
+| Signed in | Sign-out with no connection | Account | You are signed out on this device. Glow could not finish that yet, and will try again by itself. |
+| | One whose mark could not be written | Account | You are signed out for now, but this device could not store that. Keep Glow open until this message goes away. |
+
+**Words written here, for the brand:** every line in the table that is not marked; those for an empty field, a password that is short, common, all numbers or close to the address, "You are signed out." and a sign-in that could not be stored (`copy.ts`); the seven waiting lines (`DOING`); and on the screens the titles "Almost there.", "Not quite ready." and "You are signed in.", the text under the last, the texts for signing in and for asking for a new code, the label "Code from the message", the hints "Use at least ten characters." and "Eight letters. You can leave out the dash.", and the buttons "Confirm address", "Enter the code", "Check the code", "Send a new message", "Try again" and "Sign out". The header has the logo without the tagline, as the copy pass has it.
+
+## Acceptance
+
+| Check | Shown by |
+|---|---|
+| 1. The journey | `browser.spec.ts`, its first case; `client.test.ts`, "recovery elsewhere" |
+| 2. No sample; other addresses closed | `routes.test.ts`: the imports of the second root, every file of `src/app`, every link; `browser.spec.ts`: each address at four steps, one address for every request, and the server's own mark on each answer |
+| 3. Opened again, by one refresh; asked to sign in once it is over | `client.test.ts`, its first case and "recovery elsewhere"; `sessions.test.ts` |
+| 4. Ten at once, one refresh | `sessions.test.ts`, known and unknown to the app; `client.test.ts` |
+| 5. A lost answer | `sessions.test.ts`, `client.test.ts`: one that never arrived, one lost, and none at all |
+| 6. A sign-out | `sessions.test.ts`, `client.test.ts`: with no connection, after a restart, one session and no other, a 401 that ended nothing, each stop. The gap is above |
+| 7. Taken and unknown addresses | `browser.spec.ts`: the whole text of each screen, through three wrong codes and a fourth; `client.test.ts` |
+| 8. What the screen says | The table's tests; `browser.spec.ts`, two cases |
+| 9. Custody and the scan | `sessions.test.ts`, `account.test.ts`; `browser.spec.ts` after every case: the browser's stores, its console and its addresses; the job's two scans, with `scan.test.ts` |
+| 10. A missing, extra or wrong field | `sign-in-answers.test.ts` changes every field of every form in turn; `sessions.test.ts` for Glow's route; `client.test.ts` |
+| 11. `fixture` as before; release refused | The 116 rendered cases; `build-guard.test.mjs`, `release-guard.test.ts`, `development.test.ts` |
+| 12. Unsafe origins | `development.test.ts`, `build-guard.test.mjs` |
+| 13. The phones' bundles | `bundles.test.ts`, in the job |
+| 14. 320 points, 200% | `browser.spec.ts`, 17 screens and states, with a planted fault of each kind found |
+
+**Check 14, one word:** "password." in the brand's title "Choose a new password." is as wide as the page at that size: 320 points in the pinned Chromium and 321 in another revision, on a page of 320. **It is split there.** The measure asks a word for one point of room before it calls a split a fault, and this is the only word that the point excuses. Keeping it whole would take other words for the title, or a smaller title at that size: the brand's to say.
+
+## Earlier tests, and the carried entries
+
+- **Changed as the prompt names them:** `test_the_gate_requires_each_suites_job`; `release-guard.test.ts`, `development.test.ts` and `build-guard.test.mjs`, which gain cases and lose none; `vectors.test.ts`; `rendered/look.spec.ts`. **No other earlier assertion changed.**
+- **The workflow's debts.** The Mobile job's limit is 30 minutes: 2.4 before the install, 10 and 1 and 6 for its two attempts, and 6.3 for the rendered checks make 25.7. The rendered step has since taken up to 6:18 (run 51822873265). Both comments are brought up to date: the discovery job's key, and lines 124 to 126.
+- **Each Chromium install's first attempt since SV5 C2** (`0d27b4a`, run 51382317523), from the runs' step times: 60 runs up to `main`'s 51824202368, all passed at the first attempt, in 19 to 48 seconds in 57 of them, and in 92, 185 and 420 in the others. None reached 480 seconds or its limit, so the limits stay.
+- R-19 (`.env.example`), DM-126's clause in `configuration.md`, and AC1-A's findings 1, 3 and 4 are taken.
+
+## Reversals
+
+Each was made in a copy, failed a test, and was undone. The first line that failed is given for the main ones.
+
+| Reversal | What failed |
+|---|---|
+| A second refresh at the same time | Ten at once: `signed_out` for `data` |
+| The new access token used before the new refresh token is stored | "stored before": 3 requests, not 1 |
+| A refresh sent a third time by itself | 12 refreshes, not 2 |
+| Another 400, and a 5xx, taken as a refusal | `signed_out` for `fault` |
+| A time limit of 5 seconds | `signed_out` for `data` |
+| A redirect followed; cookies sent; a token sent to another origin | The other server was reached; `include` for `omit`; 21 cases |
+| An extra, a missing and a wrong field taken | 13, 12 and 4 forms |
+| A failed read taken as empty | `signed_in` for `unread`, one entry unread |
+| The refresh token in another entry; the code's token kept after its step; the new session token kept | The entries, exactly |
+| A sign-out finished on the 401 alone | 1 sign-out for 2; and on the real server `[1, 0]` for `[2, 2]` |
+| One lost with a restart; one that ends another session; a marked entry that opens; the mark written last | The restart; the other phone; `unreachable` for `signed_out`; the table of stops |
+| Glow's route sent again after a second 401, or after an answer that is no 401; signed in without the server's answer | Each its own case |
+| Two open entries, the first opened; a write without the iPhone's setting | Each its own case |
+| A sample imported by the second root; a sample that takes `server`; an address left off the list; a screen open at every step; a link that chooses | `routes.test.ts`, each |
+| `server` in a release build, at each of the four places; an origin with a path | Each its own test |
+| "That password is wrong"; a new code by the resend route; the service's own words; a limit at sign-up said otherwise | `account.test.ts` |
+| A token, a password, a code and an address planted in the browser run's real output | The scan: status 3, each |
+| The job left out of `needs`, and of the script's list | The gate's test, each |
+| In the browser: closed addresses opened; a token in `localStorage`; one in the console; an error without the focus; async routes on | Each failed its case |
+| A second import from the drawing package | 2 for 1 |
+
+**Four defects of this session's own were found by its tests or its reading, and fixed before the code head:** an entry read by two callers at once made two copies, and its token went twice; an old entry that could be read again stayed open beside a newer sign-in; "a moment ago" was said of a limit that had nothing to do with a message; and the first form of check 14's measure passed over every title, which the planted fault showed.
+
+## Checks
+
+- **CI, two runs on the code.** 51833113310 on `72cd909` failed, by this session's own change: App journey checks failed its last browser case on that one word, and the gate with it. The other jobs that had finished had passed, Mobile checks among them. `2fe1e2f` corrects the measure. **51834175717 on `2fe1e2f`** is the run of record:
+
+  | Job | Duration | Counts |
+  |---|---|---|
+  | **App journey checks** | **5:04** | 3 for the scan, 3 for the bundles, 15 without a browser, 8 in Chromium; 250 tokens, 36 passwords, 22 codes and 22 addresses looked for, none found |
+  | Mobile checks | 7:47 | 826 unit tests, 1,108 contract tests, 116 rendered cases in 5:26 |
+  | API checks | 3:18 | 1,100 and 60 tests |
+  | API mobile smoke; API artifact checks; Stream proof checks | 1:25; 0:20; 1:09 | 648 of Stream's |
+  | Database proof checks: ordering; identity; profile | 7:02; 2:35; 3:57 | Its read phase 66 of 66; 55 of 55; 108 of 108 |
+  | Database proof checks: discovery; chat; composed | 6:03; 7:18; 5:06 | 76 of 76; 80 of 80; 55 of 55 |
+  | Change scope; Foundation gate | 0:05; 0:03 | |
+
+  No retry fired in either job that installs Chromium: 34 seconds in Mobile checks. The new job uploaded nothing.
+
+- **Locally, for iteration:** `npm ci --ignore-scripts`; `npm run check`, 826 unit tests (715 before); `check:expo`; both phones' export in each mode; the proof's offline tests, 515; Ruff and mypy; `tests.test_toolchain_pins`; every step of the new job, replayed on a throwaway PostgreSQL from the pinned image; the rendered suite, 116, in another Chromium revision.
+- **The trusted classifier** from `main` (`290d9a9`): `"full": true`. **The diff:** owned paths only.
+- **The brand's folder:** of every run of eight words that this adds, 26 are also there, and all are the copy pass's lines for these screens.
+
+## For the review's threat model
+
+What was looked for beyond the brief, and what was found:
+
+1. **A sign-in whose answer is lost** leaves a session on the server that no device holds a token for, for up to 30 days. Nobody can use it, and the app cannot end it. A new password ends it.
+2. **Two copies of the client** would send one token twice. The app keeps one for as long as it runs, outside React (`context.tsx`). A developer's fast refresh of that file can still make a second.
+3. **Two entries that both say open** can follow from a mark that could not be written. Neither is opened, and both are ended.
+4. **On Android the package does not say when a write to the disk fails:** `saveEncryptedItem` gives `commit()`'s answer back, and `setItemImpl` drops it. A mark lost so would open the session at the next start. It also answers "nothing" for an entry whose key is gone, which here is signed out. Both are P09.2's.
+5. **A fifth sign-in while four sessions wait to end** lives in memory, says so, and is stored when a name is free.
+6. **The recovery code** stays in memory from its check until the new password goes, since the server asks for it twice. After a restart it is typed again. The address is in memory too, and never stored, so after a restart the form for a new code is empty.
+7. **The step's token** stays in secure storage if the person never opens the app again. With no code it signs nobody in, and the server lets the step go in minutes.
+8. **An app that waits behind a slow proxy** for more than 35 seconds sends a refresh again, and can end its own session. The person signs in again.
+9. **A clock set back** counts every token as run out; one set forward costs a refresh.
+10. **Not looked at on a phone:** the app switcher's picture of a screen with an address or a code on it, a keyboard that learns, and the clipboard.
+11. **A development export** opens two sockets of Expo's own to its own address, which the server answers 404. The browser's case holds them to that address.
+12. **`server` mode's bundle holds the samples' code,** never made: the other root, its provider and each sample's own refusal stand between.
+13. **HTTP on a private network is allowed in development,** so a token crosses it in the clear.
+
+## Limits and deviations
+
+- **No phone has run any of this.** Secure storage, both `fetch` settings, filling a field, coming to the front and Android's back button were read in source or run with stand-ins. They are P09.2's.
+- **"After the 30 days"** is shown by a token that the server refuses, which gets the same answer. The server's clock was not moved.
+- **`unread`, "could not be stored" and "could not be marked"** are shown in the browser by making the stand-in refuse, and in Node by `LastingStore`.
+- **The journey's folder** is `apps/mobile/journey/`, by the prompt's words. `testing.ts` is in `src/account/`, as chat's is, and the second root cannot reach it.
+- **The browser's run waits** until a minute has passed since the client's, because the server allows one address 20 sign-ups a minute.
+- **Text on a phone set to very large type** was measured in Chromium alone.
