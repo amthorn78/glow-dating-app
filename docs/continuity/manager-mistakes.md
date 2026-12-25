@@ -343,8 +343,19 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-14 | 25 Dec 2026 | completeness | AC1-A's prompt lists the tests that read source files, without `display-rule.test.ts`, which edits the chat screen's import line. It was in the manager's own notes of the sweep. Breaks PF02-R25, a repeat | AC1-A's session |
 | AM17-15 | 25 Dec 2026 | process | The TypeSafe reading in a prompt's header names a mode of Claude Code, and the word alone switched it on, against the reading itself, which had it off. Eight agents ran one review. No rule covered it | AC1-A's session |
 | AM17-16 | 25 Dec 2026 | accuracy | AC1-A's prompt gives a reason for a rule on fonts: Android "looks for another file" when a weight stands beside a bundled face. For a face that is loaded as the app runs, it applies the weight to that face. The manager wrote it from memory of the documentation, and a comment in the code repeats it. The rule itself is right. Breaks PF02-R14, a repeat | AC1-A's exact-head review, finding 3 |
+| AM17-17 | 25 Dec 2026 | accuracy | A carried entry says of a pause that failed that it "was not saved but still holds", and asks the real profile to say so. That is the sample store's way. On the server a pause that failed hides nobody, so the entry asked for a false sentence that would hurt a member. The manager had not read the server's `set_visibility`. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-127, BN1) |
+| AM17-18 | 25 Dec 2026 | completeness | Five points of AC1-A were carried to the wrong item: three to AC2 and two to AC3, against PF01 §8, where the first tab's screens are AC3's and the profile is AC2's. And one was carried nowhere: when the buttons that repeat a tab go, a member with no bar needs another way to those screens. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-127, BN2) |
+| AM17-19 | 25 Dec 2026 | completeness | A row put into AC1-B's table has `rendered/look.spec.ts` look for split words. The manager had not tried it. It fails on the case's first screen, on a file that AC1-B may not change, and would have stopped that session. Breaks PF02-R25, a repeat | Dev Manager 10 (DM-127, BN3) |
 
 ## App Manager 17
+
+### AM17-17 to AM17-19 — Three faults in what was carried from AC1-A's review (accuracy, completeness)
+
+- **What happened:** in the turn that recorded the review, the manager wrote six points into later items' lists and one row into AC1-B's table. It described the failed pause from the sample store alone (AM17-17). It chose the items from memory of what each builds, and not from PF01 §8 (AM17-18). And it added a check to a test without running it (AM17-19).
+- **Caught by:** Dev Manager 10, DM-127, by reading the server's operation and PF01 §8, and by making the change on a copy.
+- **Effect:** none: AC1-B, AC2 and AC3 have no prompt yet. Left as they were, AC1-B would have stopped, and the real profile could have told members that they were hidden while others saw them.
+- **Correction:** the Dev Manager's words, in the brief, the carried-items file and AC1-A's record.
+- **Prevention:** PF02-R14, R25 and R30 stand. A row that asks a later session for a check is a change like any other, and is tried on a copy first (R25, step 4).
 
 ### AM17-16 — A reason about Android, from memory (accuracy)
 

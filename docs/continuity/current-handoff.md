@@ -1,4 +1,4 @@
-# Current handoff — App Manager 17 (25 December 2026; AC1-A is reviewed and approved with nits; its pre-merge read goes to the Dev Manager)
+# Current handoff — App Manager 17 (25 December 2026; DM-127 lets PR73 merge; the merge is the manager's next step)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 17** (`session_01Q789tyNBjRB2f8d8xkL4Yx`; OD-106), created by App Manager 16, which pushes nothing and edits nothing in Notion now. It holds and pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
-- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BN.
+- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BO.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `ff444fc` (PR72: SV2-L2, DM-124's and DM-125's texts). D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81; the repository public (OD-51).
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 17 | Nathan, then Dev Manager 10 | [DM-127](../ephemeral/2026-12-25-dm-127-ac1-a-pre-merge-read.md): AC1-A's pre-merge read | Read `claude/dev-manager`, then ask Nathan |
+| App Manager 17 | PR73's run on the final head, then Codex | The merge, on BN6's four terms | Read the run |
 
 ## Next actions
 
-1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md) (BM1 to BM12). Two sessions: **AC1-A**, the look, is built, corrected once (C1), verified and merged here, code head `04745d1` ([record](../testing/evidence/2026-12-25-ac1-a-look.md)); then AC1-B, the account journey on the real server. Its [exact-head review](../testing/evidence/2026-12-25-ac1-a-review.md) approves it with nits, and asks for no correction. **Now:** [DM-127](../ephemeral/2026-12-25-dm-127-ac1-a-pre-merge-read.md), the pre-merge read. **After its answer:** its words; the final head's run; PR73 marked ready, Codex asked once; the merge, its receipt, the prune; then AC1-B's prompt. AC1 does not wait for allauth's upgrade: on 25 December 65.23.3 was still the latest, with neither of OD-94's fixes. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111). SV2-L2's receipt is in [its record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md).
+1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md) (BM1 to BM12). Two sessions: **AC1-A**, the look, is built, corrected once (C1), verified and merged here, code head `04745d1` ([record](../testing/evidence/2026-12-25-ac1-a-look.md)); then AC1-B, the account journey on the real server. Its [exact-head review](../testing/evidence/2026-12-25-ac1-a-review.md) approves it with nits, and asks for no correction. [DM-127](dev-manager/reviews/2026-12-25-dm-127-ac1-a-pre-merge-read.md) lets PR73 merge on BN6's terms. **Now:** the final head's run; PR73 marked ready, Codex asked once; the merge, its receipt, the prune; then AC1-B's prompt, which needs no read first. AC1 does not wait for allauth's upgrade: on 25 December 65.23.3 was still the latest, with neither of OD-94's fixes. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111). SV2-L2's receipt is in [its record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110 and DM-126 withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (25 December 2026)
 
 - **Open PRs:** PR73, AC1-A, a draft.
-- **Remote branches, seven:** AC1-A's session, `claude/vibrant-einstein-spq5bd` (`094e83a`, merged here; the cleanup takes it after the merge to `main`); `main` (`ff444fc`); `claude/practical-maxwell-nw906f` (App Manager 17's); `claude/dev-manager` (`0cfa274`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, seven:** AC1-A's session, `claude/vibrant-einstein-spq5bd` (`094e83a`, merged here; the cleanup takes it after the merge to `main`); `main` (`ff444fc`); `claude/practical-maxwell-nw906f` (App Manager 17's); `claude/dev-manager` (`858c8c0`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), the last four on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
