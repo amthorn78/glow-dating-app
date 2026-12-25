@@ -246,3 +246,21 @@ App Manager 17 read the change whole at its code head, `2fe1e2f`, with its tests
 
 - **A session signed out before it ever had a name** gets none when the store answers again, unless a refresh gives it a new token. The line "Keep Glow open" stays until the server has ended it. Closed before that, the app is signed out, and the session lives on at the server for up to 30 days, with no device that holds its token.
 - **A mark that is refused while the next write is taken** still leaves two entries that say open, as before C1. Neither is opened, and both are ended.
+
+## Manager verification of C1 (25 December 2026)
+
+App Manager 17 read the correction whole at its code head, `93b3447`, against its prompt, D7 and D9. **The manager finds each of its three parts in the code, in the paths that the prompt names, and no earlier assertion changed.** The branch is merged into the manager branch.
+
+- **The run of record,** 51842480708: a push of `93b3447`, first attempt, fourteen of fourteen jobs, "Application checks passed", with the counts that the session gives, read in the two jobs' logs. The manager branch's own run on AC1-B before the correction, 51836868656 on `1add16a`, passed the same fourteen.
+- **Run again by the manager:** types, lint and the 837 unit tests. All pass.
+- **Random sequences,** by a test of the manager's own on the session's stand-ins, not committed: 10,000 runs of fourteen steps each, among them sign-ins, sign-outs, returns to the front, restarts, a clock that moves, a connection that goes, lost answers, and a store that refuses all or one entry. After each run everything answers again. **On `93b3447` none broke a rule. On the code before it all four parts of the test found the first fault,** a sign-in that is never stored. The rules: a refresh token goes out twice only after a lost answer; no session that was signed out opens again, unless its mark was refused, or the app was stopped in the gap of that one write; two entries never both say open, unless a mark was refused or an entry could not be read; no ending is left over; and what the app says of a stored sign-in is so when it opens again.
+- **Ten reversals of the manager's own, in copies: eight failed a test.** The other two change nothing that can be seen.
+- **Non-test code of AC1-B with C1:** 1,325 lines added and 26 removed, in 29 files, and 308 and 11 in the workflow.
+
+**The two places where the session went beyond the prompt's words are right:** each is Part 1's rule on a path that the manager had not tried, and each has a test that fails without it.
+
+**The session's open question,** whether a session that was signed out before it was ever stored should get a name later: **no, a stated limit.** It takes a store that refused, a sign-out, and an app that is closed before the server has answered. The person is signed out, as they asked, and no device holds the token. It is the same limit as a sign-in whose answer was lost. The review is asked to judge it.
+
+**One more point of the manager's own:** the signed-in page asks the server nothing when the app comes back to the front, so a session that was ended elsewhere shows until the next request. The page is a stand-in. AC2's list has it.
+
+**Next:** a draft pull request and its run; [the exact-head review](../../ephemeral/2026-12-25-ac1-b-review-prompt.md) of the whole of AC1-B.
