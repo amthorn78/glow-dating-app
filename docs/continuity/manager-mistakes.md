@@ -334,8 +334,52 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-05 | 25 Dec 2026 | accuracy | DM-125 says that both chance failures are carried "with the repair written down". The carried entry had one for the new case and none for the scans' eight digits. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-125, BL5) |
 | AM17-06 | 25 Dec 2026 | accuracy | Two statements on the review's findings were traced along one path only. The brief gave one reason for S1 at every setting; at launch it is the count alone that refuses the member. And N1's "At 1 each is refused and nothing is lost", in the carried entry and the record, is not so once support has lifted the limit. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-125, BL1 and BL2) |
 | AM17-07 | 25 Dec 2026 | accuracy | The contract guide's paragraph on the limits said that the first birth date does not count. SV2-L2's session replaced that sentence, and the manager's verification, and then its repair of N3, let the fact go. The next sentence says that a new date counts at either writer. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-125, BL4) |
+| AM17-08 | 25 Dec 2026 | accuracy | AC1's brief says that one provider's store "builds every sample back-end", and that one file holds "every text style". The store makes three, and two web buttons set their own styles. The manager had read the store and the file, and not searched for the rest. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-126, BM2) |
+| AM17-09 | 25 Dec 2026 | completeness | AC1's owned paths left out files that each session must change: for AC1-A the header's word and four folders of screens; for AC1-B a test that pins the gate's list, the test of the mode's guard, the link filter and two guides. AC1-B would have failed CI. Breaks PF02-R23, a repeat | Dev Manager 10 (DM-126, BM2) |
+| AM17-10 | 25 Dec 2026 | completeness | AC1's brief did not list six carried entries that name its files or its subject, and sent others on to AC2, AC3, P09 and P11B without a line under any of them. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-126, BM2 and BM9) |
+| AM17-11 | 25 Dec 2026 | accuracy | AC1's brief has the screen offer a new code after a failed one. The server refuses that while a code is pending (409), which SV1's own record says (F-7). The manager named the step and did not read the route. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-126, BM9) |
+| AM17-12 | 25 Dec 2026 | accuracy | Two pairs of sentences in AC1's brief do not agree: who sees the tab bar (D5), and whether a refresh with no answer may be sent a third time (D8 and check 5). Breaks PF02-R18, a repeat | Dev Manager 10 (DM-126, BM4 and BM7) |
+| AM17-13 | 25 Dec 2026 | accuracy | AC1-A's prompt says who sees the tab bar by the saved state alone. The store counts a member as paused from the moment they ask, which the manager had read (`pauseRequested`). So the bar went away while a pause was being saved, and stayed away after one that failed. Breaks PF02-R14, a repeat | AC1-A's session, which asked and left the rule as it was |
+| AM17-14 | 25 Dec 2026 | completeness | AC1-A's prompt lists the tests that read source files, without `display-rule.test.ts`, which edits the chat screen's import line. It was in the manager's own notes of the sweep. Breaks PF02-R25, a repeat | AC1-A's session |
+| AM17-15 | 25 Dec 2026 | process | The TypeSafe reading in a prompt's header names a mode of Claude Code, and the word alone switched it on, against the reading itself, which had it off. Eight agents ran one review. No rule covered it | AC1-A's session |
+| AM17-16 | 25 Dec 2026 | accuracy | AC1-A's prompt gives a reason for a rule on fonts: Android "looks for another file" when a weight stands beside a bundled face. For a face that is loaded as the app runs, it applies the weight to that face. The manager wrote it from memory of the documentation, and a comment in the code repeats it. The rule itself is right. Breaks PF02-R14, a repeat | AC1-A's exact-head review, finding 3 |
+| AM17-17 | 25 Dec 2026 | accuracy | A carried entry says of a pause that failed that it "was not saved but still holds", and asks the real profile to say so. That is the sample store's way. On the server a pause that failed hides nobody, so the entry asked for a false sentence that would hurt a member. The manager had not read the server's `set_visibility`. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-127, BN1) |
+| AM17-18 | 25 Dec 2026 | completeness | Five points of AC1-A were carried to the wrong item: three to AC2 and two to AC3, against PF01 §8, where the first tab's screens are AC3's and the profile is AC2's. And one was carried nowhere: when the buttons that repeat a tab go, a member with no bar needs another way to those screens. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-127, BN2) |
+| AM17-19 | 25 Dec 2026 | completeness | A row put into AC1-B's table has `rendered/look.spec.ts` look for split words. The manager had not tried it. It fails on the case's first screen, on a file that AC1-B may not change, and would have stopped that session. Breaks PF02-R25, a repeat | Dev Manager 10 (DM-127, BN3) |
 
 ## App Manager 17
+
+### AM17-17 to AM17-19 — Three faults in what was carried from AC1-A's review (accuracy, completeness)
+
+- **What happened:** in the turn that recorded the review, the manager wrote six points into later items' lists and one row into AC1-B's table. It described the failed pause from the sample store alone (AM17-17). It chose the items from memory of what each builds, and not from PF01 §8 (AM17-18). And it added a check to a test without running it (AM17-19).
+- **Caught by:** Dev Manager 10, DM-127, by reading the server's operation and PF01 §8, and by making the change on a copy.
+- **Effect:** none: AC1-B, AC2 and AC3 have no prompt yet. Left as they were, AC1-B would have stopped, and the real profile could have told members that they were hidden while others saw them.
+- **Correction:** the Dev Manager's words, in the brief, the carried-items file and AC1-A's record.
+- **Prevention:** PF02-R14, R25 and R30 stand. A row that asks a later session for a check is a change like any other, and is tried on a copy first (R25, step 4).
+
+### AM17-16 — A reason about Android, from memory (accuracy)
+
+- **What happened:** AC1-A's prompt told the session to set no `fontWeight` beside a bundled typeface, and gave a reason that holds for typefaces built into the app, and not for ones loaded as it runs. The installed source says so in a comment of its own (`ReactFontManager.kt`, `getTypeface`).
+- **Caught by:** AC1-A's exact-head review.
+- **Effect:** none on what the app does. A comment in `src/theme/type.ts` gives the false reason.
+- **Correction:** the comment goes to AC1-B, whose owned paths gain the file.
+- **Prevention:** PF02-R14 stands: a mechanism named in a prompt is read in the installed source first, a platform's included.
+
+### AM17-13 to AM17-15 — What AC1-A's prompt got wrong (accuracy, completeness, process)
+
+- **What happened:** the manager put the brief's "whose profile is paused" into the app's own terms from the saved state, although it had read that the store keeps a second mark from the press until a pause is saved (AM17-13). It left one test out when it copied its notes of the sweep into the prompt (AM17-14). And it put the reading into the header as the skill prints it, with a word that Claude Code acts on wherever it stands in a pasted message (AM17-15).
+- **Caught by:** AC1-A's session, in its report.
+- **Effect:** the bar's gap is reproduced, and correction C1 closes it before the review. The missed test changed nothing: the session left it alone. The mode cost Nathan the work of eight agents, who found one real fault.
+- **Correction:** C1; the brief's D5 gains the sentence.
+- **Prevention:** PF02-R14 and R25 stand. The manager workflow's step 3 gains a sentence for AM17-15, and C1's prompt has it: the words of the reading ask for nothing. PF02-R68 names it.
+
+### AM17-08 to AM17-12 — Five gaps in AC1's brief, found at its first read (accuracy, completeness)
+
+- **What happened:** the manager wrote AC1's brief in the turn that closed SV2-L2. It read the app's layout, its store, its style file and the server's identity suite, and tried the web export. It did not search the app for the other places that hold a colour, a style, a sample or the mode (AM17-08, AM17-09), the workflow's tests for the gate's list (AM17-09), or the carried-items file for each owned file's name (AM17-10). It wrote what the screen does after a failed code from the contract guide, and did not read the resend route (AM17-11). And it did not set the sentences on the bar, or those on a refresh, beside each other (AM17-12).
+- **Caught by:** Dev Manager 10, DM-126, BM2, BM4, BM7 and BM9, by reading the code and by running the gate's test with a fourteenth job.
+- **Effect:** none on code: no prompt had been written. As it stood, AC1-A could not have restyled some screens, AC1-B would have stopped on a test that it could not change, and its screen could not have been built.
+- **Correction:** the Dev Manager's 45 pairs of words, in revision 2 and in the carried-items file.
+- **Prevention:** PF02-R23 gains a sentence: a brief's owned paths come from a search for what changes, over the whole component. PF02-R30 gains two: the search of the carried-items file is by each owned file's name, and an entry that is sent on is written under its new item in the same batch. R14, R18 and R51 stand as they are.
 
 ### AM17-07 — A repaired sentence that no longer said what the old one did (accuracy)
 

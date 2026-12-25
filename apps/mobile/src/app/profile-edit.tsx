@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Text } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, Field, styles } from '../components/ui';
 import { ProfileOutcomeControl, ProfileScreen } from '../components/profile-controls';
 import { useProfiles } from '../onboarding/context';

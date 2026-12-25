@@ -211,11 +211,11 @@ App Manager 17 read the change whole at its code head, `b34a53e`, with the contr
 | Migrations 0015 and 0016 still say "birth date" in their docstrings | **A stated limit.** They say what the limit was when they were written |
 | Some read-only commands ran outside the empty environment | Noted. No forbidden name was present, and no value was read or printed |
 
-**Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](../../ephemeral/2026-12-25-sv2-l2-review-prompt.md), with its threat model.
+**Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](https://github.com/amthorn78/glow-dating-app/blob/ff444fcd2f7464b85c5971d4af3cc792dbfcfd08/docs/ephemeral/2026-12-25-sv2-l2-review-prompt.md), with its threat model.
 
 ## Exact-head review of SV2-L2 (25 December 2026)
 
-- **The review:** an independent session in `Glow App - No Stream`, from [the review prompt](../../ephemeral/2026-12-25-sv2-l2-review-prompt.md)'s revision 1 at `c94f557`, of code head `b34a53e` ([its report](2026-12-25-sv2-l2-review.md)). **Verdict: approve with nits. One finding is should-fix, and it asks for a decision and words, not for code; five are nits.** Start gate and classification passed.
+- **The review:** an independent session in `Glow App - No Stream`, from [the review prompt](https://github.com/amthorn78/glow-dating-app/blob/ff444fcd2f7464b85c5971d4af3cc792dbfcfd08/docs/ephemeral/2026-12-25-sv2-l2-review-prompt.md)'s revision 1 at `c94f557`, of code head `b34a53e` ([its report](2026-12-25-sv2-l2-review.md)). **Verdict: approve with nits. One finding is should-fix, and it asks for a decision and words, not for code; five are nits.** Start gate and classification passed.
 - **Its main answer:** one account cannot get more charts by itself than the brief says: two at launch, three at 2, four at 3.
 - **What it ran:** the API's 1100 tests, the proof's 515, the contract's 60 and 1108, the app's 691, lint, format and types; the profile and composed suites on a local PostgreSQL, 108 and 55; 45 changed copies offline and 12 on PostgreSQL; 4,004 random commands against its own reading of the table; 23 interleavings.
 - **What it read on GitHub:** runs 51753456876 and 51758483331, thirteen of thirteen jobs each. **Codex** refused on the account's usage limits at 08:53:21 UTC on 25 December, which does not block (OD-100). So this review is the only independent reading of the code.
@@ -255,3 +255,18 @@ App Manager 17 read the change whole at its code head, `b34a53e`, with the contr
 **The run on `c076778`,** the commit that DM-125 read: PR run 51769790173, first attempt, thirteen of thirteen jobs, "Application checks passed"; the concurrency run with 796 writes of 22 kinds and no deadlock.
 
 **Next, on BL6's four terms:** the final head's run; Codex, asked once more; the merge.
+
+## The merge: SV2-L2 is closed (25 December 2026)
+
+- **PR72** (SV2-L2, and App Manager 17's records) merged into `main` at `ff444fc` on 25 December 2026, 10:53:12 UTC, with the expected head `10f9197` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `b34a53e`.
+- **The gates, on `10f9197`** (DM-125, BL6, all four):
+  - no file but Markdown changed after `b34a53e`;
+  - after `c076778` only DM-125's words, its report and dispositions, the records, and the mistakes log with its places in PF02 were added;
+  - PR run 51772199034, first attempt: all thirteen jobs, with "Application checks passed"; API 1100, proof 515, contracts 60, Stream proof 648; the contract package 1108, the app 691 and 104 rendered; ordering 56, 108 and 66, identity 55, profile 108, discovery 76, chat 80, composed 55; the concurrency run with 696 writes of 22 kinds and no deadlock;
+  - **Codex** was asked once on that head, by marking the draft ready, and refused on the account's usage limits (10:52:13 UTC). It refused `c94f557` for the same reason (OD-100). So it never read SV2-L2: its independent reading is the exact-head review of `b34a53e`.
+- **`main`'s push run** 51773560755 on `ff444fc`, first attempt: all thirteen jobs, with "Application checks passed"; the same counts; the concurrency run with 566 writes of 22 kinds and no deadlock. Over the six runs of this code the writes are 549, 602, 843, 796, 696 and 566, with no deadlock in any.
+- **The branch cleanup** (run 51773560718) deleted exactly one merged session branch, its head as recorded: `claude/nifty-pasteur-jduzly` (`dbcedc9`). It kept `main`, the four branches on `KEEP` and the unmerged `revert-62-…`.
+- **DM-124's section 5** (BK7) is applied: its pair for the order's key, and the places that spoke of the limit as not yet built.
+- **Pruned,** their links pinned at `ff444fc`: SV2-L2's prompt and its review prompt, and the consultations DM-124 and DM-125.
+- **What SV2-L2 leaves,** each with its home in the carried-items file: what the birth form sends and says (AC2); who brings back an account after a date under 18, and an old command that moves a date back, before the console can lift the limit (P07); a bound on the tries that bring no chart, the consent version with the port's key, a detail added for HDE, and what stands in the order's key (P11B); the two chance failures, the gaps in the tests and four docstrings (the next change to each file).
+- **Next:** AC1, the app's foundation: its brief, for the Dev Manager's first read (D-07; DM-126).

@@ -28,6 +28,7 @@ Use `http://10.0.2.2:8000` for the Android emulator's host loopback. A physical 
 ## Implementation boundary
 
 - `src/app`: guarded account, verification/recovery, adult/consent, private birth and owner profile/preferences/media screens. Ordinary onboarding can save an incomplete profile; unresolved chart/policy and other eligibility requirements still prevent discovery even after synthetic photo approval. Recommended/explore layouts require current eligibility in the explicit fictional eligible scenario.
+- `src/theme` and `src/components`: the generated tokens, the fonts, the shared components, the logo, the icons and the tab bar; see "The look" below.
 - `src/onboarding`: explicit synthetic adapter, versioned state/checkpoint boundary, civil-date policy and fixed-route allowlist. No local-storage, credential persistence or production endpoint is introduced.
 - `src/profiles`: owner-bound in-memory adapter and drafts using existing generated profile/preferences/visibility contracts; provisional catalog, version/idempotency checks, completeness/visibility and candidate projection. No production protocol or durable persistence is added.
 - `src/media`: owner-bound in-memory lifecycle adapter/store, versioned development limits, actual PNG container checks, Expo system-picker boundary and synthetic provider/system/moderator events. Current approved owned assets supply profile media evidence. There is no pixel decoder, metadata stripping, real storage/delivery or production media route.
@@ -39,7 +40,30 @@ Use `http://10.0.2.2:8000` for the Android emulator's host loopback. A physical 
 - `src/config/development.ts`: explicit fixture configuration and origin validation.
 - `app.config.ts` and `src/app/_layout.tsx`: build-config and runtime development guards; the layout's predicate is `src/config/release-guard.ts`, so a unit test covers it.
 
-Recommended and broader discovery use finite queues with accessible browsing controls, explicit refresh and honest exhaustion. Each mode preserves its own progress; switching modes does not reset it. Browsing records no like or pass, and no chat action is available. Portraits are synthetic placeholders, not real people or approved brand assets. Typography and color remain provisional implementation styling, not a brand lock.
+Recommended and broader discovery use finite queues with accessible browsing controls, explicit refresh and honest exhaustion. Each mode preserves its own progress; switching modes does not reset it. Browsing records no like or pass, and no chat action is available. Portraits are synthetic placeholders, not real people. The colours, text styles, logo and icons are the brand's, which Nathan has approved tentatively (BD-12); see "The look" below.
+
+## The look
+
+**One file holds every colour and text style, and the brand's own measures:** `src/theme/tokens.ts`, the night theme. A few sizes that belong to one component are written there. It is generated from the brand's token source in `amthorn78/glow-docs`, which the app cannot read when it is built. Never edit it. To take a changed value, run the script with a clone of that repository and, if it is not the clone's `HEAD`, the commit to read:
+
+```sh
+node scripts/theme-tokens.mjs <path of a glow-docs clone> [commit]
+```
+
+The file's header names the commit, the source's SHA-256 and its own body's, so a hand edit fails a test. `src/theme/tokens.test.ts` repeats the brand's contrast checks on it, and `src/theme/only-tokens.test.ts` looks for a colour or a text style written by hand anywhere else in `src/` or in `app.config.ts`, in the forms that it lists; the rendered cases read what was drawn. Use the styles of `src/components/ui.tsx`, and `Text`, `TextInput` and `Pressable` from `src/components/primitives.tsx`: they hold the stand-in font and the focus ring.
+
+**Fonts** are files of the app, loaded beside the screens and never in front of them (`src/theme/fonts.tsx`). Until one has loaded, or if it never does, the phone's own font stands in at the same size and weight. Each file has a family name of its own, so no style sets a weight beside one.
+
+**The tab bar** (`src/components/tab-bar.tsx`) is drawn under the one stack, on `/recommended`, `/explore`, `/matches`, `/conversations` and `/profile`; every other screen opens over the tabs. `tabsFor` in `src/components/tabs.ts` says who sees it: three tabs for a member who can be discovered (the app's stage `eligible`), the second and the third while the profile is paused and nothing else is missing, none otherwise. A profile counts as paused from the moment the member asks for it, so a pause that is being saved, or that failed, keeps the two tabs. **It guards nothing.** `canAccessRoute` decides what opens, and a member in onboarding still opens the second and third tabs' screens without a bar. A tab goes back to its screen with `router.dismissTo`, so tabs never pile up screens. When the measured labels do not fit side by side, the bar takes a row for each tab.
+
+| Asset | Source | Licence |
+|---|---|---|
+| `assets/fonts/DMSans_*.ttf` (400, 600, 700) | npm `@expo-google-fonts/dm-sans` 0.4.2 | SIL Open Font License 1.1, `DMSans-OFL.txt` |
+| `assets/fonts/Nunito_800ExtraBold.ttf` | npm `@expo-google-fonts/nunito` 0.4.2 | SIL Open Font License 1.1, `Nunito-OFL.txt` |
+| Five icons in `src/components/vectors.tsx` | npm `lucide-react-native` 1.96.0, the vectors alone | ISC, and MIT for three of them, `assets/icons/LICENSE.txt` |
+| The logo, `src/components/logo-shapes.ts` | `amthorn78/glow-docs` at `663db49`, `docs/brand/logo/candidates/Glow_Horizontal_Outlined_White.svg` | Glow's own; no other form of it is in this repository (OD-107) |
+
+The font and icon packages are not dependencies. `react-native-svg` draws the logo, the icons and the field behind a missing portrait. It has native code, so a phone needs a new development build. The rendered cases are in `rendered/look.spec.ts`; no phone has shown any of this yet (P09.2). Hashes and checks are in the [AC1-A record](../../docs/testing/evidence/2026-12-25-ac1-a-look.md).
 
 ## Release exclusion and verification
 

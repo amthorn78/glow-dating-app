@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, Page, ScreenTitle, styles } from '../components/ui';
 
 export default function UnknownDestination() {

@@ -1,12 +1,20 @@
 import { useEffect, useRef } from 'react';
-import { Stack, router, useGlobalSearchParams, usePathname, useRootNavigationState } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, router, useGlobalSearchParams, usePathname, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, Text } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Page, colors, styles } from '../components/ui';
+import { Text } from '../components/primitives';
+import { TabBar } from '../components/tab-bar';
+import { Page, styles } from '../components/ui';
 import { OnboardingProvider, useOnboarding } from '../onboarding/context';
 import { canAccessRoute, sanitizeDestination } from '../onboarding/routes';
 import { developmentPreviewAvailable } from '../config/release-guard';
+import { FontProvider } from '../theme/fonts';
+import { theme } from '../theme/tokens';
+
+const { bg, text, line, status } = theme.color;
+/** The navigator paints behind and between the screens; its own default there is a light grey. */
+const navigationTheme = { ...DarkTheme, colors: { primary: text.primary, background: bg.base, card: bg.surface, text: text.primary, border: line.subtle, notification: status.danger } };
 
 function Navigation() {
   const { state } = useOnboarding();
@@ -32,7 +40,9 @@ function Navigation() {
     redirecting.current = true;
     router.replace('/');
   }, [invalidKnownLocation, navigation?.key]);
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+  // The stack keeps every address and guard; the bar is drawn under it. The inner provider measures
+  // the stack's own area, so a screen above the bar leaves no second margin for the phone's edge.
+  return <View style={styles.safe}><SafeAreaProvider style={styles.flex}><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.bg.base } }}>
     <Stack.Screen name="index" />
     <Stack.Protected guard={canAccessRoute('/account', state)}><Stack.Screen name="account" /></Stack.Protected>
     <Stack.Protected guard={canAccessRoute('/verify', state)}><Stack.Screen name="verify" /></Stack.Protected>
@@ -52,7 +62,7 @@ function Navigation() {
     <Stack.Screen name="development" />
     <Stack.Screen name="+not-found" />
     <Stack.Screen name="_sitemap" />
-  </Stack>;
+  </Stack></SafeAreaProvider><TabBar /></View>;
 }
 
 export default function RootLayout() {
@@ -61,5 +71,5 @@ export default function RootLayout() {
     return <SafeAreaProvider><Page><Text style={styles.title}>Development preview unavailable</Text>
       <Text style={styles.body}>This foundation has no production mode.</Text></Page></SafeAreaProvider>;
   }
-  return <SafeAreaProvider><StatusBar style="light" /><OnboardingProvider><Navigation /></OnboardingProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><StatusBar style="light" /><ThemeProvider value={navigationTheme}><FontProvider><OnboardingProvider><Navigation /></OnboardingProvider></FontProvider></ThemeProvider></SafeAreaProvider>;
 }

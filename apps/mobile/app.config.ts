@@ -1,4 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
+// Expo's config loader needs the file's ending in this import.
+import { theme } from './src/theme/tokens.ts';
 
 // Expo embeds EXPO_PUBLIC_* values into client bundles. Only these reviewed
 // public configuration names are permitted; do not echo rejected names/values.
@@ -30,7 +32,7 @@ const config: ExpoConfig = {
   orientation: 'default',
   scheme: 'glow-development',
   userInterfaceStyle: 'dark',
-  backgroundColor: '#17151E',
+  backgroundColor: theme.color.bg.base,
   plugins: ['expo-router', ['expo-image-picker', {
     photosPermission: 'Choose a synthetic test photo for the private media preview.',
     cameraPermission: false, microphonePermission: false,

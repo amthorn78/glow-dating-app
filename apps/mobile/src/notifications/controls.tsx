@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, styles } from '../components/ui';
 import { useNotificationFixture } from './context';
 import type { NotificationScenario } from './fixture-adapter';

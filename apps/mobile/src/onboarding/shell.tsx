@@ -1,14 +1,15 @@
 import { useState, type PropsWithChildren } from 'react';
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
-import { Button, Choice, Feedback, Page, PreviewNotice, ScreenTitle, styles } from '../components/ui';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
+import { BrandHeader, Button, Choice, Feedback, Page, PreviewNotice, ScreenTitle, styles } from '../components/ui';
 import { useOnboarding } from './context';
 import type { FixtureOutcome } from './store';
 
 export function OnboardingScreen({ title, step, children, testID }: PropsWithChildren<{ title: string; step?: string; testID: string }>) {
   const { state, store } = useOnboarding();
   return <Page testID={testID}>
-    <View style={styles.headerRow}><Text style={styles.brand}>glow</Text><Text style={styles.tag}>A LITTLE MORE CONNECTION</Text></View>
+    <BrandHeader />
     <PreviewNotice />
     <View style={styles.group}>{step && <Text style={styles.eyebrow}>{step}</Text>}<ScreenTitle>{title}</ScreenTitle></View>
     <Feedback error={state.error} message={state.message} busy={state.busy} />

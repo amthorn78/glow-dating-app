@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, styles } from '../components/ui';
 import { useOnboarding } from '../onboarding/context';
 import { OnboardingScreen } from '../onboarding/shell';

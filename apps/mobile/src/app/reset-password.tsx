@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Text } from 'react-native';
+import { Text } from '../components/primitives';
 import { Button, Field, styles } from '../components/ui';
 import { useOnboarding } from '../onboarding/context';
 import { FixtureOutcomeControl, OnboardingScreen } from '../onboarding/shell';
