@@ -40,7 +40,7 @@
     "android": "node scripts/development.mjs start --android",
     "ios": "node scripts/development.mjs start --ios",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/**/*.test.ts scripts/*.test.mjs",
+    "test": "node --test \"src/**/*.test.ts\" \"scripts/*.test.mjs\"",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm test",
     "check:expo": "node scripts/development.mjs install --check",
