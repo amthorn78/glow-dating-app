@@ -219,6 +219,37 @@ print(json.dumps({
         # The offline settings, like the runtime, select no compatibility provider.
         self.assertTrue(seen["port"])
 
+    def test_each_switch_of_the_priorities_is_read_as_it_is_set_and_not_as_the_other(self) -> None:
+        # SV3-P's D4: from the setting's content to what a page works by. ``ranking`` stays in
+        # Python (``RankingTests`` has it from there), and ``zero_rule`` is a statement's parameter.
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from datetime import date
+from types import SimpleNamespace
+from uuid import uuid4
+from glow_discovery import eligibility, policy
+from glow_domain import profile_settings as ps
+found = []
+for ranking in (True, False):
+    for zero_rule in (True, False):
+        settings = {name: SimpleNamespace(number=1, policy_version=f"{name}.v1",
+                                          content=dict(ps.LAUNCH_DEFAULTS[name]))
+                    for name in policy.SELECTION_SETTINGS}
+        settings[ps.PRIORITIES].content.update(ranking=ranking, zero_rule=zero_rule)
+        selection = policy.selection(settings, date(2026, 12, 25))
+        given = eligibility.parameters(selection, uuid4())["zero_rule"]
+        found.append([[ranking, zero_rule], [selection.ranking, given]])
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(len(seen), 4)
+        for as_set, as_read in seen:
+            with self.subTest(ranking=as_set[0], zero_rule=as_set[1]):
+                self.assertEqual(as_read, as_set)
+
     def test_a_fixture_provider_is_refused_outside_development_and_test(self) -> None:
         seen = last_json(
             under_discovery_settings(
@@ -320,8 +351,8 @@ everyone = [row(n) for n in range(1, 13)]
 def wants(level, importance=80, first="heat"):
     return {c: Priority(importance if c == "heat" else 10, level if c == "heat" else None,
                         c == first) for c in CATEGORIES}
-def keyed(own, numbers=range(1, 13), who=VIEWER, day=DAY):
-    return sorted(numbers, key=lambda n: keys.order(who, day, own, UUID(int=n)))
+def keyed(own, numbers=range(1, 13), who=VIEWER, day=DAY, ranking=True):
+    return sorted(numbers, key=lambda n: keys.order(who, day, ranking, own, UUID(int=n)))
 # Three candidates in each band of Heat: 1, 5 and 9 Cool; 2, 6 and 10 Open; and so on.
 bands = {f"fixture:{n}": Band((n - 1) % 4) for n in range(1, 13)}
 in_band = lambda band: [n for n in range(1, 13) if (n - 1) % 4 == band]
@@ -338,8 +369,8 @@ for name, own, chosen in (("nothing set", {}, {}), ("no level", wants(None), {})
                           ("importance 0", wants(95, 0, "drive"), {}),
                           ("ranking off", wants(95), {"ranking": False})):
     before = len(calls)
-    found[name] = [recommend(Said(bands), everyone, own, **chosen) == ["ready", keyed(own)],
-                   len(calls) - before]
+    found[name] = [recommend(Said(bands), everyone, own, **chosen)
+                   == ["ready", keyed(own, **chosen)], len(calls) - before]
 # Ranking off changes neither the pair reads nor which pairs are left out.
 some = {**bands, "fixture:4": None, "fixture:7": None}
 found["off, unsupported left out"] = [recommend(Said(some), everyone, wants(95), ranking=ranking)
@@ -354,6 +385,7 @@ found["others"] = {name: recommend(Said(bands), everyone, *given, **chosen)[1] !
         ("another viewer", (own, UUID(int=98)), {}),
         ("another set, same fits", (wants(None, 81),), {}),
         ("another number one, same fits", (wants(None, 10, "drive"),), {}),
+        ("ranking off, same fits", (own,), {"ranking": False}),
         ("nothing set", ({},), {}))}
 print(json.dumps(found))
 """
@@ -381,7 +413,7 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(seen["off, unsupported left out"], [0, 0, 1, 0, 0, 1])
         # Acceptance check 4: one order for one viewer, day and set, however the rows were drawn.
         self.assertTrue(seen["same again"])
-        self.assertEqual(len(seen["others"]), 5)
+        self.assertEqual(len(seen["others"]), 6)
         for name, differs in seen["others"].items():
             with self.subTest(other=name):
                 self.assertTrue(differs)
@@ -403,28 +435,32 @@ from glow_discovery import keys
 from glow_domain.priorities import CATEGORIES, Priority
 viewer, candidate, day = uuid4(), uuid4(), date(2026, 12, 24)
 own = {c: Priority(n, None if n % 2 else n + 1, n == 9) for n, c in enumerate(CATEGORIES)}
-def by_hand(held):
+def by_hand(held, ranking=True):
     # A second reading of the rule: HMAC-SHA256 under sha256(salt + SECRET_KEY).
-    text = json.dumps([str(viewer), "2026-12-24", held, str(candidate)], separators=(",", ":"))
+    text = json.dumps([str(viewer), "2026-12-24", ranking, held, str(candidate)],
+                      separators=(",", ":"))
     key = hashlib.sha256(("glow_discovery.order" + settings.SECRET_KEY).encode()).digest()
     return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
-place = keys.order(viewer, day, own, candidate)
-found = {"set": place == by_hand([[p.importance, p.level, p.number_one] for p in own.values()]),
-         "nothing": keys.order(viewer, day, {}, candidate) == by_hand("nothing-set"),
-         "backwards": keys.order(viewer, day, dict(reversed(own.items())), candidate) == place,
+place = keys.order(viewer, day, True, own, candidate)
+off = keys.order(viewer, day, False, own, candidate)
+ten = [[p.importance, p.level, p.number_one] for p in own.values()]
+found = {"set": place == by_hand(ten), "ranking off": off == by_hand(ten, False) != place,
+         "nothing": keys.order(viewer, day, True, {}, candidate) == by_hand("nothing-set"),
+         "backwards": keys.order(viewer, day, True, dict(reversed(own.items())), candidate)
+             == place,
          "salts": keys.ORDER_SALT != keys.CURSOR_SALT}
 with override_settings(SECRET_KEY="another-key-of-the-tests-own-" + "x" * 40):
-    found["key"] = keys.order(viewer, day, own, candidate) != place
+    found["key"] = keys.order(viewer, day, True, own, candidate) != place
 # Each part of what is held changes the place: any category's importance, level or mark.
 places = {place}
 for category, held in own.items():
     for changed in (Priority(held.importance + 20, held.level, held.number_one),
                     Priority(held.importance, 77, held.number_one),
                     Priority(held.importance, held.level, not held.number_one)):
-        places.add(keys.order(viewer, day, {**own, category: changed}, candidate))
+        places.add(keys.order(viewer, day, True, {**own, category: changed}, candidate))
 found["parts"] = len(places)
 # Neighbours swapping what they hold, and a level that reads as the next one's importance.
-found["swapped"] = keys.order(viewer, day, {**own, "harmony": own["heat"],
+found["swapped"] = keys.order(viewer, day, True, {**own, "harmony": own["heat"],
                               "heat": own["harmony"]}, candidate) != place
 print(json.dumps(found))
 """

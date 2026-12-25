@@ -965,7 +965,8 @@ def random_stable_order(ctx: DiscoveryContext) -> str:
     def digests(day: date) -> dict[str, str]:
         """Each of these people's places on ``day``, for a viewer who has set nothing."""
         return {
-            ctx.profile_id(m): keys.order(viewer.account_id, day, {}, m.account_id) for m in members
+            ctx.profile_id(m): keys.order(viewer.account_id, day, True, {}, m.account_id)
+            for m in members
         }
 
     def two_batches(collection: str) -> tuple[list[list[str]], list[str]]:

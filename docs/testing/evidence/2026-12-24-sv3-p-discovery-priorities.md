@@ -55,7 +55,7 @@
 ### Part 4. The zero rule (D3)
 
 - **`predicates.spares(x, y)`** is the only text of the rule, in one direction. `viewer_accepts` asks it one way and `candidate_accepts` the other, so the selection, the recheck and the like share it. A test counts it in every statement, and another holds that no other module reads anyone's priorities but their owner's.
-- **A change and a like at the same moment:** the like locks both accounts and the command locks its own. The concurrency case holds each member's save at its commit, sees the like wait for it, and sees the like refused.
+- **A change and a like at the same moment:** the like locks both accounts and the command locks its own. The concurrency case holds the target's save at its commit, once for each direction of the rule, sees the like wait for it, and sees the like refused.
 
 ### Part 5. The order (D5)
 
@@ -104,7 +104,7 @@
 
 The offline classes are in `services/api/tests/`: `test_priorities.py`, `test_priorities_offline.py` and `test_discovery_offline.py`.
 
-**What the scans cannot tell from ordinary text (check 7).** The scans look for a member's set in each form the code could print that ordinary text cannot hold: a category with its numbers, as the command's and the answer's JSON, as the row the selection brings and as Python prints them; the number one beside its name; and a band as Python prints it. They look for each digest and for the order's derived key too. **They cannot tell** a band's bare number (0 to 3), a fit, an importance or a level alone, or a category's name alone. For those the evidence is by reading: `test_no_log_line_carries_a_value` allows a log line in `glow_discovery` only a reason code, `glow_profiles` logs only a refusal's code (`views.py`), and the new codes name no category and no number.
+**What the scans cannot tell from ordinary text (check 7).** The scans look for a member's set in each form the code could print that ordinary text cannot hold: a category with its numbers, as the command's and the answer's JSON, as the row the selection brings and as Python prints them; the number one beside its name; and a band as Python prints it. They look for each digest that a case works out, and for the order's derived key, too. **They cannot tell** a band's bare number (0 to 3), a fit, an importance or a level alone, or a category's name alone. For those the evidence is by reading: `test_no_log_line_carries_a_value` allows a log line in `glow_discovery` only a reason code, `glow_profiles` logs only a refusal's code (`views.py`), and the new codes name no category and no number.
 
 ## What the change touches: this session's search, and each earlier test changed
 
@@ -135,7 +135,7 @@ The offline classes are in `services/api/tests/`: `test_priorities.py`, `test_pr
 **In the database suites,** each named by the brief or the prompt:
 
 - **`pages.random_stable_order`:** each collection now makes two batches. For broader discovery the old assertion stands, word for word. For recommendations two batches have one order, the keyed one. Every other check is made for both. The list of values to look for gains the order's derived key and the digests of the case's own people.
-- **`concurrency.changes_during_a_like_are_seen`:** two saves of priorities, one by each member.
+- **`concurrency.changes_during_a_like_are_seen`:** two saves of the target's priorities, one for each direction of the rule.
 - **`pointers.one_order_in_every_transaction`:** the new command and the new read.
 - **The plans' case:** two in three of its 1,000 members hold priorities, each with a number one and two categories at 0, and so does the viewer.
 - **`journey.two_members_to_a_match`:** two more members arrive, so that there is an order to see.
@@ -160,7 +160,7 @@ The offline classes are in `services/api/tests/`: `test_priorities.py`, `test_pr
 
 Each pair of numbers is the two directions.
 
-- **What the plans show of the new condition.** For each pair and direction it is two index scans of `glow_persistence_discoverypriority`, one row at most each: `discovery_priority_one_first` finds the one member's number one, and then, only where there is one, `discovery_priority_category` finds the other's row of that category. Neither reads the whole table, so 0017 has no other index.
+- **What the plans show of the new condition.** For each pair and direction it is two index scans of `glow_persistence_discoverypriority`, one row at most each: `discovery_priority_one_first` finds the one member's number one, and then, only where there is one, `discovery_priority_category` finds the other's row of that category. Neither reads the whole table, so 0017 adds no index for the rule. The table's other index is the foreign key's, on the account, which the viewer's own read uses.
 - **The viewer's own ten** are read once a selection, by the account's index.
 - These are measurements of one disposable setup, and no claim of capacity.
 

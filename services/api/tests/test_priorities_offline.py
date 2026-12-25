@@ -214,6 +214,42 @@ print(json.dumps(found))
         self.assertTrue(seen["kept"])
         self.assertEqual(seen["no profile"], [["refused", "profile_missing"], []])
 
+    def test_only_null_for_both_clears_and_every_other_half_set_is_refused(self) -> None:
+        # D7: the writer asks for both nulls itself, whatever the parser let through.
+        seen = world(
+            """
+def send(number_one, priorities):
+    log.clear()
+    found = ops.set_priorities(WHO, {"operation": "priorities", "number_one": number_one,
+        "priorities": priorities, "meta": {"idempotency_key": f"key-{next(keys)}",
+        "expected_version": row.version}})
+    return [[found.outcome, found.reason], wrote()]
+save("heat")
+before = [held(), row.version, counted()]
+found = {"refused": {name: send(*given) for name, given in {
+    "an empty object": (None, {}), "an empty object and a number one": ("heat", {}),
+    "a number one alone": ("heat", None), "ten with no number one": (None, ten())}.items()}}
+found["kept"] = [held(), row.version, counted()] == before and len(held()) == 10
+found["null for both"] = [send(None, None), held()]
+print(json.dumps(found))
+"""
+        )
+        no_ten = [["refused", "priorities:not_the_ten"], []]
+        self.assertEqual(
+            seen["refused"],
+            {
+                "an empty object": no_ten,
+                "an empty object and a number one": no_ten,
+                "a number one alone": no_ten,
+                "ten with no number one": [["refused", "priorities:no_number_one"], []],
+            },
+        )
+        self.assertTrue(seen["kept"])
+        self.assertEqual(
+            seen["null for both"],
+            [[["applied", ""], ["delete", "create", "save", "bump", "event", "record"]], {}],
+        )
+
 
 class LimitTests(unittest.TestCase):
     def test_ten_changes_pass_in_a_day_and_the_next_waits_for_the_next_utc_day(self) -> None:
