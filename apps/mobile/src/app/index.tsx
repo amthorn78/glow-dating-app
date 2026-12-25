@@ -1,7 +1,9 @@
 import { Redirect } from 'expo-router';
+import { EntryScreen } from '../account/screens';
+import { isServerMode } from '../config/development';
 import { useOnboarding } from '../onboarding/context';
 
-export default function EntryScreen() {
+function FixtureEntryScreen() {
   const { state, store } = useOnboarding();
   // Onboarding republishes every profile change after deriving its current stage.
   // A second profile subscription can notify while onboarding is synchronizing,
@@ -11,3 +13,5 @@ export default function EntryScreen() {
   const destination = (state.stage === 'remaining' || state.stage === 'birth') && profileState.profile ? '/profile' : routes[state.stage];
   return <Redirect href={destination} />;
 }
+
+export default isServerMode() ? EntryScreen : FixtureEntryScreen;

@@ -8,6 +8,10 @@ test('Expo config rejects production and release preview', () => {
     { GLOW_APP_ENV: 'development', EXPO_PUBLIC_GLOW_MODE: 'live' },
     { GLOW_APP_ENV: 'development', EXPO_PUBLIC_GLOW_MODE: 'fixture', EAS_BUILD_PROFILE: 'preview' },
     { GLOW_APP_ENV: 'development', EXPO_PUBLIC_GLOW_MODE: 'fixture', EAS_BUILD_PROFILE: 'production' },
+    // AC1-B: the second mode is development only too, whatever its origin.
+    { GLOW_APP_ENV: 'production', EXPO_PUBLIC_GLOW_MODE: 'server', EXPO_PUBLIC_GLOW_API_BASE_URL: 'https://development.example.test' },
+    { GLOW_APP_ENV: 'development', EXPO_PUBLIC_GLOW_MODE: 'server', EXPO_PUBLIC_GLOW_API_BASE_URL: 'https://development.example.test', EAS_BUILD_PROFILE: 'preview' },
+    { GLOW_APP_ENV: 'development', EXPO_PUBLIC_GLOW_MODE: 'server', EXPO_PUBLIC_GLOW_API_BASE_URL: 'https://development.example.test', EAS_BUILD_PROFILE: 'production' },
   ]) {
     for (const rendered of ['0', '1']) {
       const result = spawnSync(process.execPath, ['node_modules/expo/bin/cli', 'config', '--type', 'public'], {
@@ -41,6 +45,24 @@ test('Expo config allows only GLOW_APP_ENV=development: staging, preview and uns
   // The allowed environment still passes, so the refusals above are the allow-list's.
   const allowed = publicConfig({ ...configEnvironment({}), GLOW_RENDERED_TESTS: '0' });
   assert.equal(allowed.status, 0, 'GLOW_APP_ENV development with fixture mode is accepted');
+});
+
+test('server mode is accepted with a development origin and refused without a safe one, and the wrapper takes the two modes alone', () => {
+  const server = (origin) => publicConfig(configEnvironment({ EXPO_PUBLIC_GLOW_MODE: 'server', GLOW_RENDERED_TESTS: '0', ...(origin && { EXPO_PUBLIC_GLOW_API_BASE_URL: origin }) }, origin ? [] : ['EXPO_PUBLIC_GLOW_API_BASE_URL']));
+  assert.equal(server('https://development.example.test').status, 0);
+  for (const origin of [undefined, 'http://public.example.test', 'https://user:synthetic-secret@example.test', 'https://example.test/path']) {
+    const { status, stdout, stderr } = server(origin);
+    assert.notEqual(status, 0, String(origin));
+    assert.match(stdout + stderr, /needs the origin|without credentials or a path/, String(origin));
+    assert.ok(!(stdout + stderr).includes('synthetic-secret'));
+  }
+  const wrapper = (env) => spawnSync(process.execPath, ['scripts/development.mjs', '--version'], { env: configEnvironment(env), encoding: 'utf8', timeout: 15000 });
+  for (const mode of ['fixture', 'server']) assert.equal(wrapper({ EXPO_PUBLIC_GLOW_MODE: mode }).status, 0, mode);
+  for (const env of [{ EXPO_PUBLIC_GLOW_MODE: 'live' }, { EXPO_PUBLIC_GLOW_MODE: '' }, { EXPO_PUBLIC_GLOW_MODE: 'server', GLOW_APP_ENV: 'production' }]) {
+    const { status, stderr } = wrapper(env);
+    assert.notEqual(status, 0, JSON.stringify(env));
+    assert.match(stderr, /Release is blocked/);
+  }
 });
 
 test('Expo public config refuses an unreviewed name that shares a reviewed prefix: the allow-list is exact (M05 finding 17)', () => {

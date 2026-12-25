@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { DetailsScreen } from '../account/screens';
 import { Text } from '../components/primitives';
 import { Button, Choice, Field, styles } from '../components/ui';
+import { isServerMode } from '../config/development';
 import { useOnboarding } from '../onboarding/context';
 import { FixtureOutcomeControl, OnboardingScreen } from '../onboarding/shell';
 import { FIXTURE_PASSWORD, type FixtureOutcome } from '../onboarding/store';
 
-export default function AccountScreen() {
+function FixtureAccountScreen() {
   const { state, store } = useOnboarding();
   const [mode, setMode] = useState<'register' | 'sign_in'>('register');
   const [email, setEmail] = useState('');
@@ -31,3 +33,5 @@ export default function AccountScreen() {
     <FixtureOutcomeControl value={outcome} onChange={setOutcome} outcomes={['success', 'invalid', 'error', 'rate_limited']} />
   </OnboardingScreen>;
 }
+
+export default isServerMode() ? DetailsScreen : FixtureAccountScreen;
