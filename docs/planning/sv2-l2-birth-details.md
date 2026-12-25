@@ -1,7 +1,7 @@
 # SV2-L2 — The limit on birth details
 
 - **Work ID:** SV2-L2 (PF01 1.24, §8, "Server slices", "The limit on birth details").
-- **Status: brief, revision 2, 25 December 2026, by App Manager 17.** The Dev Manager approved revision 1 with conditions BK1 to BK8 ([DM-124](../continuity/dev-manager/reviews/2026-12-25-dm-124-sv2-l2-brief.md)), whose words are in; revision 2 needs no further read. It is built and verified at `b34a53e`, from [its prompt](../ephemeral/2026-12-25-sv2-l2-prompt.md); [the record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md) has the run. Next: the [exact-head review](../ephemeral/2026-12-25-sv2-l2-review-prompt.md).
+- **Status: brief, revision 3, 25 December 2026, by App Manager 17.** The Dev Manager approved revision 1 with conditions BK1 to BK8 ([DM-124](../continuity/dev-manager/reviews/2026-12-25-dm-124-sv2-l2-brief.md)), whose words are in revision 2. It is built and verified at `b34a53e`, from [its prompt](../ephemeral/2026-12-25-sv2-l2-prompt.md); [the record](../testing/evidence/2026-12-25-sv2-l2-birth-details.md) has the run. The [exact-head review](../testing/evidence/2026-12-25-sv2-l2-review.md) approves with nits. Revision 3 states what it found unstated (D1, "After a date under 18"). Next: the Dev Manager's decision on that and its pre-merge read, [DM-125](../ephemeral/2026-12-25-dm-125-sv2-l2-pre-merge-read.md).
 - **Owner:** Nathan Amthor, by OD-103 and OD-105. **Manager:** App Manager 17, from 25 December 2026; App Manager 16 wrote revision 1. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `412af1c` (PR71). Every line cited below was read there.
 - **Nathan's decisions,** 25 December 2026. OD-103: *"I may only want to allow it once for a correction, and then if they need to have it done again for some reason, they need to go through support. I don't want them to be able to casually just recalculate."* OD-105: it is built before the app's birth-details screen (AC2). OD-104: what depends on HDE waits for the integration.
@@ -21,7 +21,7 @@ A chart is worked out from a member's birth details: the date, the time, the pla
 - **Every save makes a new version and asks for a chart again,** the same details included (`save_birth_input`, `glow_profiles/operations.py:1272`). It also clears the chart held and hides the profile until the next one comes.
 - **Two writers change the date:** the eligibility step (`adult_check`) and the birth details. A new date at the first makes the details held `missing`, and the member then gives them again.
 - **The states of the details held:** `pending` (a chart is asked for), `resolved`, `ambiguous` and `unsupported` (no chart came out), `missing` (the date moved on). No code writes the sixth, `unavailable`.
-- **What stands already** (SV2-L): the setting, `corrections` from 1 to 3 and 1 at launch; one row for each correction, which holds nothing of what changed; support's lift; the member's read; and the rules for a date under 18. All of it stays.
+- **What stands already** (SV2-L): the setting, `corrections` from 1 to 3 and 1 at launch; one row for each correction, which holds nothing of what changed; support's lift; the member's read; and the rules for a date under 18. All of it stays. But the last of these reads the count, which now holds more than the date (D1, "After a date under 18").
 
 ## Decisions
 
@@ -42,6 +42,7 @@ A chart is worked out from a member's birth details: the date, the time, the pla
 - **Where no chart came out, other details are free.** Nothing was worked out that could be worked out again, and a member cannot be shown without a chart. A new date still counts, by OD-64. Today nothing reaches these two states: the sample resolver answers `ambiguous` only without a time, which the server refuses. What a failed try costs, and any limit on tries, is the integration's (OD-104).
 - **`pending` counts.** A save has asked for a chart by then, and OD-103 limits the asking. So a member who sees a slip a second after saving uses their correction on it. AC2's form asks them to check first.
 - **No change** means no version, no event, no chart asked for, no correction, and a visible profile stays visible. The key's record is kept, and the shared recompute ends the command, as when the eligibility step is given the date held.
+- **After a date under 18, any correction ends the way back** (the exact-head review's S1). An account that gave such a date returns by itself once, and only while no correction counts (DM-120). Until this item only a corrected date counted. Now a corrected time or place counts too. So a member who has corrected the place alone, and then gives a date under 18, by mistake or not, cannot return by themselves, at any setting. Support's lift is refused as well, since no date is held. Who may bring them back is P07's (G-01). **Why it stays so:** a way back for such an account would give it a third chart at launch. **What keeps a member out of it at launch:** with no correction left, no other passing date is accepted, so the app has no reason to offer the date (AC2).
 
 ### D2 — One count, and its names
 
@@ -60,7 +61,7 @@ SV3-P's order of recommendations leaves the viewer's own chart out of its key. W
 
 ### D5 — What it bounds, and what it does not
 
-At launch one account gets two charts at most by itself, and with the setting at 3, four. Each further one goes through support. **Not bounded:** another account; a chart asked for again by the worker, which is the same one; other details tried while no chart comes out, which the integration bounds ("Carried to P11B"); and details that are wrong from the start. This is OD-103's limit, not a check that the details are true.
+At launch one account gets two charts at most by itself, and with the setting at 3, four. Each further one goes through support, whose lift frees every correction counted so far: one at launch, and up to three at 3. **Not bounded:** another account; a chart asked for again by the worker, which is the same one; other details tried while no chart comes out, which the integration bounds ("Carried to P11B"); and details that are wrong from the start. This is OD-103's limit, not a check that the details are true.
 
 ## Owned paths
 
@@ -98,7 +99,7 @@ At launch one account gets two charts at most by itself, and with the setting at
 3. A date corrected at the eligibility step, and then the details given again with another time and place, is one correction. A further change is refused, at each writer. Between the two, while the details are `missing`, the same six with their old date are refused too.
 4. While `ambiguous` or `unsupported`: other details on the same date are free, the same ones change nothing, and a new date counts. While `unavailable`, which the test sets itself: the same ones and others are free, each a new version.
 5. An account that comes back after a date under 18 gives its details again as a new version, the same ones included, and that takes nothing more than its return did.
-6. Support's lift gives one correction back, for any of the six. It is refused while no date is held.
+6. At launch, support's lift gives one correction back, for any of the six; above 1, all that counted. It is refused while no date is held.
 7. Two commands at one moment, with one correction left: one passes, for two saves of the details, and for one of each writer. The second names the version that the first leaves, as in `sv2l.two_commands_at_once_take_one_change`, so that nothing but the limit can refuse it.
 8. A date under 18 is judged before the limit and before the comparison, with no correction left and with the limits' or the consent's setting broken.
 9. The member's read and the writers agree at each step of checks 1 to 6, and at a setting of 3: a save that takes a correction passes only while the read says that one is left, and a save that takes none passes whatever it says.
@@ -119,3 +120,5 @@ Full scope: code and the contract's words.
 - **Revision 1** (25 December 2026): the brief, for the Dev Manager's first read as DM-124.
 - **Revision 2** (25 December 2026, App Manager 17): DM-124's 17 pairs for this file, by script, and the brief then read whole (PF02-R18). App Manager 17 built D1 again on a copy: the same 55 lines, and no offline test of the API's or the proof's moves; with F03's answer in the registry, the one contract test named above moves, and no other.
 - **SV2-L2** (25 December 2026; `claude/nifty-pasteur-jduzly`): built at `b34a53e`, run 51753456876, thirteen of thirteen jobs; verified and merged into the manager branch by App Manager 17.
+- **The exact-head review** (25 December 2026; [report](../testing/evidence/2026-12-25-sv2-l2-review.md)): approve with nits. No code change is asked for. Its S1 needs a decision (DM-125).
+- **Revision 3** (25 December 2026, App Manager 17): S1's consequence stated in D1; what a lift frees, in D5 and check 6 (N5).

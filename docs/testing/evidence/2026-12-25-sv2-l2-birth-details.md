@@ -170,7 +170,7 @@ Each suite's own scans were clean.
 | A save while the worker is asking | The save puts a new version in place, and the answer for the old one is refused (`not_the_current_revision`). The port has then been asked twice, for two versions, and the second took the correction |
 | The details turned bad on purpose, for free tries | Leaving `resolved` takes the correction. Tries while no chart comes out are then free, until one does. Two charts still; the number of calls has no bound (the brief's D5; OD-104) |
 | A lift asked for in advance | `no_change`: it frees nothing that has not been counted |
-| A key used again after its 24 hours | Judged as new, and the version it names is old |
+| A key used again after its 24 hours | Judged as new, and the version it names is old. **[Not so for an unchanged save's key, whose version is the one still held: the exact-head review's N1. No extra chart follows]** |
 | The onboarding consent withdrawn and given again | It makes no version. An input still `pending` is asked about under the same key |
 | The setting raised | It gives every account that holds a date the difference, those that have used theirs too (SV2-L's D2) |
 | The same text in another Unicode form | Another text, so it takes the correction. It gives nothing away, but the birth form can send one by accident: a point for AC2, beside DM-124's two |
@@ -187,7 +187,7 @@ In the brief's words (D5): "another account; a chart asked for again by the work
 
 ## Limits and deviations
 
-- `ambiguous`, `unsupported` and `unavailable` are set by the tests. No adapter here gives the first two for details that the server accepts, and no code writes the third.
+- `ambiguous`, `unsupported` and `unavailable` are set by the tests. No adapter here gives the first two for details that the server accepts, and no code writes the third. **[`FixtureChartResolver` answers `ambiguous` for an approximate time, which the server accepts; the worker uses another adapter, which does not: the exact-head review's N5]**
 - The offline tests' tables, clock and settings are stand-ins. What PostgreSQL adds, the locks above all, is the suites'.
 - `ON_THE_DATE_HELD` is held to the model's states by a test, not by the database.
 - **Deviations:** the branch's name; the commands named above that ran outside the empty environment; and two comments changed in earlier tests, with no assertion.
@@ -212,3 +212,37 @@ App Manager 17 read the change whole at its code head, `b34a53e`, with the contr
 | Some read-only commands ran outside the empty environment | Noted. No forbidden name was present, and no value was read or printed |
 
 **Next:** a draft pull request and its run; Codex, asked once; [the exact-head review](../../ephemeral/2026-12-25-sv2-l2-review-prompt.md), with its threat model.
+
+## Exact-head review of SV2-L2 (25 December 2026)
+
+- **The review:** an independent session in `Glow App - No Stream`, from [the review prompt](../../ephemeral/2026-12-25-sv2-l2-review-prompt.md)'s revision 1 at `c94f557`, of code head `b34a53e` ([its report](2026-12-25-sv2-l2-review.md)). **Verdict: approve with nits. One finding is should-fix, and it asks for a decision and words, not for code; five are nits.** Start gate and classification passed.
+- **Its main answer:** one account cannot get more charts by itself than the brief says: two at launch, three at 2, four at 3.
+- **What it ran:** the API's 1100 tests, the proof's 515, the contract's 60 and 1108, the app's 691, lint, format and types; the profile and composed suites on a local PostgreSQL, 108 and 55; 45 changed copies offline and 12 on PostgreSQL; 4,004 random commands against its own reading of the table; 23 interleavings.
+- **What it read on GitHub:** runs 51753456876 and 51758483331, thirteen of thirteen jobs each. **Codex** refused on the account's usage limits at 08:53:21 UTC on 25 December, which does not block (OD-100). So this review is the only independent reading of the code.
+
+| Finding | What | The manager's check | Disposition (App Manager 17; for DM-125) |
+|---|---|---|---|
+| S1, should fix; a decision | A corrected place or time now ends the one way back after a date under 18. Until now only a corrected date did | **Right.** The manager ran the same story through both writers, offline, on `b34a53e` and on `412af1c`: on `main` the true date passes, and here it is refused, at 1 and at 3. A form that lets such an account back gave it three different charts at launch | **No code change is recommended.** The consequence is stated in the brief's D1, in both guides, and in AC2's and P07's entries. **The Dev Manager decides,** in DM-125 |
+| N1, nit | Above one correction, an old command can move the date back and take another | **Right,** by the same runs: at a setting of 2, a form left open does it on `main` too, and an unchanged save's old key does it here alone. At 1 both are refused | Carried to P07, to be closed before the setting is raised above 1, with a warning in `configuration.md`. The record's line on the expired key is marked |
+| N2, nit (OD-21) | One new case can fail with nothing wrong: its birth time can equal the second in an `Expires` header, and its date can equal the case before's across midnight, UTC | **Right,** by reading: the case searches the headers as plain text, and `years_ago(32, days=-140)` is tomorrow's name for the date before | Carried to the suite's next change, with the repair that the review tried. By the review's rough figures this case fails by chance about once in 5,000 to 6,000 runs |
+| N3, nit | The contract guide says that the first birth details never count. They do when their date is not the eligibility step's | **Right** (AM17-03) | Corrected |
+| N4, nit | Three gaps in the tests: a time compared to the minute on both sides; the consent check below the comparison; a second writer of the details | **Right.** The manager made the first two on copies, and every offline test passed | Carried to the files' next change. None opens a way to another chart in this code |
+| N5, nit | Five sentences | **Right,** each read | The two in the proof's README, the brief's two and this record's one are corrected. `operations.py`, line 226, is carried |
+
+**Three points that are already on `main`,** none a security matter:
+
+| Point | Disposition |
+|---|---|
+| The proof's scans also look for a held date as eight bare digits, which a digest or an identifier can hold by chance: about 6 in 100,000 for each date in each search of the profile database, by the review's measure (`profile_support.py`, line 137) | Carried to the file's next change (OD-21) |
+| Three sentences are false: `configuration.md`, line 493; the comment at `retention.py`, line 121; `ProfileChange`'s docstring in `models.py`, line 496 | The guide is corrected. The other two are carried to each file's next change |
+| The eligibility step marks the details `missing` without raising their version | With N1, for P07 |
+
+**Its two answers to the manager:**
+- **The consent version:** right to leave, and to carry. It adds two points, now in "Carried to P11B": the key must change with a newer consent, and `unavailable` is free too.
+- **The concurrency run:** the lift costs nothing that matters. A third run of the same code, 51758478685, made 843 writes (the manager read it in that job's log), beside 549 and 602, and 791, 850 and 859 before the change. The machine made the difference.
+
+**From its threat model,** what nothing stops, and where each now is: another account, and the calls to the provider while no chart comes out (D5; P11B); a difference that the app makes by itself (AC2); the way back (S1); an old command above one correction (N1); a second writer of the details (N4); a detail passed to HDE beside the six (P11B).
+
+**No finding falls in a correction class** by the review's own reading, S1 but for the decision. So no correction pass is commissioned, unless DM-125 asks for one.
+
+**Next:** [DM-125](../../ephemeral/2026-12-25-dm-125-sv2-l2-pre-merge-read.md), the Dev Manager's decision on S1 and its pre-merge read; the final head's run; Codex, asked once more; the merge.

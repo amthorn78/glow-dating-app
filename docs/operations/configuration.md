@@ -489,8 +489,9 @@ cannot establish a connection.
   ([data model](../architecture/data-model.md)). A failed step increments `steps_unknown`
   and the command ends with `sweep_incomplete`.
 - **`python -m django retention_sweeps`:** five tables that would otherwise only grow, at most 500
-  primary rows of each plus their ledger rows per run, the oldest first, each in a transaction of its own. A row another
-  transaction holds is left for the next run. It refuses unless the loader ran
+  primary rows of each plus their ledger rows per run, the oldest first, each in a transaction of its own. A primary row
+  another transaction holds is left for the next run; the events step waits for a ledger row another one holds, up to
+  the connection's lock timeout, and then fails alone. It refuses unless the loader ran
   (`loader_required`), and ends with `retention_incomplete`, its counts printed, if a step failed. The
   step for the counted changes reads its setting first (`profile.change_limits`, below) and holds it
   until its rows are gone, in one transaction (DM-120). So a publication that arrives waits for one
@@ -518,7 +519,10 @@ correct their birth details by themselves (OD-103), is a setting, not a variable
 seeds its version 1, and refuses to be reversed once a later version exists. A staff publication writes
 the next one, which applies at once, to the changes already counted too, and makes no member's catalog
 stale. **One exception (DM-120):** no publication brings back an account that a date under 18 has reset
-and that has a correction counted. None is left to it, whatever `birth_date.corrections` says. The code
+and that has a correction counted, of any of the birth details (SV2-L2). None is left to it, whatever
+`birth_date.corrections` says. **Before `birth_date.corrections` is raised above 1,** a known fault is closed
+first: an old command can move a corrected date back and take another correction (the
+[carried-items file](../planning/carried-to-later-items.md), "Carried to P07"). The code
 holds the limits below, which no publication can cross: one that tries is refused by the limit's name,
 with nothing written.
 

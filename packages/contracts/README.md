@@ -467,7 +467,7 @@ route is activated: the production catalog's paths map stays empty, and the seal
 
 ## SV2-L2: one correction for all the birth details
 
-SV2-L2 ([brief](../../docs/planning/sv2-l2-birth-details.md), revision 2, D1 and D2; OD-103; DM-124,
+SV2-L2 ([brief](../../docs/planning/sv2-l2-birth-details.md), revision 3, D1 and D2; OD-103; DM-124,
 BK4) widens the one correction that `OwnChangeLimits` counts, from the birth date to any of the birth
 details: the date, the time, its precision, the place, the time zone and its source. One save is one
 correction, whatever it changes.

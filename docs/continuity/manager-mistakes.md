@@ -328,8 +328,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM16-28 | 25 Dec 2026 | accuracy | Two claims in DM-123 and SV3-P's record were not so. D5's proposed bullet said that the order's key holds what can change the fits on the viewer's side, and in the next sentence that it leaves one such thing out; it leaves out two. And the record gave a known person's birth details to "C17's and P11B's", where neither entry named them. No effect: the Dev Manager's words replace both. Breaks PF02-R51, a repeat | Dev Manager 10 (DM-123, BJ2 and BJ6) |
 | AM16-29 | 25 Dec 2026 | accuracy | The manager read OD-104, "some of these things can be left", as sending OD-103's limit on birth details to the integration. The count is the app's own and does not depend on HDE. The register called it the manager's reading; five other places stated it as settled. Nathan chose the other time (OD-105). No effect on code. Breaks PF02-R50, a repeat | Dev Manager 10 (DM-123, BJ4) |
 | AM17-01 | 25 Dec 2026 | accuracy | While verifying SV2-L2, told Nathan that the run's machine was "about 28% slower on the same 54 cases". The manager had two totals on screen, and had not counted the cases or worked out the range. It is 27 to 34 percent, over 52 cases. No decision rested on it; it was counted before the record and the review's prompt were committed. Breaks PF02-R53, a repeat | App Manager 17, counting it for the record |
+| AM17-02 | 25 Dec 2026 | accuracy | SV2-L2's brief says that the rules for a date under 18 stay, and so did its prompt's sweep and the manager's verification. Their code does stay. The count they read now holds the time and the place too, so correcting either ends the one way back after such a date. Neither text said so, and Nathan had not been told. Breaks PF02-R25, a repeat | SV2-L2's exact-head review, S1 |
+| AM17-03 | 25 Dec 2026 | accuracy | The manager's verification of SV2-L2 says that it read the record and the guides' changes, and passed two sentences that the code contradicts: an expired key is safe because "the version it names is old", which an unchanged save's is not; and the first birth details never count, which they do on another date than the eligibility step's. Breaks PF02-R54, a repeat | SV2-L2's exact-head review, N1 and N3 |
 
 ## App Manager 17
+
+### AM17-03 — Two of a session's sentences passed without the code beside them (accuracy)
+
+- **What happened:** the verification read SV2-L2's record and guides whole, for sense and against the brief. It did not set each new sentence beside the line it speaks of. The record's row on an expired key was the session's own finding for the review, and the manager did not test it. The contract guide's "nor do the first birth details" is contradicted by an offline test in the same change ("another date, 1 left").
+- **Caught by:** SV2-L2's exact-head review: N1, on PostgreSQL, and N3.
+- **Effect:** none on code. At one correction the old command is refused and nothing is lost.
+- **Correction:** the guide is corrected, the record's row is marked, and N1 is carried to P07 with a warning in `configuration.md`.
+- **Prevention:** PF02-R54 gains the step: each sentence that a session adds to a guide, and each row of its own list for the review, is read against its code line before the verification is written.
+
+### AM17-02 — A count that came to hold more, and a reader of it that nobody named (accuracy)
+
+- **What happened:** SV2-L2 widens one count, from corrected dates to corrected birth details. `corrections_left` reads that count for a second purpose: after a date under 18, an account with a correction counted cannot return by itself. The brief says of those rules "All of it stays". App Manager 16 wrote that in revision 1; App Manager 17 kept it in revision 2, listed `corrections_left` in the prompt's sweep, and verified the code. None of the three says what that reader now does.
+- **Caught by:** SV2-L2's exact-head review, S1, on PostgreSQL with both versions.
+- **Effect:** no code is wrong by the brief's words. A consequence for members went unstated, to the Dev Manager in DM-124 and to Nathan.
+- **Correction:** stated in the brief's revision 3, both guides, and AC2's and P07's entries. The decision goes to the Dev Manager in DM-125, and Nathan is told.
+- **Prevention:** PF02-R25's first step gains a sentence: where a count, a state or a setting comes to hold more or less, each place that reads it is listed with what it now does, one whose code does not change included.
 
 ### AM17-01 — A percentage told before it was counted (accuracy)
 
