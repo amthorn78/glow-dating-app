@@ -403,3 +403,29 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **The app is not at fault:** it did what the server's answer said. No code of the app changes.
 
 **Next:** [correction C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), the test and the hidden reason. AC1's receipt, its prune and AC2's brief follow it.
+
+## Correction C3
+
+- **Prompt:** [C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), revision 1, at `5bee4b623f3d46c4f5120bb56eb98f71ff84a3ab`. **Branch:** `claude/ecstatic-faraday-tq13em`, the session's own, from that commit. **Code head:** `8b50f6820eee72d5ce0584d5117e50828f0129f3`, one commit.
+- **Where it ran:** 26 December 2026, in a cloud session where neither names check printed anything; `AWS_*`, `GH_TOKEN` and `GITHUB_TOKEN` names were there. Installs, tests, the export and the journey ran in an environment that begins empty; Git, `gh` and Docker in the shell itself. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
+- **Size, outside tests and Markdown:** 8 lines added and none removed, all in the workflow.
+
+**Part 1.** The fixture `kept` registers one route that matches no address of the run, before each case starts. The new case, the sixth of nine, upsets 200 requests of the page's own one after another and wants none answered: 0.7 seconds in CI.
+**Part 2.** After a run that failed, the client's step and the browser's step print each place once, by `client\.test\.ts:[0-9]+` and `browser\.spec\.ts:[0-9]+`, before the rest. The lines of cases that passed, and of cases that did not run after the failed one, are left out first: Playwright's list gives those a place too. Three new tests, and one earlier assertion: the whole output after a scan that is not clean gains the one line for `run=1`, and stays for `run=0`. The stand-in for `npm` now answers each step with its own form.
+**Part 3.** The opening words of `test_journey_offline.py` say "wherever it stands inside those four steps".
+
+| Reversal, each in a copy | What failed first |
+|---|---|
+| The standing route taken out | The new case: 89 of the 200 requests answered, for 0 |
+| The pattern takes the rest of the line | The new test finds no line that is only a place; and in the compared output, `client.test.ts:88:1 with synthetic-value-of-the-run` for `client.test.ts:88` |
+| The line printed after a run that passed | `client.test.ts:88` found in its output |
+| The guard for "no place found" taken out | The step ends before it shows the output: the value 0 times for 2 |
+| The lines of other cases not left out | `client.test.ts:11` and `:303` beside `:88` |
+
+**Checks.** `npm run check`: 853 unit tests. The proof: 523 offline tests (520 before), Ruff, mypy. The trusted classifier from `main` (`cdfd64d`): `"full": true`.
+
+**The journey, locally,** on a throwaway PostgreSQL from the pinned image, by the job's own steps, in Chromium 1243 and not the pinned 1234: 15 without a browser; the whole browser suite once, 9 of 9; then its first five cases ten times, a minute apart, 50 of 50. The outputs of the job's steps, and the server's own log, scanned clean. The database was removed. **A real failure was seen too:** the first local start found no browser, and the step showed `browser.spec.ts:87` and nothing of the eight cases that did not run. Node's own output of a failed case was tried on a small file: its two places, and none of the passed or the skipped case.
+
+**The run of record:** [51925008767](https://github.com/amthorn78/glow-dating-app/actions/runs/51925008767), a push of `8b50f68`, first attempt: fourteen of fourteen jobs, "Application checks passed" (2026-12-26T09:06:58.7265508Z). **App journey checks,** 3:49: 3 for the scan, 3 for the bundles, 15 without a browser, 9 in Chromium. **Mobile checks,** 7:06: 853 unit tests, 1,108 contract tests, 116 rendered cases. The proof's offline tests: 523.
+
+**Limits.** The repeats show that the lost route is gone here, and not which route was lost in `main`'s failed run. A failure that names no place in the suite's own file shows no place. **One comment is now a little short:** in the workflow, above the migrations' step, "Otherwise only counts are said" does not name the places. It stands outside the two scripts that C3 may change, so it is left for the next change to that file.
