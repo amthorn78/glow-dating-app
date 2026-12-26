@@ -255,3 +255,158 @@ App Manager 18 read every change to the server's code, the two migrations, the c
 | Some commands ran outside the empty environment; the parts were committed in another order | Noted. No forbidden name was present, and no value was read |
 
 **A pull request that is not the manager's:** number 76 was opened from this session's branch at 16:37:54 UTC, not as a draft, under Nathan's account. The session says that it opened none. It names `5d8b29a`; its run 51976548570 passed, and Codex completed a code review of that commit with no finding. The manager closed it unmerged at 16:55:51 UTC (OD-117), since its own, 77, carries the same commits with the records. Codex also read `89d1137`, the same code, on 77, with no finding.
+
+## C1: a set that the member chose stays theirs (26 December 2026)
+
+**What it does:** the server remembers whether the "looking for" set goes with the member's answers, by a mark on the preferences row, `looking_for_follows`. Until now it compared the two lists, so a set that the member chose, and that a later answer came to match, was moved with the next one (DM-132, BS1 to BS3; the brief's revision 3, D2, D3, D4, D6 and check 3).
+
+- **The prompt:** revision 1, from `f68abfe487716a3d585ecdd3d56d780a0703f4ea` of `claude/practical-maxwell-nw906f`, started by Nathan.
+- **The branch:** `claude/gallant-albattani-nspfmz`, this session's own, in place of `claude/sv2-s-c1`, as the prompt allows.
+- **The code head:** `f091ff7a6aca996e72bca3b7363460db1cde36db`, one commit. The records commit, this file alone, follows its run.
+- **Where it ran, names only.** `Glow App - No Stream`. None of the three HDE names, and none beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. No value was read or printed.
+- **Versions:** Python 3.12.14, Node 24.19.0, npm 11.9.0.
+- **The start gate** passed: the checkout was unshallowed, both lines printed, the list was empty and the count was 0.
+
+### What changed, and why
+
+- **The column,** in 0019 itself, false at first, with no constraint. No new migration.
+- **`_start_preferences`:** a later answer moves the set when the mark says so. Glow's write sets the mark. It still looks whether the set already holds the new answers, only so that the same answers in another order make no step.
+- **`set_preferences`:** the set that comes in is compared with the one held before it is written. The same in any order leaves the mark. Another one sets it to whether it is exactly the member's answers.
+- **Both saves name the column.**
+- **The read** gives the mark and compares nothing. `own_starting_point` takes the row alone.
+- **D4's rule** is as it was. `follows` in `profile_fields.py` changed in its words alone: it says what D4 takes back and what a save makes of the mark, never whose a held set is.
+
+### The table, row by row
+
+"Offline" is the new class `WhoseSetTests` in `test_sign_up_offline.py`, eight tests. On the database it is one case, `sv2s.a_set_of_their_own_stays_theirs`: 39 steps of six members, each with the set, the mark in the row and what the read says.
+
+| What happens | The mark says | Offline | In the case |
+|---|---|---|---|
+| Glow writes the set, at the first answer or a later one | yes | `test_glows_write_says_yes_at_the_first_answer_and_at_a_later_one` | Each newcomer; the third story's second answer; the answer after the way back |
+| The member saves another set, exactly their answers, in any order | yes | `test_a_saved_set_goes_with_the_answers_when_it_is_exactly_them` | "The way back", in another order |
+| The member saves any other set, everyone included | no | `test_any_other_saved_set_is_the_members_own` | Wider, narrower and everyone |
+| The set is sent back as it is, in any order | as before | `test_the_set_sent_back_stays_whose_it_was` | Saves about gender, in both orders, with each mark |
+| An answer changes while the set is their own | no | `test_dm132s_three_stories_…`, `test_a_set_saved_before_the_first_answer_…` | The three stories; the set saved before the first answer |
+| The sensitive-fields consent is taken back | as before | `test_withdrawing_the_sensitive_fields_consent_leaves_the_mark` | One member with each mark |
+
+`test_both_saves_name_the_mark_among_the_columns_they_write` is the eighth: the tables in memory keep what a save does not name, so the names are looked at.
+
+### Earlier tests changed
+
+**None that the prompt does not name.**
+
+| Test | What changed |
+|---|---|
+| `test_sv2s_migrations_follow_0018` | 0019's digest, its operations, the new column's default, and that no constraint names it |
+| `test_only_the_recompute_writes_a_profiles_state` | Two line numbers, 1238 to 1244 and 1258 to 1264 |
+| `test_the_first_answer_writes_both_in_one_step_before_the_recompute` | The column among those the answer's save writes |
+| `test_what_a_member_set_before_it_stays_…`, `test_the_read_takes_no_pointer_…` | The rows in memory have the column; no assertion moved |
+| `test_the_case_count_is_pinned` and `SV2S_CASES` (`test_profile_offline.py`) | 121, and the new case's name |
+| `_facts` (`starting_cases.py`) | It takes the row's mark in place of comparing |
+
+`seed_population` gives its rows the mark. By running, every other database case holds as it was. In the test files changed, four comments, a docstring and one result line that stated the old rule were reworded.
+
+### The words
+
+DM-132's section 8, its seven pairs, by a script that reads them from the report and found each old passage once. The paragraph of `production-contracts.md` names revision 3 and DM-132. `npm run generate` then wrote two of the app's files. The proof's README has the new case and the count.
+
+**Three sentences of `data-model.md` are now behind, and no pair covers them.** They are left as they are, for the manager:
+
+- "SV2-S's two columns say to someone who reads the table": there are three, and the new one tells such a reader whether this member's set goes with their answers or is one of their own;
+- "`set_preferences` sets the first and nothing clears it; `set_field` sets the second": `looking_for_follows` is written by both;
+- "The sensitive-fields consent's withdrawal changes neither": it changes none of the three.
+
+### Lines of this record that C1 changes
+
+They stay above as they were written, true of `24a3f9b` alone:
+
+- "0019 has the two columns" (Part 1), "nor the two columns" (the withdrawal's row) and "the two columns' names" (the scans): there are three;
+- "`follows`, which D2, D3 and D4 share" (Part 2): D2 goes by the mark;
+- the way "A chosen set that comes to match by itself": closed;
+- the profile suite's twelve cases and 120: thirteen, and 121. The API's 1123 tests: 1131.
+
+### The count of lines
+
+From `f68abfe` to the code head, in every file but Markdown and tests. Docstrings and comments count.
+
+| File | Added | Removed |
+|---|---|---|
+| `glow_profiles/operations.py` | 26 | 20 |
+| `glow_persistence/migrations/0019_starting_points.py` | 11 | 4 |
+| `glow_profiles/contract.py` | 5 | 6 |
+| `glow_domain/profile_fields.py` | 5 | 2 |
+| `glow_persistence/models.py` | 4 | 0 |
+| `packages/contracts/production/gapp-api-v1.schema.json` | 1 | 1 |
+| **Together** | **52** | **33** |
+| Apart, generated: `gapp-api-v1.ts`, `validators.js` | 2 | 2 |
+
+### Reversals
+
+Each in a copy, against `test_sign_up_offline.py` and against SV2-S's thirteen cases on PostgreSQL. **Fifteen, all caught on both sides.** The new case fails for every one of them; the last column names what else does.
+
+| Reversed | What fails offline | What the new case says | Other cases that fail |
+|---|---|---|---|
+| The mark left out of the answer's save | `both_saves_name_the_mark_…`, `the_first_answer_writes_both_…` | "it goes with their answers, or is their own" | Six |
+| Left out of the sets' save | `both_saves_name_the_mark_…` | The same | `a_changed_answer_…` |
+| Glow's write does not set it | Ten, `glows_write_says_yes_…` among them | The same | Six |
+| Compared after the new set is written | Seven, `any_other_saved_set_…` among them | The same | `a_changed_answer_…` |
+| Compared with the set held in one order only | `the_set_sent_back_…` | The same | |
+| Compared with the answers in one order only | `a_saved_set_goes_with_the_answers_…` | The same | |
+| A save about gender sets it | `the_set_sent_back_…` | The same | |
+| A save about gender clears it | Three, `the_set_sent_back_…` among them | The same | Three |
+| A later answer compares again | Four, `dm132s_three_stories_…` among them | "the set is the one the step leaves" | |
+| The read compares again | Five, `dm132s_three_stories_…` among them | "the read says what is so" | |
+| A first answer sets it although the sets were saved | Three, `a_set_saved_before_the_first_answer_…` among them | "it goes with their answers, or is their own" | `what_was_set_before_…` |
+| Exactly the answers, saved, does not set it | `a_saved_set_goes_with_the_answers_…` | The same | |
+| *Not asked for:* an answer that comes to match sets it | Five | The same | |
+| *Not asked for:* another set does not clear it | Seven | The same | `a_changed_answer_…` |
+| *Not asked for:* the consent's withdrawal clears it | `withdrawing_the_sensitive_fields_consent_…` | The same | |
+
+### Every check
+
+| Check | Result |
+|---|---|
+| The trusted classifier, from `main` at `046d581`, outside the checkout, `python3 -I`, full SHAs, `--merge-base` | `"full": true`, `behavior-or-empty` |
+| The diff from `f68abfe` | 19 files, each in an owned path |
+| The API: `manage.py check`; `makemigrations --check --dry-run`; `manage.py test tests` | No issues; no changes; 1131 pass (1123 before) |
+| The proof's offline tests | 528 pass, as before |
+| `ruff check`, `ruff format --check`, `mypy`, in both | Pass |
+| The contract's Python tests; `npm run check` | 66 pass; 1177 pass |
+| A second `npm run generate` | Changes nothing |
+| `npm run check --prefix apps/mobile` | 853 pass |
+
+The API's and the proof's offline tests ran here by module, side by side. CI ran each whole.
+
+### Local database runs (iteration, not evidence)
+
+On throwaway clusters under P06.DB's D4: PostgreSQL 16.16 from the machine's own binaries, `initdb` for each run, `127.0.0.1`, SCRAM, generated values, migrations through the proof's own command, all removed afterwards. On the code head, whole and side by side: **profile 121 of 121 (225 s), discovery 81 of 81 (325 s), composed 56 of 56 (268 s).** The reversals ran SV2-S's own cases alone, through a small script outside the repository.
+
+### The run of record
+
+**[51984389526](https://github.com/amthorn78/glow-dating-app/actions/runs/51984389526)**, a push of `f091ff7a`, 26 December 2026, first attempt: fourteen of fourteen jobs, "Application checks passed".
+
+| Job | Duration | What it counted |
+|---|---|---|
+| Change scope | 5 s | Every check runs |
+| API checks | 149 s | 1131 tests, and the contract's 66 |
+| Mobile checks | 501 s | The contract package's 1177 tests, the app's 853 and 116 rendered |
+| App journey checks | 254 s | 9 |
+| API mobile smoke | 83 s | |
+| API artifact checks | 19 s | |
+| Stream proof checks | 73 s | 648 tests |
+| Database proof checks (ordering) | 555 s | 56, 108 and 66 cases. Each database job also ran the proof's 528 offline tests |
+| Database proof checks (identity) | 173 s | 55 cases |
+| Database proof checks (profile) | 334 s | 121 cases, the new one among them |
+| Database proof checks (discovery) | 447 s | 81 cases |
+| Database proof checks (chat) | 457 s | 80 cases |
+| Database proof checks (composed) | 362 s | 56 cases. The concurrency run: 722 writes of 22 kinds in 45 s, 22 pushes, no deadlock |
+| Foundation gate | 3 s | "Application checks passed" |
+
+The scans of the identity, profile, discovery, chat and composed suites were clean.
+
+### Limits and deviations
+
+- **The mark has no constraint,** as DM-132 has it (BS4). The two writers hold it, under the account row's lock. A row changed by hand could say yes for a set that is not the answers, and the next answer would then move it.
+- **A member whose own set has come to match** cannot join the two by saving the same set again (BS3).
+- **Not every file was read whole,** as the prompt asks. The code that changed, the brief, DM-132, this record, the API's and the contract's READMEs and `test_sign_up_offline.py` were, but for parts of `operations.py` and `contract.py` that C1 does not touch. Of `models.py`, `profile_cases.py`, `discovery_support.py`, the other three test files, the two guides and the proof's README, the parts that name this work were read, found by search.
+- **The empty environment:** the tests, the checks, the installs, `npm`, the push and every process that met a database ran under `env -i` with their own variables. Some reading Git commands, `gh`, file commands and the scripts that made the edits ran in the session's own shell, in which none of the forbidden names was present.
