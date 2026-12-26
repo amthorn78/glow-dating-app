@@ -180,6 +180,12 @@ EXPIRES = re.compile(
     r" ([0-9]{2}:[0-9]{2}:[0-9]{2}) GMT$",
     re.MULTILINE,
 )
+# A date's eight bare digits count only where no hexadecimal digit stands beside them (DM-125;
+# OD-21): a digest's or an identifier's own digits can spell a held date by chance. So guarded, they
+# fit nowhere in a digest, and in one place of an identifier, its first eight. A date that code
+# prints so, between quotes, spaces or signs, still counts.
+BARE_DATE = re.compile(r"[0-9]{8}")
+NOT_BESIDE_HEX = (r"(?<![0-9A-Fa-f])", r"(?![0-9A-Fa-f])")
 # T4: the timings PostgreSQL writes into an ``EXPLAIN (ANALYZE)`` plan. Only the discovery suite's
 # value scan, whose results JSON carries the plans, leaves a match inside one uncounted.
 PLAN_TIMING = re.compile(
@@ -207,7 +213,8 @@ def kind(value: str) -> str:
 @dataclass(frozen=True)
 class Matcher:
     """Every form of one value (``forms``), and where each counts by its kind's rule (DM-64 T2,
-    T3): a zero-width search at every position, so that overlapping occurrences are all seen."""
+    T3; a date's bare digits, ``NOT_BESIDE_HEX``): a zero-width search at every position, so that
+    overlapping occurrences are all seen."""
 
     kind: str
     forms: tuple[str, ...]
@@ -216,8 +223,13 @@ class Matcher:
     @classmethod
     def of(cls, value: str) -> Matcher:
         found = forms(value)
-        alternatives = "|".join(re.escape(f) for f in sorted(found, key=len, reverse=True))
         held = kind(value)
+        alternatives = "|".join(
+            re.escape(form).join(NOT_BESIDE_HEX)
+            if held == "date" and BARE_DATE.fullmatch(form)
+            else re.escape(form)
+            for form in sorted(found, key=len, reverse=True)
+        )
         before, after = "", ""
         if held == "decimal":
             before = COORDINATE_BEFORE

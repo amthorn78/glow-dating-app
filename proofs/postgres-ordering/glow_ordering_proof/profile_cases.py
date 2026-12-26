@@ -7441,14 +7441,18 @@ def sv2l2_leaves_nothing(ctx: ProfileContext) -> str:
     }
     # 1. Refused: in no table, no event, no answer and no header; the suite's own scans hold each of
     # these values too, and read every log line and write of the run.
-    typed = _details(years_ago(32, days=-140), local_time="19:52:07")
+    # A year that no case beside this one stores: at midnight, UTC, 32 would be the date before's.
+    typed = _details(years_ago(33, days=-140), local_time="19:52:07")
     typed["time_precision"] = "approximate"
     served, sent = len(ctx.served), len(ctx.headers)
     expect(_refuses(ctx, member, typed), "all six, typed anew, are refused")
     ctx.refused(ctx.call(bystander, "GET", BIRTH), 404, "not_found", "another member's read")
     ctx.get(member, BIRTH, "birth_input")
-    answers = json.dumps(ctx.served[served:], ensure_ascii=False) + "\n".join(ctx.headers[sent:])
-    expect(not any(text in answers for text in texts(typed)), "no answer holds one of them")
+    # By the scans' own rules (``Matcher``): an ``Expires`` header's time can be the birth time.
+    answers, headers = json.dumps(ctx.served[served:]), "\n".join(ctx.headers[sent:])
+    held_by = [Matcher.of(text) for text in texts(typed)]
+    expect(not any(m.occurs(answers) for m in held_by), "no answer holds one of them")
+    expect(not any(m.occurs(headers, headers=True) for m in held_by), "nor does any header")
     stored = _found_in_database(texts(typed))
     expect(stored == [], f"nor does any table{_named(stored)}")
     # 2. Unchanged: they are where they were, in the member's own rows alone, and in their answer.

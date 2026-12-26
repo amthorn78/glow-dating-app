@@ -1876,6 +1876,32 @@ class NarrowedClockRuleTests(unittest.TestCase):
         # Another date is not a hit.
         self.assertEqual(self.ledger("1990-06-15").found_in("16 Jun 1990, 15 Jul 1990"), 0)
 
+    def test_a_held_dates_bare_digits_count_only_beside_no_hexadecimal_digit(self) -> None:
+        # SV2-S (carried from SV2-L2's review; DM-125; OD-21): the digits of a digest or an
+        # identifier spell a held date by chance.
+        held, digits = self.ledger("1990-06-15"), "19900615"
+        by_chance = {
+            "at a digest's start": digits + "ab" * 28,
+            "inside a digest": "ab" * 14 + digits + "cd" * 14,
+            "at a digest's end": "ab" * 28 + digits,
+            "in a digest in capitals": "AB" * 14 + digits + "CD" * 14,
+            "in a longer number": f"1{digits}",
+            "in an identifier's last part": f"5f044f40-f624-42f2-aa96-fe{digits}26",
+        }
+        for name, text in by_chance.items():
+            with self.subTest(chance=name):
+                self.assertEqual(held.found_in(text), 0)
+                self.assertEqual(held.found_in("", headers=f"X-Id: {text}"), 0)
+                # The reversal: the plain substring counts it.
+                self.assertTrue(old_found("1990-06-15", text))
+        printed = (digits, f'"{digits}"', f"born {digits}.", f"date={digits}&next", f"({digits})")
+        for text in (*printed, f"{digits}T041327Z", f"{digits}-f624-42f2-aa96-fe0229582e26"):
+            with self.subTest(printed=text):
+                self.assertEqual(held.found_in(text), 1)
+        # The form is held as before, and the date's other forms count wherever they stand.
+        self.assertIn(digits, profile_support.forms("1990-06-15"))
+        self.assertEqual(held.found_in("ab1990-06-15cd"), 1)
+
     def test_the_clocks_date_matches_only_a_held_date_in_the_runs_month(self) -> None:
         # The stop rule's clause: the Expires header prints the run's date, so a held date of 2008
         # is no hit there; a one-digit day's form sits inside a two-digit day's, so a held date in
