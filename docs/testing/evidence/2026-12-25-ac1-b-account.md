@@ -1,6 +1,6 @@
 # AC1-B — The client and the account journey: evidence
 
-- **Item:** AC1-B, by [the brief](../../planning/ac1-app-foundation.md), revision 2 (D1 to D3, D6 to D12), and [its prompt](../../ephemeral/2026-12-25-ac1-b-prompt.md), revision 1, at `822b337f5d89a30368bc334e8a0a52d0752b3b77`.
+- **Item:** AC1-B, by [the brief](../../planning/ac1-app-foundation.md), revision 2 (D1 to D3, D6 to D12), and [its prompt](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-25-ac1-b-prompt.md), revision 1, at `822b337f5d89a30368bc334e8a0a52d0752b3b77`.
 - **Branch:** `claude/awesome-maxwell-v3qwml`, the session's own, from that commit. **Code head:** `2fe1e2f`. Five commits: `584e08a` the client, `36f032e` its run and the job, `0bcb467` the mode, the screens and the browser's journey, `72cd909` the guides, `2fe1e2f` a correction ("Checks").
 - **Run of record:** [51834175717](https://github.com/amthorn78/glow-dating-app/actions/runs/51834175717) on `2fe1e2f`: fourteen of fourteen jobs, "Application checks passed".
 - **Where it ran:** 25 December 2026, in `Glow App - No Stream`. Installs, builds, tests, commits and pushes ran in an environment that begins empty; reads of the tree and of the runs' logs ran in the session's own shell too. Docker's daemon was started by hand for the throwaway database. Neither names check printed anything, before the wrapper or in it. `AWS_*` and `GH_TOKEN`/`GITHUB_TOKEN` names were there (OD-76); the first was passed by name to `gh`, and no value was read. Node 24.19.0, npm 11.9.0, Python 3.12.14. The start gate passed. GitHub was read by `gh api`.
@@ -180,7 +180,7 @@ What was looked for beyond the brief, and what was found:
 
 ## Manager verification of AC1-B (25 December 2026)
 
-App Manager 17 read the change whole at its code head, `2fe1e2f`, with its tests, the workflow, the guides and this record, against the brief's revision 2, DM-126, DM-127 and the prompt. **The manager finds each decision of D6 to D12 in the code, in the owned paths, with no earlier assertion changed but those that the prompt names, and two faults in what the app does.** The branch is merged into the manager branch, and [correction C1](../../ephemeral/2026-12-25-ac1-b-c1-prompt.md) comes before the review.
+App Manager 17 read the change whole at its code head, `2fe1e2f`, with its tests, the workflow, the guides and this record, against the brief's revision 2, DM-126, DM-127 and the prompt. **The manager finds each decision of D6 to D12 in the code, in the owned paths, with no earlier assertion changed but those that the prompt names, and two faults in what the app does.** The branch is merged into the manager branch, and [correction C1](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-25-ac1-b-c1-prompt.md) comes before the review.
 
 - **The run of record,** 51834175717: a push of `2fe1e2f`, first attempt, fourteen of fourteen jobs, "Application checks passed". **The new job's steps and log, read one by one:** each step ran but the two retries of an install; 3 cases of the scan, 3 of the bundles, 15 without a browser, 8 in Chromium; 250 tokens, 36 passwords, 22 codes and 22 addresses looked for in the server's log, and none found; the container, the credentials and the ledgers removed. It uploaded nothing.
 - **The workflow's change, read whole:** the job, its place in both of the gate's lists, the Mobile job's 30 minutes, and comments. No other job's steps change. **The trusted classifier,** from `main`: `"full": true`. **The diff:** 60 files, each an owned path.
@@ -213,7 +213,7 @@ App Manager 17 read the change whole at its code head, `2fe1e2f`, with its tests
 
 ## Correction C1
 
-- **Prompt:** [C1](../../ephemeral/2026-12-25-ac1-b-c1-prompt.md), revision 1, at `1add16a9a484a5dd9bee74420efa5b7bdafe38d4`. **Branch:** `claude/beautiful-planck-9agcxa`, a new session's own, from that commit. **Code head:** `93b3447`, after `9a16317`.
+- **Prompt:** [C1](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-25-ac1-b-c1-prompt.md), revision 1, at `1add16a9a484a5dd9bee74420efa5b7bdafe38d4`. **Branch:** `claude/beautiful-planck-9agcxa`, a new session's own, from that commit. **Code head:** `93b3447`, after `9a16317`.
 - **Where it ran:** 25 December 2026, in `Glow App - No Stream`. Installs, tests and builds ran in an environment that begins empty; Git, `gh` and Docker ran in the shell itself. Neither names check printed anything, in the shell or in the empty environment; `AWS_*` and `GH_TOKEN`/`GITHUB_TOKEN` names were there. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
 - **Size:** 28 lines added and 8 removed in `sessions.ts`, the one file that is not a test. **No earlier assertion changed.**
 
@@ -263,11 +263,11 @@ App Manager 17 read the correction whole at its code head, `93b3447`, against it
 
 **One more point of the manager's own:** the signed-in page asks the server nothing when the app comes back to the front, so a session that was ended elsewhere shows until the next request. The page is a stand-in. AC2's list has it.
 
-**Next:** a draft pull request and its run; [the exact-head review](../../ephemeral/2026-12-25-ac1-b-review-prompt.md) of the whole of AC1-B.
+**Next:** a draft pull request and its run; [the exact-head review](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-25-ac1-b-review-prompt.md) of the whole of AC1-B.
 
 ## Exact-head review of AC1-B (26 December 2026)
 
-- **The review:** an independent session in `Glow App - No Stream`, from [the review prompt](../../ephemeral/2026-12-25-ac1-b-review-prompt.md)'s revision 1 at `57f239a`, of code head `93b3447` ([its report](2026-12-26-ac1-b-review.md)). **Verdict: changes requested, small.** No blocking finding; four that should be fixed, three of them in a correction class; eight nits.
+- **The review:** an independent session in `Glow App - No Stream`, from [the review prompt](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-25-ac1-b-review-prompt.md)'s revision 1 at `57f239a`, of code head `93b3447` ([its report](2026-12-26-ac1-b-review.md)). **Verdict: changes requested, small.** No blocking finding; four that should be fixed, three of them in a correction class; eight nits.
 - **Its main answers:** no path keeps, sends or shows a sign-in where it should not be; no sign-out is believed that did not happen, beyond the limits that this record states; no mode reaches the other. The app decoded 63 real answers of the server as designed.
 - **What it ran:** the 837 unit tests, types, lint, Expo's check, both exports and the bundles' three tests, the proof's 515 offline tests, the 116 rendered cases, and both journeys on a throwaway database of its own, 15 and 8; 59 reversals, of which 57 failed a test, and the other two are findings 2 and 3; probes of its own on the custody code, and one with an access token that had really run out.
 - **What it read on GitHub:** runs 51842480708, 51834175717, 51833113310 and PR74's 51846254946. **Codex** was not asked for this head (OD-100): this is the only independent reading of the code.
@@ -304,11 +304,11 @@ App Manager 17 read the correction whole at its code head, `93b3447`, against it
 - **Its line for finding 5 gives the last free name to the session that was signed out,** so that the person who is signed in stays unstored (BO2; AM17-28).
 - **The random test did not show them,** because its steps never overlap (AM17-28). `src/account` has 101 tests, and not the 102 that the consultation and the trial's file give (AM17-29).
 
-App Manager 18 ran the Dev Manager's cases and its test of overlapping steps on a form of its own, on a copy: all five cases pass, and 20,000 runs find nothing. **Next:** [C2](../../ephemeral/2026-12-26-ac1-b-c2-prompt.md).
+App Manager 18 ran the Dev Manager's cases and its test of overlapping steps on a form of its own, on a copy: all five cases pass, and 20,000 runs find nothing. **Next:** [C2](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-prompt.md).
 
 ## Correction C2
 
-- **Prompt:** [C2](../../ephemeral/2026-12-26-ac1-b-c2-prompt.md), revision 1, at `f89b96481caaab894bf965b0fbd0886e9ddc813b`. **Branch:** `claude/inspiring-heisenberg-r4e0k2`, the session's own, from that commit. **Code head:** `3379216e1543f8b185277a6b8466f041b13bc840`, after `6bbab94`.
+- **Prompt:** [C2](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-prompt.md), revision 1, at `f89b96481caaab894bf965b0fbd0886e9ddc813b`. **Branch:** `claude/inspiring-heisenberg-r4e0k2`, the session's own, from that commit. **Code head:** `3379216e1543f8b185277a6b8466f041b13bc840`, after `6bbab94`.
 - **Where it ran:** 26 December 2026, in a cloud session where neither names check printed anything; `AWS_*`, `GH_TOKEN` and `GITHUB_TOKEN` names were there. Installs, tests, builds and the journey ran in an environment that begins empty; Git, `gh` and Docker in the shell itself. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
 - **Size, outside tests:** 35 lines added and 24 removed, 59 together, in six files, comments included. **No earlier assertion changed;** two tests have a new name (Part 6).
 
@@ -367,11 +367,11 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 
 **`theAccount()`'s check of the mode has no test,** as the session says. Finding 8 was a nit, and nothing reaches the line in `fixture` mode. Recorded.
 
-**Next:** PR74's run on this commit; [the delta review](../../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md); the merge, by BO11's terms.
+**Next:** PR74's run on this commit; [the delta review](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md); the merge, by BO11's terms.
 
 ## Delta review of C2 (26 December 2026)
 
-- **The review:** an independent cloud session, from [its prompt](../../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md)'s revision 1 at `32301b1`, of code head `3379216` ([its report](2026-12-26-ac1-b-c2-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. **BO11's first three terms hold,** by its own count of 59 lines and 20,000 runs of the test of overlapping steps on seeds 2001 to 2008, which found nothing.
+- **The review:** an independent cloud session, from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md)'s revision 1 at `32301b1`, of code head `3379216` ([its report](2026-12-26-ac1-b-c2-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. **BO11's first three terms hold,** by its own count of 59 lines and 20,000 runs of the test of overlapping steps on seeds 2001 to 2008, which found nothing.
 - **What it ran:** the 853 unit tests; the proof's 520 offline tests; both journeys on a throwaway database, 15 and 8; the record's reversals, all of which failed a test; and a wider test of its own, with refusals, a locked phone, writes that land as the app stops, and two apps at once.
 - **What it read on GitHub:** 51888529878 on `3379216` and PR74's 51890494986 on `32301b1`, fourteen of fourteen each. PR74 has no review, comment or thread.
 
@@ -403,11 +403,11 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **Nothing points at the app:** it did what the server's answer said. That is an inference, since a fault of the app at the same place would leave the same counts (C3's delta review, focus 1), but only from the third sign-in on: at the two before it, a request that is upset as planned leaves 27 tokens and not 30 (DM-129). No code of the app changes.
 - **Playwright has ended this race itself,** in 1.65.0 of 5 November 2026; the app pins 1.62.1. The Dev Manager compared the packages and measured them (DM-129): 131 of 300 one-time routes lost in 1.64.1, none of 300 in 1.65.0, with no other route in place. In its copy the fifth case failed 23 times in 150 without the standing route, and never in 150 with it. In CI that case failed once in the 15 runs before C3 that reached it. One of them, 51921344776, on the failed run's own commit and started 44 seconds later, passed.
 
-**Next:** [correction C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), the test and the hidden reason. AC1's receipt, its prune and AC2's brief follow it.
+**Next:** [correction C3](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c3-prompt.md), the test and the hidden reason. AC1's receipt, its prune and AC2's brief follow it.
 
 ## Correction C3
 
-- **Prompt:** [C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), revision 1, at `5bee4b623f3d46c4f5120bb56eb98f71ff84a3ab`. **Branch:** `claude/ecstatic-faraday-tq13em`, the session's own, from that commit. **Code head:** `8b50f6820eee72d5ce0584d5117e50828f0129f3`, one commit.
+- **Prompt:** [C3](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c3-prompt.md), revision 1, at `5bee4b623f3d46c4f5120bb56eb98f71ff84a3ab`. **Branch:** `claude/ecstatic-faraday-tq13em`, the session's own, from that commit. **Code head:** `8b50f6820eee72d5ce0584d5117e50828f0129f3`, one commit.
 - **Where it ran:** 26 December 2026, in a cloud session where neither names check printed anything; `AWS_*`, `GH_TOKEN` and `GITHUB_TOKEN` names were there. Installs, tests, the export and the journey ran in an environment that begins empty; Git, `gh` and Docker in the shell itself. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
 - **Size, outside tests and Markdown:** 8 lines added and none removed, all in the workflow.
 
@@ -440,11 +440,11 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **Two sentences that the prompt should have named** (AM18-03). The workflow's comment above the migrations' step, "Otherwise only counts are said": the session saw it, left it as its lines asked, and it is carried to the next change to that file. And the CI policy's "the log shows counts only": corrected here, for the Dev Manager's read.
 - **Integrated** into the manager branch by fast-forward at `7e517e7`.
 
-**Next:** C3's delta review, below; then the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
+**Next:** C3's delta review, below; then the Dev Manager's read before the merge ([DM-129](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
 
 ### Delta review of C3 (26 December 2026)
 
-- **The review:** an independent cloud session, from [its prompt](../../ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md)'s revision 1 at `a73bb28`, of code head `8b50f68` ([its report](2026-12-26-ac1-b-c3-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. It counts 8 lines outside tests.
+- **The review:** an independent cloud session, from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md)'s revision 1 at `a73bb28`, of code head `8b50f68` ([its report](2026-12-26-ac1-b-c3-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. It counts 8 lines outside tests.
 - **What it adds to the diagnosis.** The first four cases leave 14 passwords, 6 codes and 4 addresses, and so did the failed run, with 30 tokens for 27. So the failure came after one more sign-in and before the refused one. It lost each of the four routes of that stretch on purpose, against the real server: each gave three more tokens and a wait of ten seconds. With Playwright's window made wider, the fifth case fails without the standing route and passes with it.
 - **What the job may show:** twelve made-up outputs for each step showed a file name and digits alone, and 448 combinations of status, scans and log ended as before C3.
 - **PR75's run** 51928930452 on `a73bb28`, first attempt: success, fourteen of fourteen jobs, 9 cases in Chromium.
@@ -466,3 +466,18 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **Finding 2 of C3's delta review is real:** on the Dev Manager's stand-in too, each failure of the new case took the full minute. The manager's stand-in had not shown it. It stays carried.
 
 **Next:** the merge of PR75, on BP9's terms.
+
+## The merge of C3: AC1 is closed (26 December 2026)
+
+- **PR75** (AC1-B C3, with DM-129's and OD-110's records) merged into `main` at `046d581` on 26 December 2026, 13:00:56 UTC, with the expected head `1c46a38` pinned; `main`'s tree equals that head's, whose non-Markdown paths equal the code head `8b50f68`.
+- **BP9's five terms held:**
+  - nothing but Markdown came after `8b50f68`;
+  - after `572cd79` came only the Dev Manager's words, its two reports, their dispositions, the records, and the mistakes log with its places in PF02;
+  - PR run 51948142746 on `1c46a38`, first attempt: success, fourteen of fourteen jobs, "Application checks passed" (12:40:14 UTC), 9 cases in Chromium;
+  - **Codex** was asked once, by marking the draft ready. This time it read the head: its code review ended at 12:48:20 UTC with no findings. It had refused PR73 and PR74 on the account's usage limits (OD-100);
+  - the merge pinned the head.
+- **`main`'s push run** 51951327516 on `046d581`, first attempt: success, fourteen of fourteen jobs, "Application checks passed" (13:10:44 UTC). App journey checks: 9 cases in Chromium, each scan clean. No retry of an install ran. **So `main` is green again,** and OD-21 is met: the cause of the failure is known and removed, and not only run again.
+- **The branch cleanup** (run 51951327372) deleted exactly one merged session branch: `claude/ecstatic-faraday-tq13em` (`7e517e7`). It kept `main`, the four branches on `KEEP` and the unmerged `revert-62-…`.
+- **Pruned,** their links pinned at `046d581`: the eleven files of AC1-B, its three corrections and their reviews, and the consultations DM-126, DM-128 and DM-129.
+- **What AC1 leaves,** each with its home in the carried-items file: the real screens, request keys that survive a restart, what the app asks on its return to the front, and the nits of C2's and C3's reviews (AC2); the first tab's buttons, back and the slide (AC3); all that no phone has shown (P09.2); the licence texts and the server's log (P09.3); the mails' wording (P11B); the workflow's three comments and one test's name (the next change to that file). **No environment serves sign-in to a person before allauth's upgrade** (DM-108, DM-111).
+- **Next:** AC2, onboarding to a visible profile; its brief goes to the Dev Manager first (D-07).
