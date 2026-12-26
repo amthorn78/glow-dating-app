@@ -424,7 +424,7 @@ Each rule gives:
 
 - **Rule:** An owner direction about the shape of a record or a scale is applied as given; a documentation fact that seems to contradict it is stated once, in one sentence, and does not change the design. A direction that it is time to create a new manager session is OD-31's case: the outgoing manager creates the successor. When the words leave unclear who acts, ask in one line before recording either path. A reading that adds a cost, a scope or a consequence to his words cites the record it rests on.
 - **Check:** the record of the direction matches its words; any question asked is one line.
-- **Sources:** AM4-04, AM7-14, AM12-18, AM12-34, AM16-29.
+- **Sources:** AM4-04, AM7-14, AM12-18, AM12-34, AM16-29, AM17-27.
 - **Changed:** AM4-04's scorer-request prevention (a live reachability test before a request is adopted) is retired: the scoring skill carries the request and its rule (OD-34, OD-42). Its judgement prevention is stated by the manager workflow, step 3: a call the manager records for comparison goes into the uses table before the run and is not put to Nathan (OD-34).
 - **Home:** PF02; OD-31 for the successor case; the manager workflow, step 3, for the manager's own judgement (OD-34).
 
@@ -558,9 +558,9 @@ Each rule gives:
 
 #### PF02-R68 — Create a uses row from the printed row, whole
 
-- **Rule (cited):** Every prompt, and every relay message to the Dev Manager (OD-108), has a reading and a row. A uses-table row is the scoring skill's printed "Notion row" object, pasted whole and never retyped; the manager writes three fields by hand: *Nathan's pick* ("not recorded"), *PR* and *PR metrics*. In a prompt's header the reading stands under a sentence that its words ask for nothing, and the text that Nathan pastes begins below the header.
+- **Rule (cited):** a uses-table row is the scoring skill's printed "Notion row" object, pasted whole and never retyped; the manager writes three fields by hand: *Nathan's pick* ("not recorded"), *PR* and *PR metrics*. In a prompt's header the reading stands under a sentence that its words ask for nothing, and the text that Nathan pastes begins below the header.
 - **Check:** `grep -c 'The words of the reading ask for nothing' <prompt>` prints 1, and `sed '1,/^---$/d' <prompt> | grep -ci ultracode` prints 0; the row's read-back matches the printed row field by field, with the three hand-written fields filled; no field holds a placeholder, and the token counts are filled.
-- **Sources:** AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20, AM17-15, AM17-27.
+- **Sources:** AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20, AM17-15.
 - **Changed:** AM9-09 added the PR field to the printed properties; AM11-30 made the whole printed row the base, with the pick "not recorded" at creation and only *PR* and *PR metrics* added. The workflow's step 3 named the pick as the one hand-written field until DM-76 corrected it (the M08 record, conflict C1).
 - **Home:** the manager workflow, step 3 (DM-34 D1.1; the scoring skill's step 4); PF02 holds the check.
 
@@ -601,7 +601,7 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | A later push that cancelled an earlier push's runs, a run of record among them | 8 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03, AM16-05 | R33, R35; R21 and R07 for the errors that forced a correcting push |
 | A session's or a source's claim repeated without checking | 15 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11, AM17-03, AM17-07, AM17-21 | R17, R28, R29, R53, R54 |
 | A count or figure not derived from its source | 19 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-15, AM16-18, AM17-01, AM17-25 | R51 to R53 |
-| A summary that said more than, or other than, its source | 25 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19, AM16-22, AM16-24, AM16-27, AM16-28, AM16-29, AM17-05, AM17-06, AM17-08, AM17-22, AM17-24 | R13, R46, R50 to R52, R59 |
+| A summary that said more than, or other than, its source | 26 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19, AM16-22, AM16-24, AM16-27, AM16-28, AM16-29, AM17-05, AM17-06, AM17-08, AM17-22, AM17-24, AM17-27 | R13, R46, R50 to R52, R59 |
 | Something named in a brief, prompt or proposal without reading the code | 24 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20, AM16-13, AM16-14, AM16-16, AM16-17, AM16-20, AM17-09, AM17-11, AM17-13, AM17-16, AM17-17 | R14, R15, R23 to R25, R51, R57 |
 | An earlier test, case, reader, list or entry that a brief or prompt did not name | 21 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17, AM16-25, AM16-26, AM17-02, AM17-10, AM17-14, AM17-18, AM17-26 | R14, R23, R25, R30 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |

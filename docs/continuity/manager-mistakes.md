@@ -353,17 +353,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-24 | 26 Dec 2026 | accuracy | C1's verification says that no random run broke a rule, one of them being that two entries never both say open "unless a mark was refused or an entry could not be read". That exception excused the fault that the review then found, and two more like it. Breaks PF02-R54 | AC1-B's exact-head review, finding 1; the manager's probes after it |
 | AM17-25 | 25 Dec 2026 | accuracy | AC1-B's review prompt counts "three earlier tests" outside the folders that it names. There are two. The diff command beside it is right, and nothing followed. Seen after the push, and given as written. Breaks PF02-R53, a repeat | App Manager 17, reading the filled prompt |
 | AM17-26 | 25 Dec 2026 | completeness | AC1-B's prompt calls the composed job's scan "the pattern" for the new job, and does not name the tests that hold that pattern in every other suite's job. So nothing held the new job's order of file, scans and show. Breaks PF02-R25, a repeat | AC1-B's exact-head review, finding 2 |
-| AM17-27 | 26 Dec 2026 | process | DM-128's relay message went to Nathan with no TypeSafe reading. He expects one with everything that he pastes into a session. The rule said "every prompt", and the managers had not counted relay messages. PF02-R68 now names them | Nathan |
+| AM17-27 | 26 Dec 2026 | accuracy | Nathan asked for a TypeSafe score with DM-128's relay message. The manager wrote that one request into the register, the workflow, PF02 and the start prompt as a standing rule for every relay message, and logged its absence as a mistake. He withdrew the request minutes later: a relay message needs no reading. Breaks PF02-R50, a repeat | Nathan's next message; App Manager 17 |
 
 ## App Manager 17
 
-### AM17-27 — A relay message without its reading (process)
+### AM17-27 — A standing rule made from one request (accuracy)
 
-- **What happened:** the manager gave Nathan DM-128 to paste, with no reading and no word about it. No row of the uses table has a consultation's reading, so the earlier ones had none either.
-- **Caught by:** Nathan.
-- **Effect:** he had to ask. The reading followed in the next message.
-- **Correction:** the reading, in the consultation's header and the uses table; OD-108.
-- **Prevention:** the manager workflow's step 3, the next-manager start prompt and PF02-R68 name relay messages.
+- **What happened:** Nathan wrote *"you didn't give me a typesafe score. give me the score"* of DM-128's relay message. The manager took it for a rule about every such message. It wrote OD-108 "In force", changed the manager workflow, PF02-R68 and the next-manager start prompt, and logged the missing reading as its mistake, all in the handover commits (`437ba584`, `22563fab`).
+- **Caught by:** Nathan's next message, at 01:54 UTC on 26 December: *"nevermind I see it's a dev manager prompt"*. App Manager 17 passed it on after the handover, and App Manager 18 read it in that session's transcript.
+- **Effect:** three governing or start texts and Notion said a wrong rule until App Manager 18's first records batch. DM-128 itself is not changed by it.
+- **Correction:** App Manager 18's first records batch: OD-108 is marked withdrawn, and the three texts are as they were. This entry replaces the first AM17-27, which called the missing reading a mistake; it was none.
+- **Prevention:** PF02-R50 stands: a reading that adds a scope to his words cites the record it rests on. A request about one message is answered for that message.
 
 ### AM17-24 to AM17-26 — An exception that hid the fault, a count, and a pattern without its tests (accuracy, completeness)
 
