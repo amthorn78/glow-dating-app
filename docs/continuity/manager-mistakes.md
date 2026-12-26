@@ -374,8 +374,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-16 | 26 Dec 2026 | completeness | DM-132 recommended the weaker of two ways, and said that a page could hardly explain the other. A page that Nathan had approved that day already explains it. The manager noted that drawing's findings in the same batch, and did not search its words for the question. Breaks PF02-R59, a repeat | Dev Manager 10, DM-132 (BS1) |
 | AM18-17 | 26 Dec 2026 | process | Logged AM18-10 and AM18-13, which reached Nathan, without the section that this log asks for. Breaks PF02-R69, a repeat | Dev Manager 10, DM-132 (BS5) |
 | AM18-18 | 26 Dec 2026 | follow-through | The review log's row for Dev Manager 10 still gave BQ as the next label after DM-130, DM-131 and DM-132 were recorded, each in its own row. Breaks PF02-R02, a repeat | App Manager 18, on finding the same old line in Notion and searching the repository for it |
+| AM18-19 | 26 Dec 2026 | follow-through | Implementation Control's "Phase" and "Next items" bullets still said that SV2-S's prompt was with Nathan, through five syncs in which SV2-S was built, corrected and sent to review. The read-backs searched for commits, ranges and labels, and not for the item's old state, which PF02-R11 names. Breaks PF02-R11, a repeat | App Manager 18, on reading both bullets for M10's sync |
 
 ## App Manager 18
+
+### AM18-19 — Two bullets that no sync read (follow-through)
+
+- **What happened:** the page's lead and its list of next steps were kept right, and the two bullets below them that say the same were not opened. The search for old values left out the item's own state, though PF02-R11's check lists it.
+- **Caught by:** App Manager 18, when the Dev Manager's edit of "Next items" made it read the line.
+- **Effect:** for about four hours the page said two things about SV2-S. Nathan's messages and the handoff were right.
+- **Correction:** both bullets, in the same sync.
+- **Prevention:** PF02-R11 stands. The read-back prints the end of "Phase" and the current item's words in "Next items" each time, and they are read, not searched.
 
 ### AM18-18 — The next label, left behind in one of its homes (follow-through)
 
