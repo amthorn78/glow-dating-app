@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.10 · **Recorded:** 23 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM17-26 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM17-27 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -558,9 +558,9 @@ Each rule gives:
 
 #### PF02-R68 — Create a uses row from the printed row, whole
 
-- **Rule (cited):** a uses-table row is the scoring skill's printed "Notion row" object, pasted whole and never retyped; the manager writes three fields by hand: *Nathan's pick* ("not recorded"), *PR* and *PR metrics*. In a prompt's header the reading stands under a sentence that its words ask for nothing, and the text that Nathan pastes begins below the header.
+- **Rule (cited):** Every prompt, and every relay message to the Dev Manager (OD-108), has a reading and a row. A uses-table row is the scoring skill's printed "Notion row" object, pasted whole and never retyped; the manager writes three fields by hand: *Nathan's pick* ("not recorded"), *PR* and *PR metrics*. In a prompt's header the reading stands under a sentence that its words ask for nothing, and the text that Nathan pastes begins below the header.
 - **Check:** `grep -c 'The words of the reading ask for nothing' <prompt>` prints 1, and `sed '1,/^---$/d' <prompt> | grep -ci ultracode` prints 0; the row's read-back matches the printed row field by field, with the three hand-written fields filled; no field holds a placeholder, and the token counts are filled.
-- **Sources:** AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20, AM17-15.
+- **Sources:** AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20, AM17-15, AM17-27.
 - **Changed:** AM9-09 added the PR field to the printed properties; AM11-30 made the whole printed row the base, with the pick "not recorded" at creation and only *PR* and *PR metrics* added. The workflow's step 3 named the pick as the one hand-written field until DM-76 corrected it (the M08 record, conflict C1).
 - **Home:** the manager workflow, step 3 (DM-34 D1.1; the scoring skill's step 4); PF02 holds the check.
 

@@ -353,8 +353,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-24 | 26 Dec 2026 | accuracy | C1's verification says that no random run broke a rule, one of them being that two entries never both say open "unless a mark was refused or an entry could not be read". That exception excused the fault that the review then found, and two more like it. Breaks PF02-R54 | AC1-B's exact-head review, finding 1; the manager's probes after it |
 | AM17-25 | 25 Dec 2026 | accuracy | AC1-B's review prompt counts "three earlier tests" outside the folders that it names. There are two. The diff command beside it is right, and nothing followed. Seen after the push, and given as written. Breaks PF02-R53, a repeat | App Manager 17, reading the filled prompt |
 | AM17-26 | 25 Dec 2026 | completeness | AC1-B's prompt calls the composed job's scan "the pattern" for the new job, and does not name the tests that hold that pattern in every other suite's job. So nothing held the new job's order of file, scans and show. Breaks PF02-R25, a repeat | AC1-B's exact-head review, finding 2 |
+| AM17-27 | 26 Dec 2026 | process | DM-128's relay message went to Nathan with no TypeSafe reading. He expects one with everything that he pastes into a session. The rule said "every prompt", and the managers had not counted relay messages. PF02-R68 now names them | Nathan |
 
 ## App Manager 17
+
+### AM17-27 — A relay message without its reading (process)
+
+- **What happened:** the manager gave Nathan DM-128 to paste, with no reading and no word about it. No row of the uses table has a consultation's reading, so the earlier ones had none either.
+- **Caught by:** Nathan.
+- **Effect:** he had to ask. The reading followed in the next message.
+- **Correction:** the reading, in the consultation's header and the uses table; OD-108.
+- **Prevention:** the manager workflow's step 3, the next-manager start prompt and PF02-R68 name relay messages.
 
 ### AM17-24 to AM17-26 — An exception that hid the fault, a count, and a pattern without its tests (accuracy, completeness)
 
