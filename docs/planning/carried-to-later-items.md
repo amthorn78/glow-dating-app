@@ -62,10 +62,10 @@ The [store, legal and safety requirements matrix](store-legal-safety-requirement
 
 An item of its own, after M10 and before stage 2, since stage 2 brings the first server that people reach. PF01 places it at its next revision.
 
-- **What is known:** `storm.every_writer_at_once_and_no_deadlock` (the composed suite) met the 5-second limit of a wait for an account's row in the reviews of SV5 C2, SV2-L and SV2-S, each in Nathan's Codex environment, and never in CI or in the sessions' containers (DM-133, BT5). The answer is then a 503 that can be tried again; no deadlock was found.
+- **What is known:** `storm.every_writer_at_once_and_no_deadlock` (the composed suite) met the time limit of a wait for an account's row, 4 seconds for a request, in the reviews of SV5 C2, SV2-L and SV2-S, each in Nathan's Codex environment, and never in CI or in the sessions' containers (DM-133, BT5). The answer is then a 503 that can be tried again; no deadlock was found.
 - **It starts** by telling the run's own weight from the app's locks: this case has eight servers, eight clients and the worker in one process, which no deployed server has.
 - **It says** who holds an account's row, for how long and why, and whether many short shared locks can keep a writer waiting.
-- **Until then:** if CI ever meets the limit, that is diagnosed then, and not run again (DM-120). The ten measuring runs beside SV2-S's C2 are in SV2-S's record.
+- **Until then:** if CI ever meets the limit, that is diagnosed then, and not run again (DM-120). The ten measuring runs beside SV2-S's C2 are in [SV2-S's record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md): `main` failed once in five, SV2-S four times. DM-134 says what comes before SV2-S's merge, and what of it is this item's first step.
 
 ## Carried to P08 (privacy lifecycle and conditional monetization)
 
@@ -487,7 +487,8 @@ From the delta review of SV2-R's correction C1 (its [record](../testing/evidence
 - **[Taken by SV2-L, `eb75c57`]** **`proofs/postgres-ordering/glow_ordering_proof/profile_cases.py`** (nit 2): `_photo_snapshot` does not read a photo's restriction reference, removal time, detection or position, its media-object rows, or the account's `eligibility_version`, and counts audit rows and events rather than comparing them.
 - **[Taken by SV5 A1, `a376f06`]** **`proofs/postgres-ordering/glow_ordering_proof/profile_support.py` and the proof's README** (nit 3): the ledger's docstring, and the README's sentence, leave out that `add_bytes` also holds the whole text of printable ASCII bytes.
 - **[Taken by SV5 A1, `a376f06`]** **`services/api/tests/test_profile_recompute.py`** (nit 4): `_clones` misses a key cleared by tuple unpacking, `_state.adding = True`, and `force_insert` passed through `**kwargs`.
-- **`services/api/tests/test_sign_up_offline.py`** (SV2-S C1's verification, 26 December 2026): no test has a "looking for" set of the member's own that matches their answers by itself, sent back in a save about gender while the field may not be narrowed. The brief's D4 takes it, whoever chose it, and the code does. Tied to the mark, that rule still passes every offline test.
+- **[Taken by SV2-S C2, `ebe5e74`]** **`services/api/tests/test_sign_up_offline.py`** (SV2-S C1's verification, 26 December 2026): no test has a "looking for" set of the member's own that matches their answers by itself, sent back in a save about gender while the field may not be narrowed. The brief's D4 takes it, whoever chose it, and the code does. Tied to the mark, that rule still passes every offline test.
+- **`services/api/glow_persistence/models.py`** (SV2-S C2's report, 26 December 2026): `DiscoveryPriority`'s docstring says that a member's first answer to "looking for" writes the ten that it starts them with. It leaves out the exception: not where they have given a set themselves, cleared since or not (DM-133, BT2). The data model has it right.
 
 ## Carried to the next change to the Foundation workflow (DM-59)
 

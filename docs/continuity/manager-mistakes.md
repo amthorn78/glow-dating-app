@@ -378,8 +378,18 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-20 | 26 Dec 2026 | completeness | SV2-S's brief gave a new setting the power to say what an answer is, and no rule that a new version keeps what the old one said. The brief itself names the lists' rule of that kind. So a publication could let two people with different main answers match. Breaks PF02-R14, a repeat | SV2-S's exact-head review, B1 |
 | AM18-21 | 26 Dec 2026 | accuracy | SV2-S's prompt gave a member's cleared priorities back at their first answer, marked "(this prompt)", on the day that the Dev Manager had approved the brief because "clearing is the member's own word". Breaks PF02-R59, a repeat | SV2-S's exact-head review, S2 |
 | AM18-22 | 26 Dec 2026 | accuracy | The manager's verification of SV2-S let two claims stand unchecked and did not say so: a line of the record on other people's open pages, and a case that says "each event" and reads one row's. Breaks PF02-R54, a repeat | SV2-S's exact-head review, S3 and S4 |
+| AM18-23 | 26 Dec 2026 | accuracy | SV2-S's record, DM-133's text and M11's entry said that a request's wait for a lock ends after 5 seconds. It ends after 4: 5 is the worker's. The review had named no figure, and the manager wrote one without reading `connections.py`. Breaks PF02-R53, a repeat | App Manager 18, on reading the ten runs' report, whose longest waits stop at 4.0 |
+| AM18-24 | 26 Dec 2026 | accuracy | The text sent to the scorer for C2's delta review said nine files of tests and cases. There are ten: the count was made after the text was sent. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
 
 ## App Manager 18
+
+### AM18-23 and AM18-24 — Two figures written before they were counted (accuracy)
+
+- **What happened:** the manager turned a review's "account-lock timeouts" into "their 5 seconds" from memory of the worker's setting, and carried it into a consultation and a later item's entry. And it wrote the number of files into the scorer's text from the list in the session's report, which it had not counted.
+- **Caught by:** the manager, by a measured time that did not fit, and by the count for the prompt.
+- **Effect:** none on a decision. DM-133's answer names no figure of its own. The reading for the delta review was made with nine for ten, and stands as made.
+- **Correction:** the record, with a note in the line itself; M11's entry; DM-134's section 1. DM-133's text stays as it was sent.
+- **Prevention:** PF02-R53 stands: a limit is read in the code that sets it, at the head, for the connection that met it; and the command that counts runs before the scorer's text is written.
 
 ### AM18-20 to AM18-22 — What SV2-S's review found in the manager's own work (completeness, accuracy)
 

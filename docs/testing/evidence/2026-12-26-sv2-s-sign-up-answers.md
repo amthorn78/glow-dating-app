@@ -445,7 +445,7 @@ App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line,
 | S2, should fix; a member's choice | Priorities that a member set and cleared before their first answer are given back by it. A clearing after it stays | **Right,** run on the code. The manager's prompt says so ("this prompt"), against the rule that a clearing is the member's own word |
 | S3, should fix; evidence that check 12 rests on | The case that says "each event" reads the events of the preferences row alone, and looks for two of the three columns' names. The review found nothing that leaks | **Right,** by reading the case |
 | S4, should fix; a claim | This record says that a page or a like in between is refused as stale. That is so for the member who saves. Somebody else's open page only leaves that member out at its next check, and an answer already on its way still shows them | **Right.** The line above is false as it stands, and is corrected with DM-133's words |
-| R1, should fix; OD-21 | The concurrency run failed three times of three on the reviewer's machine: three or four waits for an account's row met their 5 seconds. On `main` it passed, once | **The failure is right; its cause is not known.** The same limit was met in two reviews before SV2-S existed, of SV5 C2 and of SV2-L. In CI the run has passed each time since SV2-S began. To the Dev Manager |
+| R1, should fix; OD-21 | The concurrency run failed three times of three on the reviewer's machine: three or four waits for an account's row met their time limit. On `main` it passed, once. *(This line said "their 5 seconds" until C2's verification. A request's wait ends after 4: AM18-23.)* | **The failure is right; its cause is not known.** The same limit was met in two reviews before SV2-S existed, of SV5 C2 and of SV2-L. In CI the run has passed each time since SV2-S began. To the Dev Manager |
 | Nits | Seven on words and small tests; and three limits: what the priorities show after a publication, a form filled in on one phone while another changes the answer, and rows older than 0019 | To the Dev Manager, with a proposal for each |
 
 **The Dev Manager's answer, DM-133** (`d5f812d`), is accepted as written:
@@ -628,3 +628,50 @@ The scans of the identity, profile, discovery, chat and composed suites were cle
 - **No offline test sees whether the store hands on the current version.** The two database cases do.
 - **Not every file was read whole,** as the prompt asks. The brief, DM-133, this record, `CLAUDE.md`, `AGENTS.md`, `profile_settings.py`, `starting_cases.py`, `starting_discovery_cases.py`, `profile_support.py` and `test_sign_up_offline.py` were. Of `operations.py` all but its last part was, and of the API's README its second half. Of `models.py`, `discovery_support.py`, `profile_cases.py`, `discovery_cases.py`, the other test files, the three guides and the proof's README, the parts that this work touches were read, found by search.
 - **The empty environment:** the tests, the checks, the installs, the commit, the push and every process that met a database ran under `env -i` with their own variables. Reading Git commands, `gh`, file commands and the scripts that made the edits, the copies and the throwaway clusters ran in the session's own shell, in which none of the forbidden names was present.
+
+## Manager verification of SV2-S C2 (26 December 2026)
+
+App Manager 18 read C2's whole change at its code head, `ebe5e74`, line by line, with its tests, its cases and this record's section "C2", against DM-133's BT1 to BT3, BT6 to BT8 and its section 9, the brief's revision 4 and the prompt. **The code does what DM-133 asks and no more; only owned paths changed; and no earlier assertion moved that the prompt does not name.** The branch is merged into the manager branch.
+
+- **The run of record,** 52017514380: a push of `ebe5e74`, first attempt, fourteen of fourteen jobs, "Application checks passed". The counts of the offline tests, and of the cases that the manager read in the jobs' logs, are the record's: 1134, 530 and 66 tests; the thirteen cases of SV2-S in the profile suite and six in the discovery suite; and the concurrency run, 510 writes, with no statement ended.
+- **The count of lines,** from `git diff --numstat d72e018 ebe5e74`: 33 added and 15 taken out in three files, **48 of the 60.** A delta review is enough (DM-133, BT7).
+- **The trusted classifier:** `"full": true`. **The diff:** 17 files, each an owned path.
+- **DM-133's section 9:** its nine pairs, by script. Each old passage stands once at `d72e018`, and the three guides at `ebe5e74` are those texts with exactly these pairs applied.
+- **Run again by the manager,** on a checkout of `8df2a31`, with no database: the API's 1134 tests, the proof's 530 and the contract's 66; `manage.py check`; `makemigrations --check`; lint, format and types in both. All pass.
+- **The manager's own reversals,** eight, offline, each in a copy, **all caught:** the rule by names alone, without places; the two versions held to be the same; the comparison the other way round; places counted by position; the priorities counted as part of a place; a first answer that never gives the ten; one that always does; and one that gives them where the clearing was on another day.
+- **The claims,** each held against the code: "every outbox row after the last one before its exchange", by `sequence`; "every text column that the model has"; the 29 planted copies; and "under the setting's lock" (`settings_store.publish`). No sentence was found that says more than the code.
+
+| Point | The manager's answer |
+|---|---|
+| `DiscoveryPriority`'s docstring says that a first answer writes the ten, with no exception | **Carried** to the next change to `models.py`: it was as imprecise before C2, and no check rests on it |
+| F04's paragraph in `production-contracts.md` names the brief's revision 3 | **Corrected by the manager,** in the commit that holds this section |
+| The schema's 50 main answers, and 50 finer ones beside each, now count every answer ever named | A stated limit. No launch value is near it |
+| Files read in part, and commands outside the empty environment | Noted. No forbidden name was present, and no value was read |
+
+**Next:** the pull request's run and Codex; [the delta review](../../ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md).
+
+## The ten measuring runs of the concurrency case (R1; 26 December 2026)
+
+The review's own session made them in Nathan's Codex environment, by DM-133's BT5: the case `storm.every_writer_at_once_and_no_deadlock` alone, a fresh database for each run, `main` (`046d581`) and SV2-S (`f091ff7`) in turns, one after the other, with PostgreSQL 17.11 and its log of lock waits on. Its report is in the private repository `amthorn78/glow-docs`, `ce4d3b7`, on the review's branch. The figures here are those that BT5 asked for.
+
+| Run | Side | Result | Waits that met the limit | Waits over 1 s | The longest | Writes | Statements watched |
+|---|---|---|---|---|---|---|---|
+| 1 | `main` | Passed | 0 | 0 | none | 339 | 51,465 |
+| 2 | SV2-S | Failed | 4 | 6 | 4.0 s | 299 | 49,908 |
+| 3 | `main` | Failed | 1 | 8 | 4.0 s | 323 | 48,197 |
+| 4 | SV2-S | Passed | 0 | 0 | none | 341 | 51,693 |
+| 5 | `main` | Passed | 0 | 5 | 3.0 s | 347 | 54,160 |
+| 6 | SV2-S | Failed | 2 | 8 | 4.0 s | 366 | 54,268 |
+| 7 | `main` | Passed | 0 | 3 | 3.2 s | 332 | 53,107 |
+| 8 | SV2-S | Failed | 3 | 15 | 4.1 s | 414 | 56,882 |
+| 9 | `main` | Passed | 0 | 0 | none | 316 | 51,374 |
+| 10 | SV2-S | Failed | 4 | 7 | 4.0 s | 313 | 55,926 |
+| **Together** | `main` | 4 of 5 passed | **1** | **16** | | 1,657 | 258,303 |
+| | SV2-S | 1 of 5 passed | **13** | **36** | | 1,733 | 268,677 |
+
+**By the rule that stood here beforehand, SV2-S's side is clearly worse, on both of its counts:** three runs more met the limit; and 36 waits over a second are more than ten, and more than twice 16. **So it goes to the Dev Manager before the merge (DM-134).**
+
+- **What it does not show:** a cause. No run had a deadlock. Run 3 shows again that the failure comes without SV2-S. The session could not say that nothing else used the machine, and it ran Python 3.12.15 in place of 3.12.14.
+- **Who held the rows:** each wait over two seconds was for an account's row. The log ties three of them to what the holder did: twice the holder had itself waited for an account's row, and once it was a read that takes the row shared.
+- **What SV2-S changes in that run, by the manager's reading:** no lock on an account's row, in mode, order or place. The commands and reads that build the catalog send two statements more while they hold the row, and the save of the "show me" sets two reads more. The run saves no answer to "looking for" in its timed part. Its members start with priorities, where on `main` they get them on the way. For each write the two sides sent the same number of statements, 155.9 on `main` and 155.0 with SV2-S.
+- **In CI** the run has still never met the limit: 90 runs read so far, eleven of them with SV2-S's code (DM-133's 88 and nine, and two since: 52015074089 and 52017514380).
