@@ -247,11 +247,11 @@ App Manager 18 read every change to the server's code, the two migrations, the c
 
 | Point | The manager's answer |
 |---|---|
-| Should a set that the member chose stay theirs once it comes to match? | **To the Dev Manager** (DM-132) |
+| Should a set that the member chose stay theirs once it comes to match? | **Yes** (DM-132, BS1). Correction C1 builds it, before the exact-head review. Until then the lines above that say the two are compared, and that 0019 has two columns, are true of `24a3f9b` alone |
 | `test_every_binding_of_a_label_name_is_pinned`, a test that no list named | **Right to change:** it holds a digest of the values that a case named by the brief goes through |
 | `profile_suite.used_database_reasons`, a place that the brief does not name | **Right to change,** and no weaker: it now asks for a version that no seed wrote, so any publication by staff still counts |
-| A pick limit of 1 on "looking for" can be published | **Carried** to P07 |
-| `starting_answer` has no constraint in the table | **A stated limit.** The review is asked to judge it |
+| A pick limit of 1 on "looking for" can be published | **Carried** to P07, and the configuration guide warns of it (DM-132, BS4) |
+| `starting_answer` has no constraint in the table | **A stated limit,** and right (DM-132, BS4). The review is asked to judge it too |
 | Some commands ran outside the empty environment; the parts were committed in another order | Noted. No forbidden name was present, and no value was read |
 
 **A pull request that is not the manager's:** number 76 was opened from this session's branch at 16:37:54 UTC, not as a draft, under Nathan's account. The session says that it opened none. It names `5d8b29a`; its run 51976548570 passed, and Codex completed a code review of that commit with no finding. The manager closed it unmerged at 16:55:51 UTC (OD-117), since its own, 77, carries the same commits with the records. Codex also read `89d1137`, the same code, on 77, with no finding.

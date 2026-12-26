@@ -369,8 +369,44 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-11 | 26 Dec 2026 | execution | A stray `rm -f /dev/null` at the end of a check deleted the container's null device, and the next redirect made a plain file in its place. It was seen in the same command's output and put back with `mknod` within a minute. Nothing of the repository was touched | App Manager 18, by the command's own last line |
 | AM18-12 | 26 Dec 2026 | accuracy | DM-132, as first pushed (`89d1137`), gave a rule as words that Nathan approved: "What a member chose is never overwritten". They are the Dev Manager's own, in PF01 1.25 and the carried-items file. He approved the four recommendations, and this is none of them. The question to the Dev Manager rested on it. Breaks PF02-R59, a repeat | App Manager 18, on checking the words against the note of what he approved, before the message went to Nathan |
 | AM18-13 | 26 Dec 2026 | process | Asked Nathan whether it may close pull request 76, a stray one whose commits the manager branch already had. Closing it is housekeeping on GitHub, which is the manager's (OD-58), and it can be undone. Breaks PF02-R45's purpose, a repeat | Nathan (OD-117) |
+| AM18-14 | 26 Dec 2026 | accuracy | Wrote 16:57 UTC in Notion as the time the branches were listed, before the clock was read. It said 16:56. Breaks PF02-R01, a repeat | App Manager 18, by the clock in the same step's output; corrected at once |
+| AM18-15 | 26 Dec 2026 | accuracy | A standing line of Implementation Control still said that the register's copy holds OD-01 to OD-110, after the syncs that added OD-111 to OD-116. Their read-backs did not search for the old last direction. Breaks PF02-R11, a repeat | App Manager 18, on searching for "OD-01 to" for OD-117's sync; corrected in it |
+| AM18-16 | 26 Dec 2026 | completeness | DM-132 recommended the weaker of two ways, and said that a page could hardly explain the other. A page that Nathan had approved that day already explains it. The manager noted that drawing's findings in the same batch, and did not search its words for the question. Breaks PF02-R59, a repeat | Dev Manager 10, DM-132 (BS1) |
+| AM18-17 | 26 Dec 2026 | process | Logged AM18-10 and AM18-13, which reached Nathan, without the section that this log asks for. Breaks PF02-R69, a repeat | Dev Manager 10, DM-132 (BS5) |
 
 ## App Manager 18
+
+### AM18-16 — A question about a page, asked without reading the page (completeness)
+
+- **What happened:** the manager put two ways to the Dev Manager for a set that a member chose, and recommended the one that lets a later answer move it, since "a page can hardly explain" the other. The brand's copy for that very page, approved by Nathan the same day, says in one line that the member's own choice stays. The manager had read the brand's report and carried its open points, and did not look in the drafts for what the page says.
+- **Caught by:** Dev Manager 10, in DM-132.
+- **Effect:** none on the code. Followed, it would have made an approved line untrue.
+- **Correction:** DM-132's words, and correction C1.
+- **Prevention:** PF02-R59 stands. Before a consultation says what a page can or cannot tell a member, search the brand's approved drafts for that page and name the line, or say that there is none.
+
+### AM18-14 and AM18-15 — Two lines in Notion that no check read (accuracy)
+
+- **What happened:** the listing's time was typed a minute ahead of the clock. And the line that gives the register copy's range was left at OD-110 by the syncs that added six directions.
+- **Caught by:** App Manager 18, both.
+- **Effect:** a wrong time for under a minute; a wrong range from the first of those syncs until OD-117's.
+- **Correction:** both lines, in Notion.
+- **Prevention:** PF02-R01 and R11 stand. R11's search for old values starts with "OD-01 to", "AM18-01 to" and "Labels".
+
+### AM18-13 — A question to Nathan that was the manager's own (process)
+
+- **What happened:** a stray pull request stood open and could be merged with one click. The manager saw that nobody needed it, and asked Nathan whether it may close it.
+- **Caught by:** Nathan: *"that is up to you, you are the process manager"* (OD-117).
+- **Effect:** one more thing for him to answer, and two minutes in which the pull request stayed open.
+- **Correction:** closed; OD-117 recorded.
+- **Prevention:** PF02-R45 stands, and OD-117 widens what it is for: what can be undone and touches only how the work is run is done, and then reported in one line.
+
+### AM18-10 — A merge that nobody was named for (process)
+
+- **What happened:** the brand's first request told its session not to merge its pull request in the private documents repository, and did not say who does. The session's report then asked Nathan to merge it.
+- **Caught by:** App Manager 18, on reading the report.
+- **Effect:** a step on GitHub reached Nathan, against OD-58. The pull request was merged by then.
+- **Correction:** the second request told its session to merge its own pull request once Nathan had approved, and it did.
+- **Prevention:** PF02-R45 stands. A prompt that ends in a pull request says who merges it, and never leaves it open.
 
 ### AM18-08 and AM18-09 — A brief that skipped its own rules' searches (completeness)
 

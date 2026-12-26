@@ -1,7 +1,7 @@
 # SV2-S exact-head review prompt — sign-up's answers, with a written threat model
 
 - **Owner:** App Manager 18. Nathan starts this session manually, and relays its report.
-- **Revision 1, 26 December 2026. Held until DM-132 is answered:** its question may change the code under review, and then this prompt gets a new revision.
+- **Revision 1, 26 December 2026. Not to be given.** DM-132's answer changes the code (correction C1). Revision 2 follows C1's verification: the new head, its run, and one question more (DM-132, BS9).
 - **Durable brief:** [SV2-S — Sign-up's answers, and what they start a member with](../planning/sv2-s-sign-up-answers.md), revision 2, "Review plan".
 - **Where the result goes:** the report Nathan relays. The manager records it in the SV2-S record, "Exact-head review of SV2-S", with a disposition for each finding, and in the brief's "Sessions".
 - **Model and reasoning setting** (OD-10, OD-30, OD-33, OD-34, OD-42, OD-90). The reading is the recommendation; it gates nothing, and Nathan picks.

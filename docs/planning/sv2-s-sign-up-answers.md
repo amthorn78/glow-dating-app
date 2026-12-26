@@ -1,7 +1,7 @@
 # SV2-S — Sign-up's answers, and what they start a member with
 
 - **Work ID:** SV2-S (PF01 1.25, §8, "Server slices"; OD-114).
-- **Status: brief, revision 2, 26 December 2026, by App Manager 18.** Dev Manager 10 approved revision 1 with BR1 to BR8 ([DM-131](../continuity/dev-manager/reviews/2026-12-26-dm-131-sv2-s-brief.md), `8ad6853`). This revision holds its words as given, and the manager read it whole after they went in, so it needs no further read. [The prompt](../ephemeral/2026-12-26-sv2-s-prompt.md) follows from it. **Built on 26 December 2026** ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md)); one question on D2 is with the Dev Manager (DM-132), and the exact-head review follows.
+- **Status: brief, revision 3, 26 December 2026, by App Manager 18.** Dev Manager 10 approved revision 1 with BR1 to BR8 ([DM-131](../continuity/dev-manager/reviews/2026-12-26-dm-131-sv2-s-brief.md), `8ad6853`), and settled one question after the build with BS1 to BS9 ([DM-132](../continuity/dev-manager/reviews/2026-12-26-dm-132-sv2-s-a-chosen-set.md), `e676886`). This revision holds both reports' words as given, and the manager read the changed sections after they went in, so it needs no further read. **Built on 26 December 2026** from revision 2 ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md)). [Correction C1](../ephemeral/2026-12-26-sv2-s-c1-prompt.md) brings D2, D3 and D6 to this revision; then comes the exact-head review.
 - **Owner:** Nathan Amthor, by OD-114. **Manager:** App Manager 18. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `046d581` (PR75). Every line cited below was read there.
 - **Nathan's decisions,** 26 December 2026: what sign-up asks, the four presets and what each raises, orientation's list, and whom a member starts with (OD-114, *"approve all"*). [The Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-connection-system-and-sign-up.md) has his words and the tables he approved. "Carried to SV2-S's brief" in [the carried-items file](carried-to-later-items.md) has the list this brief takes up.
@@ -56,7 +56,7 @@ In `set_field` for "looking for", in its transaction, before the recompute:
 
 - **The first answer** writes the main answer's ten rows as the member's priorities, and makes their "looking for" set equal to their own answers. Priorities that they set before it stay, and so does a set that they saved before it.
 - **A later answer that differs** moves each of the two by its own rule:
-  - the set follows while it holds exactly the answers held until now, in any order, which is how Glow set it. One that the member chose themselves and that holds the same is followed too, since it says the same thing;
+  - the set follows while it goes with the answers, which a mark of its own says (D3). It does from Glow's own write, or from the save in which the member made it exactly their answers, until they save another one. **A set of their own stays as they chose it,** also once a later answer makes the two the same (DM-132);
   - the priorities follow while they stand as Glow set them, and only when the first main answer is another one.
 - **With two main answers** the set holds both, and the priorities are the first one's, in the order the member gave them.
 - **Not followed:** a new version of the setting. A member keeps what they started with until their first main answer changes.
@@ -67,18 +67,19 @@ In `set_field` for "looking for", in its transaction, before the recompute:
 
 ### D3 — What the server remembers, and says
 
-Two columns on the preferences row, and one read:
+Three columns on the preferences row, and one read:
 
 - **Whether the member has saved their "show me" sets,** by `set_preferences`, everyone included. One mark for the four, since one command always carries all four.
+- **Whether the "looking for" set goes with the answers.** Glow's write says yes. A "show me" save that changes this set says yes where the new one holds exactly the member's answers, in any order, and no otherwise. One that sends the set back as it is, in any order, leaves the mark as it was. So a save about gender alone never changes whose the set is.
 - **Whose starting points the priorities are:** the main answer's ID, or none. `set_priorities` empties it whenever it writes or clears. The same set again changes nothing, as today, and leaves it.
-- **`OwnStartingPoint`** at `GET api/v1/profile/starting-point`, for its owner alone: the preferences' version; whether the sets were ever saved; whether the "looking for" set still follows the answers; and the answer whose starting points the priorities are, or null. AC2 opens its step on whom they would like to meet by the first. AC3's screens use the other two. Before a profile it is `not_found`, as the preferences' read is.
-- **Withdrawing the sensitive-fields consent** changes neither.
+- **`OwnStartingPoint`** at `GET api/v1/profile/starting-point`, for its owner alone: the preferences' version; whether the sets were ever saved; whether the "looking for" set goes with the answers, by its mark; and the answer whose starting points the priorities are, or null. AC2 opens its step on whom they would like to meet by the first. AC3's screens use the other two. Before a profile it is `not_found`, as the preferences' read is.
+- **Withdrawing the sensitive-fields consent** changes none of the three.
 
-**The report asked for a mark for each set.** One is enough: only "looking for" follows anything, and whether it still does can be told by comparing. A mark for each would have to be in the command too, and `PreferencesIntent` and `OwnPreferences` are also what the samples are built on, which stay until AC3.
+**The report asked for a mark for each set.** One says that the four were saved, and "looking for" alone has a second, since no other set follows anything. Comparing cannot take its place: a set that the member chose can come to hold the same as their answers (DM-132). A mark for each would have to be in the command too, and `PreferencesIntent` and `OwnPreferences` are also what the samples are built on, which stay until AC3.
 
 ### D4 — A set that Glow wrote never blocks a save
 
-`set_preferences` refuses a narrowed set while its field may not be narrowed, and a retired value. A member who sends back the "looking for" set that Glow wrote would meet both, in a save about something else. So a "looking for" set that holds exactly the member's own answers, in any order, is always taken. Every other set is checked as now.
+`set_preferences` refuses a narrowed set while its field may not be narrowed, and a retired value. A member who sends back the "looking for" set that Glow wrote would meet both, in a save about something else. So a "looking for" set that holds exactly the member's own answers, in any order, is always taken, whoever chose it. Every other set is checked as now.
 
 ### D5 — A profile without words
 
@@ -90,7 +91,7 @@ Two columns on the preferences row, and one read:
 
 ### D6 — The migrations
 
-- **0019,** the two columns. **0020,** the seed, reason `OD-114`: version 2 of the two lists, with their pointers moved as a publication moves them, and version 1 of the new setting. Each of the three has its `StaffAudit` row, and no event is emitted, as with the earlier seeds. Two files, as SV2-L and SV3-P have.
+- **0019,** the three columns. **0020,** the seed, reason `OD-114`: version 2 of the two lists, with their pointers moved as a publication moves them, and version 1 of the new setting. Each of the three has its `StaffAudit` row, and no event is emitted, as with the earlier seeds. Two files, as SV2-L and SV3-P have.
 - **Version 1 of each list stays as 0007 wrote it.** `LAUNCH_DEFAULTS` stays version 1. The new content has a constant of its own, which a test holds equal to the seed, and which passes `publication_refusals` against version 1.
 - **It refuses to run** where one of the two pointers is not at version 1.
 - **Its reversal refuses,** with nothing changed, once a later version of any of the three exists or a member's answer was saved under one of them. It looks twice, as 0018 does (DM-121, BH1).
@@ -128,7 +129,7 @@ Every point of "Carried to SV2-S's brief":
 | Orientation's list | D1's pattern: `straight`, `gay`, `lesbian`, `bisexual`, `pansexual`, `asexual`, `demisexual`, `queer`, `questioning`, one pick, each labelled with its own name |
 | The presets as a setting; never a 0 | D1 |
 | One save; never overwritten; not counted | D2 |
-| Which is which | D3, with one mark in place of four |
+| Which is which | D3, with one mark for the four and one for "looking for" alone |
 | A profile without words | D5 |
 | What stays | D7, and "Not in it" |
 | What the brief settles: the tie, and a new version | D1, D2 |
@@ -139,7 +140,7 @@ Every point of "Carried to SV2-S's brief":
 - the words of `operations.py` (`_limits_projection`), `models.py` (`ProfileChange`) and `composed_cases.py` (`limits.the_same_birth_details_ask_for_no_chart`), from the same review;
 - only if this item changes them: `test_birth_details_offline.py` (N4), `test_profile_pointer_order.py` (N-b), `test_sv2r_requirements.py` (nit 1) and `discovery_scan.py` (its docstring, and a suite that reports 0 held and 0 read).
 
-**On to later items:** AC3's pages, with what adding a kind does (DM-131). P07's console lists the new setting, and its B1 (a mandatory field keeps a live value) now also means a main one. P08's export has the two columns. Both are written under their phases in the same batch as this brief.
+**On to later items:** AC3's pages, with what adding a kind does (DM-131). P07's console lists the new setting, and its B1 (a mandatory field keeps a live value) now also means a main one. P08's export has the three columns. Both are written under their phases in the same batch as this brief.
 
 ## What in the earlier tests is expected to change
 
@@ -168,7 +169,7 @@ Every point of "Carried to SV2-S's brief":
 
 1. For each main answer, the first save gives exactly D1's ten rows and number one, and a "looking for" set equal to the answer, with one step of the preferences' version. A repeat of the command changes nothing.
 2. The refusals of D1, each with nothing written: a finer answer alone; one beside another main answer; a value the starting points do not name; `new-friends`.
-3. A changed answer moves the set and the priorities while they stand as Glow set them. After the member saved another set, only the priorities still move. After they saved other priorities, or cleared them, only the set does. A finer answer joins the set and leaves the priorities, and so does a second main one. The two main ones in the other order bring the other one's.
+3. A changed answer moves the set and the priorities while they stand as Glow set them. After the member saved another set, only the priorities still move. After they saved other priorities, or cleared them, only the set does. **A set of their own, wider or narrower than their answers, stays as they chose it:** when a later answer makes the two the same, when the answer then changes again, and after a save about another field. Once they save exactly their answers as the set, it goes with them again. A finer answer joins the set and leaves the priorities, and so does a second main one. The two main ones in the other order bring the other one's.
 4. Two members with the same main answer see each other, whatever finer ones each has, and two with different ones do not, in both collections and at a like. When one adds the other's answer they do, both ways.
 5. **No moment in between:** a profile whose last requirement is this answer is visible with its set and its priorities in place, or not at all. A fault put between the writes leaves none of them.
 6. None of this uses a change of the day's ten. With none left, a changed answer still works.
@@ -195,4 +196,6 @@ Full scope: code, two migrations and the contract.
 - **DM-131** (26 December 2026, `8ad6853`): approved, with BR1 to BR8. The Dev Manager tried D1 to D7 on a copy.
 - **Revision 2** (26 December 2026, App Manager 18): its 26 pairs for this file, by script, each old passage found once. `OwnProfile` may be `visible` without words (D5, D7); each of the two starting points goes by its own rule (D2, check 3); the carried entries that fall due; and the earlier tests from the trial.
 - **The implementation session** (26 December 2026, from the prompt at `70eb1bb`): code head `24a3f9b`, run 51975035211, fourteen of fourteen jobs. The manager verified it and merged it into its branch ([the record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md)).
-- **DM-132** (26 December 2026): whether a set that the member chose, and that comes to match their answers later, goes with them (D2). Awaited.
+- **DM-132** (26 December 2026, `e676886`): a set that the member chose stays theirs, also when a later answer makes the two the same. The server remembers whose it is by a mark, `looking_for_follows`. The Dev Manager tried it on a copy.
+- **Revision 3** (26 December 2026, App Manager 18): its eleven pairs for this file, by script, each old passage found once (D2, D3, D4, D6, check 3, two tables).
+- **C1** (26 December 2026): [its prompt](../ephemeral/2026-12-26-sv2-s-c1-prompt.md), one session, before the exact-head review.

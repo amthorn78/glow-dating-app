@@ -601,7 +601,8 @@ count in the order.
   saved, and nothing else breaks. Put a new main answer in this setting first and in the list second.
 - **Retiring an answer is the list's to do.** Whoever holds it keeps it and stays matchable by it. **Keep
   at least one live main answer in the list:** with none, nobody can save "looking for", and no fixed
-  limit refuses that yet.
+  limit refuses that yet. **And give that list no pick limit of 1:** no finer and no second answer
+  could then be saved, and no fixed limit refuses that either.
 
 ## Reproduce and later activation
 
