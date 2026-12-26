@@ -201,19 +201,19 @@ Each suite's own scans were clean. No failed first attempt of an installer was f
 | Way | What was found |
 |---|---|
 | **A chosen set that comes to match by itself** | Somebody who looks for romance chooses to see romance and friendship. Later they add friendship to their answer, so the two now say the same. When they then drop romance, the set follows, and romance goes from it. D2's words allow it ("one that the member chose themselves and that holds the same is followed too"), but it is a choice made before the match and lost after it. Shown offline; nothing outside that rule |
-| The other member's side | A set that follows changes whom the member sees and who sees them in one commit. A page or a like in between is refused as stale, as after any save |
+| The other member's side | A set that follows changes whom the member sees and who sees them in one commit. The member's own open pages are stale from then on. Somebody else's open page is not: from its next part on it leaves the member out, if the two no longer fit. What was sent before, or is on its way, still shows them. A like is judged by the rule when it is saved |
 | A set of Glow's while the field may not be narrowed | It is stored, and discovery passes over it, as over any other. Switching narrowing on again puts it in force |
 | An answer that staff retire | Its holders keep it and still match on it. A new member cannot join them |
 | An old command sent again | Within a day its key replays, and moves nothing. After that its expected version is old |
 | The same ten saved by the member | No change, so they stay Glow's, and a new first answer moves them. By SV3-P's D7 and the brief's D3 |
 | The withdrawal of the sensitive-fields consent | It touches neither the answer, nor its set, nor the two columns |
-| A main answer made a finer one by a publication | Nobody's rows move. The member's next save is by the new setting |
+| A main answer made a finer one by a publication | As built, two people with different main answers could then share it, and match. Correction C2 refuses such a version (DM-133) |
 | A pick limit of 1 on "looking for" | The console can publish one. Then no finer and no second answer can be saved. For P07's page |
-| `profile.starting_points` missing or broken | Every save that reads the catalog is `policy_unresolved`, as with each of its other settings. A date under 18 still resets |
+| `profile.starting_points` missing, or its pointer naming no version of it | Every save that reads the catalog is `policy_unresolved`, as with each of its other settings. A date under 18 still resets |
 
 **Also worth a look:**
 
-- **A profile that lacked its words alone** is complete by the new rule, and stays `incomplete` until its owner's next save, as with any requirement that lapses or falls away without a write. Nobody is in that state: nothing is deployed.
+- **A profile that lacked its words alone** is complete by the new rule, and stays `incomplete` until the next write of one of the requirements, as with any requirement that lapses or falls away without a write. Nobody is in that state: nothing is deployed.
 - **`set_field` locks one row more,** the preferences, after the field's own. The consent's withdrawal takes the two the other way round; both hold the account's row first, so they cannot meet.
 - **`starting_answer` has no constraint in the table,** and nor has its agreement with the ten rows. The writer holds both, as it does all ten or none.
 - **The seed's audit rows** have the action `seed_launch_default`, with 1 and 2 as the versions of the two lists.
@@ -448,4 +448,17 @@ App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line,
 | R1, should fix; OD-21 | The concurrency run failed three times of three on the reviewer's machine: three or four waits for an account's row met their 5 seconds. On `main` it passed, once | **The failure is right; its cause is not known.** The same limit was met in two reviews before SV2-S existed, of SV5 C2 and of SV2-L. In CI the run has passed each time since SV2-S began. To the Dev Manager |
 | Nits | Seven on words and small tests; and three limits: what the priorities show after a publication, a form filled in on one phone while another changes the answer, and rows older than 0019 | To the Dev Manager, with a proposal for each |
 
-**Next:** [DM-133](../../ephemeral/2026-12-26-dm-133-sv2-s-review.md), on the forms of the correction; then correction C2.
+**The Dev Manager's answer, DM-133** (`d5f812d`), is accepted as written:
+
+| Finding | Disposition |
+|---|---|
+| B1, S1 | **C2:** a new version of the setting keeps every answer of the version before it in its place. The Dev Manager tried 400 sequences of random publications: with the rule nobody shares an answer without sharing a main one |
+| S2 | **C2:** the clearing stays, by `priority_day`, which nothing may ever empty |
+| S3 | **C2:** the case reads every event that its exchange wrote and says how many, with a control for each place |
+| S4 | **Corrected in this record,** in the Dev Manager's words |
+| R1 | **Not brought by SV2-S:** the same limit was met in 2 of 5 runs before it, in the same environment, and never in 88 runs of CI that it read, nine of them with SV2-S's code. Whether SV2-S makes it likelier is measured beside C2: ten runs by the review's own session, five on `main` and five on `f091ff7`, in turns. **The rule, set before the first run:** SV2-S's side is clearly worse if it meets the limit in at least three runs more, or if its five runs have ten or more waits over a second together and at least twice as many as `main`'s. Then it goes to the Dev Manager before the merge, and also if neither side has such a wait. The cause is an item of its own, M11 |
+| Nits | N1, N4 and the code's part of N6 in C2; N3, N7 and the rest of N6 by the manager, with this batch, and N7's part in the guides with C2; N2 and N5 carried, each to its file's next change |
+| Limits | "At launch" goes into D8. A page filled in on one phone while another changes the answer is carried to AC3 |
+| Two nits on `main` | May be public (BT8). **One:** the value scans can still count a clean run, where a held date's eight digits are the first eight characters of a random identifier, one chance in 2 to the power of 32 for one date and one identifier. A stated limit, with no change. **Two:** `Preferences.policy_version` also moves with a save of the filters, and does not move when the sensitive-fields consent is taken back. The data model says so from this batch on, and the model's comment with C2 |
+
+**Next:** [correction C2](../../ephemeral/2026-12-26-sv2-s-c2-prompt.md), and its delta review.
