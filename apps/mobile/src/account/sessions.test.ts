@@ -63,6 +63,23 @@ test('the new refresh token is stored before the new access token is used, and b
   assert.ok(store.entries.get('glow.session.1')!.includes(server.sessions[0]!.refresh));
 });
 
+for (const at of ['a refresh', 'a sign-in'] as const) test(`a request that comes while the new refresh token of ${at} is being written does not go out before the write is over`, async () => {
+  const { server, store, clock, open, signedIn } = world(), { account, sessions } = await (at === 'a refresh' ? signedIn() : open());
+  clock.move(RUN_OUT);
+  let stored = () => undefined as void, held = false;
+  const write = store.write.bind(store);
+  store.write = async (name, value) => { if (!held) { held = true; await new Promise<void>(resolve => { stored = resolve; }); } await write(name, value); };
+  const before = server.count(ACCESS), first = at === 'a refresh' ? sessions.ask('access') : account.signIn('someone@example.invalid', 'a long password');
+  await settle(); await settle();
+  assert.equal(held, true);
+  const late = sessions.ask('access');
+  await settle(); await settle();
+  assert.equal(server.count(ACCESS), before);
+  stored(); await first;
+  assert.equal((await late).kind, 'data');
+  assert.ok(store.entries.get('glow.session.1')!.includes(server.sessions[0]!.refresh));
+});
+
 test('a refresh whose answer is lost is sent once more, with the same token, and then the person is asked to sign in', async () => {
   const { server, clock, signedIn, entries } = world();
   const { account, sessions } = await signedIn();
@@ -388,6 +405,132 @@ test('the same order holds when an earlier sign-out ends while the entries are b
   await Promise.all([front, leaving]);
   const { writes, most } = written(store.log);
   assert.deepEqual([writes.slice(0, 3), most, account.getSnapshot().kept], [['session.1:open', 'session.1:ending', 'session.2:open'], 1, true]);
+});
+
+// One rule for the order of the writes (DM-128): an open session gets its name at the end of a load alone. N1 to N5 are the Dev Manager's own cases.
+type W = ReturnType<typeof world>;
+/** The most entries that said open at any one write. */
+const watch = (store: W['store']) => { let most = 0; const write = store.write.bind(store); store.write = async (n, v) => { await write(n, v); most = Math.max(most, [...store.entries].filter(([m, w]) => m.startsWith('glow.session') && w.includes('"state":"open"')).length); }; return () => most; };
+/** Holds the next operation on a name until it is let go. */
+const hold = (store: W['store'], act: 'read' | 'remove', name: string) => { let go = () => undefined as void; const real = (store[act] as (n: string) => Promise<never>).bind(store); (store as unknown as Record<string, unknown>)[act] = async (n: string) => { if (n === name) await new Promise<void>(r => { go = r; }); return real(n); }; return () => go(); };
+const entry = async ({ server }: W, state: 'open' | 'ending') => { const { meta } = await (await server.fetch(`${ORIGIN}/_allauth/app/v1/auth/login`, { method: 'POST', headers: {}, body: '{"email":"old@example.invalid"}' })).json() as { meta: { refresh_token: string } }; return JSON.stringify({ v: 1, state, refresh: meta.refresh_token }); };
+const turns = async (n: number) => { for (let i = 0; i < n; i++) await settle(); };
+
+/** An older entry that says open, and an app that could read none of them: the person has chosen to sign in anew. */
+const unread = async (w: W, name: string) => { w.store.entries.set(name, await entry(w, 'open')); w.store.refuses = () => true; const { account } = await w.open(); account.signInInstead(); return account; };
+const stored = (account: Awaited<ReturnType<typeof unread>>, most: () => number) => { const { step, kept } = account.getSnapshot(); assert.deepEqual([most(), step, kept], [1, 'signed_in', true]); };
+
+test('an older entry is marked first when a name is freed while the front has not reached that entry (the review)', async () => {
+  const w = world(), { server, store } = w, account = await unread(w, 'glow.session.4');
+  await account.signIn('b@example.invalid', 'pw');
+  let end = () => undefined as void;
+  server.upset(SIGN_OUT, async found => { await new Promise<void>(resolve => { end = resolve; }); return found; });
+  const leaving = account.signOut(); await turns(4);
+  await account.signIn('c@example.invalid', 'pw');
+  store.refuses = () => false;
+  const most = watch(store), go = hold(store, 'read', 'glow.session.3'), front = account.front();
+  await turns(2); end(); await turns(6); go();
+  await Promise.all([front, leaving]); await turns(4);
+  stored(account, most);
+});
+test('... when someone signs in while the front still reads the entries', async () => {
+  const w = world(), { store } = w, account = await unread(w, 'glow.session.4');
+  store.refuses = () => false;
+  const most = watch(store), go = hold(store, 'read', 'glow.session.4'), front = account.front();
+  await turns(2);
+  const signing = account.signIn('b@example.invalid', 'pw');
+  await turns(8); go();
+  await Promise.all([front, signing]); await turns(2);
+  stored(account, most);
+});
+test('... when someone signs in after the front could read every entry but that one, which answers by then', async () => {
+  const w = world(), { store } = w, account = await unread(w, 'glow.session.4');
+  store.refuses = (_, name) => name === 'glow.session.4';
+  await account.front();
+  store.refuses = () => false;
+  const most = watch(store);
+  await account.signIn('b@example.invalid', 'pw'); await turns(2);
+  stored(account, most);
+});
+test('... when that entry did not answer the front, and the sign-in is made before the front has asked for the last one: it is asked for again', async () => {
+  const w = world(), { store } = w, account = await unread(w, 'glow.session.1');
+  store.refuses = (_, name) => name === 'glow.session.1';
+  const most = watch(store), go = hold(store, 'read', 'glow.session.4'), front = account.front();
+  await turns(4); store.refuses = () => false;
+  const signing = account.signIn('b@example.invalid', 'pw');
+  await turns(4); go();
+  await Promise.all([front, signing]); await turns(2);
+  stored(account, most);
+});
+test('... when there are two of them, and the front has read the last entry before both are marked', async () => {
+  const w = world(), { store } = w;
+  for (const name of ['glow.session.1', 'glow.session.2']) store.entries.set(name, await entry(w, 'open'));
+  store.refuses = (_, name) => name === 'glow.session.4';
+  const { account } = await w.open(); account.signInInstead(); store.refuses = () => false;
+  const most = watch(store), go = hold(store, 'read', 'glow.session.4'), front = account.front();
+  await turns(2);
+  const signing = account.signIn('b@example.invalid', 'pw');
+  await turns(4); go();
+  await Promise.all([front, signing]); await turns(2);
+  stored(account, most);
+});
+test('a session that is over by the time its sign-out could be stored leaves alone the name that somebody else has by then', async () => {
+  const w = world(), { server, store, entries } = w; store.refuses = () => true;
+  const { account } = await w.open(); account.signInInstead(); await account.signIn('a@example.invalid', 'pw');
+  store.refuses = (_, name) => name === 'glow.session.4';
+  let written = () => undefined as void, held = false;
+  const write = store.write.bind(store);
+  store.write = async (name, value) => { if (!held) { held = true; await new Promise<void>(resolve => { written = resolve; }); } await write(name, value); };
+  const leaving = account.signOut(); await turns(2);
+  assert.equal(held, true);
+  // The front has the last entry asked for again, and that takes its time. Meanwhile the first session ends, and the next person signs in.
+  store.refuses = () => false;
+  const go = hold(store, 'read', 'glow.session.4'), front = account.front(); written(); await turns(2);
+  const signing = account.signIn('b@example.invalid', 'pw'); await turns(8); go();
+  await Promise.all([leaving, front, signing]); await turns(4);
+  assert.deepEqual([server.sessions.map(({ alive }) => alive), entries()], [[false, true], { 'glow.session.1': { v: 1, state: 'open', refresh: server.sessions[1]!.refresh } }]);
+  assert.equal(account.getSnapshot().kept, true);
+});
+test('N1 a refresh, while the front still reads the entries: "Try again" pressed after five minutes', async () => {
+  const w = world(), { server, store, clock } = w; store.entries.set('glow.session.4', await entry(w, 'open')); store.refuses = () => true;
+  const { account } = await w.open(); account.signInInstead(); server.upset('account/access', 'never'); await account.signIn('b@example.invalid', 'pw');
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept], ['unreachable', false]);
+  clock.move(300_000); store.refuses = () => false; const most = watch(store), go = hold(store, 'read', 'glow.session.4');
+  const front = account.front(); await turns(4); const again = account.tryAgain(); await turns(8); go(); await Promise.all([front, again]); await turns(8);
+  assert.deepEqual([most(), account.getSnapshot().step, account.getSnapshot().kept], [1, 'signed_in', true]);
+});
+test('N2 a name that is freed after a load that could not read an older entry, which answers by then', async () => {
+  const w = world(), { server, store } = w; for (const n of [1, 2, 3]) store.entries.set(`glow.session.${n}`, await entry(w, 'ending')); store.entries.set('glow.session.4', await entry(w, 'open'));
+  store.refuses = (act, name) => act === 'read' && name === 'glow.session.4';
+  // Nothing that would end a session is answered yet.
+  let ends = false; const real = server.fetch; Object.assign(server, { fetch: async (url: string, init: RequestInit) => { if (!ends && /tokens\/refresh$|auth\/session$/.test(url)) throw new TypeError('no connection'); return real(url, init); } });
+  const { account, sessions } = await w.open(); await sessions.finish(); account.signInInstead(); await account.signIn('b@example.invalid', 'pw'); await turns(8);
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept], ['signed_in', false]);
+  store.refuses = () => false; ends = true; const most = watch(store);
+  for (let i = 0; i < 12 && !account.getSnapshot().kept; i++) { await sessions.ask('access'); await turns(8); }
+  assert.deepEqual([most(), account.getSnapshot().step, account.getSnapshot().kept], [1, 'signed_in', true]);
+});
+test('N3 someone else signs in while the mark of the sign-out is still on its way, and the front has queued a turn for the name they get', async () => {
+  const w = world(), { store } = w; store.entries.set('glow.session.1', await entry(w, 'open')); store.entries.set('glow.session.2', await entry(w, 'ending'));
+  const go = hold(store, 'remove', 'glow.session.2'), { account } = await w.open(); await turns(12);
+  assert.equal(account.getSnapshot().step, 'signed_in');
+  const most = watch(store), front = account.front(); await turns(2);
+  const leaving = account.signOut(), signing = account.signIn('b@example.invalid', 'pw'); await turns(8); go(); await turns(8); go();
+  await Promise.all([front, leaving, signing]); await turns(8);
+  assert.deepEqual([most(), account.getSnapshot().step, account.getSnapshot().kept], [1, 'signed_in', true]);
+});
+test('N4 with one name free, the sign-in that is open has it, and not one that was signed out without a name', async () => {
+  const w = world(), { server, store } = w; for (const n of [1, 2, 3]) store.entries.set(`glow.session.${n}`, await entry(w, 'ending')); store.refuses = () => true;
+  const { account } = await w.open(); account.signInInstead(); await account.signIn('a@example.invalid', 'pw');
+  server.upset('auth/session', ...Array(40).fill('never')); server.upset('tokens/refresh', ...Array(80).fill('never'));
+  await account.signOut(); await account.signIn('b@example.invalid', 'pw'); store.refuses = () => false; await account.front(); await turns(8);
+  assert.deepEqual([account.getSnapshot().kept, store.entries.get('glow.session.4')?.includes(server.sessions.at(-1)!.refresh)], [true, true]);
+});
+test('N5 one that was signed out without a name is stored at the front, at the recovery step too', async () => {
+  const w = world(), { server, store, entries } = w; store.refuses = () => true; const { account } = await w.open(); account.signInInstead(); await account.signIn('a@example.invalid', 'pw');
+  server.upset('auth/session', ...Array(40).fill('never')); server.upset('tokens/refresh', ...Array(80).fill('never')); await account.signOut(); account.recover('x@example.invalid');
+  store.refuses = () => false; await account.front(); await turns(4);
+  assert.deepEqual(Object.values(entries()).map(({ state }) => state), ['ending']);
 });
 
 test('a sign-out whose mark cannot be written says so, goes on, and is marked at the front', async () => {

@@ -45,6 +45,7 @@ export class Sessions {
   /** Somebody has signed in since the app started. An entry that can only be read after that is not opened over them. */
   #begun = false;
   #loading: Promise<boolean> | null = null;
+  #again = false;
   #finishing: Promise<void> | null = null;
   #asked = false;
   /** Told when the server has ended the open session, and when anything that `leaving` says may have changed. */
@@ -63,9 +64,10 @@ export class Sessions {
   }
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
 
-  /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. False while one is still unread. */
-  load(): Promise<boolean> { return this.#loading ??= this.#load().finally(() => { this.#loading = null; }); }
+  /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. One asked for while another is under way starts after that one, and both end with it. False while one is still unread. */
+  load(): Promise<boolean> { this.#again = true; return this.#loading ??= this.#load().then(all => { this.#loading = null; return this.#again ? this.load() : all; }); }
   async #load(): Promise<boolean> {
+    this.#again = false;
     let all = true;
     for (const name of SESSION_NAMES) {
       if (this.#vault.known(name)) continue;
@@ -95,7 +97,7 @@ export class Sessions {
     this.#current = session;
     this.#found = [];
     this.#begun = true;
-    for (const earlier of before) await this.#leave(earlier);
+    await Promise.all(before.map(earlier => this.#leave(earlier)));
     await this.#save(session);
     session.access = { token: pair.access, since };
   }
@@ -151,7 +153,7 @@ export class Sessions {
     if (this.#current) this.#current.quiet = null;
     await this.#vault.retry();
     // One without a name has no write to try again: the entries are read, at whatever step the person is.
-    if (this.#current && !this.#current.name) await this.load();
+    if (this.#begun) await this.load();
     this.onChanged();
   }
 
@@ -192,19 +194,24 @@ export class Sessions {
   }
 
   /**
-   * Stores a sign-in that found no name free, once one is. What was found open is marked first, so
-   * that no stop leaves two entries that both say `open`.
+   * The one place where a session gets a name, whoever is open first: the end of a load, when every unread entry
+   * has been asked for, what says `open` is marked and secure storage has nothing left to do. So no stop leaves two
+   * entries that both say `open`, but in two cases: an older one was asked for in this same load and did not
+   * answer, or secure storage refused one write or one deletion and took the next.
    */
   async #place(): Promise<void> {
-    if (!this.#current || this.#current.name) return;
-    for (const earlier of this.#found.splice(0)) await this.#leave(earlier);
-    if (this.#current && !this.#current.name) await this.#save(this.#current);
+    while (await this.#vault.rest(() => {
+      const session = [this.#current, ...this.#ending].find(each => each?.name === null), name = SESSION_NAMES.find(each => this.#vault.empty(each));
+      if (this.#again || !session || !name) return false;
+      session.name = name;
+      return this.#save(session).then(() => true);
+    }));
   }
 
-  /** False means that secure storage has not taken it, or that no name was free. */
+  /** False means that secure storage has not taken it, or that no name was free: a load gives it one. */
   async #save(session: Session): Promise<boolean> {
-    session.name ??= SESSION_NAMES.find(name => this.#vault.empty(name)) ?? null;
-    const taken = session.name !== null && await this.#vault.keep(session.name, writeSession(session));
+    if (!session.name) await this.load();
+    const taken = session.name !== null && !session.over && await this.#vault.keep(session.name, writeSession(session));
     this.onChanged();
     return taken;
   }
@@ -259,7 +266,7 @@ export class Sessions {
     if (wasOpen) this.onEnded();
     if (session.name) await this.#vault.keep(session.name, null);
     // A sign-in that found every name taken can have this one now.
-    await this.#place();
+    if (this.#begun) await this.load();
     this.onChanged();
   }
 }

@@ -11,7 +11,7 @@ test('the layout\'s guard renders routes only in a development bundle, in fixtur
   }
 });
 
-test('the root layout gates every route on that guard, with __DEV__ and the inlined public mode (M05 finding 17)', () => {
+test('the root layout gates every route on that guard, with __DEV__ and the public mode of the bundle itself (M05 finding 17)', () => {
   // Nothing can import the layout in Node (it imports Expo Router), so its gate is read from source.
   const source = readFileSync(new URL('../app/_layout.tsx', import.meta.url), 'utf8');
   const layout = source.slice(source.indexOf('export default function RootLayout()'));

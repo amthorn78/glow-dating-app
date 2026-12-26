@@ -20,7 +20,7 @@ export type AccountState = Readonly<{
   doing: Doing | null;
   /** `id` tells one notice from the same words said again. */
   notice: Readonly<{ key: NoticeKey; id: number }> | null;
-  /** The address typed last, in memory alone, for the steps that ask for it again. */
+  /** The address typed last, in memory alone, for the steps that ask for it again. A sign-out that the person asks for empties it. */
   address: string;
   leaving: 'waiting' | 'unsaved' | null;
   /** Whether the sign-in will outlive the app. */
@@ -46,6 +46,8 @@ export class Account {
   #notices = 0;
   #running: object | null = null;
   #started = false;
+  /** Whoever signs in past an unread entry, or leaves recovery, has shown that they have an account. */
+  known = false;
 
   constructor({ api, sessions, vault, clock }: { api: GlowApi; sessions: Sessions; vault: Vault; clock: Clock }) {
     this.#api = api; this.#sessions = sessions; this.#vault = vault; this.#clock = clock;
@@ -225,6 +227,7 @@ export class Account {
   /** Back to account entry from any step before a sign-in. A code that was asked for is given up. */
   async leave(): Promise<void> {
     if (this.#state.doing || !['verify', 'verify_again', 'recover', 'recover_code', 'recover_password'].includes(this.#state.step)) return;
+    this.known = this.#state.step.startsWith('recover');
     this.#show({ step: 'signed_out', notice: null });
     await this.#dropCode();
   }
@@ -235,13 +238,13 @@ export class Account {
     return true;
   }
   /** From an entry that could not be read: the person signs in anew, and what is there is ended once it can be read. */
-  signInInstead(): void { if (this.#state.step === 'unread' && !this.#state.doing) this.#show({ step: 'signed_out', notice: null }); }
+  signInInstead(): void { if (this.#state.step === 'unread' && !this.#state.doing) { this.known = true; this.#show({ step: 'signed_out', notice: null }); } }
 
   /** Every private screen closes before anything is stored or sent. */
   async signOut(): Promise<void> {
     if (!this.#sessions.open) return;
     this.#running = null;
-    this.#show({ step: 'signed_out', doing: null, notice: 'signed_out' });
+    this.#show({ step: 'signed_out', doing: null, notice: 'signed_out', address: '' });
     await this.#sessions.signOut();
   }
 
@@ -251,7 +254,6 @@ export class Account {
     // The address is confirmed, so no message about it is sent again, and no limit is one of messages.
     this.#mailed = null;
     await this.#sessions.begin(pair, since);
-    await this.#sessions.load();
     // In this order, so that a stop between the two leaves a sign-in and never neither.
     await this.#dropCode();
     this.#show({ step: 'opening' });

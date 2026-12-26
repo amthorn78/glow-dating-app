@@ -72,6 +72,8 @@ async function confirm(page: Page, { address }: Person) {
   await type(page, 'code', await mailedCode(address)); await press(page, 'submit');
   await expect(screen(page, 'signed-in')).toBeVisible();
 }
+/** Which of the two the form of account entry is on. */
+const opensOn = (page: Page, mode: 'create' | 'sign-in') => expect(active(page, `mode-${mode}`)).toBeChecked();
 /** An address opened inside the app, as a link would open it: no reload, so a sign-in stays. */
 const open = (page: Page, path: string) => page.evaluate(target => { window.history.pushState(null, '', target); window.dispatchEvent(new PopStateEvent('popstate', { state: null })); }, path);
 
@@ -88,6 +90,8 @@ test('sign up, enter the mailed code, sign out, sign in, recover with a mailed c
   await expect(page).toHaveURL(/\/account$/);
   await says(page, 'signed_out');
   await expect(active(page, 'account-leaving')).toHaveCount(0);
+  // Whoever has the phone next does not read who left.
+  await expect(active(page, 'email')).toHaveValue(''); await opensOn(page, 'sign-in');
   await details(page, person, 'sign-in');
   await expect(screen(page, 'signed-in')).toBeVisible();
   await press(page, 'sign-out');
@@ -118,7 +122,7 @@ test('a reload signs out here, since what stands in for a phone\'s secure storag
   await expect(screen(page, 'account')).toBeVisible();
 });
 
-test('every other address of the app is closed at each step, by a link and when it is typed', async ({ page }) => {
+test('every other address of the app is closed at four of the steps, by a link and when it is typed', async ({ page }) => {
   test.info().annotations.push({ type: 'loads again' });
   const others = [...SAFE_ROUTES, '/_sitemap', '/no-such-screen', '/account?x=1', '/verify#x', '/?x=1'];
   const closed = async (at: string, name: string) => {
@@ -132,9 +136,9 @@ test('every other address of the app is closed at each step, by a link and when 
   // Typed into the browser, the proof's file server answers it itself: no file, and so the server's own 404.
   for (const path of ['/account', '/profile', '/development', '/no-such-screen']) expect((await page.request.get(path)).status(), path).toBe(404);
   await page.goto('/');
-  await closed('/account', 'account');
+  await closed('/account', 'account'); await opensOn(page, 'create');
   await press(page, 'recover'); await closed('/recovery', 'recovery');
-  await press(page, 'leave');
+  await press(page, 'leave'); await opensOn(page, 'sign-in');
   await details(page, member, 'sign-in'); await closed('/', 'signed-in');
   await press(page, 'sign-out');
   await room('auth/signup', 1);
@@ -342,7 +346,7 @@ test('at 320 points, with text and its letter spacing at 200%, the six screens h
   };
   await holds('entry', 'error');
   await lock({ read: false });
-  await press(page, 'sign-in-instead'); await holds('account', 'title');
+  await press(page, 'sign-in-instead'); await opensOn(page, 'sign-in'); await holds('account', 'title');
   const person = { address: newAddress(), password: newPassword() };
   await details(page, { ...person, password: '' }, 'create'); await holds('account', 'error');
   await details(page, { ...person, password: newPassword().slice(0, 9) }, 'create'); await says(page, 'password_short'); await holds('account', 'error');

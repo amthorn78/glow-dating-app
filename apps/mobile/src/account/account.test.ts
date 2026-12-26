@@ -127,6 +127,35 @@ test('Android\'s back button goes back one step, and is the phone\'s own where t
   assert.equal(account.back(), false);
 });
 
+test('a sign-out that the person asks for empties the address; a session that the server ended keeps it', async () => {
+  const ways = {
+    'the person': async ({ account }: Awaited<ReturnType<World['open']>>) => { await account.signOut(); },
+    'the server, at a refresh': async ({ sessions }: Awaited<ReturnType<World['open']>>, { server, clock }: World) => { server.end(server.sessions[0]!); clock.move(300_000); await sessions.ask('access'); },
+    'the server, by a second 401': async ({ sessions }: Awaited<ReturnType<World['open']>>, { server }: World) => { const no = () => ANSWERS.error(401, 'unauthenticated'); server.upset('account/access', no, no); await sessions.ask('access'); await sessions.finish(); },
+  };
+  for (const [who, end] of Object.entries(ways)) {
+    const made = world(), client = await made.signedIn();
+    assert.equal(client.account.getSnapshot().address, EMAIL);
+    await end(client, made);
+    assert.deepEqual([client.account.getSnapshot().step, client.account.getSnapshot().address], ['signed_out', who === 'the person' ? '' : EMAIL], who);
+  }
+});
+
+test('whoever leaves recovery, by its button or by Android\'s back, or signs in past an unread entry is known to have an account; at a first start and after a sign-up nobody is', async () => {
+  for (const [step, known] of [['signed_out', false], ['verify', false], ['recover', true], ['recover_code', true], ['recover_password', true]] as const) for (const way of ['leave', 'back'] as const) {
+    const account = await AT[step]!(world());
+    assert.equal(account.known, false, step);
+    await account[way](); await settle();
+    assert.deepEqual([account.getSnapshot().step, account.known], ['signed_out', known], `${step}, ${way}`);
+  }
+  const { store, open } = world();
+  store.refuses = () => true;
+  const { account } = await open();
+  assert.deepEqual([account.getSnapshot().step, account.known], ['unread', false]);
+  account.signInInstead();
+  assert.equal(account.known, true);
+});
+
 test('an address or a password left empty, and a code that no mail holds, go nowhere', async () => {
   const { server, open } = world(), { account } = await open();
   await account.signUp('  ', PASSWORD); assert.deepEqual(said(account), ['signed_out', 'address_missing']);

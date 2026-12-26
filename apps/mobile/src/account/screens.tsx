@@ -80,8 +80,8 @@ export function EntryScreen() {
 /** `/account`: sign-up and sign-in. */
 export function DetailsScreen() {
   const { account, state } = useAccount(), busy = state.doing !== null;
-  // Somebody who was signed in a moment ago, or has just saved a password, comes to sign in.
-  const [mode, setMode] = useState<'create' | 'sign_in'>(state.notice ? 'sign_in' : 'create');
+  // Somebody who was signed in a moment ago, has just saved a password or is known to have an account comes to sign in.
+  const [mode, setMode] = useState<'create' | 'sign_in'>(state.notice || account.known ? 'sign_in' : 'create');
   const [email, setEmail] = useState(state.address);
   const create = mode === 'create';
   const password = useSent(value => create ? account.signUp(email, value) : account.signIn(email, value));

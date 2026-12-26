@@ -1,0 +1,198 @@
+"""AC1-B C2 (DM-128, BO4), with no database and no server: what the journey's job shows.
+
+Each step of ``app-journey`` that can show a run's output is run as the workflow writes it, on
+stand-ins for its commands, in a tree made for the test. The stand-ins print a made-up value of the
+run, and the test looks for that value in what the job's log would hold. So another line that prints
+is seen too, wherever it stands.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from tests.test_composed_offline import Secrets
+from tests.test_identity_offline import workflow_step
+
+JOB = "app-journey"
+# What the run prints, and what only the server's own log holds.
+VALUE = "synthetic-value-of-the-run"
+SERVED = "synthetic-value-of-the-server"
+PREPARED = "AC1: apply the reviewed migrations from zero"
+CLIENT = "AC1: run the app's client against the server"
+BROWSER = "AC1: walk the journey in a browser"
+STOPPED = "AC1: stop the server"
+# How a scan ends: clean, not clean, and one that cannot run (no such command, or its own refusal).
+CLEAN, ENDS_BADLY = 0, (1, 3, 127)
+
+NPM = """#!/bin/bash
+printf '✔ one case ran with %s\\n  ✓  another\\n✖ a third\\n  ✘  a fourth\\n' "{value}"
+echo "{value}" >&2
+exit {run}
+"""
+# The journey's own scan. It names the file it was given, so that a scan of another file is seen.
+NODE = """#!/bin/bash
+echo "journey scan of ${{@: -1}}" >> "{calls}"
+[ "$1" = journey/scan.ts ] || exit 9
+exit {scan}
+"""
+PYTHON = """#!/bin/bash
+case "$*" in
+  *composed_scan*) echo "job scan of ${{@: -1}}" >> "{calls}"; exit {job_scan} ;;
+  *"django migrate"*) echo "migrated {value}"; echo "{value}" >&2; exit {run} ;;
+  *composed-serve*) echo '{{"event": "{event}"}}'; echo "{served}" | tee /dev/stderr ;;
+  *) exit 9 ;;
+esac
+"""
+
+
+class ShownOutputTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.secrets = Secrets()
+        self.addCleanup(self.secrets.close)
+        self.dir = self.secrets.job
+        (self.dir / "identity").write_text("glow-app:" + "b" * 32 + "\n", encoding="ascii")
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.app = self.root / "apps" / "mobile"
+        self.proof = self.root / "proofs" / "postgres-ordering"
+        for made in (self.app, self.proof, self.root / "bin"):
+            made.mkdir(parents=True)
+        self.calls = self.root / "calls"
+
+    def ran(
+        self,
+        name: str,
+        *,
+        run: int = 0,
+        scan: int = 0,
+        job_scan: int = 0,
+        event: str = "composed_serving",
+    ) -> tuple[int, str]:
+        """The step's whole script, and the log that it leaves."""
+        self.calls.write_text("", encoding="utf-8")
+        # The browser's step waits a minute from this moment, which is long past.
+        (self.dir / "client-finished").write_text("0\n", encoding="ascii")
+        for command, text in (
+            ("npm", NPM),
+            ("node", NODE),
+            ("python", PYTHON),
+            ("sleep", "#!/bin/bash\n"),
+        ):
+            script = self.root / "bin" / command
+            script.write_text(
+                text.format(
+                    value=VALUE,
+                    served=SERVED,
+                    event=event,
+                    calls=self.calls,
+                    run=run,
+                    scan=scan,
+                    job_scan=job_scan,
+                ),
+                encoding="utf-8",
+            )
+            script.chmod(0o700)
+        done = subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", self.script(name)],
+            cwd=self.proof if name == PREPARED else self.app,
+            env={
+                "PATH": f"{self.root / 'bin'}:/usr/bin:/bin",
+                "HOME": str(self.root),
+                "LANG": "C.UTF-8",
+                "DIR": str(self.dir),
+            },
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        return done.returncode, done.stdout + done.stderr
+
+    def script(self, name: str) -> str:
+        return workflow_step(JOB, name).split("        run: |\n", 1)[1]
+
+    def scans(self) -> list[str]:
+        return self.calls.read_text(encoding="utf-8").splitlines()
+
+    def test_an_output_is_shown_once_both_scans_of_it_are_clean(self) -> None:
+        for name, log in ((CLIENT, "journey-client.log"), (BROWSER, "journey-browser.log")):
+            with self.subTest(step=name):
+                status, shown = self.ran(name)
+                self.assertEqual(status, 0, shown)
+                self.assertEqual(shown.count(VALUE), 2)
+                self.assertEqual(
+                    self.scans(),
+                    [f"journey scan of {self.dir / log}", f"job scan of {self.dir / log}"],
+                )
+
+    def test_a_run_that_failed_and_scanned_clean_is_shown_and_fails_the_step(self) -> None:
+        for name in (PREPARED, CLIENT, BROWSER):
+            with self.subTest(step=name):
+                status, shown = self.ran(name, run=1)
+                self.assertNotEqual(status, 0)
+                self.assertEqual(shown.count(VALUE), 2)
+
+    def test_after_a_scan_that_is_not_clean_or_cannot_run_only_fixed_words_and_counts_are_shown(
+        self,
+    ) -> None:
+        withheld = {
+            CLIENT: "the full output is withheld: 1 cases passed, 1 lines of failures\n",
+            BROWSER: "the full output is withheld: 1 cases passed, 1 failed\n",
+        }
+        for name, words in withheld.items():
+            for bad in ENDS_BADLY:
+                for scans in ((bad, CLEAN), (CLEAN, bad), (bad, bad)):
+                    for run in (0, 1):
+                        with self.subTest(step=name, scans=scans, run=run):
+                            status, shown = self.ran(
+                                name, run=run, scan=scans[0], job_scan=scans[1]
+                            )
+                            self.assertNotEqual(status, 0)
+                            self.assertEqual(shown, words + "FAIL: the scan did not pass\n")
+
+    def test_the_migrations_output_is_shown_once_its_scan_is_clean(self) -> None:
+        log = f"job scan of {self.dir / 'journey-prepared.log'}"
+        status, shown = self.ran(PREPARED)
+        self.assertEqual((status, shown.count(VALUE), self.scans()), (0, 2, [log]), shown)
+        self.assertNotIn(SERVED, shown)
+        for bad in ENDS_BADLY:
+            for run in (0, 1):
+                with self.subTest(scan=bad, run=run):
+                    status, shown = self.ran(PREPARED, run=run, job_scan=bad)
+                    self.assertNotEqual(status, 0)
+                    self.assertEqual(shown, "FAIL: the output of the migrations is withheld\n")
+
+    def test_the_servers_own_log_is_never_shown(self) -> None:
+        status, shown = self.ran(PREPARED, event="another")
+        self.assertNotEqual(status, 0)
+        self.assertIn("FAIL: the server did not start (its output is withheld)", shown)
+        self.assertNotIn(SERVED, shown)
+        for scans in ((CLEAN, CLEAN), (3, CLEAN), (CLEAN, 3)):
+            with self.subTest(scans=scans):
+                server = subprocess.Popen(["/usr/bin/sleep", "60"])
+                # A child that has ended keeps its number until it is waited for.
+                waiting = threading.Thread(target=server.wait)
+                waiting.start()
+                self.addCleanup(waiting.join)
+                self.addCleanup(server.kill)
+                for name, text in (
+                    ("serving.pid", str(server.pid)),
+                    ("serving.log", f'{{"event": "one"}}\n{SERVED}'),
+                    ("serving.out", f"serving {SERVED}"),
+                    ("client-ledger", VALUE),
+                    ("browser-ledger", VALUE),
+                ):
+                    (self.dir / name).write_text(text + "\n", encoding="utf-8")
+                status, shown = self.ran(STOPPED, scan=scans[0], job_scan=scans[1])
+                self.assertEqual(status == 0, scans == (CLEAN, CLEAN), shown)
+                self.assertNotIn(SERVED, shown)
+                self.assertNotIn(VALUE, shown)
+
+
+if __name__ == "__main__":
+    unittest.main()

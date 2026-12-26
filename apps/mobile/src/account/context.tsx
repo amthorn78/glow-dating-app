@@ -12,8 +12,8 @@ let only: Account | null = null;
  */
 function theAccount(): Account {
   if (only) return only;
-  const { apiOrigin } = getDevelopmentConfig({ isDevelopment: __DEV__, mode: process.env.EXPO_PUBLIC_GLOW_MODE, apiOrigin: process.env.EXPO_PUBLIC_GLOW_API_BASE_URL });
-  if (!apiOrigin) throw new Error('The account journey needs the server mode.');
+  const { mode, apiOrigin } = getDevelopmentConfig({ isDevelopment: __DEV__, mode: process.env.EXPO_PUBLIC_GLOW_MODE, apiOrigin: process.env.EXPO_PUBLIC_GLOW_API_BASE_URL });
+  if (mode !== 'server' || !apiOrigin) throw new Error('The account journey needs the server mode.');
   only = createClient({
     origin: apiOrigin, fetch: (input, init) => fetch(input, init), store: secureStore,
     clock: { now: () => Date.now(), after: (milliseconds, then) => { const timer = setTimeout(then, milliseconds); return () => clearTimeout(timer); } },

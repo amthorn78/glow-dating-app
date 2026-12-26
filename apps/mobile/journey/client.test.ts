@@ -228,6 +228,12 @@ const RUNS = {
   'a refresh': ['signed_in', 'signed_out', 'signed_out', 'signed_in', 'signed_in', 'signed_in'],
   'a sign-out': ['signed_in', ...Array<string>(11).fill('signed_out')],
 };
+/** With fewer operations than the table has, a stop would never come: the case then fails here, and says at which one. */
+async function reached(stopped: Promise<void>, what: string) {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { reject(new Error(`${what} did not come within 20 seconds`)); }, 20_000); });
+  try { await Promise.race([stopped, late]); } finally { clearTimeout(timer); }
+}
 for (const [name, opens] of Object.entries(RUNS)) test(`stopped at any point of ${name}, the app opens again as the table says`, async () => {
   await (name === 'a sign-in after a code' ? room('auth/signup', opens.length) : room('auth/login', opens.length - idle.length));
   const seen = await Promise.all(opens.map(async (_, index) => {
@@ -242,7 +248,7 @@ for (const [name, opens] of Object.entries(RUNS)) test(`stopped at any point of 
     }
     stop.stopAt(Math.floor(index / 2) + 1, index % 2 === 1);
     void (name === 'a refresh' ? client.sessions.ask('access') : name === 'a sign-out' ? client.account.signOut() : client.account.confirm(code));
-    await stop.stopped;
+    await reached(stop.stopped, `operation ${Math.floor(index / 2) + 1} of ${name}`);
     const again = await phone.open(); await again.sessions.finish();
     assert.equal(again.account.getSnapshot().leaving, null);
     if (step(again) === 'signed_out') assert.deepEqual(phone.entries(), {}); else if (step(again) === 'signed_in') idle.push(phone);
