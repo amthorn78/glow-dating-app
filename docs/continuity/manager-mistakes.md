@@ -359,8 +359,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-01 | 26 Dec 2026 | accuracy | C2's verification says that a session with a name waits for the store "in the same way" as one without, whose sign-out now waits for a load. It is the same kind of wait, and not the same amount: one write, against up to four reads and a write. It also left out what follows if the app closes meanwhile. Breaks PF02-R51, a repeat | C2's delta review |
 | AM18-02 | 26 Dec 2026 | execution | A check of each run's gate looked in its log for "Application checks passed". The log also echoes the script that holds those words, so the check printed them for `main`'s run on `cdfd64d`, which failed. Breaks PF02-R16, a repeat | App Manager 18, by the run's own conclusion, read in the same command |
 | AM18-03 | 26 Dec 2026 | accuracy | AC1-B C3's prompt changed what a job shows and did not name the two sentences that say it: the workflow's own comment, outside the scripts that the session could change, and one of the CI policy. Breaks PF02-R25, a repeat | C3's session, the comment; App Manager 18, the policy, at the verification |
+| AM18-04 | 26 Dec 2026 | process | DM-129's text asked for the Dev Manager's read to stand as AC1-B C3's independent review. The charter says that a Dev Manager's approval is not an exact-head review, and the last repair of a failure by chance had a review session. Breaks PF02-R31, a repeat | App Manager 18, on reading the charter for the relay message, after the push and before anything went to Nathan |
 
 ## App Manager 18
+
+### AM18-04 — A consultation that asked for what its charter excludes (process)
+
+- **What happened:** the manager wrote DM-129 to spare Nathan a session, and recommended the Dev Manager's read in place of C3's review. It had not reread the charter's "Verdicts", or how P06.1's flake fix was accepted.
+- **Caught by:** App Manager 18, on reading the charter for the relay message.
+- **Effect:** one push and one sync of records that said DM-129 was going to Nathan. The message was not given.
+- **Correction:** C3's delta review prompt goes first; DM-129 loses that question and waits.
+- **Prevention:** PF02-R31 stands.
 
 ### AM18-03 — A comment that describes what a change alters (accuracy)
 

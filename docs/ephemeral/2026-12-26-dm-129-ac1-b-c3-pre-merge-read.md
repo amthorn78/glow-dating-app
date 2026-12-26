@@ -3,6 +3,7 @@
 - **Owner:** App Manager 18, for Nathan to carry to Dev Manager 10 (OD-25, OD-101). Nathan pastes the relay message into Dev Manager 10's session (`session_01Q789u3Thy92QpBas6FG4Te`, `Glow App - No Stream`) and relays its answer.
 - **Why it goes to the Dev Manager now:** D-07, the read of a code item before its merge. Its pull request carries governing Markdown: the CI policy, one sentence, and PF02. And `main` has been red since PR74's merge, so AC1 stays open until this merges (OD-21).
 - **Where the answer goes:** Dev Manager 10's report in `docs/continuity/dev-manager/reviews/`; the review log's DM-129 row; the pull request's checklist.
+- **Not sent yet:** it waits for C3's delta review ([prompt](2026-12-26-ac1-b-c3-delta-review-prompt.md)). The manager fills in what the review finds first.
 - **If no report arrives:** the pull request stays a draft, no new item starts, and the manager asks Nathan.
 - **Deletion condition:** prune after its pull request merges and the receipt is recorded.
 
@@ -12,7 +13,7 @@
 
 **The state.** PR74 merged at `cdfd64d` when BO11's five terms held. `main`'s run on it, 51921275057, then failed in App journey checks, in the browser's fifth case. The manager found the cause: a race in Playwright 1.62.1, by which a one-time route added just after the last one is used up is lost. The app did what it should. Correction C3 keeps one route standing, and makes a failed case name its file and line in the job's log. It changes no code of the app. Its run of record, 51925008767 on `8b50f68`, passed fourteen of fourteen jobs.
 
-**Recommended: C3 merges on this read, by section 3's terms, with no further review session.**
+**Recommended: C3 merges on this read, by section 3's terms.**
 
 **Read above all:**
 - AC1-B's record, `docs/testing/evidence/2026-12-25-ac1-b-account.md`, from "The merge of PR74, and `main`'s run that failed" to its end;
@@ -22,14 +23,14 @@
 ## 1. C3
 
 1. **Is the diagnosis enough for OD-21?** It is shown on a copy, in Chromium 1243 against a stand-in server: the case failed once in 67 repeats; 284 of 700 one-time routes did not act, and none of 700 with a route standing. C3's session then ran the first five cases ten times on the real server, with no failure, and the new case fails without the standing route (89 of 200 answered). The failed run's own output was withheld, so which route was lost there is not known. Its counts place the failure where this cause acts, and no other cause was found. The manager reads that as a diagnosis and a fix.
-2. **May this read stand as C3's one independent read?** The manager workflow gives a delta review to a small correction that answers a review's finding, and C3 answers a failed run instead. The CI policy asks for exact-head review evidence for a change to the workflow. C3 is 8 lines outside tests, with no code of the app. The manager has read the whole workflow diff and the job's steps and results, and classified it with `main`'s policy. **Recommended: yes,** your read is that evidence. If not, a delta review by its own session comes first, and its prompt is the next thing Nathan gets.
-3. **Does the job still show nothing of a run that it should not?** The new line is a fixed file name and digits, printed before the scans' result is acted on, and after a failed run alone. The manager found no way for a value of the run into it. This is the one point at a security boundary, so please try it.
+2. **Its delta review** is in the record, "Delta review of C3".
+3. **Does the job still show nothing of a run that it should not?** The new line is a fixed file name and digits, printed before the scans' result is acted on, and after a failed run alone. The manager found no way for a value of the run into it. This is the one point at a security boundary.
 
 ## 2. What waited for this consultation
 
 1. **D9's second case, in AC1's brief.** It now has the words that C2's delta review suggested. **Before:** "and one whose mark or deletion secure storage refused". **Now:** "and secure storage that refused one write or one deletion and took the next". The old words left out a new sign-in whose own first write is refused. They are in the commit you read, since D9's words are yours to settle.
 2. **The CI policy,** "App journey checks". **Before:** "After a scan that is not clean the log shows counts only." **Now** it goes on: ", and after a run that failed also the file and line of each failed case, whatever the scans say."
-3. **PF02's places,** all repeats, with no rule changed: AM17-28 in R54's sources, AM17-29 in R53's, AM18-01 in R51's, AM18-02 in R16's, AM18-03 in R25's.
+3. **PF02's places,** all repeats, with no rule changed: AM17-28 in R54's sources, AM17-29 in R53's, AM18-01 in R51's, AM18-02 in R16's, AM18-03 in R25's, AM18-04 in R31's.
 4. **The count of C2's 60 lines.** Its prompt counted lines added and removed together, 59 of them, which is the manager workflow's measure for a delta review. BO11 says "added". The stricter count held, so nothing changed. Is that how you meant it?
 5. **C2's delta review: approve with nits,** none in a correction class ([report](../testing/evidence/2026-12-26-ac1-b-c2-review.md)). Its five nits are disposed of in the record: one is item 1 here, one C3 has corrected, and the rest go to AC2's brief with their places.
 

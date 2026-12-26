@@ -439,4 +439,4 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **Two sentences that the prompt should have named** (AM18-03). The workflow's comment above the migrations' step, "Otherwise only counts are said": the session saw it, left it as its lines asked, and it is carried to the next change to that file. And the CI policy's "the log shows counts only": corrected here, for the Dev Manager's read.
 - **Integrated** into the manager branch by fast-forward at `7e517e7`.
 
-**Next:** the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
+**Next:** C3's delta review ([prompt](../../ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md)), and then the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
