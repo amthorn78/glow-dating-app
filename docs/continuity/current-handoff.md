@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (26 December 2026; PR74 is merged; `main`'s run failed by a race in a test; C3 is built and verified; its delta review is with Nathan)
+# Current handoff — App Manager 18 (26 December 2026; PR74 is merged; `main`'s run failed by a race in a test; C3 is built, verified and reviewed; DM-129 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,17 +13,17 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81; the repository public (OD-51).
 - **The order** (PF01 1.24): stage 1: AC1 to AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1-A.
-- **Owner directions:** OD-01 to OD-109. **Review log:** DM-01 to DM-128. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-109. **Review log:** DM-01 to DM-129. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (26 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan | He starts C3's delta review and relays its report | Nothing until his words |
+| App Manager 18 | Nathan, then Dev Manager 10 | He carries DM-129 and relays the answer | Nothing until his words or its report |
 
 ## Next actions
 
-1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md). Two sessions. **AC1-A,** the look, is closed (PR73; [record](../testing/evidence/2026-12-25-ac1-a-look.md)). **AC1-B,** the account journey on the real server, is merged (PR74), with C1 and C2 ([record](../testing/evidence/2026-12-25-ac1-b-account.md)). **AC1 stays open** (OD-21): `main`'s run failed by a race in the browser's journey test, not in the app (the record's last section). **AC1-B C3,** tests and the workflow alone, is built (`8b50f68`), verified and merged into the manager branch. **Now:** [its delta review](../ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md). **Then:** [DM-129](../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md), the read before the merge; the merge; `main`'s run; AC1's receipt and prune (eleven files of `docs/ephemeral/`); and AC2's brief for the Dev Manager's first read. AC1 does not wait for allauth's upgrade. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111).
+1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md). Two sessions. **AC1-A,** the look, is closed (PR73; [record](../testing/evidence/2026-12-25-ac1-a-look.md)). **AC1-B,** the account journey on the real server, is merged (PR74), with C1 and C2 ([record](../testing/evidence/2026-12-25-ac1-b-account.md)). **AC1 stays open** (OD-21): `main`'s run failed by a race in the browser's journey test (the record). **AC1-B C3,** tests and the workflow alone, is built (`8b50f68`), verified and merged into the manager branch. Its [delta review](../testing/evidence/2026-12-26-ac1-b-c3-review.md) approves with nits. **Now:** [DM-129](../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md), the read before the merge. **Then:** the merge; `main`'s run; AC1's receipt and prune (eleven files); and AC2's brief for the Dev Manager's first read. AC1 does not wait for allauth's upgrade. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".

@@ -360,8 +360,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-02 | 26 Dec 2026 | execution | A check of each run's gate looked in its log for "Application checks passed". The log also echoes the script that holds those words, so the check printed them for `main`'s run on `cdfd64d`, which failed. Breaks PF02-R16, a repeat | App Manager 18, by the run's own conclusion, read in the same command |
 | AM18-03 | 26 Dec 2026 | accuracy | AC1-B C3's prompt changed what a job shows and did not name the two sentences that say it: the workflow's own comment, outside the scripts that the session could change, and one of the CI policy. Breaks PF02-R25, a repeat | C3's session, the comment; App Manager 18, the policy, at the verification |
 | AM18-04 | 26 Dec 2026 | process | DM-129's text asked for the Dev Manager's read to stand as AC1-B C3's independent review. The charter says that a Dev Manager's approval is not an exact-head review, and the last repair of a failure by chance had a review session. Breaks PF02-R31, a repeat | App Manager 18, on reading the charter for the relay message, after the push and before anything went to Nathan |
+| AM18-05 | 26 Dec 2026 | accuracy | Three sentences on AC1-B C3 said more than was shown: ten passing repeats were taken as evidence that a failure seen once in 67 is gone, in a session's record that the manager passed and in DM-129; "the app is not at fault", an inference, was written as a fact; and the CI policy's new sentence, "each failed case", was looser than the line it describes. Breaks PF02-R51, a repeat | C3's delta review |
 
 ## App Manager 18
+
+### AM18-05 — Three sentences stronger than what was shown (accuracy)
+
+- **What happened:** the manager passed the session's sentence that ten repeats show the race closed, and gave the same repeats to the Dev Manager as evidence. It had itself measured the failure at once in 67, so ten repeats without the fix would pass in 86% of trials. It wrote "the app is not at fault" from counts that a fault of the app at that place would leave too. And its sentence in the CI policy named the usual output of the new line, not all of it.
+- **Caught by:** C3's delta review, before DM-129 was sent.
+- **Effect:** none on the decision: other evidence shows the fix, and the review found no other cause.
+- **Correction:** the record, DM-129, the brief and the CI policy.
+- **Prevention:** PF02-R51 stands. Before repeats are called evidence for a rare failure, work out how often they would pass without the fix.
 
 ### AM18-04 — A consultation that asked for what its charter excludes (process)
 

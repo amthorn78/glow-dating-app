@@ -400,7 +400,7 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **Why.** The case makes one request fail on purpose, by a Playwright route that acts once. When such a route is used up and none is left, Playwright 1.62.1 switches interception off in the background, and a route added in that moment is wiped with it. The next request then reaches the server and succeeds, and the case waits ten seconds for a notice that never comes.
 - **Shown** on a copy of `main`, in Chromium 1243 against a stand-in server: the case's first half failed once in 67 repeats, at its second sign-in, which came back 200 and signed the person in, with three tokens. In a direct measure 284 of 700 one-time routes did not act. With one other route in place all the time, none of 700, and none of 54 repeats of the case.
 - **What it does not show.** The failed run's own output is gone, so which of the case's one-time routes was lost there is not known. Its counts, its place and its length fit this cause, and no other was found.
-- **The app is not at fault:** it did what the server's answer said. No code of the app changes.
+- **Nothing points at the app:** it did what the server's answer said. That is an inference, since a fault of the app at the same place would leave the same counts (C3's delta review, focus 1). No code of the app changes.
 
 **Next:** [correction C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), the test and the hidden reason. AC1's receipt, its prune and AC2's brief follow it.
 
@@ -428,7 +428,7 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 
 **The run of record:** [51925008767](https://github.com/amthorn78/glow-dating-app/actions/runs/51925008767), a push of `8b50f68`, first attempt: fourteen of fourteen jobs, "Application checks passed" (2026-12-26T09:06:58.7265508Z). **App journey checks,** 3:49: 3 for the scan, 3 for the bundles, 15 without a browser, 9 in Chromium. **Mobile checks,** 7:06: 853 unit tests, 1,108 contract tests, 116 rendered cases. The proof's offline tests: 523.
 
-**Limits.** The repeats show that the lost route is gone here, and not which route was lost in `main`'s failed run. A failure that names no place in the suite's own file shows no place. **One comment is now a little short:** in the workflow, above the migrations' step, "Otherwise only counts are said" does not name the places. It stands outside the two scripts that C3 may change, so it is left for the next change to that file.
+**Limits.** The repeats show that the lost route is gone here, and not which route was lost in `main`'s failed run. *[Not the repeats: the new case and the measure of 700 show it. "Delta review of C3", finding 1.]* A failure that names no place in the suite's own file shows no place. **One comment is now a little short:** in the workflow, above the migrations' step, "Otherwise only counts are said" does not name the places. It stands outside the two scripts that C3 may change, so it is left for the next change to that file.
 
 ### Manager verification of C3 (App Manager 18, 26 December 2026)
 
@@ -439,4 +439,21 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 - **Two sentences that the prompt should have named** (AM18-03). The workflow's comment above the migrations' step, "Otherwise only counts are said": the session saw it, left it as its lines asked, and it is carried to the next change to that file. And the CI policy's "the log shows counts only": corrected here, for the Dev Manager's read.
 - **Integrated** into the manager branch by fast-forward at `7e517e7`.
 
-**Next:** C3's delta review ([prompt](../../ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md)), and then the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
+**Next:** C3's delta review, below; then the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
+
+### Delta review of C3 (26 December 2026)
+
+- **The review:** an independent cloud session, from [its prompt](../../ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md)'s revision 1 at `a73bb28`, of code head `8b50f68` ([its report](2026-12-26-ac1-b-c3-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. It counts 8 lines outside tests.
+- **What it adds to the diagnosis.** The first four cases leave 14 passwords, 6 codes and 4 addresses, and so did the failed run, with 30 tokens for 27. So the failure came after one more sign-in and before the refused one. It lost each of the four routes of that stretch on purpose, against the real server: each gave three more tokens and a wait of ten seconds. With Playwright's window made wider, the fifth case fails without the standing route and passes with it.
+- **What the job may show:** twelve made-up outputs for each step showed a file name and digits alone, and 448 combinations of status, scans and log ended as before C3.
+- **PR75's run** 51928930452 on `a73bb28`, first attempt: success, fourteen of fourteen jobs, 9 cases in Chromium.
+
+| Finding | What it says | The manager's check | Disposition |
+|---|---|---|---|
+| 1, nit | The ten repeats do not show that the race is closed: a failure seen once in 67 would pass ten times in 86% of trials | **Right,** by the same sum. The new case and the measure of 700 show it | Corrected here, and in DM-129 (AM18-05) |
+| 2, nit | A failure of the new case takes a full minute, and names a second place that misleads, since the case never reads the answer's body | **Not seen by the manager:** on its stand-in, with and without the body sent apart from the headers, such a failure ends in seconds. The review saw it eight times on the real server | Carried to AC2, with its first change to the journey |
+| 3, nit | Any route turns off the browser's HTTP cache, in every case now, and nothing says so | **Right,** by Playwright's source; the server's answers say `no-store` | Said here. The comment is carried with finding 2 |
+| 4, nit | A test's name says "only fixed words and counts", and it now expects a place too | **Right,** by reading | Carried to the next change to the Foundation workflow |
+| 5, nit | "The file and line of each failed case" is loose: the line can also name a helper, or a Node case that passed and raised an error after its end | **Right:** the step takes each place in the suite's own file that the output names, but for the lines of passed cases and of those that did not run | The CI policy is corrected, for the Dev Manager's read. The workflow's two comments are carried with finding 4 |
+
+**Next:** the Dev Manager's read before the merge, DM-129.
