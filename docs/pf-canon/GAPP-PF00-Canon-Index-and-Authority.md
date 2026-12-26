@@ -1,7 +1,7 @@
 # Glow Dating App — Canon Index and Authority
 
 **Identity:** GAPP-PF00 · **Revision:** 1.12 · **Recorded:** 16 November 2026
-**Scope:** the separate Glow dating application. This index does not govern or modify the Glow HD engine's PF canon.
+**Scope:** the separate Glow application, a connection system and not only a dating app (PF01, D11). This index does not govern or modify the Glow HD engine's PF canon.
 
 ## Start here
 

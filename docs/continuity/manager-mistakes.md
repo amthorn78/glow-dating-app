@@ -362,8 +362,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-04 | 26 Dec 2026 | process | DM-129's text asked for the Dev Manager's read to stand as AC1-B C3's independent review. The charter says that a Dev Manager's approval is not an exact-head review, and the last repair of a failure by chance had a review session. Breaks PF02-R31, a repeat | App Manager 18, on reading the charter for the relay message, after the push and before anything went to Nathan |
 | AM18-05 | 26 Dec 2026 | accuracy | Three sentences on AC1-B C3 said more than was shown: ten passing repeats were taken as evidence that a failure seen once in 67 is gone, in a session's record that the manager passed and in DM-129; "the app is not at fault", an inference, was written as a fact; and the CI policy's new sentence, "each failed case", was looser than the line it describes. Breaks PF02-R51, a repeat | C3's delta review |
 | AM18-06 | 26 Dec 2026 | follow-through | AM18-05's correction was made in the record and in DM-129, and its entry named the brief too, where the claim still stood twice; the manager's own search had printed both lines. Implementation Control had it as well. The CI policy's corrected sentence was still not exact. And the Dev Manager page had named App Manager 17 as the manager since OD-109. Breaks PF02-R02 and R11, repeats | Dev Manager 10, DM-129 |
+| AM18-07 | 26 Dec 2026 | accuracy | AC2's brief, revision 1, said what the server does in five places without reading the code to its end: `policy_unresolved` mended by reading the catalog again, `stale_version` only after somebody's change, four answers left out, a birth form closed for good while the details could still be saved, and "nobody is worse off" for being asked late whom they want to see. The last two would have left a member stuck, or shown to people they did not want. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-130, BQ2 to BQ4) |
 
 ## App Manager 18
+
+### AM18-07 — A brief that told the server's answers from their names (accuracy)
+
+- **What happened:** for AC2's table of answers the manager read the writers that give each code, and not what brings a code about: `settings_store.py` for `policy_unresolved`, and the recompute, which moves a profile's version by itself. For the birth form it read that a date under 18 marks the details `missing`, and that none is left after one correction, each in its own place, and never put the two together. It weighed the late question on whom a person wants to see by the viewer's side alone, though the rule works both ways.
+- **Caught by:** Dev Manager 10, in DM-130, before any prompt.
+- **Effect:** none on the code. Built as written, a mistyped birth date could have ended a sign-up for good.
+- **Correction:** DM-130's words, in the brief's revision 2.
+- **Prevention:** PF02-R14 stands. For a table of answers: for each code, the search for every place that raises it, and one line on what brings it about. For a form that closes: the walk from each state that closes it back to a state that opens it.
 
 ### AM18-06 — A correction that its own entry said was complete (follow-through)
 
