@@ -462,3 +462,169 @@ App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line,
 | Two nits on `main` | May be public (BT8). **One:** the value scans can still count a clean run, where a held date's eight digits are the first eight characters of a random identifier, one chance in 2 to the power of 32 for one date and one identifier. A stated limit, with no change. **Two:** `Preferences.policy_version` also moves with a save of the filters, and does not move when the sensitive-fields consent is taken back. The data model says so from this batch on, and the model's comment with C2 |
 
 **Next:** [correction C2](../../ephemeral/2026-12-26-sv2-s-c2-prompt.md), and its delta review.
+
+## C2: an answer keeps its place, and a clearing before the first answer stays (26 December 2026)
+
+**What it does:** a new version of `profile.starting_points` keeps every answer of the version before it in its place, so two people who share a finer answer share its main one too, whenever each of them answered. Priorities that a member set and cleared before their first answer stay cleared. The case on what leaves the server reads everything that its exchange wrote (DM-133, BT1 to BT3, BT6 to BT8; the brief's revision 4, D1, D2, D8 and checks 1, 9 and 12).
+
+- **The prompt:** revision 1, from `d72e018c2b7059a8e778baaacf20dd2f559aac69` of `claude/practical-maxwell-nw906f`, started by Nathan.
+- **The branch:** `claude/bold-pasteur-4545cx`, this session's own, in place of `claude/sv2-s-c2`, as the prompt allows.
+- **The code head:** `ebe5e747129bccb6622eb08ab251486057a8a7ef`, one commit. The records commit, this file alone, follows its run.
+- **Where it ran, names only.** `Glow App - No Stream`. None of the three HDE names, and none beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. No value was read or printed.
+- **Versions:** Python 3.12.14, Node 24.19.0, npm 11.9.0.
+- **The start gate** passed: the checkout was unshallowed, both lines printed, the list was empty and the count was 0.
+
+### Each finding, what changed, and why
+
+| Finding | What changed |
+|---|---|
+| B1, S1 | `_starting_point_refusals` takes the version before, which `publish` already reads under the setting's lock. `_places` pairs each answer with its main one, and a main one with itself. Every pair of the version before must be in the new one, so one comparison refuses all four crossings. It is judged last, and only where nothing else refuses, so each other crossing keeps its one name. The limit is `starting_points_keep_each_answers_place`. Nothing else is read, and no history |
+| S2 | `_start_preferences` gives the ten at the first answer only where `priority_day` is empty. The column's comment says that nothing may ever empty it, and what now reads it |
+| S3 | The case reads every outbox row after the last one before its exchange, by `sequence`, with every text column that the model has, and holds that they are three `profile_field_changed` and three `preferences_changed`, in turn. Its check, `told_in`, is one function over rows and lines |
+| N1 | The texts of two limits, and the same words in the module's docstring |
+| N4 | `check`, in the case on the profile edit, asks for `visible` where nothing demotes |
+| N6, the code's part | `seed_population`'s docstring: "about" before each share |
+| BT8 | The comment on `Preferences.policy_version` |
+| D4's missing test | Added, below |
+
+`set_priorities`' docstring said that a clearing makes the member "again one who has set nothing". That is no longer so, and it now says that they hold none again.
+
+### The tests and cases
+
+| What | Where | What it shows |
+|---|---|---|
+| `test_an_answer_keeps_its_place_for_good` | Offline, `LimitTests` | Eight crossings refused by the limit's name: an answer dropped, main or finer; a finer one moved, or made main; a main one made finer; two changed over; one dropped where another is added. Seven taken: the same again, an answer more of each kind and of both, another order of each, other priorities. What only the version before brought is kept |
+| `test_the_same_answer_after_a_good_version_moves_nothing` | Offline, `LaterAnswerTests` | Three answers saved again after a good version move nothing. The same two main ones in the other order still do |
+| `test_what_a_member_set_before_it_stays_and_so_does_a_clearing` | Offline, turned round | Given and cleared, on the same day and on an earlier one: still cleared, also at the answer after it. A clearing with nothing to clear is no choice, and the ten are given |
+| `test_a_set_of_their_own_that_matches_by_itself_is_taken_back_too` | Offline, `SetsGlowWroteTests` | D4's missing test: taken in a save about gender while the field may not be narrowed, and still theirs |
+| `test_a_looking_for_set_that_a_member_chose_is_held_and_everyone_is_not` | The proof, offline | `sets` holds a chosen set, and not "all" |
+| `test_what_leaves_is_looked_for_in_every_event_and_log_line` | The proof, offline | `told_in` finds each of the seven names, and a held form, in each column of each event and in a log line |
+| `sv2s.a_publication_is_whole_and_moves_no_member` | Profile | Five crossings of the new limit beside the six before, with nothing written. A version with a main answer more and a finer one beside it, another order and other priorities is taken. The next one without them is refused, and so is each move of an added one. The same answer again moves nothing of the preferences, their version included |
+| `sv2s.what_was_set_before_the_first_answer_stays` | Profile | S2, as offline, in the rows and in the read |
+| `sv2s.nothing_of_a_start_leaves_but_to_its_owner` | Profile | S3, with 29 planted copies, each seen in the place where it was planted: each name in the key of an event of each kind and in a log line, and a held form in each column. Nothing is planted in the table. The columns read are held equal to those that PostgreSQL says could hold text |
+| `sv2s.a_refused_move_leaves_two_main_answers_apart` | Discovery, **new**, the 82nd | B1's story to its end, for a finer answer moved and for one made main. Refused by name; the friend from before and somebody who signs up afterwards cannot take the answer; neither sees whoever gave it before, in either direction; and a like is refused both ways, with nothing written |
+
+The two answers that the profile case adds stay in that database's setting for good. The list never names them. The case starts from the version that it finds and ends with that version's order and priorities.
+
+### What the scans look for now, and what they cannot tell
+
+- **Two forms more,** in every suite's value scan: an answer beside its name in JSON without a space, and a "looking for" set that a member chose, in each form of an answer.
+- **"All" is not held:** it is ordinary text.
+- **A yes or no alone is not looked for:** `true` beside no name could be anything. The names of the two columns that hold one are looked for, in the case's own exchange alone.
+- **In that exchange** the case looks for the bare IDs of the four answers given in it, `creative-collaboration`, `friendship`, `romantic-relationship` and `casual`, and for all three columns' names. Over a whole run the bare IDs still cannot be told from other text.
+
+### Earlier tests changed
+
+**None that the prompt does not name.**
+
+| Test or case | What changed |
+|---|---|
+| `test_what_a_member_set_before_it_stays_and_what_they_cleared_is_given` | Turned round, and renamed as above |
+| `test_only_the_recompute_writes_a_profiles_state` | Two line numbers, 1244 to 1245 and 1264 to 1265 |
+| `sv2s.what_was_set_before_the_first_answer_stays` | Turned round. It runs within one UTC day, since it now reads the day |
+| `sv2s.a_publication_is_whole_and_moves_no_member`, `sv2s.nothing_of_a_start_leaves_but_to_its_owner` | As above. The first can no longer put the seed's version back, so it leaves its two answers in |
+| `completion.the_profile_edit_never_takes_a_profile_out_of_sight_by_itself` | N4 |
+| `test_an_answer_and_its_start_are_seen_in_each_form_the_code_could_print` | The form without a space |
+| `test_the_case_count_is_pinned` and `SV2S_CASES` (`test_discovery_offline.py`) | 82, and the new case's name. The profile suite's 121 stays |
+
+### The words
+
+DM-133's section 9, its nine pairs, by a script that reads them from the report and found each old passage once: `configuration.md` three, `production-contracts.md` two, `data-model.md` four. The proof's README has what the cases show and the count of 82.
+
+**Two passages are left as they are, for the manager:**
+
+- `DiscoveryPriority`'s docstring in `models.py`: "A member's first answer to "looking for" writes the ten that it starts them with". It names no exception, and had none for a set of the member's own before C2 either. The prompt gives this session two comments of that file, and this is a third;
+- F04's paragraph in `production-contracts.md` still names the brief's revision 3. No pair covers it.
+
+### Lines of this record that C2 changes
+
+They stay above as they were written, true of the heads they speak of:
+
+- "Then four limits" (SV2-S, Part 1): there are five;
+- "The case on what leaves the server looks for one bare name, `creative-collaboration`, and for the two columns' names" (the scans): four, and all three;
+- that section's list of what the scans look for: the two forms above come to it;
+- the discovery suite's five cases and 81: six, and 82. The API's 1131 tests: 1134. The proof's 528: 530;
+- `test_what_a_member_set_before_it_stays_and_what_they_cleared_is_given`, named in the sections above in short: it has another name, and says the opposite of a clearing.
+
+### The count of lines
+
+`git diff --numstat` from `d72e018` to the code head, in every file but Markdown and tests. Docstrings and comments count.
+
+| File | Added | Removed |
+|---|---|---|
+| `glow_domain/profile_settings.py` | 22 | 8 |
+| `glow_persistence/models.py` | 6 | 3 |
+| `glow_profiles/operations.py` | 5 | 4 |
+| **Together, 48 of the 60** | **33** | **15** |
+
+### Reversals
+
+Each in a copy, against the offline tests and, where a cell says so, against the named case on PostgreSQL. **Nineteen, each caught on at least one side.** An empty cell was not run, or that side cannot see it.
+
+| Reversed | What fails offline | On PostgreSQL |
+|---|---|---|
+| The rule left out | `an_answer_keeps_its_place_for_good` | The publication; the refused move: "refused by its limit's name" |
+| The rule left out, with the new discovery case's checks of the refusals taken out too | | The refused move: "neither sees the other". So the story's end is a check of its own |
+| The rule for main answers alone | The same | Both cases, as the first |
+| For finer answers alone | The same | The publication |
+| An answer may be dropped | The same | The publication |
+| The current version not handed on, in the check | The same | Both cases |
+| Not handed on, by the store | **Nothing** | Both cases |
+| *Not asked for:* judged beside the other limits | `each_crossing_is_refused_by_name` | The publication |
+| The first answer goes by what is held | `what_a_member_set_before_it_…` | "a clearing before the answer stays" |
+| By the day's count | The same | The same |
+| *Not asked for:* D4 tied to the mark, the manager's own of C1 | `a_set_of_their_own_that_matches_…` | |
+| *Not asked for:* a cleared summary pauses the profile (N4) | | "the cleared summary: demoted, or left visible" |
+| The events read by the preferences row alone | | "three saved answers write three events of the answer and three of the preferences" |
+| A text column left out | | "each with all of its text" |
+| Each of the three columns' names left out, one at a time | `what_leaves_is_looked_for_…`, each time | "seen in a key", each time |
+| *Not asked for:* the form without a space left out | `a_looking_for_set_…`, `an_answer_and_its_start_…` | |
+| *Not asked for:* a chosen set not held | `a_looking_for_set_…` | |
+
+### Every check
+
+| Check | Result |
+|---|---|
+| The trusted classifier, from `main` at `046d581`, outside the checkout, `python3 -I`, full SHAs, `--merge-base` | `"full": true`, `behavior-or-empty` |
+| The diff from `d72e018` | 17 files, each in an owned path |
+| The API: `manage.py check`; `makemigrations --check --dry-run`; `manage.py test tests` | No issues; no changes; 1134 pass (1131 before) |
+| The proof's offline tests | 530 pass (528 before) |
+| `ruff check`, `ruff format --check`, `mypy`, in both | Pass |
+| The contract's Python tests | 66 pass |
+
+The proof's offline tests were run once without `GLOW_ENV=test`, which CI sets: three of the chat suite's then refuse their samples. With CI's command all pass. Nothing of the contract or the app changed, so their Node checks were left to CI.
+
+### Local database runs (iteration, not evidence)
+
+On throwaway clusters under P06.DB's D4: PostgreSQL 16.16 from the machine's own binaries, `initdb` for each run, `127.0.0.1`, SCRAM, generated values, migrations through the proof's own command, all removed afterwards. On the code head's code, whole and side by side: **profile 121 of 121 (370 s), discovery 82 of 82 (502 s), composed 56 of 56 (389 s).** Each suite's scans were clean. The concurrency run met no time limit there. The reversals ran the named cases alone, through a small script outside the repository.
+
+### The run of record
+
+**[52017514380](https://github.com/amthorn78/glow-dating-app/actions/runs/52017514380)**, a push of `ebe5e747`, 26 December 2026, first attempt: fourteen of fourteen jobs, "Application checks passed".
+
+| Job | Duration | What it counted |
+|---|---|---|
+| Change scope | 7 s | Every check runs |
+| API checks | 175 s | 1134 tests, and the contract's 66 |
+| Mobile checks | 560 s | The contract package's 1177 tests, the app's 853 and 116 rendered |
+| App journey checks | 302 s | 9 |
+| API mobile smoke | 100 s | |
+| API artifact checks | 22 s | |
+| Stream proof checks | 73 s | 648 tests |
+| Database proof checks (ordering) | 554 s | 56, 108 and 66 cases. Each database job also ran the proof's 530 offline tests |
+| Database proof checks (identity) | 139 s | 55 cases |
+| Database proof checks (profile) | 386 s | 121 cases |
+| Database proof checks (discovery) | 487 s | 82 cases, the new one among them |
+| Database proof checks (chat) | 459 s | 80 cases |
+| Database proof checks (composed) | 413 s | 56 cases. The concurrency run: 510 writes of 22 kinds in 47 s, 51 pushes, no deadlock and no statement ended |
+| Foundation gate | 3 s | "Application checks passed" |
+
+The scans of the identity, profile, discovery, chat and composed suites were clean.
+
+### Limits and deviations
+
+- **The rule holds from version to version, and trusts the store.** A version written into the table by hand is not judged.
+- **Nothing ever leaves,** so the schema's bounds, 50 main answers and 50 finer ones beside each, now count every answer ever named. No launch value is near them.
+- **No offline test sees whether the store hands on the current version.** The two database cases do.
+- **Not every file was read whole,** as the prompt asks. The brief, DM-133, this record, `CLAUDE.md`, `AGENTS.md`, `profile_settings.py`, `starting_cases.py`, `starting_discovery_cases.py`, `profile_support.py` and `test_sign_up_offline.py` were. Of `operations.py` all but its last part was, and of the API's README its second half. Of `models.py`, `discovery_support.py`, `profile_cases.py`, `discovery_cases.py`, the other test files, the three guides and the proof's README, the parts that this work touches were read, found by search.
+- **The empty environment:** the tests, the checks, the installs, the commit, the push and every process that met a database ran under `env -i` with their own variables. Reading Git commands, `gh`, file commands and the scripts that made the edits, the copies and the throwaway clusters ran in the session's own shell, in which none of the forbidden names was present.
