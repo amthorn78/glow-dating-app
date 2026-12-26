@@ -386,3 +386,83 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 **The manager's question: a limit, and not a correction.** The review corrects the manager's words on it (AM18-01). A stored session waits for one write, and a session without a name for up to four reads and one write. Meanwhile the screen says "You are signed out." without "Keep Glow open". If the app closes in that time, the session lives on the server for up to 30 days, and no device holds its token. When every name is taken, nothing changed. **Carried to P09.2,** which can measure how long a phone's store takes.
 
 **Next:** the merge of PR74, by BO11's terms.
+
+## The merge of PR74, and `main`'s run that failed (26 December 2026)
+
+- **PR74** merged into `main` at `cdfd64d` on 26 December 2026, 08:22:56 UTC, with the expected head `c5ed8a2` pinned; `main`'s tree equals that head's.
+- **BO11's five terms held.** PR run 51918460897 on `c5ed8a2`: fourteen of fourteen jobs. In Mobile checks the Chromium install stopped at its limit of ten minutes on its first attempt, and its one retry passed. Codex was asked once and refused on the account's usage limits (08:21:54 UTC; OD-100), so it never read AC1-B.
+- **The branch cleanup** (run 51921275148) deleted the three merged session branches: `claude/awesome-maxwell-v3qwml` (`3508f05`), `claude/beautiful-planck-9agcxa` (`80caeba`) and `claude/inspiring-heisenberg-r4e0k2` (`77b43d3`).
+- **`main`'s push run 51921275057 on `cdfd64d` failed,** on its first attempt: twelve jobs passed; App journey checks failed, and the gate with it. The step was the walk in a browser: "4 cases passed, 1 failed", and the full output withheld. The six runs before it, read by App Manager 18 and on C2's code or the code before it, passed that step. **So AC1 stays open** (OD-21).
+
+**The diagnosis** (App Manager 18):
+
+- **Where.** The cases run in order, so the fifth failed: "after a server's fault and with no connection". The ledger of a run that stops there holds four addresses, and the scan wants five of each kind, so it does not pass and the job withholds the reason. **Any failure before the sixth case is hidden that way.** The step's counts place it: 30 tokens are the 27 of the first four cases and one more sign-in's three. The same reading gives 49 for a whole run, which is what the passing runs show.
+- **Why.** The case makes one request fail on purpose, by a Playwright route that acts once. When such a route is used up and none is left, Playwright 1.62.1 switches interception off in the background, and a route added in that moment is wiped with it. The next request then reaches the server and succeeds, and the case waits ten seconds for a notice that never comes.
+- **Shown** on a copy of `main`, in Chromium 1243 against a stand-in server: the case's first half failed once in 67 repeats, at its second sign-in, which came back 200 and signed the person in, with three tokens. In a direct measure 284 of 700 one-time routes did not act. With one other route in place all the time, none of 700, and none of 54 repeats of the case.
+- **What it does not show.** The failed run's own output is gone, so which of the case's one-time routes was lost there is not known. Its counts, its place and its length fit this cause, and no other was found.
+- **Nothing points at the app:** it did what the server's answer said. That is an inference, since a fault of the app at the same place would leave the same counts (C3's delta review, focus 1), but only from the third sign-in on: at the two before it, a request that is upset as planned leaves 27 tokens and not 30 (DM-129). No code of the app changes.
+- **Playwright has ended this race itself,** in 1.65.0 of 5 November 2026; the app pins 1.62.1. The Dev Manager compared the packages and measured them (DM-129): 131 of 300 one-time routes lost in 1.64.1, none of 300 in 1.65.0, with no other route in place. In its copy the fifth case failed 23 times in 150 without the standing route, and never in 150 with it. In CI that case failed once in the 15 runs before C3 that reached it. One of them, 51921344776, on the failed run's own commit and started 44 seconds later, passed.
+
+**Next:** [correction C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), the test and the hidden reason. AC1's receipt, its prune and AC2's brief follow it.
+
+## Correction C3
+
+- **Prompt:** [C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), revision 1, at `5bee4b623f3d46c4f5120bb56eb98f71ff84a3ab`. **Branch:** `claude/ecstatic-faraday-tq13em`, the session's own, from that commit. **Code head:** `8b50f6820eee72d5ce0584d5117e50828f0129f3`, one commit.
+- **Where it ran:** 26 December 2026, in a cloud session where neither names check printed anything; `AWS_*`, `GH_TOKEN` and `GITHUB_TOKEN` names were there. Installs, tests, the export and the journey ran in an environment that begins empty; Git, `gh` and Docker in the shell itself. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
+- **Size, outside tests and Markdown:** 8 lines added and none removed, all in the workflow.
+
+**Part 1.** The fixture `kept` registers one route that matches no address of the run, before each case starts. The new case, the sixth of nine, upsets 200 requests of the page's own one after another and wants none answered: 0.7 seconds in CI.
+**Part 2.** After a run that failed, the client's step and the browser's step print each place once, by `client\.test\.ts:[0-9]+` and `browser\.spec\.ts:[0-9]+`, before the rest. The lines of cases that passed, and of cases that did not run after the failed one, are left out first: Playwright's list gives those a place too. Three new tests, and one earlier assertion: the whole output after a scan that is not clean gains the one line for `run=1`, and stays for `run=0`. The stand-in for `npm` now answers each step with its own form.
+**Part 3.** The opening words of `test_journey_offline.py` say "wherever it stands inside those four steps".
+
+| Reversal, each in a copy | What failed first |
+|---|---|
+| The standing route taken out | The new case: 89 of the 200 requests answered, for 0 |
+| The pattern takes the rest of the line | The new test finds no line that is only a place; and in the compared output, `client.test.ts:88:1 with synthetic-value-of-the-run` for `client.test.ts:88` |
+| The line printed after a run that passed | `client.test.ts:88` found in its output |
+| The guard for "no place found" taken out | The step ends before it shows the output: the value 0 times for 2 |
+| The lines of other cases not left out | `client.test.ts:11` and `:303` beside `:88` |
+
+**Checks.** `npm run check`: 853 unit tests. The proof: 523 offline tests (520 before), Ruff, mypy. The trusted classifier from `main` (`cdfd64d`): `"full": true`.
+
+**The journey, locally,** on a throwaway PostgreSQL from the pinned image, by the job's own steps, in Chromium 1243 and not the pinned 1234: 15 without a browser; the whole browser suite once, 9 of 9; then its first five cases ten times, a minute apart, 50 of 50. The outputs of the job's steps, and the server's own log, scanned clean. The database was removed. **A real failure was seen too:** the first local start found no browser, and the step showed `browser.spec.ts:87` and nothing of the eight cases that did not run. Node's own output of a failed case was tried on a small file: its two places, and none of the passed or the skipped case.
+
+**The run of record:** [51925008767](https://github.com/amthorn78/glow-dating-app/actions/runs/51925008767), a push of `8b50f68`, first attempt: fourteen of fourteen jobs, "Application checks passed" (2026-12-26T09:06:58.7265508Z). **App journey checks,** 3:49: 3 for the scan, 3 for the bundles, 15 without a browser, 9 in Chromium. **Mobile checks,** 7:06: 853 unit tests, 1,108 contract tests, 116 rendered cases. The proof's offline tests: 523.
+
+**Limits.** The repeats show that the lost route is gone here, and not which route was lost in `main`'s failed run. *[Not the repeats: the new case and the measure of 700 show it. "Delta review of C3", finding 1.]* A failure that names no place in the suite's own file shows no place. **One comment is now a little short:** in the workflow, above the migrations' step, "Otherwise only counts are said" does not name the places. It stands outside the two scripts that C3 may change, so it is left for the next change to that file.
+
+### Manager verification of C3 (App Manager 18, 26 December 2026)
+
+- **Read whole:** the code commit `8b50f68` and the records commit `7e517e7`, on `5bee4b6`. Four files, all owned. Eight lines added outside tests and Markdown, none removed. The one earlier assertion that moved gains the new line for `run=1` alone, as the prompt expected. No case, scan, minimum or time limit is loosened. The trusted classifier from `main`: `"full": true`.
+- **The run of record,** 51925008767, read by its own conclusion and job by job: a push of `8b50f68`, first attempt, success, fourteen of fourteen; the counts are as the session reports them. The values looked for are the same as before C3 (255 tokens, 36 passwords, 22 codes, 22 addresses), so the new case adds none.
+- **Of the manager's own:** the 8 tests of `test_journey_offline.py` pass; the browser's pattern taken wider fails 14 of their checks, and the client's guard taken out fails one. A made-up output in the form of Playwright's own, with a passed case, a failed one and one that did not run, gives the failed case's two places and nothing else.
+- **Not repeated by the manager:** the journey on a database, which it may not connect to.
+- **Two sentences that the prompt should have named** (AM18-03). The workflow's comment above the migrations' step, "Otherwise only counts are said": the session saw it, left it as its lines asked, and it is carried to the next change to that file. And the CI policy's "the log shows counts only": corrected here, for the Dev Manager's read.
+- **Integrated** into the manager branch by fast-forward at `7e517e7`.
+
+**Next:** C3's delta review, below; then the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).
+
+### Delta review of C3 (26 December 2026)
+
+- **The review:** an independent cloud session, from [its prompt](../../ephemeral/2026-12-26-ac1-b-c3-delta-review-prompt.md)'s revision 1 at `a73bb28`, of code head `8b50f68` ([its report](2026-12-26-ac1-b-c3-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. It counts 8 lines outside tests.
+- **What it adds to the diagnosis.** The first four cases leave 14 passwords, 6 codes and 4 addresses, and so did the failed run, with 30 tokens for 27. So the failure came after one more sign-in and before the refused one. It lost each of the four routes of that stretch on purpose, against the real server: each gave three more tokens and a wait of ten seconds. With Playwright's window made wider, the fifth case fails without the standing route and passes with it.
+- **What the job may show:** twelve made-up outputs for each step showed a file name and digits alone, and 448 combinations of status, scans and log ended as before C3.
+- **PR75's run** 51928930452 on `a73bb28`, first attempt: success, fourteen of fourteen jobs, 9 cases in Chromium.
+
+| Finding | What it says | The manager's check | Disposition |
+|---|---|---|---|
+| 1, nit | The ten repeats do not show that the race is closed: a failure seen once in 67 would pass ten times in 86% of trials | **Right,** by the same sum. The new case and the measure of 700 show it | Corrected here, and in DM-129 (AM18-05) |
+| 2, nit | A failure of the new case takes a full minute, and names a second place that misleads, since the case never reads the answer's body | **Not seen by the manager:** on its stand-in, with and without the body sent apart from the headers, such a failure ends in seconds. The review saw it eight times on the real server | Carried to AC2, with its first change to the journey |
+| 3, nit | Any route turns off the browser's HTTP cache, in every case now, and nothing says so | **Right,** by Playwright's source; the server's answers say `no-store` | Said here. The comment is carried with finding 2 |
+| 4, nit | A test's name says "only fixed words and counts", and it now expects a place too | **Right,** by reading | Carried to the next change to the Foundation workflow |
+| 5, nit | "The file and line of each failed case" is loose: the line can also name a helper, or a Node case that passed and raised an error after its end | **Right:** the step takes each place in the suite's own file that the output names, but for the lines of passed cases and of those that did not run | The CI policy is corrected, for the Dev Manager's read. The workflow's two comments are carried with finding 4 |
+
+**Next:** the Dev Manager's read before the merge, below.
+
+### The Dev Manager's read before the merge (DM-129, 26 December 2026)
+
+- **C3 may merge on this read,** on BP9's five terms ([report](../../continuity/dev-manager/reviews/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md), `4e70099`, a read of `572cd79`). No code changes. Its five pairs of words are applied by script.
+- **It confirms the cause from outside this repository:** Playwright's makers ended the race in 1.65.0. The manager read both packages: 1.64.1 empties its list of routes after the wait, and 1.65.0 sets it before.
+- **Finding 2 of C3's delta review is real:** on the Dev Manager's stand-in too, each failure of the new case took the full minute. The manager's stand-in had not shown it. It stays carried.
+
+**Next:** the merge of PR75, on BP9's terms.

@@ -3,11 +3,12 @@
 Each step of ``app-journey`` that can show a run's output is run as the workflow writes it, on
 stand-ins for its commands, in a tree made for the test. The stand-ins print a made-up value of the
 run, and the test looks for that value in what the job's log would hold. So another line that prints
-is seen too, wherever it stands.
+is seen too, wherever it stands inside those four steps. The rest of the job is not run here.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 import threading
@@ -25,11 +26,24 @@ PREPARED = "AC1: apply the reviewed migrations from zero"
 CLIENT = "AC1: run the app's client against the server"
 BROWSER = "AC1: walk the journey in a browser"
 STOPPED = "AC1: stop the server"
+# The one place that a failed case names in each suite's stand-in, as the step shows it.
+PLACES = {CLIENT: "client.test.ts:88", BROWSER: "browser.spec.ts:202"}
 # How a scan ends: clean, not clean, and one that cannot run (no such command, or its own refusal).
 CLEAN, ENDS_BADLY = 0, (1, 3, 127)
 
 NPM = """#!/bin/bash
-printf '✔ one case ran with %s\\n  ✓  another\\n✖ a third\\n  ✘  a fourth\\n' "{value}"
+case "$*" in
+  *test:journey:browser)
+    echo '  ✓  1 journey/browser.spec.ts:11:5 › one case'
+    echo '  ✘  2 journey/browser.spec.ts:202:5 › another with {value}'
+    echo '  -  3 journey/browser.spec.ts:303:5 › one that did not run'
+    echo '    at /made-up/journey/browser.spec.ts:202:9' ;;
+  *)
+    echo '✔ one case at journey/client.test.ts:11:1'
+    echo '✖ another at journey/client.test.ts:88:1 with {value}'
+    echo '﹣ one that did not run, at journey/client.test.ts:303:1'
+    echo '    at made-up (file:///made-up/journey/client.test.ts:88:9)' ;;
+esac
 echo "{value}" >&2
 exit {run}
 """
@@ -72,13 +86,14 @@ class ShownOutputTests(unittest.TestCase):
         scan: int = 0,
         job_scan: int = 0,
         event: str = "composed_serving",
+        named: bool = True,
     ) -> tuple[int, str]:
         """The step's whole script, and the log that it leaves."""
         self.calls.write_text("", encoding="utf-8")
         # The browser's step waits a minute from this moment, which is long past.
         (self.dir / "client-finished").write_text("0\n", encoding="ascii")
         for command, text in (
-            ("npm", NPM),
+            ("npm", NPM if named else re.sub(r"journey/\S+:\d+:\d+", "no place", NPM)),
             ("node", NODE),
             ("python", PYTHON),
             ("sleep", "#!/bin/bash\n"),
@@ -153,7 +168,36 @@ class ShownOutputTests(unittest.TestCase):
                                 name, run=run, scan=scans[0], job_scan=scans[1]
                             )
                             self.assertNotEqual(status, 0)
-                            self.assertEqual(shown, words + "FAIL: the scan did not pass\n")
+                            place = f"{PLACES[name]}\n" if run else ""
+                            self.assertEqual(shown, place + words + "FAIL: the scan did not pass\n")
+
+    def test_a_failed_case_names_its_place_once_and_nothing_else_of_its_line(self) -> None:
+        for name, place in PLACES.items():
+            for scan in (CLEAN, *ENDS_BADLY):
+                with self.subTest(step=name, scan=scan):
+                    status, shown = self.ran(name, run=1, scan=scan)
+                    self.assertNotEqual(status, 0)
+                    # Of a passed case, and of one that did not run, no place is shown.
+                    lines = [line for line in shown.splitlines() if re.search(r"\.ts:\d+$", line)]
+                    self.assertEqual(lines, [place])
+                    self.assertEqual(shown.count(VALUE), 2 if scan == CLEAN else 0)
+
+    def test_a_run_that_passed_shows_no_place_of_its_own(self) -> None:
+        for name, place in PLACES.items():
+            for scan in (CLEAN, *ENDS_BADLY):
+                with self.subTest(step=name, scan=scan):
+                    _, shown = self.ran(name, run=0, scan=scan)
+                    self.assertNotIn(place, shown.splitlines())
+
+    def test_a_failed_run_that_names_no_place_ends_as_before(self) -> None:
+        for name in PLACES:
+            with self.subTest(step=name):
+                status, shown = self.ran(name, run=1, named=False)
+                self.assertEqual((status, shown.count(VALUE)), (1, 2), shown)
+                status, shown = self.ran(name, run=1, scan=3, named=False)
+                self.assertEqual(status, 1)
+                self.assertTrue(shown.startswith("the full output is withheld: 1 cases"), shown)
+                self.assertTrue(shown.endswith("FAIL: the scan did not pass\n"), shown)
 
     def test_the_migrations_output_is_shown_once_its_scan_is_clean(self) -> None:
         log = f"job scan of {self.dir / 'journey-prepared.log'}"

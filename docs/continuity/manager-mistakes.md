@@ -357,8 +357,45 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-28 | 26 Dec 2026 | accuracy | The entry on AM17-24 says that C2 "closes the order on every path", and DM-128 rests the change that was tried on 8,800 random runs. In that test each step waits for the one before, which nobody wrote down. Three more paths stay open, and one line of the change gives the last free name to the wrong session. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-128, BO1 and BO2) |
 | AM17-29 | 26 Dec 2026 | accuracy | The consultation and the trial's file give `src/account` 102 tests. It has 101. Breaks PF02-R53, a repeat | Dev Manager 10 (DM-128, section 4) |
 | AM18-01 | 26 Dec 2026 | accuracy | C2's verification says that a session with a name waits for the store "in the same way" as one without, whose sign-out now waits for a load. It is the same kind of wait, and not the same amount: one write, against up to four reads and a write. It also left out what follows if the app closes meanwhile. Breaks PF02-R51, a repeat | C2's delta review |
+| AM18-02 | 26 Dec 2026 | execution | A check of each run's gate looked in its log for "Application checks passed". The log also echoes the script that holds those words, so the check printed them for `main`'s run on `cdfd64d`, which failed. Breaks PF02-R16, a repeat | App Manager 18, by the run's own conclusion, read in the same command |
+| AM18-03 | 26 Dec 2026 | accuracy | AC1-B C3's prompt changed what a job shows and did not name the two sentences that say it: the workflow's own comment, outside the scripts that the session could change, and one of the CI policy. Breaks PF02-R25, a repeat | C3's session, the comment; App Manager 18, the policy, at the verification |
+| AM18-04 | 26 Dec 2026 | process | DM-129's text asked for the Dev Manager's read to stand as AC1-B C3's independent review. The charter says that a Dev Manager's approval is not an exact-head review, and the last repair of a failure by chance had a review session. Breaks PF02-R31, a repeat | App Manager 18, on reading the charter for the relay message, after the push and before anything went to Nathan |
+| AM18-05 | 26 Dec 2026 | accuracy | Three sentences on AC1-B C3 said more than was shown: ten passing repeats were taken as evidence that a failure seen once in 67 is gone, in a session's record that the manager passed and in DM-129; "the app is not at fault", an inference, was written as a fact; and the CI policy's new sentence, "each failed case", was looser than the line it describes. Breaks PF02-R51, a repeat | C3's delta review |
+| AM18-06 | 26 Dec 2026 | follow-through | AM18-05's correction was made in the record and in DM-129, and its entry named the brief too, where the claim still stood twice; the manager's own search had printed both lines. Implementation Control had it as well. The CI policy's corrected sentence was still not exact. And the Dev Manager page had named App Manager 17 as the manager since OD-109. Breaks PF02-R02 and R11, repeats | Dev Manager 10, DM-129 |
 
 ## App Manager 18
+
+### AM18-06 — A correction that its own entry said was complete (follow-through)
+
+- **What happened:** the manager searched the repository for "not in the app", read the hits, corrected the record and DM-129, and wrote that the brief was corrected too. It had changed other lines of the brief, and not those two. It did not search again after the last edit, or search Notion. In the same way, the Notion sync at its start did not search the Dev Manager page for its predecessor's name.
+- **Caught by:** Dev Manager 10, in DM-129 (BP5, BP6, BP10).
+- **Effect:** none on the merge. Two false sentences in the brief, one in Notion, and one entry of this log that said more than was done.
+- **Correction:** DM-129's words, and both Notion pages.
+- **Prevention:** PF02-R02 stands: the search is run again after the last edit, and prints nothing. R11's search covers the Dev Manager page as well.
+
+### AM18-05 — Three sentences stronger than what was shown (accuracy)
+
+- **What happened:** the manager passed the session's sentence that ten repeats show the race closed, and gave the same repeats to the Dev Manager as evidence. It had itself measured the failure at once in 67, so ten repeats without the fix would pass in 86% of trials. It wrote "the app is not at fault" from counts that a fault of the app at that place would leave too. And its sentence in the CI policy named the usual output of the new line, not all of it.
+- **Caught by:** C3's delta review, before DM-129 was sent.
+- **Effect:** none on the decision: other evidence shows the fix, and the review found no other cause.
+- **Correction:** the record, DM-129, the brief and the CI policy.
+- **Prevention:** PF02-R51 stands. Before repeats are called evidence for a rare failure, work out how often they would pass without the fix.
+
+### AM18-04 — A consultation that asked for what its charter excludes (process)
+
+- **What happened:** the manager wrote DM-129 to spare Nathan a session, and recommended the Dev Manager's read in place of C3's review. It had not reread the charter's "Verdicts", or how P06.1's flake fix was accepted.
+- **Caught by:** App Manager 18, on reading the charter for the relay message.
+- **Effect:** one push and one sync of records that said DM-129 was going to Nathan. The message was not given.
+- **Correction:** C3's delta review prompt goes first; DM-129 loses that question and waits.
+- **Prevention:** PF02-R31 stands.
+
+### AM18-03 — A comment that describes what a change alters (accuracy)
+
+- **What happened:** C3's prompt lets the session change the scripts of two steps, and its sweep looked for the readers of what they print. It did not look for the comment above another step of the same job, which says what is shown when an output is withheld, or for the CI policy's sentence on the same.
+- **Caught by:** C3's session, for the comment, which it left, as its lines asked, and reported; the manager's verification, for the policy.
+- **Effect:** one comment on `main` that is a little short, until the workflow's next change. None on what the job does.
+- **Correction:** the policy's sentence, before its merge. The carried-items file has the comment.
+- **Prevention:** PF02-R25 stands. The sweep for a change to a job reads that job's comments and its paragraph in the CI policy whole, and the owned lines include the ones that describe the change.
 
 ### AM18-01 — "In the same way", for two waits of different length (accuracy)
 

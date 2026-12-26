@@ -2392,6 +2392,10 @@ jobs:
             && (cd ../../proofs/postgres-ordering && python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/journey-client.log")
           scan=$?
           set -e
+          # Where a failed case failed, also when the rest is withheld: the suite's file and a line, and nothing else.
+          if [ "$status" -ne 0 ]; then
+            { grep -avE '^ *(✔|﹣) ' "$DIR/journey-client.log" | grep -aoE 'client\.test\.ts:[0-9]+' | sort -u; } || true
+          fi
           if [ "$scan" -eq 0 ]; then
             cat "$DIR/journey-client.log"
           else
@@ -2447,6 +2451,10 @@ jobs:
           # A failed case leaves a page's text behind. Nothing of it is kept.
           rm -rf .work/journey-results
           set -e
+          # Where a failed case failed, also when the rest is withheld: the suite's file and a line, and nothing else.
+          if [ "$status" -ne 0 ]; then
+            { grep -avE '^ *(✓|-) +[0-9]+ ' "$DIR/journey-browser.log" | grep -aoE 'browser\.spec\.ts:[0-9]+' | sort -u; } || true
+          fi
           if [ "$scan" -eq 0 ]; then
             cat "$DIR/journey-browser.log"
           else
