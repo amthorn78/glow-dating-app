@@ -386,3 +386,20 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 **The manager's question: a limit, and not a correction.** The review corrects the manager's words on it (AM18-01). A stored session waits for one write, and a session without a name for up to four reads and one write. Meanwhile the screen says "You are signed out." without "Keep Glow open". If the app closes in that time, the session lives on the server for up to 30 days, and no device holds its token. When every name is taken, nothing changed. **Carried to P09.2,** which can measure how long a phone's store takes.
 
 **Next:** the merge of PR74, by BO11's terms.
+
+## The merge of PR74, and `main`'s run that failed (26 December 2026)
+
+- **PR74** merged into `main` at `cdfd64d` on 26 December 2026, 08:22:56 UTC, with the expected head `c5ed8a2` pinned; `main`'s tree equals that head's.
+- **BO11's five terms held.** PR run 51918460897 on `c5ed8a2`: fourteen of fourteen jobs. In Mobile checks the Chromium install stopped at its limit of ten minutes on its first attempt, and its one retry passed. Codex was asked once and refused on the account's usage limits (08:21:54 UTC; OD-100), so it never read AC1-B.
+- **The branch cleanup** (run 51921275148) deleted the three merged session branches: `claude/awesome-maxwell-v3qwml` (`3508f05`), `claude/beautiful-planck-9agcxa` (`80caeba`) and `claude/inspiring-heisenberg-r4e0k2` (`77b43d3`).
+- **`main`'s push run 51921275057 on `cdfd64d` failed,** on its first attempt: twelve jobs passed; App journey checks failed, and the gate with it. The step was the walk in a browser: "4 cases passed, 1 failed", and the full output withheld. The six runs before it, read by App Manager 18 and on C2's code or the code before it, passed that step. **So AC1 stays open** (OD-21).
+
+**The diagnosis** (App Manager 18):
+
+- **Where.** The cases run in order, so the fifth failed: "after a server's fault and with no connection". The ledger of a run that stops there holds four addresses, and the scan wants five of each kind, so it does not pass and the job withholds the reason. **Any failure before the sixth case is hidden that way.** The step's counts place it: 30 tokens are the 27 of the first four cases and one more sign-in's three. The same reading gives 49 for a whole run, which is what the passing runs show.
+- **Why.** The case makes one request fail on purpose, by a Playwright route that acts once. When such a route is used up and none is left, Playwright 1.62.1 switches interception off in the background, and a route added in that moment is wiped with it. The next request then reaches the server and succeeds, and the case waits ten seconds for a notice that never comes.
+- **Shown** on a copy of `main`, in Chromium 1243 against a stand-in server: the case's first half failed once in 67 repeats, at its second sign-in, which came back 200 and signed the person in, with three tokens. In a direct measure 284 of 700 one-time routes did not act. With one other route in place all the time, none of 700, and none of 54 repeats of the case.
+- **What it does not show.** The failed run's own output is gone, so which of the case's one-time routes was lost there is not known. Its counts, its place and its length fit this cause, and no other was found.
+- **The app is not at fault:** it did what the server's answer said. No code of the app changes.
+
+**Next:** [correction C3](../../ephemeral/2026-12-26-ac1-b-c3-prompt.md), the test and the hidden reason. AC1's receipt, its prune and AC2's brief follow it.
