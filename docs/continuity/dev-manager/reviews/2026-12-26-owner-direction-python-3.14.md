@@ -147,7 +147,23 @@ Each old passage occurs once in its file at `d0045b2e`, and the pairs can go in 
 > AC2-A builds no screen. It waits for SV2-S, and for M10, which Nathan placed between the two (OD-118).
 > ```
 
-## 6. What I read
+## 6. What I changed in Notion
+
+At 19:42 UTC on 26 December 2026, at his words of section 1. I read AC2's row and the page before I wrote, and compared both afterwards by script: nothing else on them changed.
+
+| Where | Before | After |
+|---|---|---|
+| Work Register, [M10](https://app.notion.com/p/4424590a05eb81deb903eeacb8b94b4d) | No row | New: "The app moves to Python 3.14". Task, Planned, after SV2-S and before AC2-A's session, with this note as its evidence |
+| Work Register, AC2, "Depends On" | Opened with SV2-S alone | SV2-S, and then M10 |
+| Work Register, AC2, "Next Action" | "Waits for SV2-S: revision 3 reads the code again after its merge, and then comes AC2-A's prompt." | "Waits for SV2-S and then for M10: revision 3 reads the code again after SV2-S's merge, beside M10, and AC2-A's prompt follows both." |
+| Implementation Control, Nathan's directions of the day | Four points | A fifth: the move, with his words and this note |
+| Implementation Control, "What comes next, in order" | 3. AC2, then AC3 | 3. M10. 4. AC2, then AC3 |
+| Implementation Control, "In the Work Register today" | "New: SV2-S, P07.4 and D11." | "New: SV2-S, P07.4, D11 and M10." |
+| Implementation Control, "Next items" | SV2-S, then AC2 | SV2-S, then M10, then AC2 |
+
+**Yours at the next sync:** the register's copy gets OD-118; M10's "Plan Reference" and AC2's rows get the commit that holds PF01 1.26; and the point in the page's list that says "the repository gets it with App Manager 18's next commit" gives way to that commit.
+
+## 7. What I read
 
 - **The app's pins** at `d0045b2e`, by a search for the version in every tracked file; the setup script; the locks' READMEs; the carried-items file, by the name of each file that the move changes; and PF01, section 8.
 - **HDE's own records of its move,** in `amthorn78/glow-docs`, for its reasons. That repository is private, and nothing is quoted from it.
