@@ -333,6 +333,12 @@ class Preferences(Record):
     # sweeps it; clearing the priorities leaves it as it is.
     priority_day = models.DateField(null=True, blank=True)
     priority_changes = models.PositiveSmallIntegerField(default=0)
+    # SV2-S (D3): whether the member has saved their "show me" sets themselves, everyone included.
+    # One mark for the four, since one command carries them all.
+    show_me_saved = models.BooleanField(default=False)
+    # SV2-S (D3): the main answer to "looking for" whose starting points the member's ten
+    # DiscoveryPriority rows are, or none: they are the member's own, or there are none.
+    starting_answer = models.CharField(max_length=100, null=True, blank=True)
 
     class Meta(Record.Meta):
         constraints = Record.Meta.constraints + [
@@ -375,11 +381,13 @@ class DiscoveryPriority(Record):
     and whether it is their number one. Deleted with the account.
 
     **A member who has set nothing has no row,** and nor has one who cleared what they set: no
-    number one and no 0, so the zero rule never touches them. The table holds what one row, or two
-    of one kind, can show: the ranges, the names, one row a category, at most one number one an
-    account, and that a number one is never at 0. What spans the ten the writer holds, under the
-    account row's lock (``glow_profiles.operations.set_priorities``): all ten or none, and one
-    number one, at least as high as every other.
+    number one and no 0, so the zero rule never touches them. **A member's first answer to "looking
+    for" writes the ten that it starts them with** (SV2-S), and ``Preferences.starting_answer`` says
+    whose they are. The table holds what one row, or two of one kind, can show: the ranges, the
+    names, one row a category, at most one number one an account, and that a number one is never at
+    0. What spans the ten the writers hold, under the account row's lock (``set_priorities`` and
+    ``set_field`` in ``glow_profiles.operations``): all ten or none, and one number one, at least as
+    high as every other.
 
     A row says what a member puts first, and what they set to 0. It is served to its owner alone,
     logged nowhere and sent to no provider, HDE included."""
@@ -493,7 +501,8 @@ class ProfileChange(Record):
     details (SV2-L, migration 0015; its brief's D6; OD-64). The birth details' field is
     ``birth_date``: one row is one correction of any of them, and does not say of which (SV2-L2;
     OD-103). Written by ``glow_profiles.change_limits``
-    alone, under the account row's lock; the retention sweep clears its digest, then removes it.
+    alone, under the account row's lock; the retention sweep clears its digest, then removes it, but
+    never a row of the birth details.
 
     **Never a value.** ``left_digest`` is a keyed digest of the set of values the member left, its
     salt naming the account and the field, so it can only answer "is this the value they left?". It

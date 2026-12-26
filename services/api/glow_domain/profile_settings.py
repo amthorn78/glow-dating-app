@@ -39,14 +39,26 @@ importance each category starts at in the owner's read, and how many changes a m
 day. It is seeded by migration 0018 with the reason ``OD-87``, and is not one of the catalog's
 settings; it is one of the selection's (``glow_discovery.policy``), so a publication makes every
 batch stale. The ten categories, the band cut and the hiding's two directions are code.
+
+Sign-up's answers (SV2-S; OD-114) have ``profile.starting_points``: for each main answer to "looking
+for", the finer answers that belong to it, and the priorities that a member who gives it starts
+with. So this setting is what makes an answer a main one, and what ties a finer one to it. No
+importance in it is ever 0, so that no answer hides anybody by itself. Its version 1, and version 2
+of the "looking for" and orientation lists, are ``SIGN_UP_SEED``, seeded by migration 0020 with the
+reason ``OD-114``. It is the last of the catalog's settings, so a publication makes a member's older
+catalog stale; the selection does not read it, so it makes no batch stale. No member's row changes
+with a publication: a member keeps what they started with (``glow_profiles.operations.set_field``).
+These are "starting points" in the code, never presets, which HDE's canon uses for something else.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
+from glow_domain import priorities
 from glow_domain import profile_fields as pf
 
 GENDER_LIST = "profile.gender"
@@ -79,10 +91,14 @@ CHANGE_LIMITS = "profile.change_limits"
 # SV3-P (OD-87): the discovery priorities. It sorts between ``consent.sensitive_profile`` and
 # ``discovery.rematch``, its place in D19's one pointer order.
 PRIORITIES = "discovery.priorities"
+# SV2-S (OD-114): what each main answer to "looking for" starts a member with. It sorts after
+# ``profile.relationship_status``, the last of all, its place in D19's one pointer order.
+STARTING_POINTS = "profile.starting_points"
 
 # The settings migration 0007 seeds (SV2 Stage A), in its order; Stage B's media policy is
 # seeded by migration 0009 (D2; DM-57 U10), SV2-R's photo check toggle by migration 0012,
-# SV2-L's change limits by migration 0016, and SV3-P's discovery priorities by migration 0018.
+# SV2-L's change limits by migration 0016, SV3-P's discovery priorities by migration 0018, and
+# SV2-S's starting points by migration 0020, with version 2 of two of the lists.
 SEEDED_BY_0007: tuple[str, ...] = (
     GENDER_LIST,
     ORIENTATION_LIST,
@@ -105,8 +121,10 @@ ALL_SETTINGS: tuple[str, ...] = (
     PHOTO_CHECK,
     CHANGE_LIMITS,
     PRIORITIES,
+    STARTING_POINTS,
 )
-# The settings a member's catalog read and their profile commands depend on, in this order.
+# The settings a member's catalog read and their profile commands depend on, in the version label's
+# order. Each is locked in name order (D19), in which the last of these is the last too.
 CATALOG_SETTINGS: tuple[str, ...] = (
     GENDER_LIST,
     ORIENTATION_LIST,
@@ -115,6 +133,7 @@ CATALOG_SETTINGS: tuple[str, ...] = (
     NARROWING,
     AGE_RANGE,
     LOCATION,
+    STARTING_POINTS,
 )
 
 LAUNCH_SUBJECT = "system:launch-default"
@@ -128,6 +147,8 @@ PHOTO_CHECK_SEED_REASON = "OD-68"
 CHANGE_LIMITS_SEED_REASON = "OD-64"
 # SV3-P: the discovery priorities are seeded with the register row of Nathan's direction, OD-87.
 PRIORITIES_SEED_REASON = "OD-87"
+# SV2-S: sign-up's answers are seeded with the register row of Nathan's direction, OD-114.
+SIGN_UP_SEED_REASON = "OD-114"
 LAUNCH_REASONS: dict[str, str] = {
     name: (
         "OD-61"
@@ -140,6 +161,8 @@ LAUNCH_REASONS: dict[str, str] = {
         if name == CHANGE_LIMITS
         else PRIORITIES_SEED_REASON
         if name == PRIORITIES
+        else SIGN_UP_SEED_REASON
+        if name == STARTING_POINTS
         else "OD-60"
     )
     for name in ALL_SETTINGS
@@ -197,6 +220,10 @@ RETURNS_2_TO_5 = "change_review_returns_2_to_5"
 REVIEW_DAYS_60_TO_180 = "change_review_days_60_to_180"
 STARTING_IMPORTANCE_1_TO_100 = "priorities_starting_importance_1_to_100"
 CHANGES_A_DAY_3_TO_50 = "priorities_changes_a_day_3_to_50"
+STARTING_POINTS_NAME_A_MAIN = "starting_points_name_a_main_answer"
+STARTING_POINTS_NAME_ONCE = "starting_points_name_each_answer_once"
+STARTING_POINTS_WHOLE = "starting_points_are_whole_sets"
+STARTING_POINTS_NEVER_ZERO = "starting_points_importance_never_0"
 
 # The media policy's ceilings (D10; DM-52 B31): development-media-1's types, bytes and declared
 # pixels until PV04 proves a real decode path's limits, and the contract's 20 collection entries
@@ -271,6 +298,14 @@ FIXED_LIMITS: dict[str, str] = {
     ),
     STARTING_IMPORTANCE_1_TO_100: "a category starts at an importance of 1 to 100, never at 0",
     CHANGES_A_DAY_3_TO_50: "a member always has from 3 to 50 changes of their priorities in a day",
+    STARTING_POINTS_NAME_A_MAIN: (
+        'the starting points name at least one main answer, so "looking for" can always be answered'
+    ),
+    STARTING_POINTS_NAME_ONCE: "an answer is named once, as a main one or as a finer one",
+    STARTING_POINTS_WHOLE: "a main answer's priorities are a whole set: the ten and a number one",
+    STARTING_POINTS_NEVER_ZERO: (
+        "no main answer starts a category at an importance of 0, so no answer hides anybody"
+    ),
 }
 
 ONBOARDING_TEXT = (
@@ -297,6 +332,81 @@ SENSITIVE_TEXT = (
 def _values(*pairs: tuple[str, str]) -> list[dict[str, Any]]:
     return [{"id": value_id, "label": label, "retired": False} for value_id, label in pairs]
 
+
+def _starts(
+    main: str, first: str, raised: tuple[str, str, str], finer: tuple[str, ...] = ()
+) -> dict[str, Any]:
+    """OD-114's form of one main answer's entry: its number one at 100 and three more at 75, each
+    at the level 100, and the other six at 50 with no level, so that they do not count."""
+
+    def own(category: str) -> dict[str, int | None]:
+        if category == first:
+            return {"importance": 100, "level": 100}
+        if category in raised:
+            return {"importance": 75, "level": 100}
+        return {"importance": 50, "level": None}
+
+    return {
+        "id": main,
+        "finer_ids": list(finer),
+        "number_one": first,
+        "priorities": {category: own(category) for category in priorities.CATEGORIES},
+    }
+
+
+# SV2-S (OD-114): version 2 of two of the lists, and version 1 of the starting points. Migration
+# 0020 holds the same as a literal, and a test holds the two equal.
+SIGN_UP_SEED: dict[str, dict[str, Any]] = {
+    LOOKING_FOR_LIST: {
+        "matching": "list_values",
+        "pick_limit": None,
+        "values": [
+            *_values(
+                ("romantic-relationship", "A romantic relationship"),
+                ("friendship", "Friendship"),
+                ("professional-connection", "A professional connection"),
+                ("creative-collaboration", "Creative collaboration"),
+                ("long-term", "A long-term relationship"),
+                ("short-term", "Something short-term"),
+                ("casual", "Something casual"),
+                ("figuring-it-out", "Still figuring it out"),
+            ),
+            {"id": "new-friends", "label": "New friends", "retired": True},
+        ],
+    },
+    ORIENTATION_LIST: {
+        "matching": "list_values",
+        "pick_limit": 1,
+        "values": _values(
+            ("straight", "Straight"),
+            ("gay", "Gay"),
+            ("lesbian", "Lesbian"),
+            ("bisexual", "Bisexual"),
+            ("pansexual", "Pansexual"),
+            ("asexual", "Asexual"),
+            ("demisexual", "Demisexual"),
+            ("queer", "Queer"),
+            ("questioning", "Questioning"),
+        ),
+    },
+    STARTING_POINTS: {
+        "answers": [
+            _starts(
+                "romantic-relationship",
+                "harmony",
+                ("heat", "comfort", "communication"),
+                ("long-term", "short-term", "casual", "figuring-it-out"),
+            ),
+            _starts("friendship", "comfort", ("harmony", "communication", "expansion")),
+            _starts(
+                "professional-connection", "alignment", ("drive", "consistency", "communication")
+            ),
+            _starts(
+                "creative-collaboration", "creativity", ("expansion", "communication", "drive")
+            ),
+        ]
+    },
+}
 
 LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
     GENDER_LIST: {
@@ -387,6 +497,8 @@ LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
         "starting_importance": 50,
         "changes_a_day": 10,
     },
+    # SV2-S (OD-114): this setting's version 1 is what its item brought.
+    STARTING_POINTS: SIGN_UP_SEED[STARTING_POINTS],
 }
 
 MEDIA_KEYS: tuple[str, ...] = (
@@ -692,6 +804,59 @@ def _priorities_refusals(content: Any) -> list[str]:
     return [limit for number, (low, high), limit in ranged if not low <= number <= high]
 
 
+def _starting_priorities(entry: Mapping[str, Any]) -> dict[str, priorities.Priority]:
+    """One main answer's ten, as a member's own would be held."""
+    return {
+        category: priorities.Priority(
+            given["importance"], given["level"], category == entry["number_one"]
+        )
+        for category, given in entry["priorities"].items()
+    }
+
+
+def _starting_point_refusals(content: Any) -> list[str]:
+    """SV2-S's D1: the starting points' closed schema, then what each entry and all of them together
+    must be. A whole set is ``priorities.set_refusal``'s to say. Whether the "looking for" list has
+    these answers is not checked: an answer that only one of the two settings names cannot be saved
+    (``profile_fields.answer_refusal``), so neither has to be published in step with the other."""
+    if not _keys(content, ("answers",)):
+        return [SCHEMA]
+    answers = content["answers"]
+    if not isinstance(answers, list) or len(answers) > pf.SET_MAX:
+        return [SCHEMA]
+    named: list[str] = []
+    for entry in answers:
+        if not _keys(entry, ("id", "finer_ids", "number_one", "priorities")):
+            return [SCHEMA]
+        if not isinstance(entry["finer_ids"], list) or len(entry["finer_ids"]) > pf.SET_MAX:
+            return [SCHEMA]
+        ids = [entry["id"], *entry["finer_ids"]]
+        if not all(isinstance(i, str) and pf.VALUE_ID.fullmatch(i) is not None for i in ids):
+            return [SCHEMA]
+        if any(i in pf.RESERVED_IDS for i in ids):
+            return [SCHEMA]
+        if not isinstance(entry["number_one"], str | None):
+            return [SCHEMA]
+        ten = entry["priorities"]
+        if not isinstance(ten, dict) or not all(
+            _keys(given, ("importance", "level")) for given in ten.values()
+        ):
+            return [SCHEMA]
+        named += ids
+    refusals: list[str] = []
+    if not answers:
+        refusals.append(STARTING_POINTS_NAME_A_MAIN)
+    if len(set(named)) != len(named):
+        refusals.append(STARTING_POINTS_NAME_ONCE)
+    for entry in answers:
+        chosen = _starting_priorities(entry)
+        if priorities.set_refusal(chosen) is not None:
+            refusals.append(STARTING_POINTS_WHOLE)
+        if any(priority.importance == 0 for priority in chosen.values()):
+            refusals.append(STARTING_POINTS_NEVER_ZERO)
+    return refusals
+
+
 def _consent_refusals(content: Any) -> list[str]:
     if not _keys(content, ("development", "text")) or not _bool(content["development"]):
         return [SCHEMA]
@@ -736,6 +901,8 @@ def publication_refusals(
         found = _change_limit_refusals(content)
     elif name == PRIORITIES:
         found = _priorities_refusals(content)
+    elif name == STARTING_POINTS:
+        found = _starting_point_refusals(content)
     else:
         found = [SCHEMA]
     return tuple(dict.fromkeys(found))
@@ -755,3 +922,23 @@ def field_list(
         bool(narrowing["narrowable"][field]),
         setting_version,
     )
+
+
+@dataclass(frozen=True)
+class StartingPoint:
+    """What one main answer to "looking for" starts a member with, and the finer answers that belong
+    to it (SV2-S's D1), from ``profile.starting_points``."""
+
+    answer: str
+    finer_ids: tuple[str, ...]
+    priorities: Mapping[str, priorities.Priority]
+
+
+def starting_points(content: Mapping[str, Any]) -> dict[str, StartingPoint]:
+    """The setting's entries, by their main answer."""
+    return {
+        entry["id"]: StartingPoint(
+            entry["id"], tuple(entry["finer_ids"]), _starting_priorities(entry)
+        )
+        for entry in content["answers"]
+    }
