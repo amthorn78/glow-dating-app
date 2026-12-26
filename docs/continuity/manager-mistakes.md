@@ -368,6 +368,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-10 | 26 Dec 2026 | process | The brand's first request told that session not to merge its pull request, and did not say who does. So its report asked Nathan to merge it. He should never be left a step on GitHub. Breaks PF02-R45, a repeat | App Manager 18, on reading the report; the pull request was merged by then |
 | AM18-11 | 26 Dec 2026 | execution | A stray `rm -f /dev/null` at the end of a check deleted the container's null device, and the next redirect made a plain file in its place. It was seen in the same command's output and put back with `mknod` within a minute. Nothing of the repository was touched | App Manager 18, by the command's own last line |
 | AM18-12 | 26 Dec 2026 | accuracy | DM-132, as first pushed (`89d1137`), gave a rule as words that Nathan approved: "What a member chose is never overwritten". They are the Dev Manager's own, in PF01 1.25 and the carried-items file. He approved the four recommendations, and this is none of them. The question to the Dev Manager rested on it. Breaks PF02-R59, a repeat | App Manager 18, on checking the words against the note of what he approved, before the message went to Nathan |
+| AM18-13 | 26 Dec 2026 | process | Asked Nathan whether it may close pull request 76, a stray one whose commits the manager branch already had. Closing it is housekeeping on GitHub, which is the manager's (OD-58), and it can be undone. Breaks PF02-R45's purpose, a repeat | Nathan (OD-117) |
 
 ## App Manager 18
 

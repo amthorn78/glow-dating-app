@@ -13,14 +13,13 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.25): stage 1: SV2-S, AC2, AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1.
-- **Owner directions:** OD-01 to OD-116. **Review log:** DM-01 to DM-132 (awaited). **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-117. **Review log:** DM-01 to DM-132 (awaited). **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (26 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
 | App Manager 18 | Nathan, then Dev Manager 10 | [DM-132](../ephemeral/2026-12-26-dm-132-sv2-s-a-chosen-set.md): one question on SV2-S before its review | The review prompt stays held |
-| App Manager 18 | Nathan | His word on closing pull request 76, which no session says it opened | It stays open, unused; never merge it |
 
 ## Next actions
 
@@ -33,5 +32,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs (26 December 2026)
 
-- **Open PRs:** the manager's draft for SV2-S, from its own branch; and 76, from SV2-S's branch, not the manager's and not used.
+- **Open PRs:** 77, the manager's draft for SV2-S. A stray one, 76, is closed unmerged (OD-117).
 - **Remote branches, seven:** `main` (`046d581`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`8ad6853`, merged); `claude/great-volta-0zkdsu` (`5d8b29a`, SV2-S's, merged into the manager's); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
