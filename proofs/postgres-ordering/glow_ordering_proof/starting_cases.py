@@ -351,6 +351,8 @@ def sv2s_later(ctx: ProfileContext) -> str:
         # The same answer again, and the same with its finer one first, change nothing of them.
         ((ROMANCE, FRIENDSHIP, "casual"), ROMANCE, False),
         (("casual", ROMANCE, FRIENDSHIP), ROMANCE, False),
+        # The first main one is the first given that is a main one, whatever stands before it.
+        (("casual", FRIENDSHIP, ROMANCE), FRIENDSHIP, True),
         ((CREATIVE,), CREATIVE, True),
         ((ROMANCE, "long-term"), ROMANCE, True),
     ):

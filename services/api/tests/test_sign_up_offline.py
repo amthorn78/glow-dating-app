@@ -565,6 +565,11 @@ for values in ((F,), (F, R), (R, F), (F, R), (F, R, "casual"), (C,), (C,), (R, "
                ("casual", R)):
     found.append([list(values), answer(*values), now()])
 found.append(["the count", own().priority_changes, own().priority_day])
+# A set in another order than the answers follows too: it holds the same.
+answer(F, R); answer(R, F); at = [held_set(), read()["looking_for_follows"]]
+answer(W); found.append([at, held_set()])
+# The first main answer is the first one given that is a main one, whatever stands before it.
+answer("casual", F, R); found.append([first(), read()["priorities_from"]])
 print(json.dumps(found))
 """
         )
@@ -594,13 +599,15 @@ print(json.dumps(found))
             ([ROMANCE, "casual"], [ROMANCE, "casual"], "harmony", ROMANCE, 9),
             (["casual", ROMANCE], [ROMANCE, "casual"], "harmony", ROMANCE, 9),
         )
-        for row, (values, show_me, first, start, version) in zip(seen[1:-1], expected, strict=True):
+        for row, (values, show_me, first, start, version) in zip(seen[1:-3], expected, strict=True):
             with self.subTest(values=values):
                 self.assertEqual(
                     row,
                     [values, ["applied", ""], [show_me, first, False, True, start, version]],
                 )
-        self.assertEqual(seen[-1], ["the count", 0, None])
+        self.assertEqual(seen[-3], ["the count", 0, None])
+        self.assertEqual(seen[-2], [[[FRIENDSHIP, ROMANCE], True], [WORK]])
+        self.assertEqual(seen[-1], ["comfort", FRIENDSHIP])
 
     def test_what_the_member_made_their_own_never_moves(self) -> None:
         seen = world(
