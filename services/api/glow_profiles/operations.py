@@ -385,6 +385,20 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
             return Result(
                 "read", data=_priorities_projection(account_id, preferences, setting, clock(tx))
             )
+        if what == "starting_point":
+            # SV2-S's D3: it takes no pointer. It says what the member's own rows hold, and no
+            # setting changes that.
+            preferences = Preferences.objects.filter(account_id=account_id).first()
+            if profile is None or preferences is None:
+                raise Refused(NOT_FOUND, "profile_missing")
+            return Result(
+                "read",
+                data=contract.own_starting_point(
+                    preferences,
+                    _answers(account_id),
+                    _sets(account_id).get(pf.LOOKING_FOR, []),
+                ),
+            )
         if what == "area":
             if profile is None:
                 raise Refused(NOT_FOUND, "profile_missing")
@@ -422,7 +436,7 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
     return run(body)
 
 
-# -- the profile (ProfileIntent): edit, completion and the cleared summary (D9) ---------------
+# -- the profile (ProfileIntent): edit and completion (D9) --------------------------------------
 
 
 def _create_preferences(account_id: UUID, catalog: catalogs.Catalog) -> None:
@@ -453,9 +467,10 @@ def save_profile(
     """F04's owner ``edit``: the display name and the summary. It ends with D9's recompute
     (``recompute``): with every requirement met, an ``incomplete`` profile becomes ``visible``
     (P04's reviewed table: "Remains incomplete unless all current requirements permit
-    completion"); a cleared summary moves a ``visible`` profile to ``incomplete`` as the owner's
-    ``edit``, and a lapse the edit finds but did not cause as ``requirement_removed`` (DM-55); a
-    ``paused`` profile stays paused."""
+    completion"); a lapse that the edit finds moves a ``visible`` profile to ``incomplete`` as
+    ``requirement_removed`` (DM-55); a ``paused`` profile stays paused. The edit takes no profile
+    out of sight by itself: a summary can be empty, and clearing it changes nothing but the words
+    (SV2-S's D5; OD-114)."""
     operation = "profile"
     digest = idempotency.digest(operation, intent)
 
@@ -473,8 +488,6 @@ def save_profile(
             return Result("replayed", data=_own_profile(profile))
         if _expected(intent) != (0 if profile is None else int(profile.version)):
             raise Refused(STALE_VERSION, "stale_version")
-        # D9 (DM-55, section 6): the edit's own removal of a requirement is the cleared summary.
-        clears_summary = profile is not None and profile.bio != "" and intent["summary"] == ""
         if profile is None:
             profile = Profile.objects.create(
                 account_id=account_id,
@@ -500,11 +513,8 @@ def save_profile(
             now=now,
         )
         # D9: the shared recompute, on rows read after the account row lock. A completion here is
-        # F04's owner ``complete``; a demotion is the owner's ``edit`` only when this edit clears
-        # the summary, and any other is ``requirement_removed``, a transition of its own (DM-55).
-        profile = recompute.recompute(
-            tx, account_id, now, writer=recompute.PROFILE_EDIT, clears_summary=clears_summary
-        ).profile
+        # F04's owner ``complete``; a demotion is ``requirement_removed``, a transition of its own.
+        profile = recompute.recompute(tx, account_id, now, writer=recompute.PROFILE_EDIT).profile
         idempotency.store(
             account_id,
             operation,

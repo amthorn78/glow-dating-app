@@ -48,6 +48,8 @@ PROFILE_ROUTES = {
     "api/v1/profile/change-limits",
     # SV3-P (its brief's D7): the discovery priorities, the command and the read.
     "api/v1/profile/priorities",
+    # SV2-S (its brief's D3): what is still as Glow set it, the read.
+    "api/v1/profile/starting-point",
 }
 
 # The member operations (commands take the account row lock; reads take it shared) and the staff

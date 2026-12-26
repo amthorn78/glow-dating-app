@@ -625,6 +625,21 @@ def own_priorities(
     }
 
 
+def own_starting_point(
+    preferences: Any, answers: Sequence[str], show_me: Sequence[str]
+) -> dict[str, Any]:
+    """SV2-S's D3: what the server remembers of a member's start, for its owner alone. Whether they
+    ever saved their "show me" sets; whether the "looking for" one still holds just their answers,
+    and so follows them; and the answer whose starting points their priorities are, or null."""
+    return {
+        "kind": "own_starting_point",
+        "version": int(preferences.version),
+        "show_me_saved": bool(preferences.show_me_saved),
+        "looking_for_follows": pf.follows(show_me, answers),
+        "priorities_from": preferences.starting_answer,
+    }
+
+
 def own_birth_input(row: Any, mapping: Any) -> dict[str, Any]:
     mapped = (
         mapping is not None and mapping.birth_input_id == row.id and mapping.state == "resolved"
