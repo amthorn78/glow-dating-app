@@ -20,12 +20,11 @@ This file only routes: the current item, what happens next and who waits on whom
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
 | App Manager 18 | Nathan, then SV2-S's session | He starts it from [its prompt](../ephemeral/2026-12-26-sv2-s-prompt.md) and relays its report | Nothing until his words or its branch |
-| App Manager 18 | Nathan, then the brand's session | He pastes the second request there and relays its report | Only AC2-B's and AC2-C's prompts wait |
 
 ## Next actions
 
 1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 2, approved (DM-131). **Now:** [its prompt](../ephemeral/2026-12-26-sv2-s-prompt.md), one session. **Then:** the manager's verification; a pull request; one exact-head review; the Dev Manager's pre-merge read (BR8); the merge.
-   - **Beside it (D-06):** the brand drew sign-up and AC3's screens, and Nathan approved them (glow-docs `49e6426`; BD-14 to BD-21). [A second request](../ephemeral/2026-12-26-brand-rest-of-ac2-prompt.md) for AC2's other pages goes to Nathan. AC2-B's prompt waits for its part A.
+   - **Beside it (D-06), done:** the brand drew all of AC2's pages and AC3's screens, and Nathan approved them (glow-docs `49e6426` and `fa14795`; BD-14 to BD-25). What they leave open is in the carried-items file, for AC2's revision 3 and AC3's brief.
    - **After it, AC2:** [its brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 2, approved (DM-130). Revision 3 reads the code again after SV2-S's merge; then AC2-A's prompt. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 

@@ -208,7 +208,14 @@ SV2-L2 closed with PR72's merge at `ff444fc`. The section as it stood is [at tha
   - **The screens of sign-up are drawn and approved:** `docs/brand/interface.md` 0.3, sections 4 to 4.3, with their words in the copy drafts 1.2, section 7. AC2-B builds from them. The two consent texts stay the server's until P08.
   - **Area names.** The server's names end in "Metro Area" (387) or "Micro Area" (538), which is a statistician's word. All 925 stay different without it (the manager counted them in `cbsa_areas_2024.tsv`). Proposed: the app leaves the ending out wherever a member reads a name, in the search, on their own page and on AC3's cards. The data, the IDs and the file that a test compares stay as they are.
   - **The day of the next change** (`next_change_at`) is a moment in UTC. The app shows it in the phone's own time.
-  - **Not drawn yet:** a date under 18; birth details asked for again; the waiting page; the page that offers the rest; and for AC2-C the member's page with something missing, the pause, a field's last change, and taking back the sensitive-fields consent. [A second request](../ephemeral/2026-12-26-brand-rest-of-ac2-prompt.md) asks for them.
+  - **The rest of AC2's pages are drawn and approved too** (glow-docs pull request 824, merged at `fa14795`; BD-22 to BD-25): `interface.md` 0.4, sections 4.4 to 4.7 for AC2-B, with a state of step 7 for a photo that was not approved; and section 12 for AC2-C. Their words are in the copy drafts 1.3, section 9. Members read "category" for one of the ten, and "area" means the home area alone (BD-22).
+  - **For revision 3 to settle, from that drawing:**
+    - **no page takes back the onboarding consent.** The Outcome says "take back a consent", the server has the command (`operations.py`, `decide_onboarding_consent`), its own text promises it, and D12 covers only the consent for the two private fields. AC2-C needs the page, and the brand draws it first;
+    - **"once", for the page that offers the rest** (D11): the app keeps no progress (D3), so whoever closes Glow while waiting never sees it. Proposed: it shows when the profile becomes ready while the app is open, and otherwise the member's page has the same rows;
+    - **a consent whose text is new hides nobody until the member's next save** (D9 of SV2's brief), so the server can say `visible` and `consent` missing together. The page claims neither;
+    - **the corrections are a setting from 1 to 3,** and the approved lines fit 1 alone. The app says how many are left by the server's number; a setting above 1 needs the brand's words first (P07's console);
+    - **pages that follow a drawn one and have no drawing of their own:** relationship status, name, the words about oneself, the home area and the preferences on the member's page; and the lines for a missing thing other than a photo or a new consent;
+    - the distance row shows only once the server offers more than one choice, and the photos' page has six places while the development policy allows four.
 
 ## Carried to SV2-S's brief (sign-up's server part; OD-114, 26 December 2026)
 
