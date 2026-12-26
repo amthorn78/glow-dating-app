@@ -116,16 +116,16 @@ NOT_A_PROFILES_STATE = {
     # SV2 Stage B moved these two lines (operations.py gained D19's pointer reads and the owner's
     # approved photos), so their numbers move with them (the carried-items file, "Carried to SV2").
     # SV5 B-C1's lines in ``_chat_checked`` moved them again, SV2-L's change limits twice more, and
-    # SV3-P's discovery priorities and SV2-S's starting points once each.
+    # SV3-P's discovery priorities, SV2-S's starting points and its correction C1 once each.
     (
         "glow_profiles/operations.py",
-        1238,
+        1244,
         "_invalidate_birth_input",
         "current.state = 'missing'",
     ): "BirthInput",
     (
         "glow_profiles/operations.py",
-        1258,
+        1264,
         "_mapping_to_pending",
         "mapping.state = 'pending'",
     ): "EngineIdentity",

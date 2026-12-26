@@ -209,8 +209,11 @@ def same_values(first: Collection[str], second: Collection[str]) -> bool:
 
 
 def follows(show_me: Collection[str], own_values: Collection[str]) -> bool:
-    """Whether a "looking for" set holds exactly the member's own answers, in any order (SV2-S's D2
-    to D4): how Glow sets it, and what lets it follow a changed answer. Never with no answer."""
+    """Whether a "looking for" set holds exactly the member's own answers, in any order. Never with
+    no answer. It is what D4 takes back, whoever chose it, and what makes a set that the member
+    saves go with their answers from then on (SV2-S's D3). **It does not say whose a held set is:**
+    one of their own can come to hold the same, so ``Preferences.looking_for_follows`` says that
+    (DM-132)."""
     return bool(own_values) and same_values(show_me, own_values)
 
 

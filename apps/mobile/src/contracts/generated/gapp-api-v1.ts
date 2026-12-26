@@ -949,7 +949,7 @@ export interface OwnPriorities {
   zero_rule: boolean;
 }
 /**
- * What is still as Glow set it when the member first said what they are looking for (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their "show me" sets, everyone included. looking_for_follows says whether the "looking for" set holds exactly their answers, and so goes with them when they change; it is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority.
+ * What is still as Glow set it when the member first said what they are looking for (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their "show me" sets, everyone included. looking_for_follows says whether the "looking for" set goes with their answers when they change: from Glow's own write, or from a save that made it exactly them, until they save another one. A set of their own can hold the same and stay, so a client goes by this and never compares. It is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority.
  *
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "OwnStartingPoint".

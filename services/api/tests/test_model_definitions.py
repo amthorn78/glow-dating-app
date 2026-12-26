@@ -326,7 +326,7 @@ for name, previous in (('0006_area_table', '0005_profiles_settings'),
 # and 0016, the counted changes and their limits' seed, follow 0014
 # (test_sv2l_migrations_follow_0014), and SV3-P's 0017 and 0018, the discovery priorities and their
 # setting's seed, follow 0016 (test_sv3p_migrations_follow_0016), and SV2-S's 0019 and 0020, the
-# preferences' two columns and sign-up's answers, follow 0018 (test_sv2s_migrations_follow_0018),
+# preferences' three columns and sign-up's answers, follow 0018 (test_sv2s_migrations_follow_0018),
 # each pinned as written.
 leaves = loader.graph.leaf_nodes('glow_persistence')
 assert leaves == [('glow_persistence', '0020_sign_up_seed')], leaves
@@ -930,7 +930,7 @@ assert raised and deleted == ['StaffAudit', 'PolicyRevision'], (raised, deleted)
 """)
 
     def test_sv2s_migrations_follow_0018(self):
-        # SV2-S (its brief's D3 and D6; OD-114): 0019 adds the preferences row's two columns, and
+        # SV2-S (its brief's D3 and D6; OD-114): 0019 adds the preferences row's three columns, and
         # 0020 seeds version 2 of two lists and version 1 of the starting points with the reason
         # OD-114, and nothing else; 0001 to 0018 are unchanged (above). Each is pinned as written.
         import hashlib
@@ -938,7 +938,7 @@ assert raised and deleted == ['StaffAudit', 'PolicyRevision'], (raised, deleted)
         migrations = API_ROOT / "glow_persistence" / "migrations"
         pinned = {
             "0019_starting_points.py": (
-                "1acf8d898918b11904e9d1159bad9a7105f276bd5f4bcab49161f9a627fc29d8"
+                "0088189b27103e4bad0b6a4ae986254225377a373a33ebdcacc234bf347437f1"
             ),
             "0020_sign_up_seed.py": (
                 "d66d1cdc067c08486c24a224327f2c34a7e8d7194dcddff891205db2ac667c8b"
@@ -954,7 +954,9 @@ loader = MigrationLoader(None)
 schema = loader.disk_migrations[('glow_persistence', '0019_starting_points')]
 assert schema.dependencies == [('glow_persistence', '0018_priorities_seed')]
 assert [(type(op).__name__, op.model_name, op.name) for op in schema.operations] == [
-    ('AddField', 'preferences', 'show_me_saved'), ('AddField', 'preferences', 'starting_answer')]
+    ('AddField', 'preferences', 'show_me_saved'),
+    ('AddField', 'preferences', 'looking_for_follows'),
+    ('AddField', 'preferences', 'starting_answer')]
 data = loader.disk_migrations[('glow_persistence', '0020_sign_up_seed')]
 assert data.dependencies == [('glow_persistence', '0019_starting_points')]
 assert [type(op) for op in data.operations] == [RunPython]
@@ -979,6 +981,8 @@ assert seed.REASON == ps.LAUNCH_REASONS[ps.STARTING_POINTS] == 'OD-114'
 assert seed.LAUNCH_SUBJECT == ps.LAUNCH_SUBJECT
 own = m.Preferences._meta
 assert own.get_field('show_me_saved').default is False
+assert own.get_field('looking_for_follows').default is False
+assert not [c.name for c in own.constraints if 'looking_for' in str(c.deconstruct())]
 assert own.get_field('starting_answer').null and own.get_field('starting_answer').default is (
     models.fields.NOT_PROVIDED)
 """)

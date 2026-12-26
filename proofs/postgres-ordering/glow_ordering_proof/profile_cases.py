@@ -81,9 +81,9 @@ CASES: list[Case] = []
 # two (a hold stopping the check's approval; migration 0008's constraints), SV2-R eight, its own
 # ``sv2r.`` cases (OD-68; DM-93 ZZ4), SV2-L fourteen, its own ``sv2l.`` cases (OD-64), SV3-P
 # seven, its own ``sv3p.`` cases (OD-87, OD-102), SV2-L2 ten, its own ``sv2l2.`` cases (OD-103), and
-# SV2-S twelve, its own ``sv2s.`` cases (OD-114): the seed's here, and the rest in
+# SV2-S thirteen, its own ``sv2s.`` cases (OD-114; DM-132): the seed's here, and the rest in
 # ``starting_cases``, registered last.
-CASE_COUNT = 120
+CASE_COUNT = 121
 
 
 def case(

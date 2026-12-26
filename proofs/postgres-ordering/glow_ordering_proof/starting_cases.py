@@ -1,7 +1,7 @@
 """SV2-S's cases in the profile suite (its brief's acceptance checks 1 to 3, 5 to 12 and 14; OD-114;
-DM-131), on the same disposable profile database: what sign-up's answers start a member with, and
-what Glow may move afterwards. Each names SV2-S's checks as "SV2-S <n>". Check 4 and the card of
-check 10 are the discovery suite's, and check 13 is the composed suite's.
+DM-131; DM-132), on the same disposable profile database: what sign-up's answers start a member
+with, and what Glow may move afterwards. Each names SV2-S's checks as "SV2-S <n>". Check 4 and the
+card of check 10 are the discovery suite's, and check 13 is the composed suite's.
 
 What a main answer starts is read from this suite's own table (``profile_support.STARTS``), the
 brief's D1 written a second time, and never from the app's setting. The seed's case is in
@@ -90,10 +90,9 @@ def _facts(ctx: ProfileContext, member: Any) -> tuple[bool, bool, str | None]:
     told = ctx.starting_point(member)
     row = Preferences.objects.get(account_id=member.account_id)
     expect(told["version"] == row.version, "the read's version is the preferences' own")
-    answers = ctx.get(member, FIELDS, "own_profile_fields")["looking_for"]["value_ids"]
-    follows = bool(answers) and sorted(_sets(ctx, member)["looking_for"]) == sorted(answers)
     facts = (told["show_me_saved"], told["looking_for_follows"], told["priorities_from"])
-    expect(facts == (row.show_me_saved, follows, row.starting_answer), "the read says what is so")
+    held = (row.show_me_saved, row.looking_for_follows, row.starting_answer)
+    expect(facts == held, "the read says what is so")
     return facts
 
 
@@ -346,7 +345,7 @@ def sv2s_later(ctx: ProfileContext) -> str:
         # A second main one, and a finer one, join the set and leave the priorities.
         ((FRIENDSHIP, ROMANCE), FRIENDSHIP, True),
         ((FRIENDSHIP, ROMANCE, "casual"), FRIENDSHIP, True),
-        # The two main ones in the other order bring the other one's; the set says the same.
+        # The two main ones in the other order bring the other one's; the set holds both already.
         ((ROMANCE, FRIENDSHIP, "casual"), ROMANCE, True),
         # The same answer again, and the same with its finer one first, change nothing of them.
         ((ROMANCE, FRIENDSHIP, "casual"), ROMANCE, False),
@@ -385,7 +384,7 @@ def sv2s_later(ctx: ProfileContext) -> str:
         expect(facts == (True, False, WORK), "their set stays, and the priorities follow")
         expect(_sets(ctx, one)["looking_for"] == own, "as they chose it")
         expect(_holds(ctx, one, WORK), "with the new answer's ten")
-    # One that they chose and that says the same as Glow's is followed too.
+    # The set they hold, sent back, is no other set: it stays Glow's.
     one, facts = after(lambda m: _narrow(ctx, m, looking_for=[ROMANCE]))
     expect(facts == (True, True, WORK), "the same set, chosen, goes with the answer")
     # Priorities of their own, or cleared: only the set still moves.
@@ -400,7 +399,7 @@ def sv2s_later(ctx: ProfileContext) -> str:
     # The same ten, saved by the member, is no change: they stay Glow's.
     one, facts = after(lambda m: ctx.prioritize(m, "harmony", starting_set(ROMANCE)))
     expect(facts == (False, True, WORK), "the same set again leaves whose they are")
-    return "each follows while it is as Glow set it, by its own rule, in one step or none"
+    return "each goes with the answer by its own rule, until it is their own, in one step or none"
 
 
 @case("sv2s.none_of_it_is_a_change_of_the_day", "SV2-S 6", "D2")
@@ -860,6 +859,95 @@ def sv2s_leaves_nothing(ctx: ProfileContext) -> str:
     for record in IdempotencyRecord.objects.filter(actor_id=account):
         expect(len(record.request_digest) == 64, "a command is remembered by its keyed digest")
     return f"{len(records)} DEBUG records, two refusals, each event and header: none holds a value"
+
+
+# -- whose the set is (D2, D3; DM-132) --------------------------------------------------------
+
+
+@case(
+    "sv2s.a_set_of_their_own_stays_theirs",
+    *("SV2-S 3", "SV2-S 7", "D2", "D3", "D4"),
+)
+def sv2s_whose_set(ctx: ProfileContext) -> str:
+    """BS2's table and BS1's three stories. After every step: the set, the mark in the row and what
+    the read says, which ``_facts`` holds to be the same. Each save goes through its route."""
+    from glow_persistence.models import PreferenceSetEntry
+
+    steps = 0
+
+    def left(member: Any, chosen: list[str], *, goes: bool) -> None:
+        nonlocal steps
+        rows = PreferenceSetEntry.objects.filter(account_id=member.account_id, field="looking_for")
+        held = list(rows.order_by("position").values_list("value_id", flat=True))
+        expect(held == chosen, "the set is the one the step leaves")
+        expect(_facts(ctx, member)[1] is goes, "and it goes with their answers, or is their own")
+        steps += 1
+
+    def says(member: Any, *answers: str, leaves: list[str], goes: bool) -> None:
+        _answer(ctx, member, *answers)
+        left(member, leaves, goes=goes)
+
+    def sees(member: Any, *chosen: str, goes: bool, **others: list[str]) -> None:
+        reply = _narrow(ctx, member, looking_for=list(chosen), **others)
+        ctx.data(reply, "own_preferences", "a save of the sets")
+        left(member, list(chosen), goes=goes)
+
+    def newcomer() -> Any:
+        """Somebody who signs up for romance: Glow writes the set."""
+        member = _newcomer(ctx)
+        left(member, ["all"], goes=False)
+        says(member, ROMANCE, leaves=[ROMANCE], goes=True)
+        return member
+
+    both = [ROMANCE, FRIENDSHIP]
+    # The first story: they choose to see friendship too, add it to their answers and drop romance.
+    first = newcomer()
+    sees(first, *both, goes=False)
+    says(first, *both, leaves=both, goes=False)
+    says(first, FRIENDSHIP, leaves=both, goes=False)
+    # The second: the same, but it is friendship that they drop again.
+    second = newcomer()
+    sees(second, *both, goes=False)
+    says(second, *both, leaves=both, goes=False)
+    says(second, ROMANCE, leaves=both, goes=False)
+    # The third: they add friendship and choose to see it alone, drop romance, and later look for
+    # it again.
+    third = newcomer()
+    says(third, *both, leaves=both, goes=True)
+    sees(third, FRIENDSHIP, goes=False)
+    says(third, FRIENDSHIP, leaves=[FRIENDSHIP], goes=False)
+    says(third, FRIENDSHIP, ROMANCE, leaves=[FRIENDSHIP], goes=False)
+    # A set saved before the first answer, and the same as it, stays when the answer changes.
+    early = _newcomer(ctx)
+    sees(early, ROMANCE, goes=False)
+    says(early, ROMANCE, leaves=[ROMANCE], goes=False)
+    says(early, FRIENDSHIP, leaves=[ROMANCE], goes=False)
+    # One of their own that matches by itself, then saves about gender alone, in either order.
+    own = newcomer()
+    sees(own, *both, goes=False)
+    says(own, *both, leaves=both, goes=False)
+    sees(own, *both, goes=False, gender=["man"])
+    sees(own, *both[::-1], goes=False, gender=["woman"])
+    says(own, WORK, leaves=both[::-1], goes=False)
+    # The way back: exactly their answers saved as the set, in another order, goes with them again.
+    says(own, WORK, CREATIVE, leaves=both[::-1], goes=False)
+    sees(own, CREATIVE, WORK, goes=True)
+    # Sent back about gender alone it still does, in either order.
+    sees(own, CREATIVE, WORK, goes=True, gender=["man"])
+    sees(own, WORK, CREATIVE, goes=True, gender=["woman"])
+    says(own, ROMANCE, leaves=[ROMANCE], goes=True)
+    # Everyone is a choice like any other.
+    sees(own, "all", goes=False)
+    says(own, FRIENDSHIP, leaves=["all"], goes=False)
+    # The sensitive-fields consent, given and taken back, leaves each as it was.
+    glows = newcomer()
+    for member, held, goes in ((glows, [ROMANCE], True), (first, both, False)):
+        ctx.data(ctx.sensitive(member, "accepted"), "sensitive_consent", "the consent given")
+        sees(member, *held, goes=goes, relationship_status=["single"])
+        ctx.data(ctx.sensitive(member, "withdrawn"), "sensitive_consent", "and taken back")
+        expect(_sets(ctx, member)["relationship_status"] == ["all"], "the sensitive set is reset")
+        left(member, held, goes=goes)
+    return f"{steps} steps of six members: a chosen set stays theirs until they save their answers"
 
 
 def seed_and_reversal(ctx: ProfileContext) -> str:
