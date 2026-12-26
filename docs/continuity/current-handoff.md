@@ -34,5 +34,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs (26 December 2026)
 
-- **Open PRs:** 77, the manager's draft for SV2-S. 76 is closed unmerged (OD-117).
+- **Open PRs:** 77, the manager's draft for SV2-S. 76 is closed (OD-117).
 - **Remote branches, eight:** `main` (`046d581`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`d5f812d`, merged); `claude/great-volta-0zkdsu` (`5d8b29a`) and `claude/gallant-albattani-nspfmz` (`e58db96`), SV2-S's and C1's, both merged into the manager's; `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
