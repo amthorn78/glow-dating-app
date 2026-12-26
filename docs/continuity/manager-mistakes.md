@@ -354,8 +354,18 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-25 | 25 Dec 2026 | accuracy | AC1-B's review prompt counts "three earlier tests" outside the folders that it names. There are two. The diff command beside it is right, and nothing followed. Seen after the push, and given as written. Breaks PF02-R53, a repeat | App Manager 17, reading the filled prompt |
 | AM17-26 | 25 Dec 2026 | completeness | AC1-B's prompt calls the composed job's scan "the pattern" for the new job, and does not name the tests that hold that pattern in every other suite's job. So nothing held the new job's order of file, scans and show. Breaks PF02-R25, a repeat | AC1-B's exact-head review, finding 2 |
 | AM17-27 | 26 Dec 2026 | accuracy | Nathan asked for a TypeSafe score with DM-128's relay message. The manager wrote that one request into the register, the workflow, PF02 and the start prompt as a standing rule for every relay message, and logged its absence as a mistake. He withdrew the request minutes later: a relay message needs no reading. Breaks PF02-R50, a repeat | Nathan's next message; App Manager 17 |
+| AM17-28 | 26 Dec 2026 | accuracy | The entry on AM17-24 says that C2 "closes the order on every path", and DM-128 rests the change that was tried on 8,800 random runs. In that test each step waits for the one before, which nobody wrote down. Three more paths stay open, and one line of the change gives the last free name to the wrong session. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-128, BO1 and BO2) |
+| AM17-29 | 26 Dec 2026 | accuracy | The consultation and the trial's file give `src/account` 102 tests. It has 101. Breaks PF02-R53, a repeat | Dev Manager 10 (DM-128, section 4) |
 
 ## App Manager 17
+
+### AM17-28 and AM17-29 — A test whose steps never overlapped, and a count (accuracy)
+
+- **What happened:** App Manager 17 tried a change for C2 and tested it with random sequences. The test let each step end before the next began, and neither the trial's file nor the consultation said so. It also gave the folder's tests as 102.
+- **Caught by:** Dev Manager 10, DM-128, by a test that starts a step and goes on, and by counting.
+- **Effect:** none on code: no prompt had been written. As proposed, C2 would have left three ways to two open entries, and could have left a signed-in person unstored where today's code stores them.
+- **Correction:** C2's prompt has the Dev Manager's rule, cases and test. Recorded by App Manager 18.
+- **Prevention:** PF02-R54 has a sentence for it, in the Dev Manager's words: a test that finds nothing is reported with what it never does, such as two steps at once.
 
 ### AM17-27 — A standing rule made from one request (accuracy)
 

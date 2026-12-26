@@ -16,7 +16,7 @@ Run these from this directory on the pinned toolchain: Node 24.19.0 and npm 11.9
 
 ```bash
 npm ci --ignore-scripts                    # install exactly from package-lock.json
-npm start                                  # Expo dev server through the fixture-only wrapper
+npm start                                  # Expo dev server through the development-only wrapper
 npm run android                            # the same wrapper; opens an installed Android emulator
 npm run ios                                # the same wrapper; opens an installed iOS simulator
 npm run check                              # typecheck, lint and unit tests
@@ -59,7 +59,7 @@ No EAS project, signing identity, store submission or over-the-air update is con
 ## The two modes
 
 - **`fixture`** is the default: every screen, on samples inside the app. **`server`** is the account journey, on six screens, against Glow's own server. It has no sample: nothing that `src/account/root.tsx` or its screens import may reach one, and a new file in `src/app` goes into `src/account/routes.ts` as open or closed. Tests hold both.
-- **A sign-in is kept in the phone's secure storage and nowhere else** (AC1's brief, D7). Never log a token, a password, a code or an address, or put one in an address, an error or a test's output.
+- **A sign-in is kept in the phone's secure storage and nowhere else** (AC1's brief, D7). Never log a token, a password, a code or an email address, or put one in a URL, an error or a test's output.
 
 ## Rules
 

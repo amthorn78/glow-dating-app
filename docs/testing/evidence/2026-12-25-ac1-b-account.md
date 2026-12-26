@@ -298,4 +298,10 @@ App Manager 17 read the correction whole at its code head, `93b3447`, against it
 
 **Limits that stay as they are, stated here once more:** a session whose sign-out never reaches the server lives until its 30 days are over if the app is never opened again; and an iPhone that has the app installed again finds the old entry, and opens it, until P09.2's mark.
 
-**Next:** DM-128, which settles the correction and, by its terms, the merge.
+**DM-128** (Dev Manager 10, 26 December 2026; [its report](../../continuity/dev-manager/reviews/2026-12-26-dm-128-ac1-b-review-and-merge.md)) settles the table's open rows: one correction, C2, and then PR74 may merge on its terms (BO11). It also corrects this section:
+
+- **The change that App Manager 17 tried closes three paths and leaves three more:** a refresh, a name that is freed after an entry could not be read, and a write that overtakes an older entry's mark (BO1). One rule takes the place of the list.
+- **Its line for finding 5 gives the last free name to the session that was signed out,** so that the person who is signed in stays unstored (BO2; AM17-28).
+- **The random test did not show them,** because its steps never overlap (AM17-28). `src/account` has 101 tests, and not the 102 that the consultation and the trial's file give (AM17-29).
+
+App Manager 18 ran the Dev Manager's cases and its test of overlapping steps on a form of its own, on a copy: all five cases pass, and 20,000 runs find nothing. **Next:** [C2](../../ephemeral/2026-12-26-ac1-b-c2-prompt.md).
