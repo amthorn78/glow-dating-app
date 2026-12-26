@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (26 December 2026; SV2-S's brief, DM-131, is with Nathan)
+# Current handoff — App Manager 18 (26 December 2026; SV2-S's prompt is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 18,** `session_01Q789u3Y88ieJYjzdoxvDR7`, created by App Manager 17 (OD-109). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
-- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BR.
+- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BS.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `046d581` (PR75: AC1-B C3, DM-129's text, OD-110); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -19,13 +19,13 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then Dev Manager 10 | He carries DM-131 and relays the answer | Nothing until his words or its report |
+| App Manager 18 | Nathan, then SV2-S's session | He starts it from [its prompt](../ephemeral/2026-12-26-sv2-s-prompt.md) and relays its report | Nothing until his words or its branch |
 | App Manager 18 | Nathan, then the brand's session | He starts it from the request and relays its report | Only AC2-B's prompt waits |
 
 ## Next actions
 
-1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 1. **Now:** [DM-131](../ephemeral/2026-12-26-dm-131-sv2-s-brief.md), its first read. **Then:** its words, and SV2-S's prompt. No prompt before the read (D-07).
-   - **Beside it (D-06):** the brand draws the new sign-up. [The request](../ephemeral/2026-12-26-brand-sign-up-and-connections-prompt.md) was given to Nathan on 26 December, in a message of its own (OD-29). AC2-B's prompt waits for it.
+1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 2, approved (DM-131). **Now:** [its prompt](../ephemeral/2026-12-26-sv2-s-prompt.md), one session. **Then:** the manager's verification; a pull request; one exact-head review; the Dev Manager's pre-merge read (BR8); the merge.
+   - **Beside it (D-06):** the brand draws the new sign-up. [The request](../ephemeral/2026-12-26-brand-sign-up-and-connections-prompt.md) was given to Nathan on 26 December. One line for that session (DM-131, BR5) follows in a message of its own (OD-29). AC2-B's prompt waits for it.
    - **After it, AC2:** [its brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 2, approved (DM-130). Revision 3 reads the code again after SV2-S's merge; then AC2-A's prompt. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
@@ -34,4 +34,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (26 December 2026)
 
 - **Open PRs:** none.
-- **Remote branches, six:** `main` (`046d581`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`c18e4df`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, six:** `main` (`046d581`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`8ad6853`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

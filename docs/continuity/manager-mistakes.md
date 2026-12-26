@@ -363,8 +363,18 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-05 | 26 Dec 2026 | accuracy | Three sentences on AC1-B C3 said more than was shown: ten passing repeats were taken as evidence that a failure seen once in 67 is gone, in a session's record that the manager passed and in DM-129; "the app is not at fault", an inference, was written as a fact; and the CI policy's new sentence, "each failed case", was looser than the line it describes. Breaks PF02-R51, a repeat | C3's delta review |
 | AM18-06 | 26 Dec 2026 | follow-through | AM18-05's correction was made in the record and in DM-129, and its entry named the brief too, where the claim still stood twice; the manager's own search had printed both lines. Implementation Control had it as well. The CI policy's corrected sentence was still not exact. And the Dev Manager page had named App Manager 17 as the manager since OD-109. Breaks PF02-R02 and R11, repeats | Dev Manager 10, DM-129 |
 | AM18-07 | 26 Dec 2026 | accuracy | AC2's brief, revision 1, said what the server does in five places without reading the code to its end: `policy_unresolved` mended by reading the catalog again, `stale_version` only after somebody's change, four answers left out, a birth form closed for good while the details could still be saved, and "nobody is worse off" for being asked late whom they want to see. The last two would have left a member stuck, or shown to people they did not want. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-130, BQ2 to BQ4) |
+| AM18-08 | 26 Dec 2026 | completeness | SV2-S's brief, revision 1, changed the card's type so that a profile can show without words, and did not name the same rule in `OwnProfile`, the member's own read: the manager had printed that definition with its end cut off. As written, the end of sign-up would have been an error for everybody. Its list of earlier tests, made by reading, left out the discovery suite's cases and six files of offline tests, and its check 3 said other than its D2. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-131, BR1, BR3 and BR4) |
+| AM18-09 | 26 Dec 2026 | completeness | The same brief named no carried entry that falls due with the files it changes, and said "nothing new". Nine do, or may, and two of them are failures by chance that a run can meet. The rule's own search, by each owned file's name, was not run. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-131, BR2) |
 
 ## App Manager 18
+
+### AM18-08 and AM18-09 — A brief that skipped its own rules' searches (completeness)
+
+- **What happened:** the manager wrote SV2-S's brief in the same turn as it applied 89 pairs of words, and ran neither search that its rules ask for. For the contract it printed each definition with its first 1,500 characters: `OwnProfile`'s rule on a visible profile stood after them. For the carried entries it read the section made for this item alone. For the earlier tests it searched for the old answers, and not for who makes the suites' members.
+- **Caught by:** Dev Manager 10, in DM-131, by a trial on a copy and by the rule's own search.
+- **Effect:** none on the code. The prompt was not written yet.
+- **Correction:** DM-131's words, in the brief's revision 2. For the prompt the manager ran both searches.
+- **Prevention:** PF02-R14 and R30 stand. A definition that a design relies on is read to its end, and never through a cut. The two searches are run before a brief is sent, and the brief says what they found.
 
 ### AM18-07 — A brief that told the server's answers from their names (accuracy)
 

@@ -1,7 +1,7 @@
 # SV2-S — Sign-up's answers, and what they start a member with
 
 - **Work ID:** SV2-S (PF01 1.25, §8, "Server slices"; OD-114).
-- **Status: brief, revision 1, 26 December 2026, by App Manager 18,** for the Dev Manager's first read (D-07; DM-131). No prompt is written before that read.
+- **Status: brief, revision 2, 26 December 2026, by App Manager 18.** Dev Manager 10 approved revision 1 with BR1 to BR8 ([DM-131](../continuity/dev-manager/reviews/2026-12-26-dm-131-sv2-s-brief.md), `8ad6853`). This revision holds its words as given, and the manager read it whole after they went in, so it needs no further read. [The prompt](../ephemeral/2026-12-26-sv2-s-prompt.md) follows from it.
 - **Owner:** Nathan Amthor, by OD-114. **Manager:** App Manager 18. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `046d581` (PR75). Every line cited below was read there.
 - **Nathan's decisions,** 26 December 2026: what sign-up asks, the four presets and what each raises, orientation's list, and whom a member starts with (OD-114, *"approve all"*). [The Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-connection-system-and-sign-up.md) has his words and the tables he approved. "Carried to SV2-S's brief" in [the carried-items file](carried-to-later-items.md) has the list this brief takes up.
@@ -43,10 +43,10 @@ Today "looking for" is a list of five answers that starts nothing, orientation's
 | `creative-collaboration` | creativity | expansion, communication, drive | none |
 
   Each of these has the level 100. The other six have 50 and no level, so they do not count.
-- **Checked whole before anything is written:** a closed schema; each ID once, as main or as finer; each set whole by `priorities.set_refusal`. **Fixed limit in code: no importance is 0,** so that no answer hides anybody by itself.
+- **Checked whole before anything is written:** a closed schema, with at least one main answer; each ID once, as main or as finer; each set whole by `priorities.set_refusal`. **Fixed limit in code: no importance is 0,** so that no answer hides anybody by itself.
 - **What the server takes:** at least one main answer, and a finer one only beside its own main one. A live value that the setting does not name is refused too. All three are `invalid_request`, each with a reason of its own.
 - **So neither setting has to be published in step with the other:** an answer that only one of them has cannot be saved, and nothing else breaks. A new main answer is put in `profile.starting_points` first and in the list second.
-- **It joins the catalog's settings** (`CATALOG_SETTINGS`), last in name order (D19). A publication makes an older catalog `stale_version`, as a list's does, and the version label gains a number. The catalog's read gains `looking_for_answers`: the main answers in the list's order, live ones alone, each with its finer ones and its starting priorities.
+- **It joins the catalog's settings** (`CATALOG_SETTINGS`), last in name order (D19). A publication makes an older catalog `stale_version`, as a list's does, and the version label gains a number. The catalog's read gains `looking_for_answers`: the main answers in the list's order, each with its finer ones and its starting priorities; of both kinds, the live ones alone.
 
 **The alternatives:** the finer ones and the priorities inside the list's own values, which makes one of the four lists unlike the others and changes a schema that all four share; or a constant in code, which OD-60's pattern rules out.
 
@@ -55,13 +55,13 @@ Today "looking for" is a list of five answers that starts nothing, orientation's
 In `set_field` for "looking for", in its transaction, before the recompute:
 
 - **The first answer** writes the main answer's ten rows as the member's priorities, and makes their "looking for" set equal to their own answers. Priorities that they set before it stay, and so does a set that they saved before it.
-- **A later answer that differs:**
-  - the set follows while it equals the answers held until now, which is how Glow set it;
+- **A later answer that differs** moves each of the two by its own rule:
+  - the set follows while it holds exactly the answers held until now, in any order, which is how Glow set it. One that the member chose themselves and that holds the same is followed too, since it says the same thing;
   - the priorities follow while they stand as Glow set them, and only when the first main answer is another one.
 - **With two main answers** the set holds both, and the priorities are the first one's, in the order the member gave them.
 - **Not followed:** a new version of the setting. A member keeps what they started with until their first main answer changes.
 - **Not counted:** none of this uses one of the day's changes of the priorities, and "looking for" still has no limit of its own (OD-64).
-- **One step for both:** the preferences' version, the account's `preferences_version` and `preferences_changed` move once, and only if something changed. So the member's open batches go stale once.
+- **One step for both:** the preferences' version, the account's `preferences_version` and `preferences_changed` move once, and only if something changed. So the member's open batches go stale once. A set that is written takes the catalog's version with it, as in `set_preferences` (`Preferences.policy_version`).
 
 **No moment is left in between:** the recompute that can make the profile visible runs after both, in the same transaction.
 
@@ -71,25 +71,26 @@ Two columns on the preferences row, and one read:
 
 - **Whether the member has saved their "show me" sets,** by `set_preferences`, everyone included. One mark for the four, since one command always carries all four.
 - **Whose starting points the priorities are:** the main answer's ID, or none. `set_priorities` empties it whenever it writes or clears. The same set again changes nothing, as today, and leaves it.
-- **`OwnStartingPoint`** at `GET api/v1/profile/starting-point`, for its owner alone: the preferences' version; whether the sets were ever saved; whether the "looking for" set still follows the answers; and the answer whose starting points the priorities are, or null. AC2 opens its step on whom they would like to meet by the first. AC3's screens use the other two.
+- **`OwnStartingPoint`** at `GET api/v1/profile/starting-point`, for its owner alone: the preferences' version; whether the sets were ever saved; whether the "looking for" set still follows the answers; and the answer whose starting points the priorities are, or null. AC2 opens its step on whom they would like to meet by the first. AC3's screens use the other two. Before a profile it is `not_found`, as the preferences' read is.
 - **Withdrawing the sensitive-fields consent** changes neither.
 
 **The report asked for a mark for each set.** One is enough: only "looking for" follows anything, and whether it still does can be told by comparing. A mark for each would have to be in the command too, and `PreferencesIntent` and `OwnPreferences` are also what the samples are built on, which stay until AC3.
 
 ### D4 — A set that Glow wrote never blocks a save
 
-`set_preferences` refuses a narrowed set while its field may not be narrowed, and a retired value. A member who sends back the "looking for" set that Glow wrote would meet both, in a save about something else. So a "looking for" set equal to the member's own answers is always taken. Every other set is checked as now.
+`set_preferences` refuses a narrowed set while its field may not be narrowed, and a retired value. A member who sends back the "looking for" set that Glow wrote would meet both, in a save about something else. So a "looking for" set that holds exactly the member's own answers, in any order, is always taken. Every other set is checked as now.
 
 ### D5 — A profile without words
 
 - `requirements.missing` no longer reads the words, so `profile_fields` means a name, a gender and an answer to "looking for".
 - A save that clears them changes nothing but the words. `clears_summary` goes from `save_profile` and `recompute`, and the registry loses the one transition that only it made: F04's owner `edit` from `visible` to `incomplete`. A lapse that an edit finds stays `requirement_removed`.
 - `CandidateProfile.summary` may be empty, in the form that `OwnProfile.summary` has. A screen then leaves the place out (AC3).
+- **`OwnProfile` loses its rule that a `visible` profile has words.** The contract refuses such an answer today (`OwnProfile`'s `allOf`; the corpus case `invalid-empty-visible-bio`). With that rule left in, the owner's read would be no valid answer from the moment their profile shows. AC2's sign-up sends no words, so it would end in an error for everybody. Words that are only blank stay refused.
 - **The samples keep their own rule** (`glow_domain/eligibility_facts.py`, `glow_domain/discovery.py`; the app's `src/profiles/`), and go with it in AC3 (AC2's D2).
 
 ### D6 — The migrations
 
-- **0019,** the two columns. **0020,** the seed, reason `OD-114`: version 2 of the two lists, with their pointers moved as a publication moves them, and version 1 of the new setting. Two files, as SV2-L and SV3-P have.
+- **0019,** the two columns. **0020,** the seed, reason `OD-114`: version 2 of the two lists, with their pointers moved as a publication moves them, and version 1 of the new setting. Each of the three has its `StaffAudit` row, and no event is emitted, as with the earlier seeds. Two files, as SV2-L and SV3-P have.
 - **Version 1 of each list stays as 0007 wrote it.** `LAUNCH_DEFAULTS` stays version 1. The new content has a constant of its own, which a test holds equal to the seed, and which passes `publication_refusals` against version 1.
 - **It refuses to run** where one of the two pointers is not at version 1.
 - **Its reversal refuses,** with nothing changed, once a later version of any of the three exists or a member's answer was saved under one of them. It looks twice, as 0018 does (DM-121, BH1).
@@ -97,8 +98,8 @@ Two columns on the preferences row, and one read:
 ### D7 — The contract
 
 - **New, at the end of its union:** `OwnStartingPoint`, in F04.
-- **Changed:** `ProfileCatalog` gains `looking_for_answers`; `CandidateProfile.summary` may be empty; F04 loses one transition (D5). Earlier slices could say that no existing DTO changed. This one cannot. Nothing reads the catalog yet: AC2-A is the first.
-- **Unchanged:** every command, `OwnPreferences` and `OwnPriorities`. The samples' types stay as they are, so no file of the app changes but the generated ones.
+- **Changed:** `ProfileCatalog` gains `looking_for_answers`; `CandidateProfile.summary` may be empty; `OwnProfile` may be `visible` without words; F04 loses one transition (D5). Earlier slices could say that no existing DTO changed. This one cannot. Nothing reads the catalog yet: AC2-A is the first.
+- **Unchanged:** every command, `OwnPreferences` and `OwnPriorities`. The samples' types stay as they are, and so does their own rule on words. Of the app's files the generated ones change, and one test, which states the contract's old rule (`src/profiles/policy.test.ts`, line 66).
 
 ### D8 — What others can learn, and what it costs
 
@@ -106,16 +107,16 @@ Two columns on the preferences row, and one read:
 - **The zero rule now meets everybody.** Until now a member had a number one only by choosing it. From here on, whoever sets Harmony to 0 hides everyone who looks for romance and left their start as it is, and is hidden from them. AC3's screen says it before it saves (carried).
 - **A few orders for nothing.** SV3-P's D5 makes each look at the order cost a counted change. An answer to "looking for" is not counted, so somebody can go through the starting points and see one order for each: four in a day. They are the same four for everyone, nobody can choose them, and the order's key holds the ten, so a second look at one shows the same order. Beyond that a look costs what it does today.
 - **Its cost** is a fresh page after a changed answer, as after any changed field today.
-- **At the start a member sees fewer people,** which is Nathan's choice, and can add an answer.
+- **At the start a member sees fewer people,** which is Nathan's choice, and can add an answer. That answer then shows on their profile. Another kind that is added to the "show me" set alone brings almost nobody: the rule works both ways, and those people start with their own kind. AC3's page says so (carried).
 
 ## Owned paths
 
 - `services/api/`: `glow_domain/` `profile_settings.py`, `profile_fields.py`; `priorities.py` for a shared check alone; `glow_profiles/` `operations.py`, `catalog.py`, `contract.py`, `requirements.py`, `recompute.py`, `views.py`, `urls.py`; `glow_persistence/models.py` with migrations 0019 and 0020; the words alone, where this item makes them untrue; `tests/`; `README.md`, if a line of it changes;
-- `packages/contracts/`: `production/`, `corpus/` for a case of this item, `tests/`, the README's section; and what `npm run generate` writes in `apps/mobile/src/contracts/generated/`, never by hand;
+- `packages/contracts/`: `production/`, `corpus/` for this item's cases, `tests/`, the README's section; what `npm run generate` writes in `apps/mobile/src/contracts/generated/`, never by hand; and in `apps/mobile/src/profiles/policy.test.ts` the one test that D7 names;
 - `proofs/postgres-ordering/`: the profile, discovery and composed suites with their support, `tests/`, and the README's counts;
 - the guides: `data-model.md`; `production-contracts.md` (F04; "Compound actions and model projections"); `configuration.md`.
 
-**Not in it:** a screen; the samples; HDE, its port or any call; `glow_discovery`'s rules, statements and key; the change limits; a staff route; the sensitive-fields consent's words; the workflow; a manager-owned file.
+**Not in it:** a screen; the samples, but for that one test; HDE, its port or any call; `glow_discovery`'s rules, statements and key; the change limits; a staff route; the sensitive-fields consent's words; the workflow; a manager-owned file.
 
 ## Carried entries this item takes up (PF02-R30)
 
@@ -132,19 +133,32 @@ Every point of "Carried to SV2-S's brief":
 | What stays | D7, and "Not in it" |
 | What the brief settles: the tie, and a new version | D1, D2 |
 
-**On to later items:** nothing new. P07's console lists the new setting, and its B1 (a mandatory field keeps a live value) now also means a main one. P08's export has the two columns. Both are written under their phases in the same batch as this brief.
+**Due with the next change to a file that this item changes** (the carried-items file, "Carried to the next change to each file" and "Carried to the next change to SV2's profile guards and suite"). Each is taken with its file:
+
+- `profile_cases.py` and `profile_support.py`: the two entries on failures by chance from SV2-L2's review (N2, and the eight bare digits), with the repairs they give. A run of this item can meet either;
+- the words of `operations.py` (`_limits_projection`), `models.py` (`ProfileChange`) and `composed_cases.py` (`limits.the_same_birth_details_ask_for_no_chart`), from the same review;
+- only if this item changes them: `test_birth_details_offline.py` (N4), `test_profile_pointer_order.py` (N-b), `test_sv2r_requirements.py` (nit 1) and `discovery_scan.py` (its docstring, and a suite that reports 0 held and 0 read).
+
+**On to later items:** AC3's pages, with what adding a kind does (DM-131). P07's console lists the new setting, and its B1 (a mandatory field keeps a live value) now also means a main one. P08's export has the two columns. Both are written under their phases in the same batch as this brief.
 
 ## What in the earlier tests is expected to change
 
-By reading. The prompt has the whole list, by PF02-R25's sweep at its commit.
+**The offline tests are from the Dev Manager's trial** of D1 to D7 on a copy, with the contract and no database (DM-131): about 280 added lines of application code before docstrings, and two migrations. Twenty-one Python tests move: twelve of the API's 1100, four of the proof's 523 and five of the contract package's 60. In Node three of the contract's 1108 tests move, and one of the app's 853. **The database cases are by reading.** The prompt has the whole list, by PF02-R25's sweep at its commit.
 
 | Where | Why |
 |---|---|
-| `test_profile_settings.py`, `test_model_definitions.py` | One more setting, two second versions, two columns, two migrations |
-| `test_profile_recompute.py`, `test_profile_fields.py`, `test_profiles_offline.py`, `test_server_settings.py` | The words' rule goes; the answers' new refusals; one route more; the catalog's label |
-| `test_profile_contract.py`, `test_transition_contract.py`, `corpus.test.mjs` | The catalog's new member, F04's answers and transitions, a card without words |
-| `profile_cases.py`: the launch content (line 152) and the catalog (167); `fields.values_within_pick_limits` (410); each case that clears the words or misses them | Version 2; `new-friends` retired; a finer answer alone refused; the old rule stated |
+| `test_profile_settings.py`, two; `test_model_definitions.py`, one | One more setting and its reason; the catalog's label; the last migration |
+| `test_profile_recompute.py`, three | The words' rule goes, and F04's entry with it; its line numbers |
+| `test_profiles_offline.py` and `test_server_settings.py`, one each; the proof's `test_profile_offline.py`, one | One route more |
+| `test_priorities_offline.py`, one | The writer of the priorities saves one column more |
+| `test_discovery_offline.py`: the API's, one; the proof's, two | They count the places that name the priorities' table, and the calls that lock a row |
+| `test_profile_contract.py`, two; `test_transition_contract.py`, four; `test_production_contract.py`, one; `corpus.test.mjs`, three cases; the proof's `test_profile_offline.py`, one more; the app's `src/profiles/policy.test.ts`, one | The catalog's new member; F04's answers and transitions; a profile without words. The two catalog cases of the corpus gain the member, and `invalid-empty-visible-bio` becomes a valid case |
+| `profile_cases.py`: the launch content and its audit rows (lines 149 to 158) and the catalog (167); a finer answer alone, or `new-friends` (410, 1392, 1894, 1918, 5154); each case that clears the words or misses them (1420; 2402 to 2434) | Version 2; `new-friends` retired; a finer answer alone refused; the old rule stated |
+| `profile_cases.py`: `sets.start_at_all_and_stay_the_owners` (495) | Three sets start at all, and "looking for" at the member's own answers |
 | `profile_support.py:661`, `composed_cases.py:1817, 1909, 3690, 3983`: a member who saves `long-term` alone | They save the main answer with it |
+| Each earlier case that speaks of a member with nothing set: SV3-P's, in `profile_cases.py` (from 6444) and `priority_cases.py`, and `pages.random_stable_order` (`discovery_cases.py`, 937) | Every member of `ready_member` would now have a number one. **So `ready_member` clears the priorities that the answer set,** by the command, which uses no change, and these cases stay as they are. The new cases make their own members |
+| The discovery suite, whose members come from the same writers: a profile hidden by clearing its words (`discovery_cases.py`, 372 and 391; `interaction_cases.py`, 1803); a finer answer alone, or `new-friends` (`discovery_cases.py`, 1912, 1913, 1924 and 1986) | Another requirement goes in place of the words; version 2's values |
+| The population behind the recorded query plans (`discovery_support.py`, 541 and 574) | It gets main answers, and the "looking for" sets that Glow writes. With every set at all, the plans would be of members unlike the real ones |
 | The composed cases with a stated page, order or batch | Members made by the writer now have priorities, and see those who look for the same thing |
 | The concurrency run | Nothing. Its kinds stay 22, and the one that saves a field saves gender alone (`composed_support.py:995`). Two commands at once on the answer get a case of their own (check 14) |
 
@@ -154,14 +168,14 @@ By reading. The prompt has the whole list, by PF02-R25's sweep at its commit.
 
 1. For each main answer, the first save gives exactly D1's ten rows and number one, and a "looking for" set equal to the answer, with one step of the preferences' version. A repeat of the command changes nothing.
 2. The refusals of D1, each with nothing written: a finer answer alone; one beside another main answer; a value the starting points do not name; `new-friends`.
-3. A changed answer moves the set and the priorities while they stand as Glow set them. After the member saved another set, or other priorities, or cleared them, it moves neither. A second main answer joins the set and leaves the priorities. The two in the other order bring the other one's.
-4. Two members with the same main answer see each other, and two with different ones do not, in both collections and at a like. When one adds the other's answer they do, both ways.
+3. A changed answer moves the set and the priorities while they stand as Glow set them. After the member saved another set, only the priorities still move. After they saved other priorities, or cleared them, only the set does. A finer answer joins the set and leaves the priorities, and so does a second main one. The two main ones in the other order bring the other one's.
+4. Two members with the same main answer see each other, whatever finer ones each has, and two with different ones do not, in both collections and at a like. When one adds the other's answer they do, both ways.
 5. **No moment in between:** a profile whose last requirement is this answer is visible with its set and its priorities in place, or not at all. A fault put between the writes leaves none of them.
 6. None of this uses a change of the day's ten. With none left, a changed answer still works.
 7. The owner's read says each of D3's three facts at each step of checks 1 to 3, and after a "show me" save of `all` for everything. Nobody else reads it.
-8. A "show me" save about gender alone passes with the "looking for" set as Glow wrote it: with narrowing off for that field, and with the answer retired.
-9. A publication of the starting points with a 0, without a category, without a number one or with an ID twice is refused by its limit's name. A good one changes no member's rows, and makes an older catalog `stale_version`.
-10. A profile without words shows, and its card is a valid answer with an empty `summary`. Clearing the words of a visible profile leaves it visible. Each other requirement still takes it back.
+8. A "show me" save about gender alone passes with the "looking for" set as Glow wrote it: with narrowing off for that field, also when two answers come back in another order, and with the answer retired.
+9. A publication of the starting points with a 0, without a category, without a number one, with an ID twice or with no main answer is refused by its limit's name. A good one changes no member's rows, and makes an older catalog `stale_version`.
+10. A profile without words shows. Its card and its owner's own read are valid answers by the contract's check, each with an empty `summary`. Clearing the words of a visible profile leaves it visible. Each other requirement still takes it back.
 11. The seed runs once on a database at 0018, and refuses where a list has moved on. Its reversal gives back version 1 of both lists, and is refused once a later version exists or an answer was saved under version 2, also when that happens while it waits.
 12. No answer, log line, event or result holds another person's priorities, set or starting point. The scans look for the new values, and the record says what they cannot tell from ordinary text.
 13. The composed journey signs one member up for romance and one for friendship over HTTP, and reads each one's starting point back. Every other suite passes; each earlier case that changes is named.
@@ -177,4 +191,6 @@ Full scope: code, two migrations and the contract.
 
 ## Sessions
 
-- **Revision 1** (26 December 2026, App Manager 18): the brief, for the Dev Manager's first read as DM-131.
+- **Revision 1** (26 December 2026, App Manager 18, `5d9cd37`): the brief, for the Dev Manager's first read as DM-131.
+- **DM-131** (26 December 2026, `8ad6853`): approved, with BR1 to BR8. The Dev Manager tried D1 to D7 on a copy.
+- **Revision 2** (26 December 2026, App Manager 18): its 26 pairs for this file, by script, each old passage found once. `OwnProfile` may be `visible` without words (D5, D7); each of the two starting points goes by its own rule (D2, check 3); the carried entries that fall due; and the earlier tests from the trial.
