@@ -462,13 +462,14 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
     reads (onboarding consent at the current version, the adult age state with its date, a profile
     with a summary and an area, gender and "looking for", an approved photo, a resolved chart and an
     identity verification), and the launch filters. **They look for each of the four main answers**
-    (SV2-S), two in five for romance, half of those with a finer answer beside it, and one in seven
-    for a second main one too; and their "looking for" set is what Glow writes, their own answers,
-    with its mark (``looking_for_follows``) and the other three at all. One in three hold the
-    priorities that their first main answer started them with, but one in thirty none. The others
-    hold a whole set of their own, one in ten of them for each number one, each with two other
-    categories at 0 (SV3-P), so that the plans meet the zero rule over a filled table. Their
-    emails are synthetic (``@example.invalid``) and their passwords unusable; none signs in."""
+    (SV2-S), about two in five for romance, about half of those with a finer answer beside it, and
+    about one in seven for a second main one too; and their "looking for" set is what Glow writes,
+    their own answers, with its mark (``looking_for_follows``) and the other three at all. About one
+    in three hold the priorities that their first main answer started them with, but about one in
+    thirty none. The others hold a whole set of their own, about one in ten of them for each number
+    one, each with two other categories at 0 (SV3-P), so that the plans meet the zero rule over a
+    filled table. Their emails are synthetic (``@example.invalid``) and their passwords unusable;
+    none signs in."""
     from django.contrib.auth import get_user_model
     from django.utils import timezone
     from glow_persistence.models import (

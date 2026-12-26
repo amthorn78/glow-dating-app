@@ -754,8 +754,8 @@ class DiscoveryPlanTests(unittest.TestCase):
         # Re-pinned by Stage B's correction B-C1 (DM-74): B-C1's 7, named below, after Stage B's.
         # Re-pinned by SV4 A1: A1's 4, named below, after B-C1's.
         # Re-pinned by SV3-P: its 6, named below, after A1's.
-        # Re-pinned by SV2-S: its 5, named below, after SV3-P's.
-        self.assertEqual(discovery_cases.CASE_COUNT, 81)
+        # Re-pinned by SV2-S: its 5, named below, after SV3-P's; and by its correction C2: one more.
+        self.assertEqual(discovery_cases.CASE_COUNT, 82)
         self.assertEqual(len(discovery_cases.plan()), discovery_cases.CASE_COUNT)
         # C2's two new cases (the exact-head review's F1 and F2).
         for case_id in ("pages.one_snapshot_statements", "distance.choice_no_longer_offered"):
@@ -936,6 +936,8 @@ SV2S_CASES = (
     "sv2s.the_zero_rule_meets_whoever_left_their_start",
     "sv2s.a_changed_answer_makes_the_open_batches_stale_once",
     "sv2s.a_card_without_words_is_a_whole_answer",
+    # Its correction C2 (DM-133).
+    "sv2s.a_refused_move_leaves_two_main_answers_apart",
 )
 # The checks of SV3's stages, which A1's, SV3-P's and SV2-S's cases never carry.
 STAGE_CHECKS = {str(n) for n in range(1, 16)} | {"B-C1"}

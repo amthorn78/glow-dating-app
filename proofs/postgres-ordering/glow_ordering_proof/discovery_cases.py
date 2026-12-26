@@ -62,7 +62,7 @@ CASES: list[Case] = []
 # B-C1's 7 (``interaction_cases``' ``own_versions.*``, after Stage B's; DM-74), and SV4 A1's 4
 # (``interaction_cases``' ``sv4.a1.*``, after B-C1's: D3's two, D4's and D6's), and SV3-P's 6
 # (``priority_cases``, after them all), and SV2-S's 5 (``starting_discovery_cases``, the last).
-CASE_COUNT = 81
+CASE_COUNT = 82
 
 
 def case(

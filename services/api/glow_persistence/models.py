@@ -319,8 +319,9 @@ class Preferences(Record):
     account = models.OneToOneField(AppAccount, on_delete=models.CASCADE)
     # Missing policy means no eligibility permission. Values interpreted only by
     # the selected versioned policy; database JSON alone is not validation.
-    # SV2 (D3): the policy of the "show me" sets, which are rows (PreferenceSetEntry), not
-    # ``values``; it is the catalog version they were last written under.
+    # SV2 (D3): the catalog version under which the member's sets, which are rows
+    # (PreferenceSetEntry), not ``values``, or their filters were last saved. Taking back the
+    # sensitive-fields consent resets two of the sets and leaves it as it is.
     policy_version = models.CharField(max_length=100, null=True, blank=True)
     values = models.JSONField(default=dict)
     # SV2 (D4, D5): the member's age range (never below 18) and distance choice (one of the
@@ -330,7 +331,9 @@ class Preferences(Record):
     distance_choice = models.CharField(max_length=100, null=True, blank=True)
     # SV3-P (D7): how many times the member's discovery priorities changed on the UTC day of the
     # last change that counted. The next day's first change starts the count again, so nothing
-    # sweeps it; clearing the priorities leaves it as it is.
+    # sweeps it; clearing the priorities leaves it as it is. **Nothing may ever empty the day:** the
+    # first answer to "looking for" reads it as the member having given a set, kept or cleared, and
+    # then gives none (SV2-S's D2; DM-133).
     priority_day = models.DateField(null=True, blank=True)
     priority_changes = models.PositiveSmallIntegerField(default=0)
     # SV2-S (D3): whether the member has saved their "show me" sets themselves, everyone included.

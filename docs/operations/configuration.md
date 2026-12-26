@@ -588,10 +588,11 @@ count in the order.
 
 | Fixed limit | The refusal's name |
 |---|---|
-| At least one main answer, so that "looking for" can always be answered | `starting_points_name_a_main_answer` |
+| At least one main answer | `starting_points_name_a_main_answer` |
 | Each answer once, as a main one or as a finer one | `starting_points_name_each_answer_once` |
 | Each entry a whole set, as a member's own is: the ten, each number in its range, and a number one at least as high as every other | `starting_points_are_whole_sets` |
-| No importance of 0, so that no answer hides anybody by itself | `starting_points_importance_never_0` |
+| No importance of 0, so that no start hides anybody by itself | `starting_points_importance_never_0` |
+| Every answer that the version before it names, in the same place: as a main one, or beside the same main one | `starting_points_keep_each_answers_place` |
 | Any other key, type or malformed ID | `schema` |
 
 - **A publication moves no member.** Each keeps what they started with until their first main answer
@@ -599,6 +600,14 @@ count in the order.
   catalog's; it makes no batch stale.
 - **It and the list need not be published in step.** An answer that only one of the two names cannot be
   saved, and nothing else breaks. Put a new main answer in this setting first and in the list second.
+- **An answer keeps its place for good** (DM-133). A new version may add answers, and change their order
+  and their priorities. It may not drop one, move a finer one to another main one, or make a finer
+  one main or a main one finer. Whoever answered before it would otherwise share an answer with people
+  who mean something else by it, and the two would be shown to each other. An answer added by mistake, or
+  in the wrong place, is left off the list, or retired there, and a new ID takes the right place.
+- **A new meaning takes a new ID,** here and in each of the four lists. A label can be reworded, but
+  everybody who gave that answer keeps it, under the new words too. No fixed limit can tell a better
+  wording from another meaning.
 - **Retiring an answer is the list's to do.** Whoever holds it keeps it and stays matchable by it. **Keep
   at least one live main answer in the list:** with none, nobody can save "looking for", and no fixed
   limit refuses that yet. **And give that list no pick limit of 1:** no finer and no second answer

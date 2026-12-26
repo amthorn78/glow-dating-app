@@ -2449,8 +2449,8 @@ def profile_edit_entries(ctx: ProfileContext) -> str:
         version, eligibility, demotions, edits = counts(member)
         _edit(ctx, member, summary)
         after = counts(member)
-        hidden = _profile_row(member.account_id).state == "incomplete"
-        expect(hidden == bool(demoted), f"{what}: demoted, or left visible")
+        left = "incomplete" if demoted else "visible"
+        expect(_profile_row(member.account_id).state == left, f"{what}: demoted, or left visible")
         expect(after[0] == version + bumps, f"{what}: the profile's version bumped {bumps}")
         expect(after[1] == eligibility + bumps, f"{what}: eligibility_version bumped {bumps}")
         expect(after[2] == demotions + demoted, f"{what}: profile_demoted {demoted}")

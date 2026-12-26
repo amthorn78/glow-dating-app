@@ -42,7 +42,8 @@ batch stale. The ten categories, the band cut and the hiding's two directions ar
 Sign-up's answers (SV2-S; OD-114) have ``profile.starting_points``: for each main answer to "looking
 for", the finer answers that belong to it, and the priorities that a member who gives it starts
 with. So this setting is what makes an answer a main one, and what ties a finer one to it. No
-importance in it is ever 0, so that no answer hides anybody by itself. Its version 1, and version 2
+importance in it is ever 0, so that no start hides anybody by itself. **An answer keeps its place
+for good** (DM-133), so two who share a finer one share its main one. Its version 1, and version 2
 of the "looking for" and orientation lists, are ``SIGN_UP_SEED``, seeded by migration 0020 with the
 reason ``OD-114``. It is the last of the catalog's settings, so a publication makes a member's older
 catalog stale; the selection does not read it, so it makes no batch stale. No member's row changes
@@ -223,6 +224,7 @@ STARTING_POINTS_NAME_A_MAIN = "starting_points_name_a_main_answer"
 STARTING_POINTS_NAME_ONCE = "starting_points_name_each_answer_once"
 STARTING_POINTS_WHOLE = "starting_points_are_whole_sets"
 STARTING_POINTS_NEVER_ZERO = "starting_points_importance_never_0"
+STARTING_POINTS_KEEP_PLACES = "starting_points_keep_each_answers_place"
 
 # The media policy's ceilings (D10; DM-52 B31): development-media-1's types, bytes and declared
 # pixels until PV04 proves a real decode path's limits, and the contract's 20 collection entries
@@ -297,13 +299,16 @@ FIXED_LIMITS: dict[str, str] = {
     ),
     STARTING_IMPORTANCE_1_TO_100: "a category starts at an importance of 1 to 100, never at 0",
     CHANGES_A_DAY_3_TO_50: "a member always has from 3 to 50 changes of their priorities in a day",
-    STARTING_POINTS_NAME_A_MAIN: (
-        'the starting points name at least one main answer, so "looking for" can always be answered'
-    ),
+    STARTING_POINTS_NAME_A_MAIN: "the starting points name at least one main answer",
     STARTING_POINTS_NAME_ONCE: "an answer is named once, as a main one or as a finer one",
     STARTING_POINTS_WHOLE: "a main answer's priorities are a whole set: the ten and a number one",
     STARTING_POINTS_NEVER_ZERO: (
-        "no main answer starts a category at an importance of 0, so no answer hides anybody"
+        "no main answer starts a category at an importance of 0, so no start hides anybody by"
+        " itself"
+    ),
+    STARTING_POINTS_KEEP_PLACES: (
+        "an answer that a version names stays in every later one, in its place: as a main one, or"
+        " beside the same main one"
     ),
 }
 
@@ -813,11 +818,18 @@ def _starting_priorities(entry: Mapping[str, Any]) -> dict[str, priorities.Prior
     }
 
 
-def _starting_point_refusals(content: Any) -> list[str]:
+def _places(content: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """Each answer that the starting points name, with its main one; a main one's is itself."""
+    return {(i, e["id"]) for e in content["answers"] for i in (e["id"], *e["finer_ids"])}
+
+
+def _starting_point_refusals(content: Any, current: Any) -> list[str]:
     """SV2-S's D1: the starting points' closed schema, then what each entry and all of them together
     must be. A whole set is ``priorities.set_refusal``'s to say. Whether the "looking for" list has
     these answers is not checked: an answer that only one of the two settings names cannot be saved
-    (``profile_fields.answer_refusal``), so neither has to be published in step with the other."""
+    (``profile_fields.answer_refusal``), so neither has to be published in step with the other.
+    Last, and only for a content with nothing else against it: every answer of ``current`` keeps its
+    place (DM-133). Nothing ever leaves, so no earlier version has to be read."""
     if not _keys(content, ("answers",)):
         return [SCHEMA]
     answers = content["answers"]
@@ -853,6 +865,8 @@ def _starting_point_refusals(content: Any) -> list[str]:
             refusals.append(STARTING_POINTS_WHOLE)
         if any(priority.importance == 0 for priority in chosen.values()):
             refusals.append(STARTING_POINTS_NEVER_ZERO)
+    if not refusals and current is not None and not _places(current) <= _places(content):
+        refusals.append(STARTING_POINTS_KEEP_PLACES)
     return refusals
 
 
@@ -901,7 +915,7 @@ def publication_refusals(
     elif name == PRIORITIES:
         found = _priorities_refusals(content)
     elif name == STARTING_POINTS:
-        found = _starting_point_refusals(content)
+        found = _starting_point_refusals(content, current)
     else:
         found = [SCHEMA]
     return tuple(dict.fromkeys(found))

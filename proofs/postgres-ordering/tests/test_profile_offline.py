@@ -36,6 +36,7 @@ from glow_ordering_proof import (
     profile_scan,
     profile_support,
     schema_check,
+    starting_cases,
 )
 from glow_ordering_proof.profile_support import ObservedObjects, ValueLedger, synthetic_png
 from tests.fakes import FakeConnection
@@ -916,6 +917,7 @@ class ProfilePlanTests(unittest.TestCase):
             repr({"starting_answer": answer[0]}),
             f"Preferences(starting_answer={answer[0]!r})",
             repr({"value_id": answer[1]}),
+            json.dumps({"value_id": answer[1], "position": 0}, separators=(",", ":")),
             repr(start),
             json.dumps({"number_one": "comfort", "priorities": None}),
             json.dumps(profile_support.starting_set(answer[0])),
@@ -929,6 +931,68 @@ class ProfilePlanTests(unittest.TestCase):
         ):
             with self.subTest(text=ordinary[:24]):
                 self.assertEqual(context.values.found_in(ordinary), 0)
+
+    def test_a_looking_for_set_that_a_member_chose_is_held_and_everyone_is_not(self) -> None:
+        # SV2-S's correction C2 (DM-133): ``sets`` holds one as an answer is held. "All" is ordinary
+        # text, and a save that names no "looking for" set sends just that.
+        chosen = [profile_support.WORK, "casual"]
+        for sets, seen in (
+            ({"looking_for": chosen}, True),
+            ({"looking_for": ["all"]}, False),
+            ({"gender": ["man"]}, False),
+        ):
+            context = profile_support.ProfileContext(mock.Mock(), profile_support.ValueLedger())
+            with (
+                mock.patch.object(sys, "path", [str(API_ROOT), *sys.path]),
+                mock.patch.multiple(
+                    context,
+                    get=lambda *a: {"version": 1},
+                    catalog=lambda *a: {"policy_version": "a catalog"},
+                    command=lambda member, path, body: body,
+                ),
+            ):
+                body: Any = context.sets(mock.Mock(), sets)
+            sent = {e["dimension"]: e["accepted_option_ids"] for e in body["selections"]}
+            with self.subTest(sets=sets):
+                self.assertEqual(sent["looking_for"], sets.get("looking_for", ["all"]))
+                for text in (
+                    json.dumps({"accepted_option_ids": chosen}),
+                    json.dumps({"value_id": chosen[0]}, separators=(",", ":")),
+                ):
+                    self.assertEqual(context.values.found_in(text) > 0, seen)
+                self.assertEqual(context.values.found_in(json.dumps(["all"])), 0)
+
+    def test_what_leaves_is_looked_for_in_every_event_and_log_line(self) -> None:
+        # SV2-S's correction C2 (DM-133, BT3): the check of the case on what leaves the server.
+        # The names are written here again: one left out of the check's own is not seen.
+        context = profile_support.ProfileContext(mock.Mock(), profile_support.ValueLedger())
+        with mock.patch.object(sys, "path", [str(API_ROOT), *sys.path]):
+            context.hold_answers([profile_support.CREATIVE])
+        kinds = ("profile_field_changed", "preferences_changed")
+        rows = [{"event_type": kind, "dedup_key": f"{kind}:a-row:2"} for kind in kinds]
+        lines = ["profile route refused: field:no_main_answer", "GET /api/v1/profile 200"]
+
+        def told(events: list[dict[str, str]], log: list[str]) -> list[str]:
+            return starting_cases.told_in(context.values, events, log)
+
+        self.assertEqual(told(rows, lines), [])
+        for word in (
+            "creative-collaboration",
+            "friendship",
+            "romantic-relationship",
+            "casual",
+            "show_me_saved",
+            "looking_for_follows",
+            "starting_answer",
+            json.dumps({"number_one": "creativity"}),
+        ):
+            with self.subTest(word=word):
+                for place in (0, 1):
+                    for column in rows[place]:
+                        copies = [dict(row) for row in rows]
+                        copies[place][column] += f":{word}"
+                        self.assertEqual(told(copies, lines), [f"event {place}"])
+                self.assertEqual(told(rows, [*lines, f"a line: {word}"]), ["the log"])
 
     def test_a_set_of_priorities_is_seen_in_each_form_the_code_could_print(self) -> None:
         # SV3-P: what the value scans hold of a set (``ProfileContext.hold_priorities``) meets each
