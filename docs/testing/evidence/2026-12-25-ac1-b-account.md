@@ -368,3 +368,21 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 **`theAccount()`'s check of the mode has no test,** as the session says. Finding 8 was a nit, and nothing reaches the line in `fixture` mode. Recorded.
 
 **Next:** PR74's run on this commit; [the delta review](../../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md); the merge, by BO11's terms.
+
+## Delta review of C2 (26 December 2026)
+
+- **The review:** an independent cloud session, from [its prompt](../../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md)'s revision 1 at `32301b1`, of code head `3379216` ([its report](2026-12-26-ac1-b-c2-review.md)). **Verdict: approve with nits.** Five nits, none in a correction class. **BO11's first three terms hold,** by its own count of 59 lines and 20,000 runs of the test of overlapping steps on seeds 2001 to 2008, which found nothing.
+- **What it ran:** the 853 unit tests; the proof's 520 offline tests; both journeys on a throwaway database, 15 and 8; the record's reversals, all of which failed a test; and a wider test of its own, with refusals, a locked phone, writes that land as the app stops, and two apps at once.
+- **What it read on GitHub:** 51888529878 on `3379216` and PR74's 51890494986 on `32301b1`, fourteen of fourteen each. PR74 has no review, comment or thread.
+
+| Finding | What | The manager's check | Disposition (App Manager 18) |
+|---|---|---|---|
+| 1, nit | D9's two cases leave out a path: an older entry does not answer, the new sign-in's own first write is refused, and the return to the front writes it before it asks for the older one again | **Right,** reproduced: two entries say open. The code before C2 does the same. The code's comment and this record cover it | **Carried.** D9's words are the Dev Manager's, and BO11's third term lets in only words of its own. So the review's words go to the next consultation. The order in `wake` goes to AC2, with finding 2 |
+| 2, nit | A load that throws is kept for ever, and every later load fails with it | **Right,** reproduced, and new with C2: before it, the next load worked. Only a listener that throws can cause it, and none does | Carried to AC2, whose screens are the next listeners: a small change, with a test |
+| 3, nit | `test_journey_offline.py`'s "wherever it stands" is true inside its four steps alone | **Right,** by reading | Carried to the next change to the Foundation workflow |
+| 4, nit | No test holds the loop in `rest`, or two sessions named in one load | **Right:** the manager's own reversal took the whole wait out, and not the loop | Carried to AC2, with finding 2 |
+| 5, nit | Two comments say a little more than the code | **Right,** by reading | Carried to AC2, with finding 2 |
+
+**The manager's question: a limit, and not a correction.** The review corrects the manager's words on it (AM18-01). A stored session waits for one write, and a session without a name for up to four reads and one write. Meanwhile the screen says "You are signed out." without "Keep Glow open". If the app closes in that time, the session lives on the server for up to 30 days, and no device holds its token. When every name is taken, nothing changed. **Carried to P09.2,** which can measure how long a phone's store takes.
+
+**Next:** the merge of PR74, by BO11's terms.

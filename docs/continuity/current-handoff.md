@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (26 December 2026; AC1-B's correction C2 is verified; its delta review goes to Nathan)
+# Current handoff — App Manager 18 (26 December 2026; C2's delta review approves; PR74 is being merged)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then a session | [C2's delta review](../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md) | Ask Nathan |
+| App Manager 18 | CI, then Codex | PR74's run on its final head, then Codex's one pass (BO11) | A failure goes to the Dev Manager first |
 
 ## Next actions
 
-1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md). Two sessions. **AC1-A,** the look, is closed (PR73; [record](../testing/evidence/2026-12-25-ac1-a-look.md)). **AC1-B,** the account journey on the real server, is built, corrected once (C1), verified and merged into the manager branch ([record](../testing/evidence/2026-12-25-ac1-b-account.md)); its draft PR is PR74. [The exact-head review](../testing/evidence/2026-12-26-ac1-b-review.md) asked for one small correction, C2 ([DM-128](dev-manager/reviews/2026-12-26-dm-128-ac1-b-review-and-merge.md)), built and verified. **After its delta review:** the dispositions; the merge of PR74 when BO11's five terms hold, else DM-129; then the receipt, the prune, AC1's close, and AC2's brief for the Dev Manager's first read. AC1 does not wait for allauth's upgrade. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111).
+1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md). Two sessions. **AC1-A,** the look, is closed (PR73; [record](../testing/evidence/2026-12-25-ac1-a-look.md)). **AC1-B,** the account journey on the real server, is built, corrected once (C1), verified and merged into the manager branch ([record](../testing/evidence/2026-12-25-ac1-b-account.md)); its draft PR is PR74. [The exact-head review](../testing/evidence/2026-12-26-ac1-b-review.md) asked for one small correction, C2 ([DM-128](dev-manager/reviews/2026-12-26-dm-128-ac1-b-review-and-merge.md)), built, verified and [approved with nits](../testing/evidence/2026-12-26-ac1-b-c2-review.md). **Now:** the merge of PR74 when BO11's five terms hold, else DM-129; then the receipt, the prune, AC1's close, and AC2's brief for the Dev Manager's first read. AC1 does not wait for allauth's upgrade. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".

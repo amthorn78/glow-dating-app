@@ -356,6 +356,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-27 | 26 Dec 2026 | accuracy | Nathan asked for a TypeSafe score with DM-128's relay message. The manager wrote that one request into the register, the workflow, PF02 and the start prompt as a standing rule for every relay message, and logged its absence as a mistake. He withdrew the request minutes later: a relay message needs no reading. Breaks PF02-R50, a repeat | Nathan's next message; App Manager 17 |
 | AM17-28 | 26 Dec 2026 | accuracy | The entry on AM17-24 says that C2 "closes the order on every path", and DM-128 rests the change that was tried on 8,800 random runs. In that test each step waits for the one before, which nobody wrote down. Three more paths stay open, and one line of the change gives the last free name to the wrong session. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-128, BO1 and BO2) |
 | AM17-29 | 26 Dec 2026 | accuracy | The consultation and the trial's file give `src/account` 102 tests. It has 101. Breaks PF02-R53, a repeat | Dev Manager 10 (DM-128, section 4) |
+| AM18-01 | 26 Dec 2026 | accuracy | C2's verification says that a session with a name waits for the store "in the same way" as one without, whose sign-out now waits for a load. It is the same kind of wait, and not the same amount: one write, against up to four reads and a write. It also left out what follows if the app closes meanwhile. Breaks PF02-R51, a repeat | C2's delta review |
+
+## App Manager 18
+
+### AM18-01 — "In the same way", for two waits of different length (accuracy)
+
+- **What happened:** the manager found that a sign-out without a name now waits for the store, and compared it with one that has a name by reading both paths. It did not count what each waits for, and wrote "in the same way" in the record and in the review's prompt.
+- **Caught by:** C2's delta review, by a store that takes ten turns for each operation: turn 51, against turn 11.
+- **Effect:** none on the decision: the review reads it as a limit too. The record made the limit look smaller than it is.
+- **Correction:** the record's section on the review, and P09.2's entry.
+- **Prevention:** PF02-R51 stands. A comparison of two paths gives the figure for each.
 
 ## App Manager 17
 
