@@ -12,6 +12,10 @@ The Railway placement and storage defaults of this P01 decision were superseded 
 
 On 19 November 2026 Nathan recorded that `glow-frontend-v2` is a deprecated component (OD-81). Its "Preserve" disposition below, and the section "Existing frontend has consumers and a separate purpose to preserve", are history. The role of its business and legal landing page is now WordPress's: the public sales landing page and the public policy and support site (OD-19; PF01 §1). No app work depends on the repository or changes it. This note changes nothing in `glow-frontend-v2` or its Vercel deployment, and decides nothing about its retirement, which is separate work (PF01 §3).
 
+## Later direction: `glow-backend-v4` deprecated, and neither old repository used
+
+On 26 December 2026 Nathan said of `glow-backend-v4` and `glow-frontend-v2`: *"those repos will never be used and should be considered deprecated"* (OD-110). So the old backend's disposition below, "Preserve; reference selected contracts and validation cases", is history, and so is the section "What may inform new implementation": no app work takes code, contracts or test cases from either repository. For these two, the words "not a permanent prohibition on reviewed reuse" above no longer hold. This note switches nothing off and deletes nothing. What becomes of the old backend's Railway service is for the Railway analysis and Nathan's decision (OD-79; PF01 §3, "Retirement is separate work").
+
 ## Decision
 
 Establish a new private repository at the selected location `amthorn78/glow-dating-app`, using the governing plan's Expo/React Native/TypeScript mobile client and modular Django/DRF API baseline. No code is copied from the assessed legacy repositories. Preserve the legacy repositories, applications, services and data.
