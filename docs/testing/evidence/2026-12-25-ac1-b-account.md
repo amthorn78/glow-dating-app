@@ -429,3 +429,14 @@ App Manager 18 read the correction whole at its code head, `3379216`, with its t
 **The run of record:** [51925008767](https://github.com/amthorn78/glow-dating-app/actions/runs/51925008767), a push of `8b50f68`, first attempt: fourteen of fourteen jobs, "Application checks passed" (2026-12-26T09:06:58.7265508Z). **App journey checks,** 3:49: 3 for the scan, 3 for the bundles, 15 without a browser, 9 in Chromium. **Mobile checks,** 7:06: 853 unit tests, 1,108 contract tests, 116 rendered cases. The proof's offline tests: 523.
 
 **Limits.** The repeats show that the lost route is gone here, and not which route was lost in `main`'s failed run. A failure that names no place in the suite's own file shows no place. **One comment is now a little short:** in the workflow, above the migrations' step, "Otherwise only counts are said" does not name the places. It stands outside the two scripts that C3 may change, so it is left for the next change to that file.
+
+### Manager verification of C3 (App Manager 18, 26 December 2026)
+
+- **Read whole:** the code commit `8b50f68` and the records commit `7e517e7`, on `5bee4b6`. Four files, all owned. Eight lines added outside tests and Markdown, none removed. The one earlier assertion that moved gains the new line for `run=1` alone, as the prompt expected. No case, scan, minimum or time limit is loosened. The trusted classifier from `main`: `"full": true`.
+- **The run of record,** 51925008767, read by its own conclusion and job by job: a push of `8b50f68`, first attempt, success, fourteen of fourteen; the counts are as the session reports them. The values looked for are the same as before C3 (255 tokens, 36 passwords, 22 codes, 22 addresses), so the new case adds none.
+- **Of the manager's own:** the 8 tests of `test_journey_offline.py` pass; the browser's pattern taken wider fails 14 of their checks, and the client's guard taken out fails one. A made-up output in the form of Playwright's own, with a passed case, a failed one and one that did not run, gives the failed case's two places and nothing else.
+- **Not repeated by the manager:** the journey on a database, which it may not connect to.
+- **Two sentences that the prompt should have named** (AM18-03). The workflow's comment above the migrations' step, "Otherwise only counts are said": the session saw it, left it as its lines asked, and it is carried to the next change to that file. And the CI policy's "the log shows counts only": corrected here, for the Dev Manager's read.
+- **Integrated** into the manager branch by fast-forward at `7e517e7`.
+
+**Next:** the Dev Manager's read before the merge ([DM-129](../../ephemeral/2026-12-26-dm-129-ac1-b-c3-pre-merge-read.md)).

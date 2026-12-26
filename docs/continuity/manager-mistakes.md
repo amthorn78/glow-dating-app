@@ -358,8 +358,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-29 | 26 Dec 2026 | accuracy | The consultation and the trial's file give `src/account` 102 tests. It has 101. Breaks PF02-R53, a repeat | Dev Manager 10 (DM-128, section 4) |
 | AM18-01 | 26 Dec 2026 | accuracy | C2's verification says that a session with a name waits for the store "in the same way" as one without, whose sign-out now waits for a load. It is the same kind of wait, and not the same amount: one write, against up to four reads and a write. It also left out what follows if the app closes meanwhile. Breaks PF02-R51, a repeat | C2's delta review |
 | AM18-02 | 26 Dec 2026 | execution | A check of each run's gate looked in its log for "Application checks passed". The log also echoes the script that holds those words, so the check printed them for `main`'s run on `cdfd64d`, which failed. Breaks PF02-R16, a repeat | App Manager 18, by the run's own conclusion, read in the same command |
+| AM18-03 | 26 Dec 2026 | accuracy | AC1-B C3's prompt changed what a job shows and did not name the two sentences that say it: the workflow's own comment, outside the scripts that the session could change, and one of the CI policy. Breaks PF02-R25, a repeat | C3's session, the comment; App Manager 18, the policy, at the verification |
 
 ## App Manager 18
+
+### AM18-03 — A comment that describes what a change alters (accuracy)
+
+- **What happened:** C3's prompt lets the session change the scripts of two steps, and its sweep looked for the readers of what they print. It did not look for the comment above another step of the same job, which says what is shown when an output is withheld, or for the CI policy's sentence on the same.
+- **Caught by:** C3's session, for the comment, which it left, as its lines asked, and reported; the manager's verification, for the policy.
+- **Effect:** one comment on `main` that is a little short, until the workflow's next change. None on what the job does.
+- **Correction:** the policy's sentence, before its merge. The carried-items file has the comment.
+- **Prevention:** PF02-R25 stands. The sweep for a change to a job reads that job's comments and its paragraph in the CI policy whole, and the owned lines include the ones that describe the change.
 
 ### AM18-01 — "In the same way", for two waits of different length (accuracy)
 
