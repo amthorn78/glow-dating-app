@@ -350,8 +350,19 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-21 | 25 Dec 2026 | accuracy | AC1-A's verification passed its check 4, "no label is cut with text at 200%", on a case that enlarges every element but the titles. The manager had read the case, and not what its selector leaves out. Breaks PF02-R54 | AC1-B's session |
 | AM17-22 | 25 Dec 2026 | accuracy | AC1's brief, check 6: "A stop at any point leaves the sign-out to be finished, and opens no private screen." A stop between the press and the end of the mark's one write does neither, and nothing can change that. D9 itself claims less. Breaks PF02-R51 | AC1-B's session, by its table of stops |
 | AM17-23 | 25 Dec 2026 | accuracy | Since SV3-P, the discovery suite's `SECRET_KEY` keys the order of recommendations. The carried entry named the workflow's comment that says otherwise, and not the CI policy, which said the same (App Manager 16's batch). Breaks PF02-R03, a repeat | AC1-B's session |
+| AM17-24 | 26 Dec 2026 | accuracy | C1's verification says that no random run broke a rule, one of them being that two entries never both say open "unless a mark was refused or an entry could not be read". That exception excused the fault that the review then found, and two more like it. Breaks PF02-R54 | AC1-B's exact-head review, finding 1; the manager's probes after it |
+| AM17-25 | 25 Dec 2026 | accuracy | AC1-B's review prompt counts "three earlier tests" outside the folders that it names. There are two. The diff command beside it is right, and nothing followed. Seen after the push, and given as written. Breaks PF02-R53, a repeat | App Manager 17, reading the filled prompt |
+| AM17-26 | 25 Dec 2026 | completeness | AC1-B's prompt calls the composed job's scan "the pattern" for the new job, and does not name the tests that hold that pattern in every other suite's job. So nothing held the new job's order of file, scans and show. Breaks PF02-R25, a repeat | AC1-B's exact-head review, finding 2 |
 
 ## App Manager 17
+
+### AM17-24 to AM17-26 — An exception that hid the fault, a count, and a pattern without its tests (accuracy, completeness)
+
+- **What happened:** the manager's random test of the custody code met the fault that C1 left, two open entries at once. The manager took each such run for a case that the prompt accepts, wrote an exception for it, and reported that nothing broke (AM17-24). The review prompt gave a count from memory (AM17-25). And the implementation prompt named a job as the pattern without looking for what tests it (AM17-26).
+- **Caught by:** AC1-B's exact-head review; the count by the manager.
+- **Effect:** the record claimed more for C1 than was so, for five hours, and the review corrected it before the merge. The fault itself is safe: it signs out a person who has just signed in. The new job's order is right today.
+- **Correction:** the record says so at the claim; C2 closes the order on every path and adds the tests.
+- **Prevention:** PF02-R25, R53 and R54 stand. An exception that a test of the manager's own needs is written into the record as what the test did not look at, and each run that it excuses is traced to its cause first.
 
 ### AM17-20 to AM17-23 — Two times, two claims and a sweep (accuracy)
 

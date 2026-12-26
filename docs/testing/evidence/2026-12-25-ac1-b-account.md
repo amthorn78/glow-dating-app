@@ -257,10 +257,45 @@ App Manager 17 read the correction whole at its code head, `93b3447`, against it
 - **Ten reversals of the manager's own, in copies: eight failed a test.** The other two change nothing that can be seen.
 - **Non-test code of AC1-B with C1:** 1,325 lines added and 26 removed, in 29 files, and 308 and 11 in the workflow.
 
-**The two places where the session went beyond the prompt's words are right:** each is Part 1's rule on a path that the manager had not tried, and each has a test that fails without it.
+**The two places where the session went beyond the prompt's words are right as far as they go:** each is Part 1's rule on a path that the manager had not tried, and each has a test that fails without it. **Corrected on 26 December 2026** (AM17-24): the order does not hold on three other paths, and the random test above had left two of them out, by excusing every run in which an entry could not be read ("Exact-head review of AC1-B", finding 1).
 
 **The session's open question,** whether a session that was signed out before it was ever stored should get a name later: **no, a stated limit.** It takes a store that refused, a sign-out, and an app that is closed before the server has answered. The person is signed out, as they asked, and no device holds the token. It is the same limit as a sign-in whose answer was lost. The review is asked to judge it.
 
 **One more point of the manager's own:** the signed-in page asks the server nothing when the app comes back to the front, so a session that was ended elsewhere shows until the next request. The page is a stand-in. AC2's list has it.
 
 **Next:** a draft pull request and its run; [the exact-head review](../../ephemeral/2026-12-25-ac1-b-review-prompt.md) of the whole of AC1-B.
+
+## Exact-head review of AC1-B (26 December 2026)
+
+- **The review:** an independent session in `Glow App - No Stream`, from [the review prompt](../../ephemeral/2026-12-25-ac1-b-review-prompt.md)'s revision 1 at `57f239a`, of code head `93b3447` ([its report](2026-12-26-ac1-b-review.md)). **Verdict: changes requested, small.** No blocking finding; four that should be fixed, three of them in a correction class; eight nits.
+- **Its main answers:** no path keeps, sends or shows a sign-in where it should not be; no sign-out is believed that did not happen, beyond the limits that this record states; no mode reaches the other. The app decoded 63 real answers of the server as designed.
+- **What it ran:** the 837 unit tests, types, lint, Expo's check, both exports and the bundles' three tests, the proof's 515 offline tests, the 116 rendered cases, and both journeys on a throwaway database of its own, 15 and 8; 59 reversals, of which 57 failed a test, and the other two are findings 2 and 3; probes of its own on the custody code, and one with an access token that had really run out.
+- **What it read on GitHub:** runs 51842480708, 51834175717, 51833113310 and PR74's 51846254946. **Codex** was not asked for this head (OD-100): this is the only independent reading of the code.
+- **Four points about the server** were addressed to the manager alone. All are on `main` before AC1-B, and nothing in it changes them. They are on a private page beside those of DM-110 and DM-126, and go to the Dev Manager in Nathan's relay.
+
+| Finding | What | The manager's check | Disposition (App Manager 17; for DM-128) |
+|---|---|---|---|
+| 1, should fix | The order that C1 promises does not hold where a name is freed while a later entry is still unread | **Right,** reproduced. **Two more paths have the same fault, found by the manager's own probes:** a sign-in while the front still reads the entries, and one after a load that could not read one of them. The manager's random test had left such cases out (AM17-24) | **C2, Part 1.** One change closes all three, tried on a copy |
+| 2, should fix | No test holds that the new job shows its output only after the scans | **Right:** no test in the repository names the job but the gate's. AC1-B's prompt named the pattern, and not the tests that hold it for the other jobs (AM17-26) | **C2, Part 4** |
+| 3, should fix | "Stored before it is used" is held only for callers that already wait | **Right,** by two reversals of the manager's own, at a refresh and at a sign-in | **C2, Part 4** |
+| 4, should fix | After a sign-out the form still shows the address of the person who left | **Right,** seen in a browser before the review | **C2, Part 3,** if the Dev Manager agrees: the brief leaves it open |
+| 5 | A session that was signed out before it had a name gets none later | **Right,** reproduced | **C2, Part 2,** and not carried: one line in the same method. For the Dev Manager |
+| 6 | Two lines say something that is not quite so: after a code that worked but whose sign-in failed on the server; and after a restart, within ten seconds of a message | **Right,** the first by a run, the second by reading | Carried to AC2, with the words for the brand |
+| 7 | "Sign in", from the entry that could not be read, opens the form on "Create an account" | **Right,** by reading | **C2, Part 5** |
+| 8 | `theAccount()` asks for an origin and not for the mode | **Right,** by reading. Nothing reaches it in `fixture` mode | **C2, Part 5** |
+| 9 | An entry in an unknown form is removed, one that waits to end included, and its session is not ended | **Right,** reproduced. No second form exists | Carried: due with the first change to an entry's form |
+| 10 | Five sentences say more than the code or the package | **Right,** each read | **C2, Part 6** |
+| 11 | Four weaknesses of the tests | **Right,** by reading | The wait without a limit: C2, Part 4. The other three are recorded here: the browser's run makes 7 failed sign-ins in a minute, and the server allows an address 10; the scan does not find a value that is cut short; and npm asks for its newest version inside the client's step |
+| 12 | A parameter whose name holds `&` is not cleared from the address | **Right,** by reading. No screen reads one, and on a phone no link brings one | Recorded |
+
+**The manager's four questions, as the review answers them:**
+1. **Empty the address** before the merge, with the pass that the other findings cause. A session that the server ended may keep it.
+2. **The gap cannot be closed,** and no screen or guide promises more. Check 6's "a stop at any point" does, and so does this record's "as short as one write is": the mark also waits for what the store is already doing.
+3. **It is a limit, but a few lines would close it.** The review would carry it with a due date. The manager proposes to close it now.
+4. **AC2's brief is enough** for the page that asks nothing at the front, if it stands there as a requirement. It does.
+
+**Also carried to P09.2, from its threat model:** Android's own HTTP client may repeat a request by itself; Expo's `fetch` leaves the phone's cache on, and only the server's `no-store` keeps answers off the disk; Android answers "nothing" for a key that is lost; and the package's dependency may add two harmless permissions at the first native build, so P09.2 records the merged manifest.
+
+**Limits that stay as they are, stated here once more:** a session whose sign-out never reaches the server lives until its 30 days are over if the app is never opened again; and an iPhone that has the app installed again finds the old entry, and opens it, until P09.2's mark.
+
+**Next:** DM-128, which settles the correction and, by its terms, the merge.

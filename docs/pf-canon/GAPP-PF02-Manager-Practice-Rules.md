@@ -3,7 +3,7 @@
 **Identity:** GAPP-PF02 · **Revision:** 1.10 · **Recorded:** 23 December 2026
 **Scope:** the managers' practice in this application's manual relay. It does not govern the Glow HD engine or its canon.
 **Source:** the [managers' mistakes log](../continuity/manager-mistakes.md) at commit `553d9ed96bf3fb32e57e3ecf59d759eb3bcadf53`, from AM2-01 to AM11-29: 167 entries. Entries added after that commit are folded in under "Maintenance" below.
-**Folded in to:** AM17-23 (PF02-R69: this line names the log's last entry).
+**Folded in to:** AM17-26 (PF02-R69: this line names the log's last entry).
 
 ## 1. Purpose and authority
 
@@ -233,7 +233,7 @@ Each rule gives:
   5. **Reconcile.** Name each test and case in the prompt as expected to change, with what it becomes, or settle it first. Check each stop clause against each item, so that a clause stops only on what is unexpected.
 - **One assertion the sweep missed need not stop a session.** The prompt says that a session may update an earlier assertion its table does not name only when the assertion states, for the behaviour the brief changes, exactly the old value the brief replaces; the new value is in the brief's words; and nothing else in that test changes but the words that state the old value. The session lists each one first in its report, and the exact-head review's prompt names each. Anything else, and any assertion about custody, authorization or privacy, still stops it.
 - **Check:** the prompt says which terms were searched and which suites the trial ran; it lists the expected-to-change tests and cases; it says what each reader of a widened or narrowed count, state or setting now does, as the brief did at its first read; no item triggers its own stop clause.
-- **Sources:** AM11-22, AM11-23, AM12-47, AM12-48, AM13-04, AM13-07, AM13-18, AM15-04, AM15-07, AM15-12, AM15-17, AM16-26, AM17-02, AM17-14, AM17-19.
+- **Sources:** AM11-22, AM11-23, AM12-47, AM12-48, AM13-04, AM13-07, AM13-18, AM15-04, AM15-07, AM15-12, AM15-17, AM16-26, AM17-02, AM17-14, AM17-19, AM17-26.
 - **Changed:** 1.9 put the sweep into five steps. Its earlier form, reading the earlier stage's tests, was run each time and missed something each time: the database cases, a changed function's callers, tests that forbid words, and the old value of a changed answer. The second bullet is new: each miss cost a stop and a relay, even where the brief already settled the answer. AM17-02 added the readers of what a change widens: the one correction came to hold the time and the place, and the rule for a date under 18, whose code did not change, reads it.
 - **Home:** PF02.
 
@@ -448,7 +448,7 @@ Each rule gives:
 
 - **Rule:** Every count, diffstat, range or maximum in a record or in text sent to the scorer is derived from the whole source, never from a truncated listing (check the line count against the expected total). A diffstat or path count is pasted from command output (`git diff --numstat` or `--shortstat`; `git diff --name-status … | cut -c1 | sort | uniq -c`), and added or removed lines are counted from the diff's `+` and `-` lines, not from a reading of the file. A verification compares each of its own outputs with the figure the report gives for the same check, and says which job or step a line belongs to only after reading it there. A local re-run of a suite or a test set runs on a whole-tree copy of the head, since tests read paths outside their own folder. The command that counts runs, and its output is read, before the text that uses the figure is written, sent to the scorer or told to Nathan.
 - **Check:** before a commit or a message, each figure of the manager's own in the finished text is compared with the output of a command that counts it (`wc -l`, `grep -c`, `uniq -c`), run for that purpose; a listing read by eye is not a count; each figure traces to its whole source; diffstats and path counts are pasted command output; a local re-run names the whole-tree copy of the head it ran in.
-- **Sources:** AM4-06, AM5-12, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM12-02, AM12-42, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-18, AM17-01.
+- **Sources:** AM4-06, AM5-12, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM12-02, AM12-42, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-18, AM17-01, AM17-25.
 - **Changed:** AM12-02 added the whole tree: the proof's offline tests, re-run on an export of two folders, gave 31 errors from tests that read the contracts package and the workflow. 1.9 made the check a count run on the finished text, after three figures in two days that were not counted.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" ("Check every count").
 
@@ -456,7 +456,7 @@ Each rule gives:
 
 - **Rule:** Give an implementer's claim (a live result, a completeness claim, a statement about build output) as the session's until a review or the manager's own check confirms it, and name the view or check behind a live result cited as a decision's basis. A verification that meets "any", "every" or "all" tries at least two forms the session did not list, records each with its result, and still attributes the claim. A residual said to be reachable "only through" one route is tested against every input that reaches the check. No test over source proves "through any binding", so the manager never makes such a claim in its own words, and a brief asks for named forms and a stated guarantee with its limits. A session's claim is not turned into an instruction or a line of the record's own voice before it is checked. Before a verification is written, each sentence that the session adds to a guide or changes there, and each row of its own list for the review, is read against the code line it speaks of; a changed sentence also against what it said before.
 - **Check:** the record attributes the claim and lists the manager's own forms with their results; the verification names each added or changed sentence, and each row, that it did not check.
-- **Sources:** AM3-13, AM5-06, AM8-21, AM9-03, AM12-15, AM13-08, AM15-02, AM17-03, AM17-07, AM17-21.
+- **Sources:** AM3-13, AM5-06, AM8-21, AM9-03, AM12-15, AM13-08, AM15-02, AM17-03, AM17-07, AM17-21, AM17-24.
 - **Home:** PF02, adding to the manager workflow, "Claims: a checklist" (DM-01 P8). The addition is AM9-03's, as DM-38 4.1 and 4.2 strengthen it.
 
 #### PF02-R55 — Follow a stray read to every result
@@ -600,10 +600,10 @@ The mechanisms that recur across entries, with the rules that answer them. A cou
 | An edit that replaced a list or an opening but left the sentence after it | 4 | AM10-07, AM11-02, AM11-08, AM11-19 | R06, R11, R16 |
 | A later push that cancelled an earlier push's runs, a run of record among them | 8 | AM5-04, AM5-14, AM8-20, AM9-02, AM10-01, AM11-04, AM14-03, AM16-05 | R33, R35; R21 and R07 for the errors that forced a correcting push |
 | A session's or a source's claim repeated without checking | 15 | AM3-13, AM3-16, AM3-18, AM5-06, AM5-12, AM7-01, AM7-08, AM8-21, AM9-03, AM10-14, AM13-08, AM13-11, AM17-03, AM17-07, AM17-21 | R17, R28, R29, R53, R54 |
-| A count or figure not derived from its source | 18 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-15, AM16-18, AM17-01 | R51 to R53 |
-| A summary that said more than, or other than, its source | 24 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19, AM16-22, AM16-24, AM16-27, AM16-28, AM16-29, AM17-05, AM17-06, AM17-08, AM17-22 | R13, R46, R50 to R52, R59 |
+| A count or figure not derived from its source | 19 | AM4-06, AM5-08, AM6-02, AM8-09, AM8-21, AM10-03, AM11-06, AM11-16, AM12-42, AM13-09, AM15-13, AM15-15, AM15-18, AM15-21, AM16-11, AM16-15, AM16-18, AM17-01, AM17-25 | R51 to R53 |
+| A summary that said more than, or other than, its source | 25 | AM3-21, AM7-05, AM7-06, AM7-10, AM8-03, AM8-04, AM8-06, AM8-08, AM9-05, AM12-34, AM13-21, AM15-22, AM15-24, AM16-12, AM16-19, AM16-22, AM16-24, AM16-27, AM16-28, AM16-29, AM17-05, AM17-06, AM17-08, AM17-22, AM17-24 | R13, R46, R50 to R52, R59 |
 | Something named in a brief, prompt or proposal without reading the code | 24 | AM5-18, AM6-03, AM10-02, AM10-11, AM10-12, AM10-15, AM10-19, AM11-09, AM11-23, AM12-33, AM13-14, AM15-06, AM15-08, AM15-20, AM16-13, AM16-14, AM16-16, AM16-17, AM16-20, AM17-09, AM17-11, AM17-13, AM17-16, AM17-17 | R14, R15, R23 to R25, R51, R57 |
-| An earlier test, case, reader, list or entry that a brief or prompt did not name | 20 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17, AM16-25, AM16-26, AM17-02, AM17-10, AM17-14, AM17-18 | R14, R23, R25, R30 |
+| An earlier test, case, reader, list or entry that a brief or prompt did not name | 21 | AM12-22, AM12-37, AM12-39, AM12-46, AM12-47, AM12-48, AM13-04, AM13-07, AM13-15, AM13-18, AM15-05, AM15-07, AM15-12, AM15-17, AM16-25, AM16-26, AM17-02, AM17-10, AM17-14, AM17-18, AM17-26 | R14, R23, R25, R30 |
 | A uses-table row typed by hand | 6 | AM9-09, AM11-30, AM12-31, AM12-43, AM13-02, AM13-20 | R68 |
 | A prompt that could not work as written | 12 | AM2-02, AM5-15, AM8-17, AM9-06, AM10-13, AM11-21, AM11-22, AM11-24, AM15-23, AM17-04, AM17-12, AM17-19 | R20, R22, R25 to R27 |
 | A Codex result not read, or not waited for, before the next step | 8 | AM2-06, AM7-13, AM8-01, AM11-17, AM11-28, AM11-29, AM13-05, AM15-09 | R39, R40, R49, R65 |
