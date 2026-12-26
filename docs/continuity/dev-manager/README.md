@@ -276,6 +276,7 @@ Conditions that wait on a later event. The manager keeps this table current, and
 | BS9: the exact-head review of SV2-S reads the new head after C1, with one question more: does the mark say yes when, and only when, BS2's table says so? | The review prompt's revision 2 | **Done:** its focus 2 asks it, and its threat model names the mark first |
 | BS9: the pre-merge read of SV2-S looks at the mark first, and then at BR8's list | SV2-S's pre-merge read | Open |
 | BS6: the brand writes the words of the sheet that takes back the onboarding consent, and of the place that opens it | Before AC2-C's prompt | Open |
+| The Dev Manager reads M10's change before it merges (D-07; its note on Python 3.14), with `CLAUDE.md` and the CI policy | M10's pull request | Open |
 | What the next consultation holds: PF02's places of AM18-14 to AM18-18, repeats (AM18-13's and OD-117's reading are approved: DM-132, BS5) | The next consultation | Open |
 | BN6: a run stopped at the Mobile job's limit is read against its condition | PR73's and `main`'s runs, until AC1-B raises the limit | **Closed:** none was; AC1-B raised the limit and is merged (PR74) |
 | What the next consultation holds: PF02's places of AM17-17 to AM17-26, repeats; AC1's check 6, whose "at any point" needs words for the one write (AM17-22; AC1-B's record); AC1-B C1's Parts 1 and 2, which apply D7 and D9 (BM6, BM8; PF02-R19); whether a sign-out empties the address on account entry (AC1-B's record; the manager recommends yes, with AC2); the CI policy's two sentences corrected with AC1-B's verification; whether R44's "the committed file's text" and the next-manager start prompt's "pasted in full" should say that the text begins below the header (BN4); and its word diff from `b4b71e3` | DM-128 | **Done** (DM-128) |
@@ -805,6 +806,17 @@ Nathan told Dev Manager 5, after its DM-95 report: *"glow-frontend-v2 is a depre
 | AF4 | The Railway analysis item: `glow-frontend-v2` is on Vercel, so the analysis does not cover it; its source sends `/api/` calls to `glow-backend-v4`'s production URL, so its deprecation does not show that `glow-backend-v4` has no caller | **Applied as given,** to the item's text at `83e88b8`. DM-95's requirements for the analysis's prompt follow it as a sentence of the manager's | The carried-items file, "Routed by A01-R" |
 | Not decided | Its Vercel deployment and retirement (separate work, PF01 §3); the domain `glowme.io`, which PF07 says it serves; P07.3's brief says which domain the public site uses, as Nathan decides | **Carried** | The carried-items file, "Carried to P07" |
 | No change | A01-R's conflict 9 row; PF01; the 23 September source record; HDE's PF07, which changes only in HDE's process (D08; OD-80) | **Accepted** | None |
+
+### Owner input: the move to Python 3.14 (OD-118; App Manager 18, 26 December 2026)
+
+App Manager 18 read Dev Manager 10's [note](reviews/2026-12-26-owner-direction-python-3.14.md) (`002e948`, read at `d0045b2e`) whole and merged it. It has no consultation ID and no labels. Its numbers stand: OD-118 and M10. Its seven pairs are applied by script, each old passage found once.
+
+| Point | Disposition | Where applied |
+|---|---|---|
+| Sections 1 and 5, the direction | **Applied as given** | The register, OD-118; GAPP-PF01 1.26; AC2's brief, its status and D15 |
+| Sections 2 to 4, what the brief needs | **Accepted.** The manager's own search at `d0045b2e` found the same places | [M10's brief](../../planning/m10-python-3-14.md) |
+| Its read of the brief | Not needed, by its own terms. Back to it first if a package moves or a database suite fails on 3.14 | M10's brief, "Review plan" |
+| Section 6, what it changed in Notion at Nathan's words | Noted. The manager's next sync takes the rest | Notion |
 
 ### DM-132 (App Manager 18, 26 December 2026)
 

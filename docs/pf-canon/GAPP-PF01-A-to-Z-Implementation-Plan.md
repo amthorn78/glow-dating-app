@@ -1,6 +1,6 @@
 # Glow Dating App — A-to-Z Implementation Plan
 
-**Document identity:** GAPP-PF01 · **Revision:** 1.25 · **Date:** 26 December 2026
+**Document identity:** GAPP-PF01 · **Revision:** 1.26 · **Date:** 26 December 2026
 **Purpose:** governing implementation sequence, acceptance criteria and continuity baseline for the application.
 **Current direction:** Nathan's standing directions, including which feature work is paused or resumed, are in the [owner-direction register](../continuity/owner-directions.md). Current status and routing are in the [current handoff](../continuity/current-handoff.md). This plan no longer restates status; it changes only when a rule does (DM-01 P3).
 **Execution model:** Nathan's manual relay. A Claude manager session prepares bounded briefs and prompts; Nathan starts each implementation or review session himself and relays its report. A Dev Manager session, which the manager creates and relays to, reviews consequential decisions (D10). App Planner 1 prepared the transition; it and App Builder 1 are historical roles. Use repository Markdown, code and Notion as primary context, without importing prompt libraries or automatic phase-approval machinery (D09).
@@ -309,6 +309,7 @@ Each is accepted when the rendered suite runs its journey against the composed s
   - SV3-P, Magic-10 discovery preferences (1.21; OD-87): its server slice here, after the composed server and before the real client, so that AC3 builds its screen and the ranking ADR records the final rank key;
   - the limit on birth details (1.24; OD-103, OD-105), before AC2 at the latest, so that AC2's birth form is built on the server's final rule;
   - sign-up's server part, SV2-S (1.25; OD-114), before AC2, so that AC2's sign-up is built on the server's final rule;
+  - the app's move to Python 3.14, M10 (1.26; OD-118), right after SV2-S and before AC2-A's session, so that everything after it is built and tested on the version that Glow launches with;
   - AC1 to AC3;
   - P07.2 (block, report, cases and appeals) and P07.3 (staff sign-in, the staff API and the WordPress plugin, against a disposable WordPress in CI), each with its policy values as stored settings whose launch values P07.1 sets later;
   - P08.1 (retention, export and the legal hold) and P08.2 (account deletion, with HDE's part left as the port's unresolved obligation);
@@ -760,3 +761,9 @@ Affected tasks: M07, SV4, P06.2-T, P07, P08, P09, P10 and P11; new items A01-R, 
 - §10: D11 records what Glow is. A05 names the photo limits and orientation's list as answered.
 
 **The product's scope changes, by Nathan's direction. No phase's acceptance changes.** No D08 authority, source or contract, or HDE boundary changes. The presets are the app's own: HDE's canon uses the same word for a scoring profile inside the engine, and nothing here touches that. Affected tasks: SV2-S and P07.4 (new), AC2, AC3, P07.1, P08 and P09.
+
+1.26 — the app moves to Python 3.14, after Nathan's direction of 26 December 2026 in Dev Manager 10's session: *"Move after SV2-S"* (OD-118). In the Dev Manager's words.
+
+- §8, "The prototype first", stage 1: M10 is new, and comes between SV2-S and AC2-A's session. It changes the interpreter of the app's server, its checks and its work environments, and moves no package to another version.
+
+**No phase's acceptance changes.** No product scope, cost, D08 authority, source or contract, or HDE boundary changes: HDE moves by its own process, and the two programs need not run the same version. Affected tasks: M10 (new) and AC2.
