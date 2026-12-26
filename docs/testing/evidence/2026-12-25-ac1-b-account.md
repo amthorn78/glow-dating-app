@@ -40,7 +40,7 @@ Worked out before the custody code, and listed whole before its tests. `sessions
 | A sign-out | 1. The mark is written | The entry, still open; "done": marked | **Signed in, as if it had not been pressed;** "done": signed out |
 | | 2. A refresh; 3. its token is written; 4. the sign-out; 5. the refresh that shows it; 6. the entry goes | The marked entry | Signed out, no private screen, and the session is ended on the server |
 
-**Check 6 has one gap, by this table:** a stop between the press and the end of that one write. Nothing is sent or asked before the write, so the gap is as short as one write is.
+**Check 6 has one gap, by this table:** a stop between the press and the end of that one write. Nothing is sent before the write. The gap is as long as that write and what secure storage was asked for before it, for which the mark also waits.
 
 ## The table of answers and words
 
@@ -305,3 +305,47 @@ App Manager 17 read the correction whole at its code head, `93b3447`, against it
 - **The random test did not show them,** because its steps never overlap (AM17-28). `src/account` has 101 tests, and not the 102 that the consultation and the trial's file give (AM17-29).
 
 App Manager 18 ran the Dev Manager's cases and its test of overlapping steps on a form of its own, on a copy: all five cases pass, and 20,000 runs find nothing. **Next:** [C2](../../ephemeral/2026-12-26-ac1-b-c2-prompt.md).
+
+## Correction C2
+
+- **Prompt:** [C2](../../ephemeral/2026-12-26-ac1-b-c2-prompt.md), revision 1, at `f89b96481caaab894bf965b0fbd0886e9ddc813b`. **Branch:** `claude/inspiring-heisenberg-r4e0k2`, the session's own, from that commit. **Code head:** `3379216e1543f8b185277a6b8466f041b13bc840`, after `6bbab94`.
+- **Where it ran:** 26 December 2026, in a cloud session where neither names check printed anything; `AWS_*`, `GH_TOKEN` and `GITHUB_TOKEN` names were there. Installs, tests, builds and the journey ran in an environment that begins empty; Git, `gh` and Docker in the shell itself. The start gate passed. Node 24.19.0, npm 11.9.0, Python 3.12.14.
+- **Size, outside tests:** 35 lines added and 24 removed, 59 together, in six files, comments included. **No earlier assertion changed;** two tests have a new name (Part 6).
+
+**Part 1, one place that names an open session.** `#place` in `sessions.ts`, at the end of a load, gives a name to whoever has none, at a moment when secure storage has nothing left to do (`Vault.rest`). A sign-in, a refresh without a name, a freed name and the return to the front ask for a load, and none of them names anybody. Three points of the form:
+
+- **A load that is asked for while one is under way starts after it, and the one under way then names nobody.** Without that, a load that had asked for an older entry before the sign-in would name the sign-in without asking again.
+- **A sign-in has every older entry's mark asked for at once,** and not one after the other: secure storage could be at rest between two of them.
+- **A session that is over writes nothing more.** Its name can be somebody else's by the time its own load has ended.
+
+**Two cases stay,** in which a stop can leave two entries that say open, so that the next start opens neither: an older entry that was asked for in that same load and did not answer; and secure storage that refuses one write or one deletion and takes the next.
+
+**Part 2.** The same place stores what was signed out without a name, after whoever is open, and `wake` asks for a load at every step. This closes the first limit that C1 left.
+**Part 3.** `Account.signOut` empties the address. `onEnded`, and a second 401, keep it.
+**Part 4.** `test_journey_offline.py`, five tests, runs the script of four steps on stand-ins: the migrations, the client, the browser, and the stop of the server for its log. In the client's tests: a request that comes during the write, at a refresh and at a sign-in; and 20 seconds at most for each stop of the journey, with the operation's number in the error.
+**Part 5.** `Account.known` opens the form on "Sign in"; it is in memory alone. `theAccount()` asks for the mode too. No test holds that line, since Node cannot import the file.
+**Part 6.** The five sentences; the tests' names in `release-guard.test.ts` and `browser.spec.ts`.
+
+**Tests:** the review's path, the manager's two, N1 to N5 and the test of overlapping steps, the last six taken from DM-128's report by script and equal to it; three of this session's own, for the three points above; the address, both ways; both new ways of the form and Android's back, in Node, and both ways in the browser.
+
+| Reversal, each in a copy | What failed first |
+|---|---|
+| The refresh names at once | N1: 2 entries that say open, for 1; and the overlapping steps, run 382 |
+| The freed name is given at once | The overlapping steps, run 3; the review's path, N2, N3 and C1's case |
+| The sign-in names at once | An old entry beside it: `[true, true]` alive for `[false, true]`; and seven more, the overlapping steps among them |
+| No wait for the store | N3 alone: 2 for 1 |
+| A load names whoever came after it began; marks one after the other; a session that is over writes | Its own case, each: 2 for 1; 2 for 1; `ending` for the next person's `open` |
+| What was signed out stored first; the front asks for the open one alone | N4: `[false, false]` for `[true, true]`; N5: nothing for `ending` |
+| The address kept at a sign-out; emptied at the server's end | The address for nothing; nothing for the address. In the browser, on the code before C2: length 36 for 0 |
+| The access token set before the write, at a refresh; at a sign-in | "does not go out before the write is over", each: 1 request for 0 at the sign-in |
+| The client's output shown before its scan (by `cat`, and by `tee`); the browser's; the migrations'; the server's log shown; the client's second scan left out | `test_journey_offline.py`, each: the value 4 times for 2; the server's value found; status 0 |
+| Recovery left, and an unread entry passed, without `known` | The case in Node, each; in the browser, with the form not asking: "Sign in" not checked, in both cases |
+| A list of operations longer than the run | "operation 4 of a refresh did not come within 20 seconds" |
+
+**One fault of this session's own, found by a reversal:** the browser's first check of the emptied field would have printed the address if it failed, and the scan would have withheld the whole output. `3379216` compares its length.
+
+**Checks.** `npm run check`: 853 unit tests (837 before). The proof: 520 offline tests (515 before), Ruff, mypy. **The overlapping steps:** 20,000 runs on this code, seeds 31 to 38 with 2,500 each, and 30,000 on the form before its last change, seeds 11 to 22: nothing found. The trusted classifier from `main` (`290d9a9`): `"full": true`. For iteration, on a throwaway PostgreSQL from the pinned image, by the job's own steps: 15 without a browser and 8 in another Chromium revision, each output scanned clean, and the server's own log; the database was removed. The rendered suite was left to CI.
+
+**The run of record:** [51888529878](https://github.com/amthorn78/glow-dating-app/actions/runs/51888529878), a push of `3379216`, first attempt: fourteen of fourteen jobs, "Application checks passed". **App journey checks,** 4:31: 3 for the scan, 3 for the bundles, 15 without a browser, 8 in Chromium; 255 tokens, 36 passwords, 22 codes and 22 addresses looked for in the server's log, none found. **Mobile checks,** 9:17: 853 unit tests, 1,108 contract tests, 116 rendered cases. The proof's offline tests: 520. The test of overlapping steps took 4.2 seconds there with its 1,000 runs, where DM-128 says under three. The run before it, 51888336058 on `6bbab94`, was cancelled by the push of `3379216`.
+
+**Pictures,** one sheet, sent to Nathan in the session: account entry after a sign-out and after "Cancel" in recovery, before and with C2, on stubbed answers. **Not run on a phone,** as before.
