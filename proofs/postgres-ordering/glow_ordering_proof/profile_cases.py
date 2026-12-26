@@ -33,6 +33,7 @@ from glow_ordering_proof.profile_support import (
     CONSENT,
     FIELDS,
     FILTERS,
+    FRIENDSHIP,
     LIMITS,
     LOS_ANGELES,
     MEDIA,
@@ -43,8 +44,10 @@ from glow_ordering_proof.profile_support import (
     PRIORITIES,
     PROFILE,
     RELATIONSHIP_VALUE,
+    ROMANCE,
     SENSITIVE,
     STAFF,
+    STARTS,
     VISIBILITY,
     CaseFailed,
     DecidingCheck,
@@ -77,8 +80,10 @@ CASES: list[Case] = []
 # fails the run before any case runs, and the offline tests. SV2 Stage B's correction C2 adds
 # two (a hold stopping the check's approval; migration 0008's constraints), SV2-R eight, its own
 # ``sv2r.`` cases (OD-68; DM-93 ZZ4), SV2-L fourteen, its own ``sv2l.`` cases (OD-64), SV3-P
-# seven, its own ``sv3p.`` cases (OD-87, OD-102), and SV2-L2 ten, its own ``sv2l2.`` cases (OD-103).
-CASE_COUNT = 108
+# seven, its own ``sv3p.`` cases (OD-87, OD-102), SV2-L2 ten, its own ``sv2l2.`` cases (OD-103), and
+# SV2-S twelve, its own ``sv2s.`` cases (OD-114): the seed's here, and the rest in
+# ``starting_cases``, registered last.
+CASE_COUNT = 120
 
 
 def case(
@@ -152,8 +157,16 @@ def settings_launch_defaults(ctx: ProfileContext) -> str:
         expect(first["content"] == ps.LAUNCH_DEFAULTS[name], f"{name}: the launch content")
         expect(first["staff_subject"] == ps.LAUNCH_SUBJECT, f"{name}: system:launch-default")
         expect(first["reason"] == ps.LAUNCH_REASONS[name], f"{name}: OD-60, or OD-61")
+    # SV2-S (its D6): the two lists it changes keep version 1, and stand at the seed's version 2.
+    for listed in (ps.LOOKING_FOR_LIST, ps.ORIENTATION_LIST):
+        versions = settings_store.history(listed)
+        expect([row["number"] for row in versions] == [1, 2], "a list seeded a second time")
+        second = versions[1]
+        expect(second["content"] == ps.SIGN_UP_SEED[listed], "its version 2 is OD-114's")
+        expect((second["staff_subject"], second["reason"]) == (ps.LAUNCH_SUBJECT, "OD-114"), "so")
+        expect(settings_store.read_unlocked(listed).number == 2, "and is in force")
     expect(
-        StaffAudit.objects.filter(action="seed_launch_default").count() == len(ps.ALL_SETTINGS),
+        StaffAudit.objects.filter(action="seed_launch_default").count() == len(ps.ALL_SETTINGS) + 2,
         "each seeded version has its audit row",
     )
     staff = settings_store.read_unlocked(ps.STAFF_APPROVAL)
@@ -173,6 +186,14 @@ def settings_launch_defaults(ctx: ProfileContext) -> str:
         "both ways of locating are offered",
     )
     return f"{len(ps.ALL_SETTINGS)} settings read their launch defaults; staff approval is off"
+
+
+@case("sv2s.the_seed_and_its_reversal", "SV2-S 11", "D6")
+def sv2s_seed(ctx: ProfileContext) -> str:
+    """Here, and not with SV2-S's other cases, because nobody has answered yet."""
+    from glow_ordering_proof.starting_cases import seed_and_reversal
+
+    return seed_and_reversal(ctx)
 
 
 @case("settings.publication_writes_version_audit_event", "1", "D2")
@@ -407,7 +428,8 @@ def fields_values(ctx: ProfileContext) -> str:
     for name, values in (
         ("gender", ["man"]),
         ("orientation", [ORIENTATION_VALUES[0]]),
-        ("looking_for", ["long-term", "casual", "new-friends"]),
+        # SV2-S: any number, with a main one among them.
+        ("looking_for", [ROMANCE, "long-term", "casual"]),
         ("relationship_status", [RELATIONSHIP_VALUE]),
     ):
         data = ctx.data(ctx.field(member, name, values), "own_profile_fields", f"{name} saved")
@@ -497,30 +519,38 @@ def sets_start_at_all(ctx: ProfileContext) -> str:
     from glow_persistence.models import PreferenceSetEntry
 
     first, second = ctx.ready_member(), ctx.ready_member()
-    data = ctx.get(first, PREFERENCES, "own_preferences")
-    expect(
-        all(entry["accepted_option_ids"] == ["all"] for entry in data["selections"]),
-        "every set starts at all",
-    )
+    # SV2-S (its D2): "looking for" is at the member's own answers, and the other three at all.
+    start = {
+        "gender": ["all"],
+        "orientation": ["all"],
+        "looking_for": [ROMANCE, "long-term"],
+        "relationship_status": ["all"],
+    }
+
+    def sets_of(member: Any) -> dict[str, list[str]]:
+        found = ctx.get(member, PREFERENCES, "own_preferences")["selections"]
+        return {entry["dimension"]: entry["accepted_option_ids"] for entry in found}
+
+    expect(sets_of(first) == start, "three sets start at all, and one at their own answers")
     rows = PreferenceSetEntry.objects.filter(account_id=first.account_id)
     expect(
         sorted(rows.values_list("field", "value_id"))
         == sorted(
-            (field, "all")
+            (field, value)
             for field in ("gender", "orientation", "looking_for", "relationship_status")
+            for value in start[field]
         ),
-        "stored as the all marker's own rows",
+        "stored as the all marker's own rows, and a row for each answer",
     )
     ctx.data(ctx.sets(first, {"gender": ["man"]}), "own_preferences", "a narrowed set")
-    other = ctx.get(second, PREFERENCES, "own_preferences")
-    expect(
-        all(entry["accepted_option_ids"] == ["all"] for entry in other["selections"]),
-        "another member reads only their own sets",
-    )
+    expect(sets_of(second) == start, "another member reads only their own sets")
     ctx.refused(ctx.sets(first, {"gender": []}), 400, "invalid_request", "an empty set")
     ctx.refused(ctx.sets(first, {"gender": ["all", "man"]}), 400, "invalid_request", "all and more")
     ctx.refused(ctx.sets(first, {"gender": ["fixture-unknown"]}), 400, "invalid_request", "unknown")
-    return "sets start at the all marker's rows, take list values only, are read by their owner"
+    return (
+        "three sets start at the all marker's rows and one at the member's answers; they take list"
+        " values only, and are read by their owner"
+    )
 
 
 def _member_values(account_id: UUID) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
@@ -1389,7 +1419,7 @@ def completion_each(ctx: ProfileContext) -> str:
     ctx.data(ctx.birth_input(member, born), "birth_input", "birth")
     ctx.data(ctx.profile(member), "own_profile", "profile")
     ctx.data(ctx.field(member, "gender", ["man"]), "own_profile_fields", "gender")
-    ctx.data(ctx.field(member, "looking_for", ["casual"]), "own_profile_fields", "looking for")
+    ctx.data(ctx.field(member, "looking_for", [ROMANCE]), "own_profile_fields", "looking for")
     ctx.approved_photo(member)
     seed_chart(member.account_id)
     seed_verified(member.account_id)
@@ -1416,13 +1446,14 @@ def completion_each(ctx: ProfileContext) -> str:
     member = ctx.ready_member()
     seed_chart(member.account_id)
     seed_verified(member.account_id)
+    # SV2-S (its D5): the words are no requirement, so the edit that clears them completes it.
     edited = _edit(ctx, member, "")
-    expect(edited["visibility"] == "incomplete", "an empty summary refuses completion")
-    expect(ctx.missing(member) == ["profile_fields"], "the summary is a profile field")
+    expect(edited["visibility"] == "visible", "an empty summary keeps nobody from completion")
+    expect(ctx.missing(member) == [], "the summary is no profile field")
     results.append("the summary")
     return (
         f"completion refused for each missing requirement: {len(results)} checks, identity"
-        " verification set aside"
+        " verification and the summary set aside"
     )
 
 
@@ -1595,6 +1626,8 @@ EXPECTED_PROFILE_ROUTES = frozenset(
         "api/v1/profile/change-limits",
         # SV3-P (its D7): the discovery priorities, the command and the read.
         "api/v1/profile/priorities",
+        # SV2-S (its D3): what is still as Glow set it, the read.
+        "api/v1/profile/starting-point",
     }
 )
 
@@ -1785,9 +1818,9 @@ def completion_removals(ctx: ProfileContext) -> str:
                 )
                 expect(revoked.outcome == "applied", "revoked")
             state = _profile_row(member.account_id).state
-            if removal == "approval":
-                # SV2-R (R1; OD-68): a revoked approval removes no requirement, so the profile
-                # stays as it was, visible or paused.
+            if removal in ("approval", "summary"):
+                # SV2-R (R1; OD-68): a revoked approval removes no requirement, and since SV2-S
+                # (its D5) neither do cleared words, so the profile stays as it was.
                 kept = "paused" if paused else "visible"
                 expect(state == kept, f"{removal}: the profile stays as it was")
                 continue
@@ -1817,8 +1850,8 @@ def completion_removals(ctx: ProfileContext) -> str:
     ctx.refused(cleared, 400, "invalid_request", "a cleared area")
     expect(_profile_row(member.account_id).state == "visible", "a refused edit changes nothing")
     return (
-        f"{demoted} removals demoted or left paused; a revoked approval leaves the profile as it"
-        " was; four emptying edits refused"
+        f"{demoted} removals demoted or left paused; a revoked approval and cleared words leave the"
+        " profile as it was; four emptying edits refused"
     )
 
 
@@ -1891,7 +1924,7 @@ def recompute_completes(ctx: ProfileContext) -> str:
     seed_verified(member.account_id)
     before = incomplete(member, "a field")
     expect(ctx.missing(member) == ["profile_fields"], "only the field is missing")
-    ctx.data(ctx.field(member, "looking_for", ["casual"]), "own_profile_fields", "looking for")
+    ctx.data(ctx.field(member, "looking_for", [ROMANCE]), "own_profile_fields", "looking for")
     completed(member, before, "a field (looking for)")
 
     # A field that is no requirement still ends with the recompute (the sensitive fields): the
@@ -1915,7 +1948,7 @@ def recompute_completes(ctx: ProfileContext) -> str:
     ctx.data(ctx.birth_input(member, born), "birth_input", "birth")
     ctx.data(ctx.profile(member), "own_profile", "profile")
     ctx.data(ctx.field(member, "gender", ["man"]), "own_profile_fields", "gender")
-    ctx.data(ctx.field(member, "looking_for", ["casual"]), "own_profile_fields", "looking for")
+    ctx.data(ctx.field(member, "looking_for", [ROMANCE]), "own_profile_fields", "looking for")
     ctx.approved_photo(member)
     seed_chart(member.account_id)
     seed_verified(member.account_id)
@@ -2399,7 +2432,7 @@ def fields_sensitive_version(ctx: ProfileContext) -> str:
     return "each sensitive save refused before acceptance, after withdrawal and at an old version"
 
 
-@case("completion.the_profile_edit_is_the_owners_edit_only_when_it_clears_the_summary", "9", "D9")
+@case("completion.the_profile_edit_never_takes_a_profile_out_of_sight_by_itself", "9", "D9")
 def profile_edit_entries(ctx: ProfileContext) -> str:
     clearer, finder, both = (ctx.visible_member() for _ in range(3))
 
@@ -2416,22 +2449,21 @@ def profile_edit_entries(ctx: ProfileContext) -> str:
         version, eligibility, demotions, edits = counts(member)
         _edit(ctx, member, summary)
         after = counts(member)
-        expect(_profile_row(member.account_id).state == "incomplete", f"{what}: demoted")
+        hidden = _profile_row(member.account_id).state == "incomplete"
+        expect(hidden == bool(demoted), f"{what}: demoted, or left visible")
         expect(after[0] == version + bumps, f"{what}: the profile's version bumped {bumps}")
         expect(after[1] == eligibility + bumps, f"{what}: eligibility_version bumped {bumps}")
         expect(after[2] == demotions + demoted, f"{what}: profile_demoted {demoted}")
         expect(after[3] == edits + 1, f"{what}: the edit's own profile_edited")
 
-    # The edit that clears the summary: the owner's edit, riding on the edit's own write.
+    # SV2-S (its D5): the edit that clears the summary changes the words and nothing else.
     check(clearer, "", 1, 0, "the cleared summary")
     _new_onboarding_version(ctx)
     # A lapse the edit finds but did not cause: requirement_removed, a transition of its own.
     check(finder, "A synthetic member, edited.", 2, 1, "a lapse the edit found")
-    # Clearing the summary while another requirement has lapsed: still the owner's edit.
-    check(both, "", 1, 0, "the cleared summary beside a lapse")
-    return (
-        "edit when the edit clears the summary, whatever else is missing; else requirement_removed"
-    )
+    # Clearing the summary while another requirement has lapsed: it is the lapse that demotes.
+    check(both, "", 2, 1, "the cleared summary beside a lapse")
+    return "cleared words leave a profile visible; a lapse the edit finds is requirement_removed"
 
 
 @case("completion.a_second_writer_waits_for_the_account_row_lock", "9", "D9")
@@ -4011,6 +4043,21 @@ def media_requirement(ctx: ProfileContext) -> str:
     return f"{len(shown)} photo writers recomputed: " + ", ".join(shown)
 
 
+def _answering(ctx: ProfileContext, member: Any, *answers: str) -> dict[str, Any]:
+    """An answer to "looking for", as a command that expects what the member holds now."""
+    ctx.hold_answers(list(answers))
+    held = ctx.get(member, FIELDS, "own_profile_fields")["looking_for"]
+    return {
+        "operation": "profile_field",
+        "meta": ctx.meta(held["version"]),
+        "policy_version": ctx.catalog(member)["policy_version"],
+        "field": "looking_for",
+        "value_ids": list(answers),
+        "own_words": None,
+        "shown": True,
+    }
+
+
 @case("pointers.one_order_in_every_transaction", "13", "D19")
 def pointers_order(ctx: ProfileContext) -> str:
     from unittest import mock
@@ -4090,6 +4137,24 @@ def pointers_order(ctx: ProfileContext) -> str:
             [names for _, names in calls[mark:]] == [(ps.PRIORITIES,)] * 2,
             "the priorities' read and their command each take their one pointer once",
         )
+        # SV2-S's D2 and D3: an answer to "looking for" takes the starting points with the catalog's
+        # other pointers, in the one call it always made; the read of what is still as Glow set it
+        # takes none.
+        body = _answering(ctx, member, FRIENDSHIP)
+        mark = len(calls)
+        ctx.data(ctx.command(member, FIELDS, body), "own_profile_fields", "set_field, an answer")
+        wanted = {
+            *(*ps.CATALOG_SETTINGS, ps.SENSITIVE_CONSENT, ps.ONBOARDING_CONSENT, ps.CHANGE_LIMITS)
+        }
+        expect(ps.STARTING_POINTS in wanted, "the starting points are one of the catalog's")
+        expect(
+            [names for _, names in calls[mark:]]
+            == [tuple(sorted(wanted)), (ps.ONBOARDING_CONSENT,)],
+            "the answer takes every pointer in one call, and the recompute reads one again",
+        )
+        mark = len(calls)
+        ctx.starting_point(member)
+        expect(calls[mark:] == [], "the read of what is still as Glow set it takes no pointer")
         current = settings_store.read_unlocked(ps.HISTORY).content
         expect(ctx.publish(ps.HISTORY, current).outcome == "applied", "a history publication")
     transactions: dict[int, list[tuple[str, ...]]] = {}
@@ -5151,7 +5216,8 @@ def sv2l_not_a_change(ctx: ProfileContext) -> str:
             )
     # "Looking for" has no limit, however often it changes.
     for _ in range(3):
-        _choose(ctx, member, "looking_for", "long-term", "short-term", "casual", "new-friends")
+        for main in STARTS:
+            _choose(ctx, member, "looking_for", main)
     expect(list(counted.values()) == before, "none of them counts, or touches a counted change")
     return "own words, the flag, the same value and looking for pass with no change left"
 
@@ -7520,3 +7586,7 @@ def plan() -> tuple[str, ...]:
 
 
 _ = threading  # the lock cases' workers are threads (concurrency.Worker)
+
+# SV2-S's cases register after every other. Imported last, so that every name they take from here is
+# defined.
+from glow_ordering_proof import starting_cases  # noqa: E402, F401

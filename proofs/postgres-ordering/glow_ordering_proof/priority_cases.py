@@ -616,3 +616,8 @@ def a_save_makes_batches_stale(ctx: DiscoveryContext) -> str:
         shown = [str(card["profile_id"]) for card in data["items"]]
         expect(shown == order, "and is ordered by the set the save left")
     return f"three changes, each making both batches stale alike; {waited.summary()}"
+
+
+# SV2-S's cases register after these. Imported last, so that every name they take from here is
+# defined.
+from glow_ordering_proof import starting_discovery_cases  # noqa: E402, F401

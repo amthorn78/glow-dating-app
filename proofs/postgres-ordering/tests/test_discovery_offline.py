@@ -754,7 +754,8 @@ class DiscoveryPlanTests(unittest.TestCase):
         # Re-pinned by Stage B's correction B-C1 (DM-74): B-C1's 7, named below, after Stage B's.
         # Re-pinned by SV4 A1: A1's 4, named below, after B-C1's.
         # Re-pinned by SV3-P: its 6, named below, after A1's.
-        self.assertEqual(discovery_cases.CASE_COUNT, 76)
+        # Re-pinned by SV2-S: its 5, named below, after SV3-P's.
+        self.assertEqual(discovery_cases.CASE_COUNT, 81)
         self.assertEqual(len(discovery_cases.plan()), discovery_cases.CASE_COUNT)
         # C2's two new cases (the exact-head review's F1 and F2).
         for case_id in ("pages.one_snapshot_statements", "distance.choice_no_longer_offered"):
@@ -762,7 +763,8 @@ class DiscoveryPlanTests(unittest.TestCase):
         self.assertEqual(discovery_cases.plan()[40:59], STAGE_B_CASES)
         self.assertEqual(discovery_cases.plan()[59:66], B_C1_CASES)
         self.assertEqual(discovery_cases.plan()[66:70], A1_CASES)
-        self.assertEqual(discovery_cases.plan()[70:], SV3P_CASES)
+        self.assertEqual(discovery_cases.plan()[70:76], SV3P_CASES)
+        self.assertEqual(discovery_cases.plan()[76:], SV2S_CASES)
 
     def test_sv3ps_own_cases_name_its_checks(self) -> None:
         # SV3-P's own cases, by name, each naming at least one of its brief's acceptance checks as
@@ -778,6 +780,21 @@ class DiscoveryPlanTests(unittest.TestCase):
                 named |= checks
                 self.assertFalse(STAGE_CHECKS & set(entries[case_id].checks))
         self.assertEqual(named, {f"SV3-P {number}" for number in (1, 2, 3, 4, 5, 7, 8, 9)})
+
+    def test_sv2ss_own_cases_name_its_checks(self) -> None:
+        # SV2-S's own cases, as SV3-P's, each under its own prefix: check 4, whom an answer shows to
+        # whom, is this suite's alone; 9, 10 and 12 have their part here, the open batches, the card
+        # and the pages. The rest are the profile suite's, and 13 the composed suite's.
+        entries = {entry.case_id: entry for entry in discovery_cases.CASES}
+        named: set[str] = set()
+        for case_id in SV2S_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("sv2s."))
+                checks = {check for check in entries[case_id].checks if check.startswith("SV2-S ")}
+                self.assertTrue(checks)
+                named |= checks
+                self.assertFalse(STAGE_CHECKS & set(entries[case_id].checks))
+        self.assertEqual(named, {f"SV2-S {number}" for number in (4, 9, 10, 12)})
 
     def test_the_keyed_values_looked_for_cover_every_salt_of_the_keys(self) -> None:
         # SV3-P (its brief's D5; DM-122): a key ``glow_discovery.keys`` derives and no scan looks
@@ -912,7 +929,15 @@ SV3P_CASES = (
     "priorities.one_order_a_day_for_one_set",
     "priorities.a_save_makes_both_batches_stale",
 )
-# The checks of SV3's stages, which A1's and SV3-P's cases never carry.
+# SV2-S's cases (``starting_discovery_cases``), after SV3-P's.
+SV2S_CASES = (
+    "sv2s.two_people_are_shown_by_what_they_both_look_for",
+    "sv2s.adding_the_others_answer_shows_both_ways",
+    "sv2s.the_zero_rule_meets_whoever_left_their_start",
+    "sv2s.a_changed_answer_makes_the_open_batches_stale_once",
+    "sv2s.a_card_without_words_is_a_whole_answer",
+)
+# The checks of SV3's stages, which A1's, SV3-P's and SV2-S's cases never carry.
 STAGE_CHECKS = {str(n) for n in range(1, 16)} | {"B-C1"}
 
 
@@ -1498,10 +1523,11 @@ class AccountLockScanTests(unittest.TestCase):
         self.assertEqual(account_lock_scan.violations(locks), [])
         self.assertEqual(account_lock_scan.sites(locks), account_lock_scan.EXPECTED_SITES)
         self.assertEqual(len(locks), 7)
-        # C2 (DM-65): services/api's 51 select_for_update calls (48 before SV5 C2's chart step, and
-        # 50 before SV3-P's command for the priorities) and the reference design's 5; none locks a
-        # queryset that joins another table.
-        self.assertEqual(account_lock_scan.calls([API_ROOT]), (51, 0))
+        # C2 (DM-65): services/api's 52 select_for_update calls (48 before SV5 C2's chart step, 50
+        # before SV3-P's command for the priorities, and 51 before SV2-S's lock of the preferences
+        # in the save of an answer) and the reference design's 5; none locks a queryset that joins
+        # another table.
+        self.assertEqual(account_lock_scan.calls([API_ROOT]), (52, 0))
         self.assertEqual(account_lock_scan.calls([account_lock_scan.REFERENCE]), (5, 0))
 
     def test_the_account_foreign_keys_are_read_from_the_models(self) -> None:
@@ -2973,14 +2999,15 @@ class LockScanBoundTests(unittest.TestCase):
                 self.assertTrue(locks[0].kind.startswith("bound: "))
 
     def test_the_tree_is_unchanged(self) -> None:
-        # 56 calls (53 before SV5 C2's chart step, and 55 before SV3-P's command for the
-        # priorities), 0 joining, 7 account locks, none refused by the bound (the output is compared
-        # byte for byte with 8d83474's in the evidence record).
+        # 57 calls (53 before SV5 C2's chart step, 55 before SV3-P's command for the priorities, and
+        # 56 before SV2-S's lock of the preferences in the save of an answer), 0 joining, 7 account
+        # locks, none refused by the bound (the output is compared byte for byte with 8d83474's in
+        # the evidence record).
         locks = account_lock_scan.scan()
         self.assertEqual(len(locks), 7)
         self.assertEqual(account_lock_scan.violations(locks), [])
         self.assertFalse(any(lock.kind.startswith("bound") for lock in locks))
-        self.assertEqual(account_lock_scan.calls(), (56, 0))
+        self.assertEqual(account_lock_scan.calls(), (57, 0))
 
 
 class LockScanStatedLimitB0Tests(unittest.TestCase):

@@ -39,6 +39,7 @@ from glow_ordering_proof.discovery_support import (
 from glow_ordering_proof.identity_support import CaseFailed, Member, expect
 from glow_ordering_proof.profile_support import (
     ORIENTATION_VALUES,
+    ROMANCE,
     RecordingHold,
     a_set,
     db_today,
@@ -60,8 +61,8 @@ CASES: list[Case] = []
 # registered after the rest: D14's reach, its item 2, and 18 interaction cases), correction
 # B-C1's 7 (``interaction_cases``' ``own_versions.*``, after Stage B's; DM-74), and SV4 A1's 4
 # (``interaction_cases``' ``sv4.a1.*``, after B-C1's: D3's two, D4's and D6's), and SV3-P's 6
-# (``priority_cases``, after them all).
-CASE_COUNT = 76
+# (``priority_cases``, after them all), and SV2-S's 5 (``starting_discovery_cases``, the last).
+CASE_COUNT = 81
 
 
 def case(
@@ -148,6 +149,18 @@ def _visibility(ctx: DiscoveryContext, member: Member, action: str) -> None:
 def _summary(ctx: DiscoveryContext, member: Member, summary: str) -> str:
     reply = ctx.profiles.profile(member, summary=summary)
     return str(ctx.profiles.data(reply, "own_profile", "the profile edit")["visibility"])
+
+
+def _incomplete(ctx: DiscoveryContext, member: Member) -> str:
+    """A visible profile without its photos, by its owner's own hand (SV2-S: clearing the words
+    hides nobody any more), and the state that leaves it in. ``_completed`` brings it back."""
+    ctx.profiles.remove_photos(member)
+    return str(ctx.profiles.get(member, "/api/v1/profile", "own_profile")["visibility"])
+
+
+def _completed(ctx: DiscoveryContext, member: Member) -> str:
+    ctx.profiles.approved_photo(member)
+    return str(ctx.profiles.get(member, "/api/v1/profile", "own_profile")["visibility"])
 
 
 def _profile_state(account_id: UUID, state: str) -> None:
@@ -369,9 +382,11 @@ def profile_states(ctx: DiscoveryContext) -> str:
     expect(not _sees(ctx, viewer, candidate), "a paused candidate is excluded")
     _visibility(ctx, candidate, "resume")
     expect(_sees(ctx, viewer, candidate), "resumed, it passes")
-    expect(_summary(ctx, candidate, "") == "incomplete", "a cleared summary makes it incomplete")
+    expect(_summary(ctx, candidate, "") == "visible", "a cleared summary leaves it visible")
+    expect(_sees(ctx, viewer, candidate), "and shown (SV2-S, D5)")
+    expect(_incomplete(ctx, candidate) == "incomplete", "with no photo it is incomplete")
     expect(not _sees(ctx, viewer, candidate), "an incomplete candidate is excluded")
-    expect(_summary(ctx, candidate, "Back again.") == "visible", "completed again")
+    expect(_completed(ctx, candidate) == "visible", "completed again")
     expect(_sees(ctx, viewer, candidate), "visible again, it passes")
     restricted = staff.restrict_profile(
         candidate.account_id,
@@ -388,9 +403,9 @@ def profile_states(ctx: DiscoveryContext) -> str:
     _visibility(ctx, viewer, "pause")
     _refused_page(ctx, viewer, 403, "forbidden", "a paused viewer")
     _visibility(ctx, viewer, "resume")
-    expect(_summary(ctx, viewer, "") == "incomplete", "the viewer made incomplete")
+    expect(_incomplete(ctx, viewer) == "incomplete", "the viewer made incomplete")
     _refused_page(ctx, viewer, 403, "forbidden", "an incomplete viewer")
-    expect(_summary(ctx, viewer, "Back again.") == "visible", "the viewer completed again")
+    expect(_completed(ctx, viewer) == "visible", "the viewer completed again")
     _profile_state(viewer.account_id, "restricted")
     _refused_page(ctx, viewer, 403, "forbidden", "a restricted viewer")
     _profile_state(viewer.account_id, "removed")
@@ -1909,8 +1924,8 @@ def no_private_value(ctx: DiscoveryContext) -> str:
         own_words="Synthetic hidden words",
         shown=False,
     )
-    ctx.set_field(candidate, "looking_for", ["long-term"])
-    ctx.set_sets(candidate, {"looking_for": ["long-term", "new-friends"], "gender": ["woman"]})
+    ctx.set_field(candidate, "looking_for", [ROMANCE, "long-term"])
+    ctx.set_sets(candidate, {"looking_for": ["long-term", "casual"], "gender": ["woman"]})
     ctx.set_filters(candidate, minimum=21, maximum=61)
     before = ctx.page(viewer)
     cards = [c for c in before["items"] if c["profile_id"] == ctx.profile_id(candidate)]
@@ -1921,7 +1936,7 @@ def no_private_value(ctx: DiscoveryContext) -> str:
     )
     expect(card["profile"] == _expected_profile(candidate.account_id), "exactly the profile's own")
     text = json.dumps(card)
-    for hidden in ("new-friends", RELATIONSHIP_VALUE, ORIENTATION_VALUES[2], "Synthetic hidden"):
+    for hidden in ("casual", RELATIONSHIP_VALUE, ORIENTATION_VALUES[2], "Synthetic hidden"):
         expect(hidden not in text, "no set, hidden field or filter value on the card")
     expect(
         set(before)
@@ -1983,7 +1998,7 @@ def card_fields_area_and_photos(ctx: DiscoveryContext) -> str:
         shown=True,
     )
     ctx.set_field(candidate, "relationship_status", [RELATIONSHIP_VALUE], shown=True)
-    ctx.set_field(candidate, "looking_for", ["long-term", "new-friends"])
+    ctx.set_field(candidate, "looking_for", [ROMANCE, "long-term"])
     held = ctx.profiles.approved_photo(candidate)
     third = ctx.profiles.approved_photo(candidate)
     removal = ctx.profiles.media_intent(candidate, "remove", asset_id=third)

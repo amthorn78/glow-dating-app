@@ -8,11 +8,10 @@ refusal names the limit (``FIXED_LIMITS``), never a value. The launch defaults (
 are version 1 of each setting, seeded by migration 0007, which holds the same content as a
 literal (a test holds the two equal).
 
-Two launch values are not recorded anywhere and are not invented here (the session's report
-says so): OD-60 names no starting list for orientation, so its version 1 holds no value (a
-member can state none until a publication adds values, and every member is "not stated"
-meanwhile); and OD-60 names no distance choices, so version 1 offers one, ``anywhere``, which
-filters nothing.
+Two launch values are not recorded anywhere and are not invented here (the session's report says
+so): OD-60 names no starting list for orientation, so its version 1 holds no value (OD-114 gave the
+list, which is version 2, below); and OD-60 names no distance choices, so version 1 offers one,
+``anywhere``, which filters nothing.
 
 The media policy (D10; SV2 Stage B) is ``media.policy``: its version 1 holds
 ``development-media-1``'s values and is seeded by migration 0009 (0007's seed never changes after it
@@ -414,7 +413,7 @@ LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
         "pick_limit": 1,
         "values": _values(("woman", "Woman"), ("man", "Man"), ("non-binary", "Non-binary")),
     },
-    # OD-60 names no starting orientation list: none is invented (see the module's docstring).
+    # OD-60 names no starting orientation list: none is invented here. Version 2 is OD-114's.
     ORIENTATION_LIST: {"matching": "list_values", "pick_limit": 1, "values": []},
     LOOKING_FOR_LIST: {
         "matching": "list_values",

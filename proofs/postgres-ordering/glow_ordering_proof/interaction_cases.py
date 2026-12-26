@@ -48,9 +48,9 @@ from glow_ordering_proof.discovery_cases import (
     REACH_SECONDS,
     _finish,
     _Held,
+    _incomplete,
     _profile_state,
     _stale_shape,
-    _summary,
     _visibility,
     _Worker,
     case,
@@ -1800,7 +1800,7 @@ def own_versions_alike_without_a_row(ctx: DiscoveryContext) -> str:
     targets["a visible profile with no row"] = _pid(ctx, plain)
     targets["a missing profile ID"] = str(uuid4())
     hidden = ctx.visible()
-    expect(_summary(ctx, hidden, "") == "incomplete", "a cleared summary: not visible")
+    expect(_incomplete(ctx, hidden) == "incomplete", "its photo removed: not visible")
     targets["not visible"] = _pid(ctx, hidden)
     paused = ctx.visible()
     _visibility(ctx, paused, "pause")
