@@ -90,8 +90,8 @@ test('sign up, enter the mailed code, sign out, sign in, recover with a mailed c
   await expect(page).toHaveURL(/\/account$/);
   await says(page, 'signed_out');
   await expect(active(page, 'account-leaving')).toHaveCount(0);
-  // Whoever has the phone next does not read who left.
-  await expect(active(page, 'email')).toHaveValue(''); await opensOn(page, 'sign-in');
+  // Whoever has the phone next does not read who left. A failure says how long the address is, and not which.
+  await expect.poll(async () => (await active(page, 'email').inputValue()).length).toBe(0); await opensOn(page, 'sign-in');
   await details(page, person, 'sign-in');
   await expect(screen(page, 'signed-in')).toBeVisible();
   await press(page, 'sign-out');
