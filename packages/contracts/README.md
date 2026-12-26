@@ -509,7 +509,7 @@ empty, the sealed server route is `services/api/glow_profiles`' `GET api/v1/prof
 
 - **`OwnStartingPoint`** (`kind: own_starting_point`), at the end of `AppResponse.data`'s `oneOf`, so
   older validators reject it: the preferences' `version`; `show_me_saved`, whether the member ever saved
-  their "show me" sets; `looking_for_follows`, whether the "looking for" set still holds just their
+  their "show me" sets; `looking_for_follows`, whether the "looking for" set goes with their own
   answers; and `priorities_from`, the main answer whose starting priorities they still have, or null. No
   set, no priority and nothing of anyone else is in it, and the corpus rejects each such field.
 - **The registry:** F04's response contracts gain it after `OwnPriorities`, projected to its `owner` only.

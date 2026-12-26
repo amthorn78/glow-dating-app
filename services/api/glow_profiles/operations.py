@@ -391,14 +391,7 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
             preferences = Preferences.objects.filter(account_id=account_id).first()
             if profile is None or preferences is None:
                 raise Refused(NOT_FOUND, "profile_missing")
-            return Result(
-                "read",
-                data=contract.own_starting_point(
-                    preferences,
-                    _answers(account_id),
-                    _sets(account_id).get(pf.LOOKING_FOR, []),
-                ),
-            )
+            return Result("read", data=contract.own_starting_point(preferences))
         if what == "area":
             if profile is None:
                 raise Refused(NOT_FOUND, "profile_missing")
@@ -545,8 +538,8 @@ def set_field(
     **"Looking for" also starts the member's preferences** (SV2-S's D1 and D2; OD-114). Its answer
     names at least one main answer of the catalog's starting points, and a finer one only beside its
     own (``pf.answer_refusal``). In the same transaction, before the recompute that can show the
-    profile, their "show me" set for it and their priorities go with the answer, each while it is
-    still as Glow set it (``_start_preferences``)."""
+    profile, their "show me" set for it and their priorities go with the answer, each until the
+    member makes it their own (``_start_preferences``)."""
     field = str(intent["field"])
     operation = f"profile_field.{field}"
     digest = idempotency.digest(operation, intent)
@@ -653,30 +646,33 @@ def _start_preferences(
     answer until now, or nothing at their first.
 
     - **The "show me" set** becomes their own answers at the first, unless they have saved their
-      sets themselves. Later it follows while it holds exactly the answers held until now.
+      sets themselves. Later it moves while it goes with the answers, which its mark alone says
+      (``looking_for_follows``). A set of their own stays, also once an answer makes the two the
+      same (DM-132).
     - **The priorities** become their first main answer's starting points: at the first answer where
       they hold none, and later while they still stand as another main answer's, which
       ``starting_answer`` alone says. A new version of the setting moves nobody's.
 
     **What a member made their own is never overwritten,** and nothing here is one of the day's
     changes of the priorities. The caller holds the preferences' row."""
-    show_me = _sets(account_id).get(pf.LOOKING_FOR, [])
     first = pf.main_answers(values, catalog.finer)[0]
     if held is None:
         set_moves = not preferences.show_me_saved
         ten_move = not _held_priorities(account_id)
     else:
-        set_moves = pf.follows(show_me, held)
+        set_moves = preferences.looking_for_follows
         ten_move = preferences.starting_answer not in (None, first)
-    if set_moves and not pf.same_values(show_me, values):
+    # The same answers in another order leave the set as it is, with no step.
+    if set_moves and not pf.same_values(_sets(account_id).get(pf.LOOKING_FOR, []), values):
         _write_sets(account_id, {pf.LOOKING_FOR: values})
         preferences.policy_version = catalog.version
+        preferences.looking_for_follows = True
     else:
         set_moves = False
     if ten_move:
         _write_priorities(account_id, preferences, catalog.starts[first].priorities, first)
     if set_moves or ten_move:
-        columns = ["policy_version", "starting_answer"]
+        columns = ["policy_version", "looking_for_follows", "starting_answer"]
         _step_preferences(tx, account_id, preferences, now, columns)
 
 
@@ -712,9 +708,13 @@ def set_preferences(
     puts it back to all (DM-55, section 5: the rule, not a defect).
 
     **A "looking for" set that holds exactly the member's own answers, in any order, is always
-    taken** (SV2-S's D4): Glow wrote it, and a save about another field sends it back. That field
-    may then not be narrowable, or an answer retired. From here on the sets are the member's own
-    (``show_me_saved``), everyone included."""
+    taken** (SV2-S's D4), whoever chose it: a save about another field sends it back. That field may
+    then not be narrowable, or an answer retired. From here on the sets are saved
+    (``show_me_saved``), everyone included.
+
+    **Whose the "looking for" set is** (``looking_for_follows``; SV2-S's D3; DM-132): one that
+    differs from the set held goes with the answers if it is exactly them, and is the member's own
+    if not. The set held, sent back in any order, stays whose it was."""
     operation = "preferences"
     digest = idempotency.digest(operation, intent)
 
@@ -739,8 +739,10 @@ def set_preferences(
         if set(selections) != set(pf.FIELDS):
             # F04: an unknown or missing dimension is refused.
             raise Refused(INVALID_REQUEST, "dimensions")
+        looking_for = selections[pf.LOOKING_FOR]
+        are_their_answers = pf.follows(looking_for, _answers(account_id))
         for field in pf.FIELDS:
-            if field == pf.LOOKING_FOR and pf.follows(selections[field], _answers(account_id)):
+            if field == pf.LOOKING_FOR and are_their_answers:
                 continue
             refusal = pf.show_me_refusal(field, selections[field], catalog.lists[field])
             if refusal:
@@ -749,10 +751,14 @@ def set_preferences(
             account_id, sensitive_version
         ):
             raise Refused(FORBIDDEN, "sensitive_consent_required")
+        # Compared with the set held before the new one takes its place.
+        if not pf.same_values(looking_for, _sets(account_id).get(pf.LOOKING_FOR, [])):
+            preferences.looking_for_follows = are_their_answers
         _write_sets(account_id, {field: selections[field] for field in pf.FIELDS})
         preferences.policy_version = catalog.version
         preferences.show_me_saved = True
-        _step_preferences(tx, account_id, preferences, now, ["policy_version", "show_me_saved"])
+        columns = ["policy_version", "show_me_saved", "looking_for_follows"]
+        _step_preferences(tx, account_id, preferences, now, columns)
         idempotency.store(
             account_id,
             operation,

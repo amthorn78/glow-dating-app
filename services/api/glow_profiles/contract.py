@@ -625,17 +625,16 @@ def own_priorities(
     }
 
 
-def own_starting_point(
-    preferences: Any, answers: Sequence[str], show_me: Sequence[str]
-) -> dict[str, Any]:
+def own_starting_point(preferences: Any) -> dict[str, Any]:
     """SV2-S's D3: what the server remembers of a member's start, for its owner alone. Whether they
-    ever saved their "show me" sets; whether the "looking for" one still holds just their answers,
-    and so follows them; and the answer whose starting points their priorities are, or null."""
+    ever saved their "show me" sets; whether the "looking for" one goes with their answers, by its
+    mark, which no comparison can tell (DM-132); and the answer whose starting points their
+    priorities are, or null."""
     return {
         "kind": "own_starting_point",
         "version": int(preferences.version),
         "show_me_saved": bool(preferences.show_me_saved),
-        "looking_for_follows": pf.follows(show_me, answers),
+        "looking_for_follows": bool(preferences.looking_for_follows),
         "priorities_from": preferences.starting_answer,
     }
 

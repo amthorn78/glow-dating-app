@@ -464,11 +464,11 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
     identity verification), and the launch filters. **They look for each of the four main answers**
     (SV2-S), two in five for romance, half of those with a finer answer beside it, and one in seven
     for a second main one too; and their "looking for" set is what Glow writes, their own answers,
-    with the other three at all. One in three hold the priorities that their first main answer
-    started them with, but one in thirty none. The others hold a whole set of their own, one in ten
-    of them for each number one, each with two other categories at 0 (SV3-P), so that the plans meet
-    the zero rule over a filled table. Their emails are synthetic (``@example.invalid``) and their
-    passwords unusable; none signs in."""
+    with its mark (``looking_for_follows``) and the other three at all. One in three hold the
+    priorities that their first main answer started them with, but one in thirty none. The others
+    hold a whole set of their own, one in ten of them for each number one, each with two other
+    categories at 0 (SV3-P), so that the plans meet the zero rule over a filled table. Their
+    emails are synthetic (``@example.invalid``) and their passwords unusable; none signs in."""
     from django.contrib.auth import get_user_model
     from django.utils import timezone
     from glow_persistence.models import (
@@ -567,6 +567,7 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
                 minimum_age=18,
                 maximum_age=None,
                 distance_choice="anywhere",
+                looking_for_follows=True,
                 starting_answer=answers(i)[0] if started(i) else None,
             )
             for i, a in enumerate(ids)

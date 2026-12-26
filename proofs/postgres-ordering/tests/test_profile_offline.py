@@ -747,9 +747,10 @@ class ProfilePlanTests(unittest.TestCase):
         # Stage B's correction C2's two (the exact-head review's F1 and F5). Re-pinned by SV2-R
         # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; by SV2-L: its fourteen,
         # named below too; by SV3-P: its seven, named below; by SV2-L2: its ten, named below; and by
-        # SV2-S: its twelve, named below. Its first, the seed's, is second in the plan, since it
-        # needs a database in which nobody has answered yet, and the rest are the last.
-        self.assertEqual(profile_cases.CASE_COUNT, 120)
+        # SV2-S: its thirteen, one of them its correction C1's, named below. Its first, the seed's,
+        # is second in the plan, since it needs a database in which nobody has answered yet, and
+        # the rest are the last.
+        self.assertEqual(profile_cases.CASE_COUNT, 121)
         self.assertEqual(len(profile_cases.plan()), profile_cases.CASE_COUNT)
         self.assertEqual(profile_cases.plan()[1:2], SV2S_CASES[:1])
         self.assertEqual(profile_cases.plan()[70:78], SV2R_CASES)
@@ -1044,6 +1045,8 @@ SV2S_CASES = (
     "sv2s.a_profile_without_words_shows",
     "sv2s.two_commands_at_once_go_one_after_the_other",
     "sv2s.nothing_of_a_start_leaves_but_to_its_owner",
+    # Correction C1 (DM-132): whose the "looking for" set is.
+    "sv2s.a_set_of_their_own_stays_theirs",
 )
 
 

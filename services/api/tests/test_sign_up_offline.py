@@ -4,7 +4,7 @@ with, the parts that need no database.
 The rules are asked by themselves. ``set_field``, ``set_preferences``, ``set_priorities`` and the
 owner's read run whole, in a fresh process under ``tests.profiles_offline_settings``, against tables
 in memory that a refusal puts back as they were. So each save is seen with what it wrote, in its
-order. The routes, the two columns, the seed on a real database and two commands at once are the
+order. The routes, the three columns, the seed on a real database and two commands at once are the
 profile, discovery and composed suites' (``proofs/postgres-ordering``).
 """
 
@@ -228,7 +228,7 @@ class LimitTests(unittest.TestCase):
 
 
 class AnswerRuleTests(unittest.TestCase):
-    """D1's three refusals, and what "the same" and "follows" mean (D2 to D4)."""
+    """D1's three refusals, and what "the same" and "follows" mean (D3 and D4)."""
 
     finer = {ROMANCE: FINER, FRIENDSHIP: (), WORK: (), CREATIVE: ()}
 
@@ -358,7 +358,8 @@ for target, name, value in (
 for who in (WHO, OTHER):
     tables["profile"].append(Profile(account_id=who, state="incomplete"))
     tables["preferences"].append(Preferences(account_id=who, policy_version="an earlier catalog",
-        show_me_saved=False, starting_answer=None, priority_day=None, priority_changes=0))
+        show_me_saved=False, looking_for_follows=False, starting_answer=None, priority_day=None,
+        priority_changes=0))
     tables["set"] += [Entry(account_id=who, field=f, value_id=pf.ALL) for f in pf.FIELDS]
 
 keys = iter(range(10000))
@@ -475,7 +476,13 @@ print(json.dumps(found))
                 [
                     "save",
                     "preferences",
-                    ["policy_version", "starting_answer", "updated_at", "version"],
+                    [
+                        "looking_for_follows",
+                        "policy_version",
+                        "starting_answer",
+                        "updated_at",
+                        "version",
+                    ],
                 ],
                 ["bump preferences"],
                 ["event", "preferences_changed"],
@@ -565,7 +572,7 @@ for values in ((F,), (F, R), (R, F), (F, R), (F, R, "casual"), (C,), (C,), (R, "
                ("casual", R)):
     found.append([list(values), answer(*values), now()])
 found.append(["the count", own().priority_changes, own().priority_day])
-# A set in another order than the answers follows too: it holds the same.
+# A set in another order than the answers still goes with them.
 answer(F, R); answer(R, F); at = [held_set(), read()["looking_for_follows"]]
 answer(W); found.append([at, held_set()])
 # The first main answer is the first one given that is a main one, whatever stands before it.
@@ -639,7 +646,7 @@ print(json.dumps(found))
             {
                 "another set": [[WORK], "comfort", True, False, FRIENDSHIP],
                 "everyone": [["all"], "comfort", True, False, FRIENDSHIP],
-                # It says the same as Glow's, so it goes with the answer.
+                # The set they hold, sent back, is no other set: it stays Glow's.
                 "the same set, chosen": [[FRIENDSHIP], "comfort", True, True, FRIENDSHIP],
                 "other priorities": [[FRIENDSHIP], "drive", False, True, None],
                 "cleared": [[FRIENDSHIP], None, False, True, None],
@@ -780,6 +787,209 @@ print(json.dumps(found))
                 "filters": [[False, True, ROMANCE], 30],
                 "priorities": [False, True, None],
                 "everyone for everything": [["applied", ""], [True, False, None]],
+            },
+        )
+
+
+class WhoseSetTests(unittest.TestCase):
+    """D3 and DM-132 (BS1, BS2): whether the "looking for" set goes with the member's answers is a
+    mark of its own. Each step gives the set, the mark in the row and what the read says of it."""
+
+    # What each step leaves, by a name for the step.
+    STEPS = """
+def left():
+    said = read()["looking_for_follows"]
+    assert said is own().looking_for_follows, "the read says what the row does"
+    return [held_set(), said]
+fresh = copy.deepcopy(tables)
+def story(*steps):
+    tables.update(copy.deepcopy(fresh))
+    found = []
+    for step in steps:
+        done = step()
+        assert done == ["applied", ""], done
+        found.append(left())
+    return found
+def says(*values): return lambda: answer(*values)
+def sees(*values): return lambda: show(looking_for=list(values))
+def gender(value): return lambda: show(gender=[value])
+"""
+
+    def steps(self, code: str) -> dict[str, Any]:
+        return world(self.STEPS + code)
+
+    def test_glows_write_says_yes_at_the_first_answer_and_at_a_later_one(self) -> None:
+        seen = self.steps(
+            """
+before = left()
+print(json.dumps({"before": before, "after": story(says(R), says(F, "casual", R), says(R, "casual",
+    F), says(W))}))
+"""
+        )
+        self.assertEqual(seen["before"], [[pf.ALL], False])
+        three = [FRIENDSHIP, "casual", ROMANCE]
+        self.assertEqual(
+            seen["after"], [[[ROMANCE], True], [three, True], [three, True], [[WORK], True]]
+        )
+
+    def test_a_saved_set_goes_with_the_answers_when_it_is_exactly_them(self) -> None:
+        # The way back: a set of their own first, then their answers as the set, in either order.
+        seen = self.steps(
+            """
+print(json.dumps({
+    "one": story(says(R), sees(F), sees(R), says(W)),
+    "the same order": story(says(R, F), sees(W), sees(R, F), says(C)),
+    "another order": story(says(R, F), sees(pf.ALL), sees(F, R), says(C)),
+}))
+"""
+        )
+        both = [ROMANCE, FRIENDSHIP]
+        self.assertEqual(
+            seen,
+            {
+                "one": [
+                    [[ROMANCE], True],
+                    [[FRIENDSHIP], False],
+                    [[ROMANCE], True],
+                    [[WORK], True],
+                ],
+                "the same order": [[both, True], [[WORK], False], [both, True], [[CREATIVE], True]],
+                "another order": [
+                    [both, True],
+                    [[pf.ALL], False],
+                    [both[::-1], True],
+                    [[CREATIVE], True],
+                ],
+            },
+        )
+
+    def test_any_other_saved_set_is_the_members_own(self) -> None:
+        seen = self.steps(
+            """
+found = {}
+for name, chosen in (("everyone", [pf.ALL]), ("narrower", [R]), ("wider", [R, F, W]),
+                     ("beside it", [C]), ("overlapping", [F, W])):
+    found[name] = story(says(R, F), sees(*chosen), says(W, F))[1:]
+print(json.dumps(found))
+"""
+        )
+        for name, chosen in (
+            ("everyone", [pf.ALL]),
+            ("narrower", [ROMANCE]),
+            ("wider", [ROMANCE, FRIENDSHIP, WORK]),
+            ("beside it", [CREATIVE]),
+            # The later answer holds just this, in another order: the two are the same by then.
+            ("overlapping", [FRIENDSHIP, WORK]),
+        ):
+            with self.subTest(chosen=name):
+                self.assertEqual(seen[name], [[chosen, False], [chosen, False]])
+
+    def test_the_set_sent_back_stays_whose_it_was(self) -> None:
+        # A save about gender alone, with the set in the order held and in the other one.
+        seen = self.steps(
+            """
+def back(*values): return lambda: show(gender=["man"], looking_for=list(values))
+print(json.dumps({
+    "with the answers": story(says(R, F), gender("man"), back(F, R), says(W)),
+    "their own": story(says(R), sees(F, W), gender("man"), back(W, F), says(C)),
+    "their own, the same by now": story(says(R), sees(R, F), says(R, F), gender("man"),
+        back(F, R), back(F, R), says(W)),
+    "everyone, before any answer": story(gender("man"), says(R)),
+}))
+"""
+        )
+        both, others = [ROMANCE, FRIENDSHIP], [FRIENDSHIP, WORK]
+        self.assertEqual(
+            seen,
+            {
+                "with the answers": [
+                    [both, True],
+                    [both, True],
+                    [both[::-1], True],
+                    [[WORK], True],
+                ],
+                "their own": [
+                    [[ROMANCE], True],
+                    [others, False],
+                    [others, False],
+                    [others[::-1], False],
+                    [others[::-1], False],
+                ],
+                "their own, the same by now": [
+                    [[ROMANCE], True],
+                    [both, False],
+                    [both, False],
+                    [both, False],
+                    [both[::-1], False],
+                    [both[::-1], False],
+                    [both[::-1], False],
+                ],
+                "everyone, before any answer": [[[pf.ALL], False], [[pf.ALL], False]],
+            },
+        )
+
+    def test_dm132s_three_stories_end_with_what_the_member_chose(self) -> None:
+        seen = self.steps(
+            """
+first = (says(R), sees(R, F), says(R, F), says(F))
+print(json.dumps({"friendship too": story(*first),
+    "and friendship dropped again": story(*first[:3], says(R)),
+    "friendship alone": story(says(R), says(R, F), sees(F), says(F), says(F, R))}))
+"""
+        )
+        both = [ROMANCE, FRIENDSHIP]
+        theirs = [[[ROMANCE], True], [both, False], [both, False], [both, False]]
+        self.assertEqual(seen["friendship too"], theirs)
+        self.assertEqual(seen["and friendship dropped again"], theirs)
+        alone = [[FRIENDSHIP], False]
+        self.assertEqual(
+            seen["friendship alone"], [[[ROMANCE], True], [both, True], alone, alone, alone]
+        )
+
+    def test_a_set_saved_before_the_first_answer_and_the_same_as_it_stays(self) -> None:
+        seen = self.steps(
+            """
+found = story(sees(R), says(R), says(R, F), says(F))
+print(json.dumps([found, facts()]))
+"""
+        )
+        self.assertEqual(seen, [[[[ROMANCE], False]] * 4, [True, False, FRIENDSHIP]])
+
+    def test_withdrawing_the_sensitive_fields_consent_leaves_the_mark(self) -> None:
+        seen = self.steps(
+            """
+rows = SimpleNamespace(objects=mock.MagicMock())
+mock.patch.object(ops, "IdempotencyRecord", rows).start()
+mock.patch.object(ops.change_limits, "forget_values_left", note("forget")).start()
+def withdraws():
+    ops._withdraw_sensitive_data(None, WHO, own(), None)
+    return ["applied", ""]
+def kin(): return show(orientation=["gay"])
+state.sensitive = True
+print(json.dumps({"with the answers": [story(says(R), kin, withdraws), held_set("orientation")],
+    "their own": story(says(R), sees(R, F), says(R, F), withdraws, says(F))}))
+"""
+        )
+        both = [ROMANCE, FRIENDSHIP]
+        self.assertEqual(seen["with the answers"], [[[[ROMANCE], True]] * 3, [pf.ALL]])
+        self.assertEqual(seen["their own"], [[[ROMANCE], True], *[[both, False]] * 4])
+
+    def test_both_saves_name_the_mark_among_the_columns_they_write(self) -> None:
+        # A column that a save does not name is lost, which these tables in memory cannot show.
+        seen = world(
+            """
+def columns(): return [e[2] for e in log if e[:2] == ["save", "preferences"]]
+answer(R); found = {"an answer": columns()}
+show(looking_for=[F]); found["the sets"] = columns()
+print(json.dumps(found))
+"""
+        )
+        step = ["updated_at", "version"]
+        self.assertEqual(
+            seen,
+            {
+                "an answer": [["looking_for_follows", "policy_version", "starting_answer", *step]],
+                "the sets": [["looking_for_follows", "policy_version", "show_me_saved", *step]],
             },
         )
 

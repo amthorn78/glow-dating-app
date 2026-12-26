@@ -336,6 +336,10 @@ class Preferences(Record):
     # SV2-S (D3): whether the member has saved their "show me" sets themselves, everyone included.
     # One mark for the four, since one command carries them all.
     show_me_saved = models.BooleanField(default=False)
+    # SV2-S (D3; DM-132): whether the "looking for" set goes with the member's own answers. Yes from
+    # Glow's own write, or from the save that made it exactly them, until they save another one. A
+    # set of their own can come to hold the same, and stays theirs, so no comparison tells it.
+    looking_for_follows = models.BooleanField(default=False)
     # SV2-S (D3): the main answer to "looking for" whose starting points the member's ten
     # DiscoveryPriority rows are, or none: they are the member's own, or there are none.
     starting_answer = models.CharField(max_length=100, null=True, blank=True)
