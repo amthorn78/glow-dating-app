@@ -38,6 +38,9 @@ const test = base.extend<{ kept: void }>({
     page.on('console', message => { shown.push(message.text()); });
     page.on('pageerror', error => { shown.push(error.message); unanswered.push('an error in the page'); });
     page.on('framenavigated', frame => { shown.push(frame.url()); });
+    // It matches nothing. Without it, a one-time route that is used up leaves none: Playwright then switches
+    // its interception off in the background, and wipes a route that is added in that moment.
+    await page.route('**/no-such-address-of-the-run', route => route.continue());
     await use();
     await Promise.all(work);
     expect(foreign).toEqual([]);
@@ -233,6 +236,17 @@ test('after a server\'s fault and with no connection, the screen says what to do
   await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
   await expect(active(page, 'account-leaving')).toHaveCount(0);
   await says(page, 'signed_out');
+});
+
+test('a request that a case upsets on purpose is upset every time, 200 times one after another', async ({ page }) => {
+  const address = '/health/upset-on-purpose';
+  await page.goto('/');
+  let answered = 0;
+  for (let turn = 0; turn < 200; turn++) {
+    await page.route(`**${address}`, route => route.abort('connectionfailed'), { times: 1 });
+    if (await page.evaluate(path => fetch(path).then(() => true, () => false), address)) { answered += 1; await page.unroute(`**${address}`); }
+  }
+  expect(answered, 'requests that the server answered').toBe(0);
 });
 
 test('a taken address at sign-up, and one with no account at recovery, show what any other shows, through the code\'s screen and its limit', async ({ page }) => {
