@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (26 December 2026; SV2-S's exact-head review is with Nathan)
+# Current handoff — App Manager 18 (26 December 2026; SV2-S's review asks for changes; DM-133 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,17 +13,17 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.26): stage 1: SV2-S, M10, AC2, AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixture scope), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1.
-- **Owner directions:** OD-01 to OD-118. **Review log:** DM-01 to DM-132. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-118. **Review log:** DM-01 to DM-133 (awaited). **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (26 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then the review session | He starts it from [its prompt](../ephemeral/2026-12-26-sv2-s-review-prompt.md) and relays its report | Nothing until his words: it pushes no branch |
+| App Manager 18 | Nathan, then Dev Manager 10 | [DM-133](../ephemeral/2026-12-26-dm-133-sv2-s-review.md): the forms of SV2-S's correction C2 | No correction prompt is written |
 
 ## Next actions
 
-1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 3 (DM-131, DM-132). Built and verified ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md); code head `f091ff7`, after correction C1). **Now:** [the exact-head review](../ephemeral/2026-12-26-sv2-s-review-prompt.md), revision 2. **Then:** any correction; the Dev Manager's pre-merge read (BS9, BR8); the merge.
+1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 3 (DM-131, DM-132). Built and verified ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md); code head `f091ff7`, after correction C1). The exact-head review asks for changes: one blocker. **Now:** DM-133. **Then:** correction C2 and its review; the Dev Manager's pre-merge read (BS9, BR8); the merge.
    - **Beside it (D-06), done:** the brand drew all of AC2's pages and AC3's screens, and Nathan approved them (glow-docs `49e6426` and `fa14795`; BD-14 to BD-25). What they leave open is in the carried-items file, for AC2's revision 3 and AC3's brief.
    - **After its merge, M10, Python 3.14** (OD-118): [its brief](../planning/m10-python-3-14.md), then its prompt.
    - **Beside M10, AC2:** [its brief](../planning/ac2-onboarding-to-a-visible-profile.md) (DM-130) gets revision 3. AC2-A's prompt waits for both. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).

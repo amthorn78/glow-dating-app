@@ -429,3 +429,23 @@ App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line,
 | Files read in part, and commands outside the empty environment | Noted. No forbidden name was present, and no value was read |
 
 **Next:** the pull request's run and Codex; [the exact-head review](../../ephemeral/2026-12-26-sv2-s-review-prompt.md), revision 2, on this head.
+
+## Exact-head review of SV2-S (26 December 2026)
+
+- **The review:** an independent session in Nathan's Codex environment, from [the review prompt](../../ephemeral/2026-12-26-sv2-s-review-prompt.md)'s revision 2 at `d0045b2`, of code head `f091ff7`. **Verdict: changes requested,** with one blocking finding, five that should be fixed, and nits. Start gate and classification passed.
+- **Where its report is:** at Nathan's word it is in the private repository `amthorn78/glow-docs`, `6ef5a5b`, branch `docs/20261226-glow-app-sv2-s-review`. It asks to stay there, so nothing is quoted from it here. Two nits on `main` are held on a private Notion page under SV2-S's row until DM-133 says whether they may be written in public.
+- **What it found right:** correction C1, against each row of DM-132's table; one step and one transaction; the owner's read; D4, in the manager's missing case too; a profile without words; both migrations, with their two looks; and the contract's change.
+- **What it ran:** the API's 1131 tests, the proof's 528, the contract's 66 and 1177 and the app's 853; the profile and discovery suites whole on PostgreSQL 17.11, 121 and 81; the composed suite twice, 55 of 56 each time (R1); fifteen changed copies, each caught, and a sixteenth, the manager's known one, that is not; 9,300 steps of made-up members against its own model of the rules; and nine more pairs of commands at once.
+- **Its limits:** Python 3.12.15 in place of 3.12.14, no Docker, and large unchanged files read in part.
+
+| Finding | What | The manager's check |
+|---|---|---|
+| B1, blocking; behaviour, and who sees whom | A new version of `profile.starting_points` may move a finer answer to another main one, or make a main one finer. Answers held from before then share an ID with answers that mean something else. So two people with different main answers, neither with a set of their own, can see each other, like and match | **Right.** Run on the code, offline: "casual" moved from romance to friendship is published with no refusal, and the two members' answers and sets then share it. The lists have a rule against the like (a published value is never removed), and this setting has none. **The manager's brief missed it** (AM18-20) |
+| S1, should fix; behaviour | After such a version, the same answer saved again, with nothing changed, can have another first main answer, and moves the member's priorities | **Right,** run on the code. It has B1's cause: with every answer kept in its place it cannot happen |
+| S2, should fix; a member's choice | Priorities that a member set and cleared before their first answer are given back by it. A clearing after it stays | **Right,** run on the code. The manager's prompt says so ("this prompt"), against the rule that a clearing is the member's own word |
+| S3, should fix; evidence that check 12 rests on | The case that says "each event" reads the events of the preferences row alone, and looks for two of the three columns' names. The review found nothing that leaks | **Right,** by reading the case |
+| S4, should fix; a claim | This record says that a page or a like in between is refused as stale. That is so for the member who saves. Somebody else's open page only leaves that member out at its next check, and an answer already on its way still shows them | **Right.** The line above is false as it stands, and is corrected with DM-133's words |
+| R1, should fix; OD-21 | The concurrency run failed three times of three on the reviewer's machine: three or four waits for an account's row met their 5 seconds. On `main` it passed, once | **The failure is right; its cause is not known.** The same limit was met in two reviews before SV2-S existed, of SV5 C2 and of SV2-L. In CI the run has passed each time since SV2-S began. To the Dev Manager |
+| Nits | Seven on words and small tests; and three limits: what the priorities show after a publication, a form filled in on one phone while another changes the answer, and rows older than 0019 | To the Dev Manager, with a proposal for each |
+
+**Next:** [DM-133](../../ephemeral/2026-12-26-dm-133-sv2-s-review.md), on the forms of the correction; then correction C2.

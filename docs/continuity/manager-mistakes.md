@@ -375,8 +375,19 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-17 | 26 Dec 2026 | process | Logged AM18-10 and AM18-13, which reached Nathan, without the section that this log asks for. Breaks PF02-R69, a repeat | Dev Manager 10, DM-132 (BS5) |
 | AM18-18 | 26 Dec 2026 | follow-through | The review log's row for Dev Manager 10 still gave BQ as the next label after DM-130, DM-131 and DM-132 were recorded, each in its own row. Breaks PF02-R02, a repeat | App Manager 18, on finding the same old line in Notion and searching the repository for it |
 | AM18-19 | 26 Dec 2026 | follow-through | Implementation Control's "Phase" and "Next items" bullets still said that SV2-S's prompt was with Nathan, through five syncs in which SV2-S was built, corrected and sent to review. The read-backs searched for commits, ranges and labels, and not for the item's old state, which PF02-R11 names. Breaks PF02-R11, a repeat | App Manager 18, on reading both bullets for M10's sync |
+| AM18-20 | 26 Dec 2026 | completeness | SV2-S's brief gave a new setting the power to say what an answer is, and no rule that a new version keeps what the old one said. The brief itself names the lists' rule of that kind. So a publication could let two people with different main answers match. Breaks PF02-R14, a repeat | SV2-S's exact-head review, B1 |
+| AM18-21 | 26 Dec 2026 | accuracy | SV2-S's prompt gave a member's cleared priorities back at their first answer, marked "(this prompt)", on the day that the Dev Manager had approved the brief because "clearing is the member's own word". Breaks PF02-R59, a repeat | SV2-S's exact-head review, S2 |
+| AM18-22 | 26 Dec 2026 | accuracy | The manager's verification of SV2-S let two claims stand unchecked and did not say so: a line of the record on other people's open pages, and a case that says "each event" and reads one row's. Breaks PF02-R54, a repeat | SV2-S's exact-head review, S3 and S4 |
 
 ## App Manager 18
+
+### AM18-20 to AM18-22 — What SV2-S's review found in the manager's own work (completeness, accuracy)
+
+- **What happened:** the brief moved the meaning of an answer into a setting that staff can publish, and asked what a publication does to a member's rows, not what it does to two members who meet afterwards. The prompt settled a case that the brief had left open, against the rule beside it. And the verification named the cases it had run, but not the record's sentences and the case's own claim that it had not held against the code.
+- **Caught by:** the exact-head review.
+- **Effect:** none on anybody: nothing is served. One more correction and a second review.
+- **Correction:** DM-133, then correction C2.
+- **Prevention:** PF02-R14, R59 and R54 stand. For a setting that says what stored values mean: walk two members through a publication, one who answered before it and one after. For each "(this prompt)": name the rule beside it, and ask whether they agree.
 
 ### AM18-19 — Two bullets that no sync read (follow-through)
 

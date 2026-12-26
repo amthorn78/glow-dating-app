@@ -199,3 +199,4 @@ Full scope: code, two migrations and the contract.
 - **DM-132** (26 December 2026, `e676886`): a set that the member chose stays theirs, also when a later answer makes the two the same. The server remembers whose it is by a mark, `looking_for_follows`. The Dev Manager tried it on a copy.
 - **Revision 3** (26 December 2026, App Manager 18): its eleven pairs for this file, by script, each old passage found once (D2, D3, D4, D6, check 3, two tables).
 - **C1** (26 December 2026): [its prompt](../ephemeral/2026-12-26-sv2-s-c1-prompt.md), one session, before the exact-head review. Code head `f091ff7`, run 51984389526, fourteen of fourteen jobs. Verified and merged into the manager branch.
+- **The exact-head review** (26 December 2026, of `f091ff7`): changes requested, with one blocker, on D1 ([the record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md)). **DM-133** asks for the forms of correction C2. Awaited.
