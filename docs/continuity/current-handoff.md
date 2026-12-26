@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (26 December 2026; DM-128 answered; AC1-B's correction C2 goes to Nathan)
+# Current handoff — App Manager 18 (26 December 2026; AC1-B's correction C2 is verified; its delta review goes to Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then a session | [C2](../ephemeral/2026-12-26-ac1-b-c2-prompt.md)'s report | Look for its branch, then ask Nathan |
+| App Manager 18 | Nathan, then a session | [C2's delta review](../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md) | Ask Nathan |
 
 ## Next actions
 
-1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md). Two sessions. **AC1-A,** the look, is closed (PR73; [record](../testing/evidence/2026-12-25-ac1-a-look.md)). **AC1-B,** the account journey on the real server, is built, corrected once (C1), verified and merged into the manager branch ([record](../testing/evidence/2026-12-25-ac1-b-account.md)); its draft PR is PR74. [The exact-head review](../testing/evidence/2026-12-26-ac1-b-review.md) asks for one small correction, C2, and [DM-128](dev-manager/reviews/2026-12-26-dm-128-ac1-b-review-and-merge.md) settles it. **After C2's report:** its verification; its delta review, whose reviewer runs the test of overlapping steps with 10,000 runs or more on seeds of its own; the merge of PR74 when BO11's five terms hold, else DM-129; then the receipt, the prune, AC1's close, and AC2's brief for the Dev Manager's first read. AC1 does not wait for allauth's upgrade. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111).
+1. **AC1, the app's foundation** (PF01 §8, "The app's real client"): [its brief](../planning/ac1-app-foundation.md), revision 2, approved in [DM-126](dev-manager/reviews/2026-12-25-dm-126-ac1-brief.md) and [its addendum](dev-manager/reviews/2026-12-25-dm-126-logo.md). Two sessions. **AC1-A,** the look, is closed (PR73; [record](../testing/evidence/2026-12-25-ac1-a-look.md)). **AC1-B,** the account journey on the real server, is built, corrected once (C1), verified and merged into the manager branch ([record](../testing/evidence/2026-12-25-ac1-b-account.md)); its draft PR is PR74. [The exact-head review](../testing/evidence/2026-12-26-ac1-b-review.md) asked for one small correction, C2 ([DM-128](dev-manager/reviews/2026-12-26-dm-128-ac1-b-review-and-merge.md)), built and verified. **After its delta review:** the dispositions; the merge of PR74 when BO11's five terms hold, else DM-129; then the receipt, the prune, AC1's close, and AC2's brief for the Dev Manager's first read. AC1 does not wait for allauth's upgrade. **Binding:** no environment serves sign-in to a person before that upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
@@ -31,4 +31,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (26 December 2026)
 
 - **Open PRs:** PR74, a draft, from the manager branch (AC1-B).
-- **Remote branches, eight:** `main` (`290d9a9`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/awesome-maxwell-v3qwml` (`3508f05`, AC1-B's) and `claude/beautiful-planck-9agcxa` (`80caeba`, C1's), both merged into the manager branch; `claude/dev-manager` (`4de593c`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP` but those two; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, nine:** `main` (`290d9a9`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/awesome-maxwell-v3qwml` (`3508f05`, AC1-B's) and `claude/beautiful-planck-9agcxa` (`80caeba`, C1's), and `claude/inspiring-heisenberg-r4e0k2` (`77b43d3`, C2's), all merged into the manager branch; `claude/dev-manager` (`4de593c`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP` but those three; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

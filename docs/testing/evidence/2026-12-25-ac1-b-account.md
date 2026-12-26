@@ -349,3 +349,22 @@ App Manager 18 ran the Dev Manager's cases and its test of overlapping steps on 
 **The run of record:** [51888529878](https://github.com/amthorn78/glow-dating-app/actions/runs/51888529878), a push of `3379216`, first attempt: fourteen of fourteen jobs, "Application checks passed". **App journey checks,** 4:31: 3 for the scan, 3 for the bundles, 15 without a browser, 8 in Chromium; 255 tokens, 36 passwords, 22 codes and 22 addresses looked for in the server's log, none found. **Mobile checks,** 9:17: 853 unit tests, 1,108 contract tests, 116 rendered cases. The proof's offline tests: 520. The test of overlapping steps took 4.2 seconds there with its 1,000 runs, where DM-128 says under three. The run before it, 51888336058 on `6bbab94`, was cancelled by the push of `3379216`.
 
 **Pictures,** one sheet, sent to Nathan in the session: account entry after a sign-out and after "Cancel" in recovery, before and with C2, on stubbed answers. **Not run on a phone,** as before.
+
+## Manager verification of C2 (26 December 2026)
+
+App Manager 18 read the correction whole at its code head, `3379216`, with its tests and this record, against its prompt and DM-128's section 3. **The manager finds each of its six parts in the code, in the paths that the prompt names, and no earlier assertion changed.** The branch is merged into the manager branch, fast forward.
+
+- **The run of record,** 51888529878: a push of `3379216`, first attempt, fourteen of fourteen jobs, "Application checks passed". The counts that the session gives are in the logs: 853 unit tests, 1,108 contract tests, 116 rendered cases, 15 and 8 in the journey, 520 offline tests of the proof. 51888336058 on `6bbab94` was cancelled, as the session says.
+- **The size,** by `git diff --numstat f89b9648 3379216`: 35 lines added and 24 removed outside tests, 59 of the 60. The lock is unchanged. **The trusted classifier** from `main`: `"full": true`.
+- **The Dev Manager's tests went in as given:** `overlap.test.ts` equals the report's, and so do N1 to N5.
+- **Run again by the manager,** on a copy: types, lint on the changed files, the 853 unit tests, and App Manager 17's five probes. All pass. **The test of overlapping steps** on seeds of the manager's own, 101 to 106 with 2,500 runs each: nothing in 15,000. The proof's new test and two of its neighbours: 106 tests pass.
+- **Reversals of the manager's own:** thirteen in the app, of which twelve failed a test. The thirteenth does not wait for the marks of what a load has found, and changes nothing that can be seen: each mark is asked for at once, and the naming waits for the store. Six in a copy of the workflow, among them the client's output through `tee`, either scan in place of both, and the server's log on a failed start: each failed the new test.
+- **The three safeguards that the session added** are the rule's own, applied. Each has a test that fails without it, by the manager's reversals too.
+
+**What a random test of the manager's found, traced.** App Manager 17's random sequences, on three new seeds, met two open entries in two runs (seed 51, run 2084; seed 53, run 721; both with a slow store). In both, the older entry was asked for in that same load and refused, and the store began to answer for the last entry just after. That is the first of the two cases that stay. **What the manager's tests do not show:** in that random test no two steps overlap; the test of overlapping steps refuses no write and no deletion; neither is a phone; and the manager starts no database, so the two journeys are CI's and the session's.
+
+**One change of behaviour that the report does not name,** found by reading and shown by a probe. Somebody signs in while secure storage refuses, so that the sign-in has no name, and signs out. Before C2 the app said at once that this could not be stored, and asked the server to end the session. Now both wait for the load. With a store that refuses at once, as a locked iPhone's does, nothing changes. With one that is slow, both come once it has answered, and with one that never answers, never. A session that has a name has waited in the same way since AC1-B was built, for its mark. **The manager reads it as a limit,** and asks the delta review.
+
+**`theAccount()`'s check of the mode has no test,** as the session says. Finding 8 was a nit, and nothing reaches the line in `fixture` mode. Recorded.
+
+**Next:** PR74's run on this commit; [the delta review](../../ephemeral/2026-12-26-ac1-b-c2-delta-review-prompt.md); the merge, by BO11's terms.
