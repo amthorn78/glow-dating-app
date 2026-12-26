@@ -649,8 +649,9 @@ def _start_preferences(
       sets themselves. Later it moves while it goes with the answers, which its mark alone says
       (``looking_for_follows``). A set of their own stays, also once an answer makes the two the
       same (DM-132).
-    - **The priorities** become their first main answer's starting points: at the first answer where
-      they hold none, and later while they still stand as another main answer's, which
+    - **The priorities** become their first main answer's starting points: at the first answer,
+      unless they have given a set themselves, cleared since or not, as ``priority_day`` says
+      (DM-133); and later while they still stand as another main answer's, which
       ``starting_answer`` alone says. A new version of the setting moves nobody's.
 
     **What a member made their own is never overwritten,** and nothing here is one of the day's
@@ -658,7 +659,7 @@ def _start_preferences(
     first = pf.main_answers(values, catalog.finer)[0]
     if held is None:
         set_moves = not preferences.show_me_saved
-        ten_move = not _held_priorities(account_id)
+        ten_move = preferences.priority_day is None
     else:
         set_moves = preferences.looking_for_follows
         ten_move = preferences.starting_answer not in (None, first)
@@ -877,7 +878,7 @@ def set_priorities(
     account_id: UUID, intent: dict[str, Any], *, probe: TransactionProbe | None = None
 ) -> Result:
     """What each of the ten categories matters to the member, and their number one, as one whole
-    set; or null for both, which clears it, so that the member is again one who has set nothing.
+    set; or null for both, which clears it, so that the member holds none again.
 
     **The checks, in this order** (D7): a repeat of the key; the version, which is the preferences'
     own, shared with the "show me" sets and the filters; the set's own rules

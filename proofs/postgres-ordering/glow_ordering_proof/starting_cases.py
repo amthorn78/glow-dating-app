@@ -1,5 +1,5 @@
 """SV2-S's cases in the profile suite (its brief's acceptance checks 1 to 3, 5 to 12 and 14; OD-114;
-DM-131; DM-132), on the same disposable profile database: what sign-up's answers start a member
+DM-131 to DM-133), on the same disposable profile database: what sign-up's answers start a member
 with, and what Glow may move afterwards. Each names SV2-S's checks as "SV2-S <n>". Check 4 and the
 card of check 10 are the discovery suite's, and check 13 is the composed suite's.
 
@@ -13,9 +13,11 @@ No case waits. No detail line holds a member's value.
 from __future__ import annotations
 
 import copy
+import itertools
 import json
 from collections.abc import Callable
 from dataclasses import asdict
+from datetime import timedelta
 from functools import partial
 from typing import Any
 from unittest import mock
@@ -49,6 +51,7 @@ from glow_ordering_proof.profile_support import (
     STARTS,
     WORK,
     ProfileContext,
+    ValueLedger,
     a_set,
     db_today,
     expect,
@@ -232,7 +235,10 @@ def sv2s_first_answer(ctx: ProfileContext) -> str:
 
 
 @case("sv2s.what_was_set_before_the_first_answer_stays", "SV2-S 1", "SV2-S 7", "D2", "D3")
+@_within_one_utc_day
 def sv2s_set_before(ctx: ProfileContext) -> str:
+    from glow_persistence.models import Preferences
+
     seen = 0
 
     def start(*steps: Callable[[Any], Any]) -> Any:
@@ -261,9 +267,29 @@ def sv2s_set_before(ctx: ProfileContext) -> str:
     expect(_facts(ctx, member) == (False, True, None), "priorities of their own stay their own")
     expect(_first_priority(ctx, member) == "drive", "as they set them")
     expect(_sets(ctx, member)["looking_for"] == [ROMANCE], "and the set is given")
-    member = start(rank, lambda m: ctx.prioritize(m, None))
-    expect(_facts(ctx, member) == (False, True, ROMANCE), "none held at the first answer")
-    expect(_holds(ctx, member, ROMANCE), "so they are given")
+
+    # A clearing is the member's own word (DM-133), given today or on an earlier day.
+    def clear(member: Any) -> Any:
+        return ctx.prioritize(member, None)
+
+    def a_day_on(member: Any) -> Any:
+        # HARNESS WRITE: the set and its clearing were yesterday's.
+        held = Preferences.objects.filter(account_id=member.account_id, priority_day=db_today())
+        expect(held.update(priority_day=db_today() - timedelta(days=1)) == 1, "a day was held")
+        return ctx.call(member, "GET", PRIORITIES)
+
+    for steps in ((rank, clear), (rank, clear, a_day_on)):
+        member = start(*steps)
+        expect(_facts(ctx, member) == (False, True, None), "a clearing before the answer stays")
+        expect(_priority_rows(member.account_id) == [], "and none are given")
+        expect(_first_priority(ctx, member) is None, "as the read says")
+        expect(_sets(ctx, member)["looking_for"] == [ROMANCE], "and the set is given")
+        _answer(ctx, member, FRIENDSHIP)
+        expect(_priority_rows(member.account_id) == [], "nor are any at the answer after it")
+    # Clearing where no set was ever given is no choice yet.
+    member = start(clear)
+    expect(_facts(ctx, member) == (False, True, ROMANCE), "nothing was set before the answer")
+    expect(_holds(ctx, member, ROMANCE), "so the ten are given")
     member = start(everyone, rank)
     preferences = _preferences_id(member.account_id)
     expect(_facts(ctx, member) == (True, False, None), "both their own")
@@ -576,15 +602,33 @@ def sv2s_publication(ctx: ProfileContext) -> str:
     from glow_persistence.models import SettingVersion
     from glow_profiles import settings_store
 
-    launch = settings_store.read_unlocked(ps.STARTING_POINTS).content
-    member = _newcomer(ctx)
-    _answer(ctx, member, ROMANCE)
+    found = settings_store.read_unlocked(ps.STARTING_POINTS).content
+    member, two = _newcomer(ctx), _newcomer(ctx)
+    _answer(ctx, member, "casual", ROMANCE)
+    _answer(ctx, two, FRIENDSHIP, ROMANCE)
     older = ctx.catalog(member)["policy_version"]
 
-    def crossing(change: Callable[[Any], Any]) -> Any:
-        content = copy.deepcopy(launch)
+    def crossing(change: Callable[[Any], Any], start: Any = found) -> Any:
+        content = copy.deepcopy(start)
         change(content["answers"])
         return content
+
+    def also(answers: Any, *new: str) -> None:
+        """A main answer more, and a finer one beside it, with the ten of friendship."""
+        answers.append({**copy.deepcopy(answers[1]), "id": new[0], "finer_ids": list(new[1:])})
+
+    # A finer one taken from its main answer, and what each of the four does with it, or with a main
+    # one (DM-133). Each would let two people with different main answers share an answer.
+    def moved(answers: Any) -> None:
+        answers[0]["finer_ids"].remove("casual")
+        answers[1]["finer_ids"].append("casual")
+
+    def made_main(answers: Any) -> None:
+        answers[0]["finer_ids"].remove("casual")
+        also(answers, "casual")
+
+    def made_finer(answers: Any) -> None:
+        answers[2]["finer_ids"].append(answers.pop(3)["id"])
 
     before = SettingVersion.objects.count(), _snapshot(member.account_id)
     crossings = (
@@ -594,6 +638,11 @@ def sv2s_publication(ctx: ProfileContext) -> str:
         (lambda a: a[3].update(finer_ids=["casual"]), "name_each_answer_once"),
         (lambda a: a[3].update(id=ROMANCE), "name_each_answer_once"),
         (lambda a: a.clear(), "name_a_main_answer"),
+        (lambda a: a[0]["finer_ids"].remove("casual"), "keep_each_answers_place"),
+        (lambda a: a.pop(3), "keep_each_answers_place"),
+        (moved, "keep_each_answers_place"),
+        (made_main, "keep_each_answers_place"),
+        (made_finer, "keep_each_answers_place"),
     )
     for change, limit in crossings:
         result = ctx.publish(ps.STARTING_POINTS, crossing(change))
@@ -602,18 +651,59 @@ def sv2s_publication(ctx: ProfileContext) -> str:
             "refused by its limit's name",
         )
     expect((SettingVersion.objects.count(), _snapshot(member.account_id)) == before, "no trace")
-    other = crossing(lambda a: a[0]["priorities"]["balance"].update(importance=60))
+    # An answer more of each kind, for good: no later version can leave it out. The list never names
+    # one, so no member is offered it.
+    main, finer = (f"fixture-{kind}-{uuid4().hex[:8]}" for kind in ("main", "finer"))
+    more = crossing(lambda a: also(a, main, finer))
+
+    def reworked(answers: Any) -> None:
+        answers[0]["priorities"]["balance"].update(importance=60)
+        answers[0]["finer_ids"].reverse()
+        answers.reverse()
+
+    other = crossing(reworked, more)
     kept = _snapshot(member.account_id)[:-2]
+
+    def preferences(one: Any) -> tuple[Any, ...]:
+        """The preferences, the sets and the priorities, every column of each row."""
+        return _snapshot(one.account_id)[2:5]
+
     try:
         expect(ctx.publish(ps.STARTING_POINTS, other).outcome == "applied", "a good one applies")
         expect(_snapshot(member.account_id)[:-2] == kept, "it changes no member's rows")
         expect(_facts(ctx, member) == (False, True, ROMANCE), "nor whose they are")
+        # What only the version before it brought is kept as well.
+        written = SettingVersion.objects.count(), _snapshot(member.account_id)
+        for later in (
+            found,
+            crossing(lambda a: a[4]["finer_ids"].clear(), more),
+            crossing(lambda a: a[1]["finer_ids"].append(a[4]["finer_ids"].pop()), more),
+            crossing(
+                lambda a: a[1]["finer_ids"].extend([a[4]["id"], *a.pop(4)["finer_ids"]]), more
+            ),
+            crossing(lambda a: also(a, a[4]["finer_ids"].pop()), more),
+        ):
+            result = ctx.publish(ps.STARTING_POINTS, later)
+            limit = "refused:starting_points_keep_each_answers_place"
+            expect((result.outcome, result.reason) == ("refused", limit), "an added one stays put")
+        after = SettingVersion.objects.count(), _snapshot(member.account_id)
+        expect(after == written, "and nothing is written")
+        # The same answer saved again moves nothing of the preferences, their version included.
+        for one, given in ((member, ("casual", ROMANCE)), (two, (FRIENDSHIP, ROMANCE))):
+            was = preferences(one)
+            _answer(ctx, one, *given)
+            expect(preferences(one) == was, "the same answer again moves nothing")
+        # The same two main ones in the other order still bring the other one's, as they are now.
+        _answer(ctx, two, ROMANCE, FRIENDSHIP)
+        expect(_facts(ctx, two) == (False, True, ROMANCE), "the other order moves the priorities")
+        ten = ctx.own_priorities(two)["priorities"]
+        expect(ten["balance"] == {"importance": 60, "level": None}, "to the new ten")
         newer = ctx.catalog(member)["policy_version"]
         expect(newer != older, "the catalog's version moves")
         reply = ctx.field(member, "looking_for", [FRIENDSHIP], policy_version=older)
         ctx.refused(reply, 409, "stale_version", "an answer from the older catalog")
         # The same first answer keeps what they started with; another one brings the new ten.
-        _answer(ctx, member, ROMANCE, "casual")
+        _answer(ctx, member, ROMANCE, "casual", "long-term")
         expect(_holds(ctx, member, ROMANCE), "a finer one beside it brings nothing new")
         fresh = _newcomer(ctx)
         _answer(ctx, fresh, ROMANCE)
@@ -621,8 +711,9 @@ def sv2s_publication(ctx: ProfileContext) -> str:
         expect(ten["balance"] == {"importance": 60, "level": None}, "a new member has the new ten")
         expect(ten != ctx.own_priorities(member)["priorities"], "and the earlier one does not")
     finally:
-        expect(ctx.publish(ps.STARTING_POINTS, launch).outcome == "applied", "the seed's again")
-    return f"{len(crossings)} publications refused by name; a good one moves nobody"
+        # The order and the priorities that the case found, with the answers it added.
+        expect(ctx.publish(ps.STARTING_POINTS, more).outcome == "applied", "as it was, and more")
+    return f"{len(crossings)} publications refused by name; a good one moves nobody and stays"
 
 
 # -- a profile without words (D5) ------------------------------------------------------------
@@ -796,14 +887,59 @@ def sv2s_two_at_once(ctx: ProfileContext) -> str:
 # -- what leaves the server (check 12) -------------------------------------------------------
 
 
+# What no event and no log line of the case's exchange holds, beside the ledger's longer forms: the
+# bare IDs of the answers given in it, and the names of the three columns (D3).
+BARE_NAMES = (
+    *(CREATIVE, FRIENDSHIP, ROMANCE, "casual"),
+    *("show_me_saved", "looking_for_follows", "starting_answer"),
+)
+
+
+def told_in(values: ValueLedger, rows: list[dict[str, str]], lines: list[str]) -> list[str]:
+    """Where a value that the ledger holds, or one of ``BARE_NAMES``, stands among these events'
+    texts and these log lines: each event by its place in the list, and never what stands there."""
+    texts = {f"event {place}": "\n".join(row.values()) for place, row in enumerate(rows)}
+    texts["the log"] = "\n".join(lines)
+    return [
+        where
+        for where, text in texts.items()
+        if values.found_in(text) or any(name in text for name in BARE_NAMES)
+    ]
+
+
+def _events_after(last: int) -> list[dict[str, str]]:
+    """Each text column that the model has, of every outbox row after this one, whosever it is."""
+    from django.db.models import CharField, TextField
+    from glow_persistence.models import OutboxEvent
+
+    fields = OutboxEvent._meta.concrete_fields
+    names = [field.name for field in fields if isinstance(field, CharField | TextField)]
+    return list(OutboxEvent.objects.filter(sequence__gt=last).order_by("sequence").values(*names))
+
+
+def _event_columns_of_text() -> set[str]:
+    """The outbox's columns that could hold text, as PostgreSQL has them: a second reading."""
+    from django.db import connection
+    from glow_persistence.models import OutboxEvent
+
+    plain = ["uuid", "smallint", "integer", "bigint", "timestamp with time zone"]
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = %s"
+            " AND table_schema = current_schema() AND data_type <> ALL(%s)",
+            [OutboxEvent._meta.db_table, plain],
+        )
+        return {str(name) for (name,) in cursor.fetchall()}
+
+
 @case("sv2s.nothing_of_a_start_leaves_but_to_its_owner", "SV2-S 12", "D3", "D8")
 def sv2s_leaves_nothing(ctx: ProfileContext) -> str:
     """Everything one member's answers, sets and priorities write and say, read back: the log lines
-    of the whole exchange at DEBUG, each event, each header, and all that another member is served.
-    The suite's own scans hold the same forms over the whole run."""
+    of the whole exchange at DEBUG, every event it wrote, each header, and all that another member
+    is served. The suite's own scans hold the ledger's forms over the whole run."""
     import logging
 
-    from glow_persistence.models import IdempotencyRecord, OutboxEvent
+    from glow_persistence.models import IdempotencyRecord, OutboxEvent, ProfileFieldChoice
 
     records: list[str] = []
 
@@ -815,6 +951,7 @@ def sv2s_leaves_nothing(ctx: ProfileContext) -> str:
     _answer(ctx, other, WORK)
     served, sent = len(ctx.served), len(ctx.headers)
     theirs: list[dict[str, Any]] = []
+    last = OutboxEvent.objects.order_by("-sequence").values_list("sequence", flat=True)[0]
     handler, root = Capture(level=logging.DEBUG), logging.getLogger()
     root.addHandler(handler)
     try:
@@ -832,12 +969,35 @@ def sv2s_leaves_nothing(ctx: ProfileContext) -> str:
         theirs = ctx.served[mark:]
     finally:
         root.removeHandler(handler)
-    text = "\n".join(records)
     expect(records != [], "the exchange was logged")
-    expect(ctx.values.found_in(text) == 0, "no log line holds a value")
-    # The longest of the names stand nowhere else, so their bare forms are looked for here too.
-    for word in (CREATIVE, "starting_answer", "show_me_saved"):
-        expect(word not in text, "nor the answer's bare name, or a column's")
+    # Every event that the exchange wrote, by its number, whosever it is, and how many they are.
+    rows = _events_after(last)
+    written = [row["event_type"] for row in rows]
+    expect(
+        written == ["profile_field_changed", "preferences_changed"] * 3,
+        "three saved answers write three events of the answer and three of the preferences",
+    )
+    expect(all(set(row) == _event_columns_of_text() for row in rows), "each with all of its text")
+    expect(told_in(ctx.values, [], records) == [], "no log line holds a value or a bare name")
+    expect(told_in(ctx.values, rows, []) == [], "and no event does")
+    # The controls: the same function, handed a copy with one name or one form planted in it.
+    planted = 0
+    for name in (
+        *("casual", ROMANCE, FRIENDSHIP, CREATIVE),
+        *("starting_answer", "show_me_saved", "looking_for_follows"),
+    ):
+        for place in (0, 1):
+            copies = copy.deepcopy(rows)
+            copies[place]["dedup_key"] += f":{name}"
+            expect(told_in(ctx.values, copies, records) == [f"event {place}"], "seen in a key")
+        lines = [*records, f"a line that names {name}"]
+        expect(told_in(ctx.values, rows, lines) == ["the log"], "seen in a log line")
+        planted += 3
+    for place, column in itertools.product((0, 1), rows[0]):
+        copies = copy.deepcopy(rows)
+        copies[place][column] += json.dumps({"number_one": "comfort"})
+        expect(told_in(ctx.values, copies, records) == [f"event {place}"], "seen in each column")
+        planted += 1
     expect(ctx.values.found_in("", headers="\n".join(ctx.headers[sent:])) == 0, "nor a header")
     refusals = [body for body in ctx.served[served:] if "code" in body]
     expect(len(refusals) == 2, "two refusals")
@@ -852,13 +1012,17 @@ def sv2s_leaves_nothing(ctx: ProfileContext) -> str:
         expect(word not in told, "another member's reads hold nothing of theirs")
     expect(WORK in told, "but their own")
     account, preferences = member.account_id, _preferences_id(member.account_id)
-    for event in OutboxEvent.objects.filter(aggregate_id=preferences):
-        row = {name: str(getattr(event, name)) for name in ("event_type", "dedup_key", "state")}
-        expect(ctx.values.found_in(json.dumps(row)) == 0, "no event holds one")
-        expect(event.payload_ref == preferences, "it names the row alone")
+    answer = ProfileFieldChoice.objects.get(account_id=account, field="looking_for").id
+    named = {"profile_field_changed": answer, "preferences_changed": preferences}
+    for event in OutboxEvent.objects.filter(sequence__gt=last):
+        ids = {event.aggregate_id, event.payload_ref}
+        expect(ids == {named[event.event_type]}, "an event names the member's own row alone")
     for record in IdempotencyRecord.objects.filter(actor_id=account):
         expect(len(record.request_digest) == 64, "a command is remembered by its keyed digest")
-    return f"{len(records)} DEBUG records, two refusals, each event and header: none holds a value"
+    return (
+        f"{len(records)} DEBUG records, two refusals, {len(rows)} events and each header: none"
+        f" holds a value; {planted} planted copies, each seen"
+    )
 
 
 # -- whose the set is (D2, D3; DM-132) --------------------------------------------------------

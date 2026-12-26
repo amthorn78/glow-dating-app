@@ -184,6 +184,66 @@ class LimitTests(unittest.TestCase):
         # The number one at 0 crosses both.
         self.assertEqual(self.refused(one("harmony", importance=0)), (whole, zero))
 
+    def test_an_answer_keeps_its_place_for_good(self) -> None:
+        # B1 (DM-133): each of the four that would let two people with different main answers share
+        # an answer, and nothing else.
+        launch = ps.SIGN_UP_SEED[ps.STARTING_POINTS]
+        keeps = ps.STARTING_POINTS_KEEP_PLACES
+
+        def finer(n: int, *ids: str) -> Any:
+            return lambda content: content["answers"][n].update(finer_ids=list(ids))
+
+        def main(content: Any, answer: str, *finer_ids: str) -> None:
+            content["answers"].append(
+                {**copy.deepcopy(content["answers"][1]), "id": answer, "finer_ids": list(finer_ids)}
+            )
+
+        def both(*changes: Any) -> Any:
+            return lambda content: [change(content) for change in changes]
+
+        def priorities(content: Any) -> None:
+            content["answers"][0].update(content["answers"][2] | {"id": ROMANCE})
+            content["answers"][0]["finer_ids"] = list(FINER)
+
+        others = tuple(a for a in FINER if a != "casual")
+        for name, change in (
+            ("a finer one dropped", finer(0, *others)),
+            ("a main one dropped", lambda c: c["answers"].pop(3)),
+            ("the main one with the finer ones dropped", lambda c: c["answers"].pop(0)),
+            ("a finer one moved", both(finer(0, *others), finer(1, "casual"))),
+            ("a finer one made main", both(finer(0, *others), lambda c: main(c, "casual"))),
+            ("a main one made finer", both(lambda c: c["answers"].pop(3), finer(2, CREATIVE))),
+            (
+                "a main one and its finer one changed over",
+                lambda c: c["answers"][0].update(id="casual", finer_ids=[*others, ROMANCE]),
+            ),
+            ("one dropped where one is added", finer(0, *others, "a-later-answer")),
+        ):
+            with self.subTest(crossing=name):
+                self.assertEqual(self.refused(change), (keeps,))
+        for name, change in (
+            ("the same again", lambda c: None),
+            ("a finer one more", finer(3, "a-later-answer")),
+            ("a main one more", lambda c: main(c, "a-later-answer")),
+            ("both more", lambda c: main(c, "a-later-answer", "one-beside-it")),
+            ("the main ones in another order", lambda c: c["answers"].reverse()),
+            ("the finer ones in another order", finer(0, *reversed(FINER))),
+            ("other priorities", priorities),
+        ):
+            with self.subTest(taken=name):
+                self.assertEqual(self.refused(change), ())
+        # What the version before it alone brought is kept too, and the first version has none.
+        later = copy.deepcopy(launch)
+        main(later, "a-later-answer", "one-beside-it")
+        self.assertEqual(ps.publication_refusals(ps.STARTING_POINTS, later, launch), ())
+        self.assertEqual(ps.publication_refusals(ps.STARTING_POINTS, launch, later), (keeps,))
+        self.assertEqual(ps.publication_refusals(ps.STARTING_POINTS, launch, None), ())
+        self.assertEqual(
+            ps.FIXED_LIMITS[keeps],
+            "an answer that a version names stays in every later one, in its place: as a main one,"
+            " or beside the same main one",
+        )
+
     def test_the_schema_is_closed(self) -> None:
         def drop(key: str) -> Any:
             return lambda content: content["answers"][0].pop(key)
@@ -270,7 +330,7 @@ class AnswerRuleTests(unittest.TestCase):
 
 WORLD = """
 import copy, json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 from uuid import uuid4
@@ -492,7 +552,7 @@ print(json.dumps(found))
         self.assertEqual(seen["again"], [["replayed", ""], True, []])
         self.assertEqual(seen["other"], [{}, [pf.ALL], before])
 
-    def test_what_a_member_set_before_it_stays_and_what_they_cleared_is_given(self) -> None:
+    def test_what_a_member_set_before_it_stays_and_so_does_a_clearing(self) -> None:
         seen = world(
             """
 found = {}
@@ -503,10 +563,14 @@ def start(*steps):
     answer(R); return now()
 everyone, some = (lambda: show()), (lambda: show(looking_for=[F]))
 ranked, cleared = (lambda: rank("drive")), (lambda: rank(None))
+def a_day_on(): own().priority_day -= timedelta(days=1)
 found["sets saved, everyone"] = start(everyone)
 found["sets saved, narrowed"] = start(some)
 found["ranked"] = start(ranked)
-found["ranked and cleared"] = start(ranked, cleared)
+found["ranked and cleared"] = [start(ranked, cleared), held()]
+found["cleared on an earlier day"] = [start(ranked, cleared, a_day_on), held()]
+answer(F); found["and the answer after it"] = now()
+found["cleared, with nothing to clear"] = start(cleared)
 found["both"] = start(some, ranked); found["both, the log"] = [e[0] for e in log]
 print(json.dumps(found))
 """
@@ -518,8 +582,16 @@ print(json.dumps(found))
             seen["sets saved, narrowed"], [[FRIENDSHIP], "harmony", True, False, ROMANCE, 3]
         )
         self.assertEqual(seen["ranked"], [[ROMANCE], "drive", False, True, None, 3])
+        # A clearing is the member's own word (DM-133), whichever day it was given on.
+        for name in ("ranked and cleared", "cleared on an earlier day"):
+            with self.subTest(before=name):
+                self.assertEqual(seen[name], [[[ROMANCE], None, False, True, None, 4], {}])
         self.assertEqual(
-            seen["ranked and cleared"], [[ROMANCE], "harmony", False, True, ROMANCE, 4]
+            seen["and the answer after it"], [[FRIENDSHIP], None, False, True, None, 5]
+        )
+        # Clearing where no set was ever given changes nothing, so they have set nothing yet.
+        self.assertEqual(
+            seen["cleared, with nothing to clear"], [[ROMANCE], "harmony", False, True, ROMANCE, 2]
         )
         # Neither moves, so there is no step: no version, no bump and no event of the preferences.
         self.assertEqual(seen["both"], [[FRIENDSHIP], "drive", True, False, None, 3])
@@ -686,6 +758,37 @@ print(json.dumps(found))
             },
         )
 
+    def test_the_same_answer_after_a_good_version_moves_nothing(self) -> None:
+        # S1 (DM-133): an answer more of each kind, another order and other priorities.
+        seen = world(
+            """
+fresh = copy.deepcopy(tables); found = {}
+for name, values in (("one", (R,)), ("a finer one first", ("casual", R)), ("two", (F, R))):
+    tables.update(copy.deepcopy(fresh)); answer(*values)
+    before, at = copy.deepcopy(contents[ps.STARTING_POINTS]), [now(), held()]
+    good = copy.deepcopy(before)
+    for entry in good["answers"]: entry["priorities"]["balance"]["importance"] = 60
+    good["answers"].reverse(); good["answers"][0]["finer_ids"].append("a-later-finer-one")
+    good["answers"].append({**copy.deepcopy(good["answers"][0]), "id": "a-later-answer",
+        "finer_ids": []})
+    refused = ps.publication_refusals(ps.STARTING_POINTS, good, before)
+    contents[ps.STARTING_POINTS] = good; numbers[ps.STARTING_POINTS] += 1
+    found[name] = [refused, answer(*values), [now(), held()] == at]
+    contents[ps.STARTING_POINTS] = before
+contents[ps.STARTING_POINTS] = good
+answer(R, F); found["the other order"] = [now(), held()["balance"]]
+print(json.dumps(found))
+"""
+        )
+        for name in ("one", "a finer one first", "two"):
+            with self.subTest(answers=name):
+                self.assertEqual(seen[name], [[], ["applied", ""], True])
+        # The same two main ones the other way round still bring the other one's, as they are now.
+        self.assertEqual(
+            seen["the other order"],
+            [[[FRIENDSHIP, ROMANCE], "harmony", False, True, ROMANCE, 3], [60, None, False]],
+        )
+
     def test_a_fault_between_the_writes_leaves_none_of_them(self) -> None:
         seen = world(
             """
@@ -763,6 +866,26 @@ print(json.dumps(found))
                 "orientation, no consent": ["refused", "sensitive_consent_required"],
                 "orientation, with it": applied,
                 "no answer, empty": ["refused", "set:empty"],
+            },
+        )
+
+    def test_a_set_of_their_own_that_matches_by_itself_is_taken_back_too(self) -> None:
+        # D4 goes by what the set holds, whoever chose it, and never by the mark.
+        seen = world(
+            """
+answer(R); show(looking_for=[R, F]); answer(R, F)
+found = {"the two are the same": [held_set(), facts()]}
+contents[ps.NARROWING]["narrowable"]["looking_for"] = False
+found["a save about gender"] = [show(gender=["man"]), held_set(), held_set("gender"), facts()]
+print(json.dumps(found))
+"""
+        )
+        both, theirs = [ROMANCE, FRIENDSHIP], [True, False, ROMANCE]
+        self.assertEqual(
+            seen,
+            {
+                "the two are the same": [both, theirs],
+                "a save about gender": [["applied", ""], both, ["man"], theirs],
             },
         )
 

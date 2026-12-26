@@ -652,6 +652,9 @@ class ProfileContext:
         )
 
     def sets(self, member: Member, sets: dict[str, list[str]]) -> Reply:
+        chosen = sets.get("looking_for", ["all"])
+        if chosen != ["all"]:
+            self.hold_answers(chosen)
         current = self.get(member, PREFERENCES, "own_preferences")
         return self.command(
             member,
@@ -824,11 +827,12 @@ class ProfileContext:
                 self.values.add(text[1:-1])
 
     def hold_answers(self, answers: list[str]) -> None:
-        """SV2-S: each form the code could print an answer to "looking for" in that ordinary text
-        cannot hold: the list of values, as JSON and as Python prints it, alone and beside the names
-        the rows, the command and the read give it; the starting answer's column; and each main
-        answer's ten, as ``hold_priorities`` holds a set. A single value's bare name cannot be told
-        from other text: the settings, the catalog and these cases' own words have it."""
+        """SV2-S: each form the code could print an answer to "looking for", or a set for it that a
+        member chose (``sets``), in that ordinary text cannot hold: the list of values, as JSON and
+        as Python prints it; each value beside the names the rows and the read give it, as JSON with
+        a space and without; the starting answer's column; and each main answer's ten, as
+        ``hold_priorities`` holds a set. A single value's bare name cannot be told from other text:
+        the settings, the catalog and these cases' own words have it; and nor can "all"."""
         for text in (
             json.dumps(answers),
             json.dumps(answers, separators=(",", ":")),
@@ -838,6 +842,7 @@ class ProfileContext:
         for value in answers:
             for name in ("value_id", "starting_answer", "priorities_from"):
                 self.values.add(json.dumps({name: value})[1:-1])
+                self.values.add(json.dumps({name: value}, separators=(",", ":"))[1:-1])
                 self.values.add(repr({name: value})[1:-1])
                 self.values.add(f"{name}={value!r}")
             if value in STARTS:

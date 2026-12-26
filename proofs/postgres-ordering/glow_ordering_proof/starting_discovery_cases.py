@@ -1,6 +1,7 @@
 """SV2-S's cases in the discovery suite (its brief's acceptance checks 4, 9, 10 and 12; OD-114;
-DM-131), registered after SV3-P's, on the same disposable discovery database: whom an answer to
-"looking for" shows to whom, and a card without words. Each names SV2-S's checks as "SV2-S <n>".
+DM-131; DM-133), registered after SV3-P's, on the same disposable discovery database: whom an answer
+to "looking for" shows to whom, also after staff try to move one, and a card without words. Each
+names SV2-S's checks as "SV2-S <n>".
 
 Their members are as sign-up leaves one (``DiscoveryContext.started``): with the priorities and the
 "looking for" set that their first answer gave them. What the save itself writes is the profile
@@ -9,6 +10,7 @@ suite's (``starting_cases``). No case waits. No detail line holds a member's val
 
 from __future__ import annotations
 
+import copy
 import itertools
 import json
 from typing import Any
@@ -186,3 +188,46 @@ def card_without_words(ctx: DiscoveryContext) -> str:
 
 
 READY = "explicitly-synthetic-ready"
+
+
+@case("sv2s.a_refused_move_leaves_two_main_answers_apart", "SV2-S 4", "SV2-S 9", "D1", "D8")
+def refused_move(ctx: DiscoveryContext) -> str:
+    """DM-133's BT1, to its end. Staff try to give a finer answer of romance's to friendship, and
+    then to make it a main one. Whoever gave it before would share it with whoever gives it later,
+    each meaning something else by it, and the two would see each other."""
+    from glow_domain import profile_settings as ps
+
+    before, friend = ctx.started(ROMANCE, "casual"), ctx.started(FRIENDSHIP)
+    expect(_each_sees(ctx, before, friend) == NEITHER, "two different main answers")
+
+    def moved(content: Any) -> None:
+        content["answers"][1]["finer_ids"].append("casual")
+
+    def made_main(content: Any) -> None:
+        content["answers"].append({**copy.deepcopy(content["answers"][1]), "id": "casual"})
+
+    pairs = 0
+    # What somebody would answer under each version, and why the one in force refuses it.
+    for change, answers in ((moved, (FRIENDSHIP, "casual")), (made_main, ("casual",))):
+        content = ctx.current(ps.STARTING_POINTS)
+        content["answers"][0]["finer_ids"].remove("casual")
+        change(content)
+        label = ctx.current_label(ps.STARTING_POINTS)
+        result = ctx.profiles.publish(ps.STARTING_POINTS, content)
+        limit = "refused:starting_points_keep_each_answers_place"
+        expect((result.outcome, result.reason) == ("refused", limit), "refused by its limit's name")
+        expect(ctx.current_label(ps.STARTING_POINTS) == label, "the version before stays in force")
+        # Somebody who signs up now, and the friend from before, cannot come to share the answer.
+        late = ctx.started(FRIENDSHIP)
+        for member in (friend, late):
+            reply = ctx.profiles.field(member, "looking_for", list(answers))
+            ctx.profiles.refused(reply, 400, "invalid_request", "a finer one without its own")
+            expect(_each_sees(ctx, before, member) == NEITHER, "neither sees the other")
+            for one, other in ((before, member), (member, before)):
+                body = _intent(ctx, one, other, "like", ctx.page(one))
+                reply = ctx.profiles.command(one, INTERACTION, body)
+                ctx.profiles.refused(reply, 409, "stale_version", "a like of a pair not shown")
+                expect(_row(one, other) is None, "nothing is written")
+            pairs += 1
+        expect(_each_sees(ctx, friend, late) == BOTH, "two who look for the same thing do")
+    return f"two moves refused; {pairs} pairs with different main answers stay apart, both ways"
