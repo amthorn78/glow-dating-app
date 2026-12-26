@@ -14,22 +14,6 @@ export type BirthInput = {
 };
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
- * via the `definition` "OwnProfile".
- */
-export type OwnProfile = {
-  kind: 'own_profile';
-  profile_id: string;
-  version: number;
-  display_name: string;
-  summary: '' | string;
-  visibility: 'incomplete' | 'visible' | 'paused' | 'restricted' | 'removed';
-  /**
-   * @maxItems 20
-   */
-  media_ids: string[];
-};
-/**
- * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "OwnPreferences".
  */
 export type OwnPreferences = {
@@ -167,6 +151,23 @@ export type OwnWords = string;
  */
 export type AreaId = string;
 /**
+ * One of the ten categories HDE compares two people by, in its order (SV3-P, D1; OD-87). These are the contract's names, never the words a member reads.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "DiscoveryCategory".
+ */
+export type DiscoveryCategory =
+  | 'harmony'
+  | 'heat'
+  | 'communication'
+  | 'alignment'
+  | 'comfort'
+  | 'consistency'
+  | 'expansion'
+  | 'creativity'
+  | 'drive'
+  | 'balance';
+/**
  * The owner's own sensitive-fields consent (SV2, D6); never required for completion.
  *
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -238,23 +239,6 @@ export type OwnChangeLimit = {
   changes_left: number;
   next_change_at: Instant | null;
 };
-/**
- * One of the ten categories HDE compares two people by, in its order (SV3-P, D1; OD-87). These are the contract's names, never the words a member reads.
- *
- * This interface was referenced by `AppResponse`'s JSON-Schema
- * via the `definition` "DiscoveryCategory".
- */
-export type DiscoveryCategory =
-  | 'harmony'
-  | 'heat'
-  | 'communication'
-  | 'alignment'
-  | 'comfort'
-  | 'consistency'
-  | 'expansion'
-  | 'creativity'
-  | 'drive'
-  | 'balance';
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "MediaIntent".
@@ -403,7 +387,8 @@ export interface AppResponse {
     | OwnInteractionVersions
     | MatchList
     | OwnChangeLimits
-    | OwnPriorities;
+    | OwnPriorities
+    | OwnStartingPoint;
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -444,6 +429,22 @@ export interface OwnBirthInput {
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "OwnProfile".
+ */
+export interface OwnProfile {
+  kind: 'own_profile';
+  profile_id: string;
+  version: number;
+  display_name: string;
+  summary: '' | string;
+  visibility: 'incomplete' | 'visible' | 'paused' | 'restricted' | 'removed';
+  /**
+   * @maxItems 20
+   */
+  media_ids: string[];
+}
+/**
+ * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "PreferenceSelection".
  */
 export interface PreferenceSelection {
@@ -461,7 +462,7 @@ export interface CandidateProfile {
   profile_id: string;
   display_name: string;
   age: number;
-  summary: string;
+  summary: '' | string;
   /**
    * @maxItems 20
    */
@@ -720,7 +721,7 @@ export interface NearestArea {
   area_name: string;
 }
 /**
- * The member's current catalog, read-only (SV2, D2, D11): the lists, which may be narrowed, the defaults, the ways of locating and the distance choices (labels only), and the consent policies' current versions. policy_version is the catalog's version, which ProfileFieldIntent, PreferencesIntent and FiltersIntent carry. In PreferenceSelection.accepted_option_ids, a set that keeps all is exactly ["all"], which includes values the console adds later and "not stated"; a narrowed set lists live values only and never holds "all" or "not-stated".
+ * The member's current catalog, read-only (SV2, D2, D11): the lists, which may be narrowed, the defaults, the ways of locating and the distance choices (labels only), and the consent policies' current versions. policy_version is the catalog's version, which ProfileFieldIntent, PreferencesIntent and FiltersIntent carry. In PreferenceSelection.accepted_option_ids, a set that keeps all is exactly ["all"], which includes values the console adds later and "not stated"; a narrowed set lists live values only and never holds "all" or "not-stated". A "looking for" set that holds exactly the member's own answers, in any order, is always taken, with a retired one among them too (SV2-S, D4). looking_for_answers (SV2-S, D1) has the main answers to "looking for", in that list's order, each with the finer ones that can be given beside it alone, and with the number one and the ten priorities that a member who gives it first starts with; of both kinds, the live ones alone.
  *
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "ProfileCatalog".
@@ -751,6 +752,18 @@ export interface ProfileCatalog {
     onboarding: ConsentPolicy;
     sensitive_profile: ConsentPolicy;
   };
+  /**
+   * @maxItems 50
+   */
+  looking_for_answers: {
+    id: string;
+    /**
+     * @maxItems 50
+     */
+    finer_ids: string[];
+    number_one: DiscoveryCategory;
+    priorities: CategoryPriorities;
+  }[];
 }
 /**
  * One field's current list (SV2, D2): the values offered for new choices, the retired values (for showing a held one only), how many a member may pick (null: any number) and whether members may narrow by it.
@@ -789,6 +802,34 @@ export interface CatalogValue {
 export interface ConsentPolicy {
   policy_version: string;
   text: string;
+}
+/**
+ * The ten, keyed by name (SV3-P, D7; DM-122), so they have no order to get wrong: a missing or unknown one is refused here.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "CategoryPriorities".
+ */
+export interface CategoryPriorities {
+  harmony: CategoryPriority;
+  heat: CategoryPriority;
+  communication: CategoryPriority;
+  alignment: CategoryPriority;
+  comfort: CategoryPriority;
+  consistency: CategoryPriority;
+  expansion: CategoryPriority;
+  creativity: CategoryPriority;
+  drive: CategoryPriority;
+  balance: CategoryPriority;
+}
+/**
+ * What one category matters to the member (SV3-P, D1): how much, and how much of it they would like, or null for no level, a state of its own and not importance 0. Either keeps the category out of the order. Only an importance of 0 can hide anyone.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "CategoryPriority".
+ */
+export interface CategoryPriority {
+  importance: number;
+  level: number | null;
 }
 /**
  * The owner's completion read (SV2, D9, D11): what the profile still needs before it can show, from a closed list of its own. identity_verification is the verification company's check of a photo ID (or a staff approval without it), not OnboardingEligibility's verify_identity, which is email verification.
@@ -908,32 +949,17 @@ export interface OwnPriorities {
   zero_rule: boolean;
 }
 /**
- * The ten, keyed by name (SV3-P, D7; DM-122), so they have no order to get wrong: a missing or unknown one is refused here.
+ * What is still as Glow set it when the member first said what they are looking for (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their "show me" sets, everyone included. looking_for_follows says whether the "looking for" set holds exactly their answers, and so goes with them when they change; it is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority.
  *
  * This interface was referenced by `AppResponse`'s JSON-Schema
- * via the `definition` "CategoryPriorities".
+ * via the `definition` "OwnStartingPoint".
  */
-export interface CategoryPriorities {
-  harmony: CategoryPriority;
-  heat: CategoryPriority;
-  communication: CategoryPriority;
-  alignment: CategoryPriority;
-  comfort: CategoryPriority;
-  consistency: CategoryPriority;
-  expansion: CategoryPriority;
-  creativity: CategoryPriority;
-  drive: CategoryPriority;
-  balance: CategoryPriority;
-}
-/**
- * What one category matters to the member (SV3-P, D1): how much, and how much of it they would like, or null for no level, a state of its own and not importance 0. Either keeps the category out of the order. Only an importance of 0 can hide anyone.
- *
- * This interface was referenced by `AppResponse`'s JSON-Schema
- * via the `definition` "CategoryPriority".
- */
-export interface CategoryPriority {
-  importance: number;
-  level: number | null;
+export interface OwnStartingPoint {
+  kind: 'own_starting_point';
+  version: number;
+  show_me_saved: boolean;
+  looking_for_follows: boolean;
+  priorities_from: string | null;
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -1294,7 +1320,8 @@ export interface AppResponse1 {
     | OwnInteractionVersions
     | MatchList
     | OwnChangeLimits
-    | OwnPriorities;
+    | OwnPriorities
+    | OwnStartingPoint;
 }
 /**
  * Immutable minimal interaction-family receipt. This is the original logical outcome, not a current projection or permission. No actor, profile data, private response or contact capability is retained.

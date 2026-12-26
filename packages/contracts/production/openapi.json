@@ -319,6 +319,9 @@
       },
       "OwnPriorities": {
         "$ref": "./gapp-api-v1.schema.json#/$defs/OwnPriorities"
+      },
+      "OwnStartingPoint": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/OwnStartingPoint"
       }
     }
   },
