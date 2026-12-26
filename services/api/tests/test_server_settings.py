@@ -406,8 +406,8 @@ class RouteTests(ServerCase):
                 # allauth's 17 and Glow's two: the account's access, and the reset route's own.
                 "glow_identity.urls": 19,
                 # Since SV2-L: what a member has left of each change limit. Since SV3-P: their
-                # discovery priorities.
-                "glow_profiles.urls": 19,
+                # discovery priorities. Since SV2-S: what is still as Glow set it.
+                "glow_profiles.urls": 20,
                 "glow_discovery.urls": 1,
                 "glow_discovery.interaction_urls": 7,
                 "glow_chat.urls": 4,

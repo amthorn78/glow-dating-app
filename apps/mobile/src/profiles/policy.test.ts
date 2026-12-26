@@ -63,12 +63,11 @@ test('profile commands cannot grant visibility, completion, approval or private 
   assert.throws(() => parseAppResponse(response({ ...own('Biography'), private_email: 'alex@example.invalid' })), ProductionContractError);
 });
 
-test('a visible own-profile projection requires a nonempty biography', () => {
+test('an own-profile projection may have no biography in any state, and never a blank one', () => {
   assert.doesNotThrow(() => parseAppResponse(response(own('Biography', 'visible'))));
-  assert.throws(() => parseAppResponse(response(own('', 'visible'))), ProductionContractError);
-  assert.throws(() => parseAppResponse(response(own('\u00a0', 'visible'))), ProductionContractError);
-  for (const state of ['incomplete', 'paused', 'restricted', 'removed'] as const) {
+  for (const state of ['visible', 'incomplete', 'paused', 'restricted', 'removed'] as const) {
     assert.doesNotThrow(() => parseAppResponse(response(own('', state))));
+    assert.throws(() => parseAppResponse(response(own('\u00a0', state))), ProductionContractError);
   }
 });
 

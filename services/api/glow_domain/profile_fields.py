@@ -7,7 +7,11 @@ OD-60, P1). Pure domain rules, independent of Django: no storage, no route.
   may leave either unset, which is the reserved ``not-stated`` value; saving either, or
   orientation's own words, needs the sensitive-fields consent (D6). Gender and "looking for" are
   completion requirements (D9), so neither has ``not-stated``.
-- **"Show me" sets** start at all. "All" is its own marker, the reserved ``all``, never the list of
+- **"Looking for" has main answers and finer ones** (SV2-S; OD-114): at least one main answer, and a
+  finer one only beside its own. ``profile.starting_points`` says which is which
+  (``answer_refusal``).
+- **"Show me" sets** start at all, and "looking for"'s goes to the member's own answers with the
+  first of them (SV2-S, D2). "All" is its own marker, the reserved ``all``, never the list of
   current values: it includes values the console adds later and ``not-stated``. A narrowed set
   is an explicit list of live values, and never holds ``not-stated`` or ``all``.
 - **The two-way rule,** which SV3 applies: a field matches when at least one of each person's
@@ -125,6 +129,10 @@ NOT_NARROWABLE = "not_narrowable"
 OWN_WORDS_INVALID = "own_words_invalid"
 OWN_WORDS_NOT_ALLOWED = "own_words_not_allowed"
 SHOWN_NOT_ALLOWED = "shown_not_allowed"
+# SV2-S (D1): "looking for" alone, by ``profile.starting_points``.
+NO_MAIN_ANSWER = "no_main_answer"
+FINER_WITHOUT_ITS_MAIN = "finer_without_its_main"
+NO_STARTING_POINT = "no_starting_point"
 
 
 def own_value_refusal(field: str, value_ids: list[str], catalog: FieldList) -> str | None:
@@ -170,6 +178,40 @@ def show_me_refusal(field: str, value_ids: list[str], catalog: FieldList) -> str
         if value in catalog.retired_ids:
             return RETIRED_VALUE
     return None
+
+
+def main_answers(value_ids: Collection[str], finer: Mapping[str, Collection[str]]) -> list[str]:
+    """Which of a member's "looking for" answers are main ones, in the order they gave them (SV2-S's
+    D1). ``finer`` has each main answer that ``profile.starting_points`` names, with its finer
+    ones."""
+    return [value for value in value_ids if value in finer]
+
+
+def answer_refusal(value_ids: list[str], finer: Mapping[str, Collection[str]]) -> str | None:
+    """SV2-S's D1, after ``own_value_refusal``: a "looking for" answer has at least one main answer,
+    a finer one stands only beside its own main one, and each value is one that the starting points
+    name."""
+    beside = {value: main for main, values in finer.items() for value in values}
+    if any(value not in finer and value not in beside for value in value_ids):
+        return NO_STARTING_POINT
+    mains = main_answers(value_ids, finer)
+    if not mains:
+        return NO_MAIN_ANSWER
+    if any(value in beside and beside[value] not in mains for value in value_ids):
+        return FINER_WITHOUT_ITS_MAIN
+    return None
+
+
+def same_values(first: Collection[str], second: Collection[str]) -> bool:
+    """Whether two lists hold the same values, in any order. A value given twice is no match for one
+    given once."""
+    return sorted(first) == sorted(second)
+
+
+def follows(show_me: Collection[str], own_values: Collection[str]) -> bool:
+    """Whether a "looking for" set holds exactly the member's own answers, in any order (SV2-S's D2
+    to D4): how Glow sets it, and what lets it follow a changed answer. Never with no answer."""
+    return bool(own_values) and same_values(show_me, own_values)
 
 
 def narrowed(value_ids: Collection[str]) -> bool:

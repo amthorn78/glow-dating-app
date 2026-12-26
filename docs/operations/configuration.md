@@ -566,6 +566,43 @@ stale.
 - The ten categories, the cut and the rule's two directions are code, and no key is taken for them. The
   member's own read says which of the two switches is off.
 
+## Sign-up's starting points (SV2-S)
+
+What an answer to "looking for" starts a member with (OD-114) is a setting too:
+`profile.starting_points`, in the same store. It has one entry for each main answer: its ID, the
+finer answers that belong to it, a number one, and all ten categories, each with an importance and a
+level or none. **So it is what makes an answer a main one.** Migration 0020 seeds its version 1,
+beside version 2 of the "looking for" and orientation lists. It refuses to run where either list has
+moved on, and to be reversed once any of the three has a later version, or an answer or a "show me"
+set depends on it.
+
+| At launch | Number one, 100 | 75 each | Finer answers |
+|---|---|---|---|
+| `romantic-relationship` | harmony | heat, comfort, communication | `long-term`, `short-term`, `casual`, `figuring-it-out` |
+| `friendship` | comfort | harmony, communication, expansion | none |
+| `professional-connection` | alignment | drive, consistency, communication | none |
+| `creative-collaboration` | creativity | expansion, communication, drive | none |
+
+Each of these has the level 100. The other six have an importance of 50 and no level, so they do not
+count in the order.
+
+| Fixed limit | The refusal's name |
+|---|---|
+| At least one main answer, so that "looking for" can always be answered | `starting_points_name_a_main_answer` |
+| Each answer once, as a main one or as a finer one | `starting_points_name_each_answer_once` |
+| Each entry a whole set, as a member's own is: the ten, each number in its range, and a number one at least as high as every other | `starting_points_are_whole_sets` |
+| No importance of 0, so that no answer hides anybody by itself | `starting_points_importance_never_0` |
+| Any other key, type or malformed ID | `schema` |
+
+- **A publication moves no member.** Each keeps what they started with until their first main answer
+  changes. It makes an older catalog stale, as a list's does, since the setting is the last of the
+  catalog's; it makes no batch stale.
+- **It and the list need not be published in step.** An answer that only one of the two names cannot be
+  saved, and nothing else breaks. Put a new main answer in this setting first and in the list second.
+- **Retiring an answer is the list's to do.** Whoever holds it keeps it and stays matchable by it. **Keep
+  at least one live main answer in the list:** with none, nobody can save "looking for", and no fixed
+  limit refuses that yet.
+
 ## Reproduce and later activation
 
 From `services/api/` with the repository's pinned environment installed:

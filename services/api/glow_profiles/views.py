@@ -193,6 +193,12 @@ class PrioritiesView(_Route):
     command = staticmethod(_command(operations.set_priorities))
 
 
+class StartingPointView(_Route):
+    """Whether the member's "show me" sets and priorities are as Glow set them (SV2-S's D3)."""
+
+    reads = "starting_point"
+
+
 class AreaView(_Route):
     http_method_names = ["get", "post"]
     reads = "area"

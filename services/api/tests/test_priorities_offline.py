@@ -139,7 +139,17 @@ print(json.dumps(found))
                 ["decide"],
                 ["delete"],
                 ["create", 10],
-                ["save", ["priority_changes", "priority_day", "updated_at", "version"]],
+                [
+                    "save",
+                    [
+                        "priority_changes",
+                        "priority_day",
+                        # SV2-S (its D3): a set that the member gives is no answer's start.
+                        "starting_answer",
+                        "updated_at",
+                        "version",
+                    ],
+                ],
                 ["bump"],
                 ["event", "preferences_changed"],
                 ["record"],

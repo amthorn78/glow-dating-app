@@ -74,6 +74,7 @@ class ProfileReport:
 
 def used_database_reasons() -> list[str]:
     from django.contrib.auth import get_user_model
+    from glow_domain.profile_settings import LAUNCH_SUBJECT
     from glow_persistence.models import AppAccount, OutboxEvent, SettingVersion
 
     reasons = []
@@ -83,7 +84,8 @@ def used_database_reasons() -> list[str]:
         reasons.append("app accounts exist")
     if OutboxEvent.objects.exists():
         reasons.append("outbox events exist")
-    if SettingVersion.objects.filter(number__gt=1).exists():
+    # Every version that no seed wrote: SV2-S seeds two of the lists a second time.
+    if SettingVersion.objects.exclude(staff_subject=LAUNCH_SUBJECT).exists():
         reasons.append("a setting was published beyond its launch default")
     return reasons
 

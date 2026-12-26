@@ -1,6 +1,6 @@
 """The composed suite's cases (SV5 A2, its brief's D2, D3, D5, D7 and D14; SV5 B and B-C1, its D10;
 SV5 C1, C2, C2-C1 and C2-C2, its D11 to D14; SV2-L and its C1, its brief's acceptance checks 2 and
-10; SV2-L2, its brief's acceptance check 11).
+10; SV2-L2, its brief's acceptance check 11; SV2-S, its brief's acceptance checks 12 and 13).
 
 Each case runs against the composed server itself: its own settings through its own loader, its
 own database backend, and its own WSGI application, called over HTTP on a loopback socket.
@@ -38,7 +38,9 @@ names each where it does:
 - **the phone's upload and the photo store:** the object is put in the sample store, and the
   store's completion event is handed to ``record_upload``, which no route or worker takes in yet.
 
-A second journey turns the photo check on and shows the recheck. **The other cases** that need a
+A second journey turns the photo check on and shows the recheck. A third (SV2-S; OD-114) signs one
+member up for romance and one for friendship, without a word about themselves, and reads back what
+each answer started them with. **The other cases** that need a
 visible pair keep their shorter way to one (``_to_visible``), with no worker: there the case also
 runs the photo steps and writes the chart, and says so.
 
@@ -85,14 +87,14 @@ from glow_ordering_proof.composed_support import (
 )
 from glow_ordering_proof.discovery_support import NEW_YORK, DiscoveryContext
 from glow_ordering_proof.identity_support import CaseFailed, Member, Reply, expect
-from glow_ordering_proof.profile_support import ProfileContext
+from glow_ordering_proof.profile_support import ROMANCE, ProfileContext
 
 LOGIN = "/_allauth/app/v1/auth/login"
 PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 55
+CASE_COUNT = 56
 
 
 @dataclass
@@ -1814,7 +1816,9 @@ def _to_visible(ctx: ComposedContext, steps: list[str]) -> Member:
     profiles.data(profiles.profile(member), "own_profile", "the profile")
     profiles.data(profiles.field(member, "gender", ["woman"]), "own_profile_fields", "gender")
     profiles.data(
-        profiles.field(member, "looking_for", ["long-term"]), "own_profile_fields", "looking for"
+        profiles.field(member, "looking_for", [ROMANCE, "long-term"]),
+        "own_profile_fields",
+        "looking for",
     )
     profiles.data(profiles.area(member, NEW_YORK), "own_area", "the area")
     expect(profiles.missing(member) == ["photo", "chart"], "a photo and a chart are missing")
@@ -1890,7 +1894,11 @@ def _photo_state(ctx: ComposedContext, member: Member, asset: str) -> str:
     return str(found["state"])
 
 
-def _arrive(ctx: ComposedContext) -> tuple[Member, str]:
+def _arrive(
+    ctx: ComposedContext,
+    answers: tuple[str, ...] = (ROMANCE, "long-term"),
+    summary: str = "A synthetic member.",
+) -> tuple[Member, str]:
     """One member, from sign-up to a visible profile with the worker running, and their photo. Each
     step is a request; between two the case waits for what the worker does. Nothing here seeds a
     row, and no edit completes the profile: it shows when the worker meets the last requirement."""
@@ -1903,10 +1911,12 @@ def _arrive(ctx: ComposedContext) -> tuple[Member, str]:
     profiles.accept_onboarding(member)
     profiles.data(profiles.adult(member, born), "own_age_state", "the adult check")
     profiles.data(profiles.birth_input(member, born), "birth_input", "the birth details")
-    profiles.data(profiles.profile(member), "own_profile", "the profile")
+    profiles.data(profiles.profile(member, summary), "own_profile", "the profile")
     profiles.data(profiles.field(member, "gender", ["woman"]), "own_profile_fields", "gender")
     profiles.data(
-        profiles.field(member, "looking_for", ["long-term"]), "own_profile_fields", "looking for"
+        profiles.field(member, "looking_for", list(answers)),
+        "own_profile_fields",
+        "looking for",
     )
     profiles.data(profiles.area(member, NEW_YORK), "own_area", "the area")
     asset = _uploaded(ctx, member)
@@ -2147,6 +2157,71 @@ def journey(ctx: ComposedContext) -> str:
         " logouts by the worker's loop alone; the queue"
         " empty at the end; the case played the mailbox, the upload and the store's event"
     )
+
+
+@case("sv2s.two_sign_ups_each_with_their_own_start", "SV2-S 12", "SV2-S 13", "D14")
+def sign_ups_for_two_answers(ctx: ComposedContext) -> str:
+    """SV2-S's acceptance check 13, with the worker alone: one member signs up for romance and one
+    for friendship, each step a request over HTTP and neither with a word about themselves. Each
+    shows as soon as the worker is done, reads their own starting point back, and is on neither
+    page of the other's until one of them looks for what the other does too."""
+    from glow_ordering_proof.profile_support import (
+        FRIENDSHIP,
+        PREFERENCES,
+        PROFILE,
+        STARTS,
+        starting_set,
+    )
+
+    discovery, profiles = ctx.discovery, ctx.profiles
+    profiles.watch_store()
+    mark = len(ctx.capture.written)
+    with the_worker():
+        romance, friend = (_arrive(ctx, (answer,), "")[0] for answer in (ROMANCE, FRIENDSHIP))
+        discovery.hold_area(NEW_YORK)
+
+        def start(member: Member, answer: str, *others: str) -> None:
+            told = profiles.starting_point(member)
+            expect(
+                (told["show_me_saved"], told["looking_for_follows"], told["priorities_from"])
+                == (False, True, answer),
+                "each reads back that both are as Glow set them, and by which answer",
+            )
+            own = profiles.own_priorities(member)
+            expect(
+                (own["number_one"], own["priorities"]) == (STARTS[answer][0], starting_set(answer)),
+                "with that answer's ten",
+            )
+            expect(own["changes"]["changes_left"] == 10, "and no change of the day used")
+            sets = {
+                entry["dimension"]: entry["accepted_option_ids"]
+                for entry in profiles.get(member, PREFERENCES, "own_preferences")["selections"]
+            }
+            expect(sets.pop("looking_for") == [answer, *others], "they see who looks for the same")
+            expect(list(sets.values()) == [["all"]] * 3, "and everyone in the other three")
+
+        for member, answer in ((romance, ROMANCE), (friend, FRIENDSHIP)):
+            discovery.areas[str(member.account_id)] = NEW_YORK
+            shown = profiles.get(member, PROFILE, "own_profile")
+            expect((shown["visibility"], shown["summary"]) == ("visible", ""), "without words")
+            start(member, answer)
+
+        def see_each_other() -> tuple[bool, bool]:
+            return (
+                discovery.profile_id(friend) in discovery.sees(romance),
+                discovery.profile_id(romance) in discovery.sees(friend),
+            )
+
+        expect(see_each_other() == (False, False), "neither is on the other's page")
+        reply = profiles.field(friend, "looking_for", [FRIENDSHIP, ROMANCE])
+        profiles.data(reply, "own_profile_fields", "one answer more")
+        start(friend, FRIENDSHIP, ROMANCE)
+        expect(see_each_other() == (True, True), "with the answer added they are, both ways")
+        _until(lambda: _undone() == 0, "the queue drains whole")
+    warned = ctx.written_since(mark)
+    expect('"worker_warning"' not in warned, "and the worker had nothing to warn of")
+    profiles.hold_media()
+    return "one for romance and one for friendship, each with their own start, and no words"
 
 
 @case("journey.the_photo_check_turned_on", "D12", "D14")
@@ -3687,7 +3762,7 @@ def chart_resolves(ctx: ComposedContext) -> str:
     profiles.accept_onboarding(member)
     profiles.data(profiles.adult(member, born), "own_age_state", "the adult check")
     profiles.data(profiles.profile(member), "own_profile", "the profile")
-    for name, values in (("gender", ["woman"]), ("looking_for", ["long-term"])):
+    for name, values in (("gender", ["woman"]), ("looking_for", [ROMANCE, "long-term"])):
         profiles.data(profiles.field(member, name, values), "own_profile_fields", name)
     profiles.data(profiles.area(member, NEW_YORK), "own_area", "the area")
     asset = profiles.uploaded_photo(member)
@@ -3980,7 +4055,7 @@ def chart_another_revision(ctx: ComposedContext) -> str:
     member, revision = _born(ctx)
     born = profiles.adult_date()
     profiles.data(profiles.profile(member), "own_profile", "the profile")
-    for name, given in (("gender", ["woman"]), ("looking_for", ["long-term"])):
+    for name, given in (("gender", ["woman"]), ("looking_for", [ROMANCE, "long-term"])):
         profiles.data(profiles.field(member, name, given), "own_profile_fields", name)
     profiles.data(profiles.area(member, NEW_YORK), "own_area", "the area")
     profiles.uploaded_photo(member)
@@ -4273,10 +4348,11 @@ def limits_at_once(ctx: ComposedContext) -> str:
 
 @case("limits.the_same_birth_details_ask_for_no_chart", "SV2-L2 11")
 def limits_the_same_details(ctx: ComposedContext) -> str:
-    """The birth details, sent over HTTP, and the worker's own step after each save, with the calls
-    of the chart's port counted: one for each version. The same details again, while the chart is
-    asked for and once it is held, ask nothing, by the event or by the sweep, and the mapping stays.
-    A correction asks once more. A save that the limit refuses asks nothing."""
+    """The birth details, sent over HTTP in six saves, with the worker's own step run four times
+    among them and the calls of the chart's port counted: one for each version. The same details
+    again, while the chart is asked for and once it is held, ask nothing, by the event or by the
+    sweep, and the mapping stays. A correction asks once more. A save that the limit refuses asks
+    nothing."""
     from datetime import timedelta
     from unittest.mock import patch
 

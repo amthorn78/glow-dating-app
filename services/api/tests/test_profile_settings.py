@@ -97,6 +97,8 @@ class LaunchDefaultTests(unittest.TestCase):
         self.assertEqual(ps.LAUNCH_REASONS[ps.CHANGE_LIMITS], "OD-64")
         # SV3-P (OD-87): the discovery priorities are seeded with the reason OD-87.
         self.assertEqual(ps.LAUNCH_REASONS[ps.PRIORITIES], "OD-87")
+        # SV2-S (OD-114): the starting points are seeded with the reason OD-114.
+        self.assertEqual(ps.LAUNCH_REASONS[ps.STARTING_POINTS], "OD-114")
         self.assertEqual(
             {
                 ps.LAUNCH_REASONS[name]
@@ -108,6 +110,7 @@ class LaunchDefaultTests(unittest.TestCase):
                     ps.PHOTO_CHECK,
                     ps.CHANGE_LIMITS,
                     ps.PRIORITIES,
+                    ps.STARTING_POINTS,
                 )
             },
             {"OD-60"},
@@ -140,7 +143,7 @@ class LaunchDefaultTests(unittest.TestCase):
         for name in ps.ALL_SETTINGS:
             self.assertRegex(ps.policy_version(name, 1), POLICY_VERSION)
         version = ps.catalog_version({name: 3 for name in ps.CATALOG_SETTINGS})
-        self.assertEqual(version, "catalog.3.3.3.3.3.3.3")
+        self.assertEqual(version, "catalog.3.3.3.3.3.3.3.3")
         self.assertRegex(version, POLICY_VERSION)
         self.assertLessEqual(len(version), 100)
 

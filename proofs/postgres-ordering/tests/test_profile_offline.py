@@ -746,14 +746,17 @@ class ProfilePlanTests(unittest.TestCase):
         # the count changes with Stage B's cases); Stage B's correction C1's three (DM-58 item 9);
         # Stage B's correction C2's two (the exact-head review's F1 and F5). Re-pinned by SV2-R
         # (its brief, "Earlier tests"; DM-93 ZZ4): its eight, named below; by SV2-L: its fourteen,
-        # named below too; by SV3-P: its seven, named below; and by SV2-L2: its ten, named below,
-        # the last in the plan.
-        self.assertEqual(profile_cases.CASE_COUNT, 108)
+        # named below too; by SV3-P: its seven, named below; by SV2-L2: its ten, named below; and by
+        # SV2-S: its twelve, named below. Its first, the seed's, is second in the plan, since it
+        # needs a database in which nobody has answered yet, and the rest are the last.
+        self.assertEqual(profile_cases.CASE_COUNT, 120)
         self.assertEqual(len(profile_cases.plan()), profile_cases.CASE_COUNT)
-        self.assertEqual(profile_cases.plan()[69:77], SV2R_CASES)
-        self.assertEqual(profile_cases.plan()[77:91], SV2L_CASES)
-        self.assertEqual(profile_cases.plan()[91:98], SV3P_CASES)
-        self.assertEqual(profile_cases.plan()[98:], SV2L2_CASES)
+        self.assertEqual(profile_cases.plan()[1:2], SV2S_CASES[:1])
+        self.assertEqual(profile_cases.plan()[70:78], SV2R_CASES)
+        self.assertEqual(profile_cases.plan()[78:92], SV2L_CASES)
+        self.assertEqual(profile_cases.plan()[92:99], SV3P_CASES)
+        self.assertEqual(profile_cases.plan()[99:109], SV2L2_CASES)
+        self.assertEqual(profile_cases.plan()[109:], SV2S_CASES[1:])
 
     def test_sv2rs_own_cases_name_its_checks(self) -> None:
         # SV2-R (its brief, "Earlier tests"; DM-93 ZZ4, as SV3's correction B-C1's B_C1_CASES):
@@ -851,6 +854,80 @@ class ProfilePlanTests(unittest.TestCase):
             tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv2l2.")),
             SV2L2_CASES,
         )
+
+    def test_sv2ss_own_cases_name_its_checks(self) -> None:
+        # SV2-S (its brief's acceptance checks), as SV2-L's: its own cases, by name, each under its
+        # own prefix, naming at least one of its checks as "SV2-S <n>" and none of SV2's; and each
+        # check that this suite holds, 1 to 3, 5 to 12 and 14, named by a case. Check 4, and the
+        # card of check 10, are the discovery suite's, and 13 is the composed suite's.
+        entries = {entry.case_id: entry for entry in profile_cases.CASES}
+        named: set[str] = set()
+        for case_id in SV2S_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("sv2s."))
+                checks = {c for c in entries[case_id].checks if c.startswith("SV2-S ")}
+                self.assertTrue(checks, "names at least one of SV2-S's checks")
+                named |= checks
+                self.assertFalse(
+                    {c for c in entries[case_id].checks if c.isdigit()}, "no SV2 check number"
+                )
+        self.assertEqual(named, {f"SV2-S {n}" for n in range(1, 15) if n not in (4, 13)})
+        self.assertEqual(
+            tuple(case_id for case_id in profile_cases.plan() if case_id.startswith("sv2s.")),
+            SV2S_CASES,
+        )
+
+    def test_sv2ss_labels_are_literal_text(self) -> None:
+        # As C3's rule for ``profile_cases`` (finding 3), and stricter: no name at all is put into
+        # the label of a check, so no failure line can hold a member's value.
+        for module in ("starting_cases.py", "starting_discovery_cases.py"):
+            tree = ast.parse((PROOF_ROOT / "glow_ordering_proof" / module).read_text("utf-8"))
+            labels = 0
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                name = node.func.attr if isinstance(node.func, ast.Attribute) else ""
+                name = node.func.id if isinstance(node.func, ast.Name) else name
+                at = LABEL_ARGUMENT.get(name)
+                if at is None or len(node.args) <= at:
+                    continue
+                with self.subTest(module=module, line=node.lineno):
+                    self.assertEqual(label_parts(node.args[at]), [])
+                labels += 1
+            self.assertGreater(labels, 20)
+
+    def test_an_answer_and_its_start_are_seen_in_each_form_the_code_could_print(self) -> None:
+        # SV2-S: what the value scans hold of an answer (``ProfileContext.hold_answers``) meets each
+        # print of it, of a set that holds it and of what it starts, and not the names alone, which
+        # the settings, the catalog and the cases' own words have.
+        context = profile_support.ProfileContext(mock.Mock(), profile_support.ValueLedger())
+        answer = [profile_support.FRIENDSHIP, "casual"]
+        with mock.patch.object(sys, "path", [str(API_ROOT), *sys.path]):
+            from glow_domain import profile_settings as ps
+
+            context.hold_answers(answer)
+            start = ps.starting_points(ps.SIGN_UP_SEED[ps.STARTING_POINTS])[answer[0]]
+        for text in (
+            json.dumps({"value_ids": answer}),
+            json.dumps({"accepted_option_ids": answer}, separators=(",", ":")),
+            repr({"field": "looking_for", "value_ids": answer}),
+            json.dumps({"priorities_from": answer[0]}),
+            repr({"starting_answer": answer[0]}),
+            f"Preferences(starting_answer={answer[0]!r})",
+            repr({"value_id": answer[1]}),
+            repr(start),
+            json.dumps({"number_one": "comfort", "priorities": None}),
+            json.dumps(profile_support.starting_set(answer[0])),
+        ):
+            with self.subTest(text=text[:40]):
+                self.assertGreater(context.values.found_in(text), 0)
+        for ordinary in (
+            "profile route refused: field:no_main_answer",
+            "Two people who look for friendship, or for something casual, see each other.",
+            json.dumps({"id": "friendship", "label": "Friendship", "retired": False}),
+        ):
+            with self.subTest(text=ordinary[:24]):
+                self.assertEqual(context.values.found_in(ordinary), 0)
 
     def test_a_set_of_priorities_is_seen_in_each_form_the_code_could_print(self) -> None:
         # SV3-P: what the value scans hold of a set (``ProfileContext.hold_priorities``) meets each
@@ -951,6 +1028,22 @@ SV2L2_CASES = (
     "sv2l2.a_date_under_18_comes_before_the_limit_and_the_comparison",
     "sv2l2.at_three_corrections_the_read_and_the_writers_agree",
     "sv2l2.a_refused_or_unchanged_save_leaves_nothing_of_what_was_typed",
+)
+# SV2-S's own cases, in the plan's order: the seed's is second in it, and the rest are its last
+# (``starting_cases``).
+SV2S_CASES = (
+    "sv2s.the_seed_and_its_reversal",
+    "sv2s.the_first_answer_gives_its_ten_and_its_set",
+    "sv2s.what_was_set_before_the_first_answer_stays",
+    "sv2s.each_refused_answer_writes_nothing",
+    "sv2s.a_changed_answer_moves_each_by_its_own_rule",
+    "sv2s.none_of_it_is_a_change_of_the_day",
+    "sv2s.a_profile_shows_with_both_in_place_or_not_at_all",
+    "sv2s.a_set_that_glow_wrote_never_blocks_a_save",
+    "sv2s.a_publication_is_whole_and_moves_no_member",
+    "sv2s.a_profile_without_words_shows",
+    "sv2s.two_commands_at_once_go_one_after_the_other",
+    "sv2s.nothing_of_a_start_leaves_but_to_its_owner",
 )
 
 
@@ -1147,7 +1240,7 @@ LABEL_BINDINGS: dict[str, frozenset[str]] = {
     "name": frozenset(
         {
             "in ('gender', 'looking_for')",
-            "in (('gender', ['man']), ('orientation', [ORIENT ... sha256:35c16ba9884a2e9f",
+            "in (('gender', ['man']), ('orientation', [ORIENT ... sha256:fc94a3f7dbec8d2e",
             "in (('gender', ['woman', 'man']), ('orientation' ... sha256:afe7f55ba30b7935",
             "in (('orientation', [ORIENTATION_VALUES[1]], Non ... sha256:612fa843d81f8e51",
             "in (ps.ONBOARDING_CONSENT, ps.SENSITIVE_CONSENT)",
@@ -1875,6 +1968,32 @@ class NarrowedClockRuleTests(unittest.TestCase):
         self.assertIn("05 Jun 1990", profile_support.forms("1990-06-05"))
         # Another date is not a hit.
         self.assertEqual(self.ledger("1990-06-15").found_in("16 Jun 1990, 15 Jul 1990"), 0)
+
+    def test_a_held_dates_bare_digits_count_only_beside_no_hexadecimal_digit(self) -> None:
+        # SV2-S (carried from SV2-L2's review; DM-125; OD-21): the digits of a digest or an
+        # identifier spell a held date by chance.
+        held, digits = self.ledger("1990-06-15"), "19900615"
+        by_chance = {
+            "at a digest's start": digits + "ab" * 28,
+            "inside a digest": "ab" * 14 + digits + "cd" * 14,
+            "at a digest's end": "ab" * 28 + digits,
+            "in a digest in capitals": "AB" * 14 + digits + "CD" * 14,
+            "in a longer number": f"1{digits}",
+            "in an identifier's last part": f"5f044f40-f624-42f2-aa96-fe{digits}26",
+        }
+        for name, text in by_chance.items():
+            with self.subTest(chance=name):
+                self.assertEqual(held.found_in(text), 0)
+                self.assertEqual(held.found_in("", headers=f"X-Id: {text}"), 0)
+                # The reversal: the plain substring counts it.
+                self.assertTrue(old_found("1990-06-15", text))
+        printed = (digits, f'"{digits}"', f"born {digits}.", f"date={digits}&next", f"({digits})")
+        for text in (*printed, f"{digits}T041327Z", f"{digits}-f624-42f2-aa96-fe0229582e26"):
+            with self.subTest(printed=text):
+                self.assertEqual(held.found_in(text), 1)
+        # The form is held as before, and the date's other forms count wherever they stand.
+        self.assertIn(digits, profile_support.forms("1990-06-15"))
+        self.assertEqual(held.found_in("ab1990-06-15cd"), 1)
 
     def test_the_clocks_date_matches_only_a_held_date_in_the_runs_month(self) -> None:
         # The stop rule's clause: the Expires header prints the run's date, so a held date of 2008

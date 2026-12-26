@@ -481,3 +481,49 @@ correction, whatever it changes.
   its `owner` only, and `SV2LContractTests` pins it. No request contract and no transition changes.
 - **Regeneration** rewrites that description in `gapp-api-v1.ts` and `validators.js`. The corpus is
   unchanged, and a second `npm run generate` changes nothing.
+
+## SV2-S: sign-up's answers, and what they start a member with
+
+SV2-S ([brief](../../docs/planning/sv2-s-sign-up-answers.md), revision 2, D3, D5 and D7; OD-114;
+DM-131) adds one closed payload to the unpublished design catalog. **It also changes three existing
+types,** which no earlier slice did. Nothing served reads them: the production catalog's paths map stays
+empty, the sealed server route is `services/api/glow_profiles`' `GET api/v1/profile/starting-point`
+(`contract.py`'s `own_starting_point`), and the app's first reader of the catalog is a later item (AC2).
+
+**What changed in an existing type:**
+
+- **`ProfileCatalog` gains `looking_for_answers`,** required: the main answers to "looking for", in that
+  list's order. Each has its `id`, its `finer_ids`, its `number_one` and its `priorities`, which are
+  SV3-P's `DiscoveryCategory` and `CategoryPriorities` by reference. An answer or a finer one that is
+  retired is left out. That each main answer has a number one at least as high as every other, and no 0,
+  is the server's to hold; the schema does not show it.
+- **`CandidateProfile.summary` may be empty,** in the form that `OwnProfile.summary` has. A screen then
+  leaves the place out. `CandidatePage`, `CandidateCard` and `CandidateCardPage` follow by reference.
+- **`OwnProfile` may be `visible` without words:** its `allOf`, which asked for them, is gone. Words that
+  are only blank are refused in both types, as before.
+- **The registry** (`flows-v1.json`): F04 loses the owner's `edit` from `visible` to `incomplete`, which
+  only cleared words made. Every way from `visible` to `incomplete` is now the system's
+  `requirement_removed`.
+
+**What was added:**
+
+- **`OwnStartingPoint`** (`kind: own_starting_point`), at the end of `AppResponse.data`'s `oneOf`, so
+  older validators reject it: the preferences' `version`; `show_me_saved`, whether the member ever saved
+  their "show me" sets; `looking_for_follows`, whether the "looking for" set still holds just their
+  answers; and `priorities_from`, the main answer whose starting priorities they still have, or null. No
+  set, no priority and nothing of anyone else is in it, and the corpus rejects each such field.
+- **The registry:** F04's response contracts gain it after `OwnPriorities`, projected to its `owner` only.
+  `tests/test_transition_contract.py`'s `SV2SContractTests` gives the allowed example and the forbidden
+  ones, and pins the lists, the closed definitions and the rule on words.
+
+**Unchanged:** every command, `OwnPreferences` and `OwnPriorities`, whose version the new read shares, and
+the development contract, whose samples keep their own rule on words.
+
+- **The shared corpus** gains 69 cases (9 valid, 60 invalid): the read's valid forms, each field missing,
+  null or of another type, and each private field; the catalog with no answer, and with each part of an
+  answer missing, null, unknown or too many; a summary empty, longest, too long, blank, null and missing,
+  in both types; and the unions. **Six cases changed:** `invalid-empty-visible-bio` is now
+  `valid-empty-visible-bio`, and the five that hold a catalog gain `looking_for_answers`, so that the three
+  invalid ones among them still fail for the reason in their name.
+- **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`; `gapp-dev-v1.ts` is
+  unchanged, and a second `npm run generate` changes nothing.

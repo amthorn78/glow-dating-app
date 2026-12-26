@@ -1,0 +1,234 @@
+# SV2-S: sign-up's answers, and what they start a member with (evidence)
+
+- **Work item:** SV2-S ([brief](../../planning/sv2-s-sign-up-answers.md), revision 2, with the Dev Manager's words, [DM-131](../../continuity/dev-manager/reviews/2026-12-26-dm-131-sv2-s-brief.md); OD-114).
+- **What it does:** "looking for" has four main answers. The save of the first gives the member that answer's priorities, and shows them only people who look for the same thing. Neither is overwritten once it is their own. Orientation has its nine values. A profile shows without words.
+- **Nothing here is served to a member before P11.** No deployment, provider, HDE call or stored credential. Every person is made up.
+- **The evidence of record** is the CI run on the code head, below. Every local database run is iteration.
+
+## The session
+
+- **The prompt:** SV2-S's implementation prompt, revision 1, from `70eb1bb1acd5343f0cc18b9d1aa27c61360acc06` of `claude/practical-maxwell-nw906f`, started by Nathan.
+- **The branch:** `claude/great-volta-0zkdsu`, this session's own, in place of `claude/sv2-s`, as the prompt allows.
+- **The code head:** `24a3f9b5ed576e202d1497cf8fa00401e9e73721`. The records commit, this file alone, follows its run.
+
+| Commit | What |
+|---|---|
+| `39164f09` | Part 5, first: the two failures by chance |
+| `5711f3e3` | Part 1 |
+| `1c5c65f3` | Part 4 |
+| `e932ac81` | Part 2 |
+| `b8c1905b` | Part 3, with the offline tests of parts 2 and 3 |
+| `ed0c4bea` | Part 5: the cases, the earlier ones moved over, the guides |
+| `24a3f9b5` | Part 5: two answers that only one suite, or none, told apart |
+
+- **Where it ran, names only.** `Glow App - No Stream`. None of the three HDE names, and none beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. No value was read or printed.
+- **The empty environment:** the tests, the checks, the installs, `npm` and every process that met a database ran under `env -i` with their own variables. **Not all did:** Git, `gh`, Ruff, mypy and file commands ran in the session's own shell.
+- **Versions:** Python 3.12.14, Node 24.19.0, npm 11.9.0. Local databases: PostgreSQL 16.16 from the machine's own binaries; CI has 17.11.
+- **The start gate** passed: the checkout was unshallowed, the three lines printed, and the two lists were empty.
+
+## What was built, and why
+
+### Part 1. The answers, the starting points and the migrations (D1, D3, D6)
+
+- **`profile.starting_points`** has a list, `answers`, with an entry for each main answer: `id`, `finer_ids`, `number_one`, `priorities`. Its closed schema comes first. Then four limits, each refused by its own name: a main answer at least, each answer once, a whole set (`priorities.set_refusal`), and never a 0. The brief has one fixed limit; the other three have names because check 9 asks for a refusal "by its limit's name".
+- **`SIGN_UP_SEED`** is the one constant. `LAUNCH_DEFAULTS`, which has version 1 of each setting, names the new setting's version 1 by reference.
+- **0019** has the two columns. **0020** takes both lists' pointers `FOR UPDATE` before it writes. Its reversal writes the three pointers in name order, which waits for whoever holds one, then looks again. It looks at the answers by the setting version they were saved under, so an orientation set back to "not stated" keeps it too.
+
+### Part 2. The save (D1, D2, D4)
+
+- **`_start_preferences`** is the whole of D2: each of the two by its own rule, one step for both or none. `set_field` calls it after the answer's row and before the recompute.
+- **One text each:** `_write_priorities` writes the ten rows for both commands and says whose they are; `_write_sets` writes the sets; `_step_preferences` is the step, which `set_preferences` and `set_priorities` now use too.
+- **`profile_fields`** has the rules as pure functions: `answer_refusal`, `main_answers` and `follows`, which D2, D3 and D4 share.
+
+### Part 3. The profile without words, and the read (D3, D5)
+
+- `missing` no longer reads the words. `clears_summary` and the recompute's `edit` entry are gone, so every demotion is `requirement_removed`.
+- **The read takes no pointer.** It says what the member's own rows hold, and no setting changes that.
+
+### Part 4. The contract (D7)
+
+- As the prompt has it, and nothing else in the schema and the flows. The entries of `looking_for_answers` are written in place, so no further type is named. `ProfileCatalog`'s description gains what the new member is, and D4's rule, since it says what a narrowed set may hold.
+- **The finer answers are in the list's order too.** The brief gives an order for the main ones alone.
+
+### Part 5. The proof
+
+- Below, check by check. `ready_member` clears the priorities by the command. `started_member` and `shown_member` keep them.
+
+## The acceptance checks
+
+"Offline" is `services/api/tests/test_sign_up_offline.py`: 21 tests, most of which run the writers whole on tables in memory. The cases have the prefix `sv2s.`: twelve in the profile suite (P), five in the discovery suite (D), one in the composed suite (C).
+
+| Check | Case | Offline |
+|---|---|---|
+| 1 | P `the_first_answer_gives_its_ten_and_its_set`, `what_was_set_before_the_first_answer_stays` | The same, with every write in its order |
+| 2 | P `each_refused_answer_writes_nothing` | Each refusal, also where one setting alone has the answer |
+| 3 | P `a_changed_answer_moves_each_by_its_own_rule` | Fourteen answers in a row; eight things a member does between two |
+| 4 | D `two_people_are_shown_by_what_they_both_look_for`, `adding_the_others_answer_shows_both_ways`, `the_zero_rule_meets_whoever_left_their_start`, `a_changed_answer_makes_the_open_batches_stale_once` | None: it needs PostgreSQL |
+| 5 | P `a_profile_shows_with_both_in_place_or_not_at_all` | A fault at each of the two writes; the recompute last |
+| 6 | P `none_of_it_is_a_change_of_the_day`, and the first and third above | The count untouched |
+| 7 | P: each case above but the refusals; `a_set_that_glow_wrote_never_blocks_a_save` | The three facts at each step; the filters and a refused save mark nothing |
+| 8 | P `a_set_that_glow_wrote_never_blocks_a_save` | The same, with every other field and the consent |
+| 9 | P `a_publication_is_whole_and_moves_no_member`; D the open batches | 18 crossings by name, 26 malformed contents |
+| 10 | P `a_profile_without_words_shows`; D `a_card_without_words_is_a_whole_answer` | `missing`, with words and without; the contract's tests |
+| 11 | P `the_seed_and_its_reversal` | `test_model_definitions.py`: each refusal at either look |
+| 12 | P `nothing_of_a_start_leaves_but_to_its_owner`; D the first and the card; C; and every suite's scans | |
+| 13 | C `two_sign_ups_each_with_their_own_start` | None: it needs the server and the worker |
+| 14 | P `two_commands_at_once_go_one_after_the_other` | None: it needs PostgreSQL |
+
+## Earlier tests changed
+
+**One that no list names, by the prompt's rule for such a one:** `test_every_binding_of_a_label_name_is_pinned` (the proof's `test_profile_offline.py`) holds a digest of the values that `fields.values_within_pick_limits` goes through. The brief changes that case (its line 410), so one digest of the list moved. Nothing else in that test did.
+
+**The brief's and the prompt's tables, offline:** `test_profile_settings.py`, two; `test_model_definitions.py`, one; `test_profile_recompute.py`, four; `test_profiles_offline.py`, `test_server_settings.py`, `test_priorities_offline.py`, one each; `test_profile_contract.py`, two; `test_transition_contract.py`, four; the app's `policy.test.ts`, one; the proof's route list, two lock counts and three pinned plans. Two differ from the count there:
+
+- `test_profile_recompute.py`: four, not three. The fourth, `test_only_the_reset_leaves_the_consents_setting_unread`, passes as it was: it named the keyword that is gone.
+- The API's `test_discovery_offline.py`: none. The save asks for held priorities through the function that already reads them, so the table is named no more often.
+
+**The corpus:** `invalid-empty-visible-bio` is `valid-empty-visible-bio`. The three invalid catalogs gain the member too, or they would fail for another reason than the one in their name.
+
+**In the database suites,** each named by the brief: `settings.launch_defaults`; `fields.values_within_pick_limits`; `sets.start_at_all_and_stay_the_owners`; `completion.refuses_each_missing_requirement`, `completion.removals_demote_and_empty_values_are_refused` and `completion.the_profile_edit_never_takes_a_profile_out_of_sight_by_itself` (its new name), which state the old rule on words and turn round; `completion.every_requirement_writer_…`; `sv2l.what_is_not_a_change_…`; `pointers.one_order_in_every_transaction`; `predicates.profile_states`, `disclosure.no_count_reason_or_private_value`, `card.fields_area_and_photos`, `own_versions.alike_…`; the plans' population; four composed members. **No stated count of versions, events or audit rows had to move** for the two steps of `ready_member`: each case works its own out.
+
+**One place the brief does not name:** `profile_suite.used_database_reasons` took any version above 1 for a used database. It now asks for a version that no seed wrote. **My own search:** `looking_for`, `looking for`, `summary`, `bio`, `clears_summary`, `words`, `CATALOG_SETTINGS`, `catalog.1`, `number__gt`, `seven`, `start at all`, `DiscoveryPriority`, `preferences_changed`, `LAUNCH_DEFAULTS`.
+
+## The carried entries (PF02-R30)
+
+| Entry | |
+|---|---|
+| N2, the chance failure, and the eight bare digits | Taken first, in a commit of their own, with the repairs given |
+| The words of `operations.py` (`_limits_projection`), `models.py` (`ProfileChange`), `composed_cases.py` (`limits.the_same_birth_details_…`) | Taken |
+| `test_birth_details_offline.py` (N4), `test_profile_pointer_order.py` (N-b), `test_sv2r_requirements.py` (nit 1), `discovery_scan.py` | Left: none of the four files changed |
+| `retention.py`, line 121 (the same review's fourth) | Left: not an owned path |
+
+## What the query plans show
+
+Over 1,000 members who look for all four main answers, two in five for romance, with the "looking for" sets that Glow writes; two in three hold their own priorities and three in ten those of their start. Compared with the same case on the starting commit, both on the local PostgreSQL 16:
+
+- **No plan changed its shape.** Each has the same nodes, tables and indexes, and none reads a table whole.
+- **One probe is run that never was.** With every set at all, the lookup of an answer (`profile_field_choice`) was planned and never executed. Now it runs for "looking for", in both directions: 1,100 and 573 times in the recommendations' selection, about 0.002 ms each.
+- **The time is the same:** the recommendations' selection took 37.2 ms and 37.7 before, the broader one 32.8 and 34.6.
+- **In the run of record** (PostgreSQL 17.11) the plans have the same kinds of node: 48.4 ms, 43.2 ms, 4.2 ms for a page's recheck and 0.3 ms for a pair. This session did not compare them with an earlier CI run's, line by line.
+
+## Reversals
+
+Each in a copy, against the offline tests above and against the profile suite's new cases on PostgreSQL. **Fifty-six, all caught.** Where a column is empty, that side does not see it.
+
+| Reversed | What fails offline | On PostgreSQL |
+|---|---|---|
+| A finer answer taken alone; beside another main one; an unnamed value taken | `an_answer_needs_a_main_one_…`, `each_refusal_writes_nothing` | "each for its own reason"; for the second, "a refused answer: answers 400" |
+| A 0 taken; no main answer taken; an ID twice taken | `each_crossing_is_refused_by_name` | "refused by its limit's name" |
+| The set not written at the first answer; the priorities not written | Twelve failures, the first answer's first | Nine cases; eight cases |
+| Either alone, or both, written after the recompute | `the_first_answer_writes_both_in_one_step_…` | Both: nothing, since it is still one commit. Either alone: the step is two |
+| Both in a transaction of their own; a fault between them that leaves one | `a_fault_between_the_writes_…` | "the fault ends it" |
+| A set of their own overwritten, later and at the first; priorities of their own, the same two | `what_the_member_made_their_own_…`, `what_a_member_set_before_it_…` | "their set stays, …"; "everyone, saved, is a choice"; "their priorities stay, …" |
+| Cleared ones given back by a later answer; both left standing | The same; `both_follow_…` | "their priorities stay, …"; "the set follows" |
+| The set compared as a list, in the save; in D4 | `both_follow_…`; `it_is_taken_back_in_any_order_…` | "the set follows"; "a save about gender, …: answers 200" |
+| D4 given to every field; the consent passed over with it | `it_is_taken_back_in_any_order_…` | "a gender set that is their own gender: answers 400"; "a sensitive set beside it, …: answers 403" |
+| The priorities moved when only the second main answer changed | `a_new_version_of_the_setting_…` |  |
+| The same start written again at every change | The same, and `both_follow_…` | "one step for both, or none" |
+| The last main answer in place of the first; a finer one; the main one of whatever comes first | `both_follow_…` | "the priorities are the first main answer's" |
+| One of the day's changes used | `both_follow_…` | "no change of the day is used" |
+| Refused with none left |  | "an answer: answers 200" |
+| The version moved twice; the same answer again that moves it | `both_follow_…` | "one step …" |
+| Whose they are left after `set_priorities` writes; after it clears | `what_the_member_made_their_own_…` | "their priorities stay, and the set follows" |
+| `show_me_saved` set by the filters | `a_save_of_the_sets_marks_them_…` |  |
+| Set by the answer's own save; never set | The same | Five cases; four |
+| The words asked for again; the old rule left in `OwnProfile` | `the_requirements_are_the_same_…`; the corpus and `SV2SContractTests` | "it shows with no words, …"; "GET /api/v1/profile: the body is its DTO" |
+| The read answers for another member; each of its three facts turned round | `a_save_of_the_sets_marks_them_…` and others | "the read says what is so", seven cases each |
+| A retired main answer in the catalog; a retired finer one | `the_catalog_gives_the_live_answers_…` | "and offered no more"; nothing for the second |
+| The seed run where a list has moved on | `the_seed_refuses_a_list_that_moved_on_…` | `IntegrityError` |
+| The reversal without its second look; the answers; the sets; the later versions | The same | "and its second look refuses it"; "refused by name, or not" |
+| An answer, a set, the ten, or whose they are, in a log line |  | "no log line holds a value", and the value scan, "FOUND" |
+| A starting point in an event | Fails, but only because no database is there | "no event holds one" |
+| An answer in a refusal | `each_refusal_writes_nothing` | "each for its own reason" |
+
+**One was not caught at first,** and one only on PostgreSQL. "The main one of whatever comes first" takes a leading finer answer for its own main one, and no answer in the tests had such a one before another main answer. "The set compared as a list, in the save" passed offline. `24a3f9b5` adds an answer for each, and both were run again: caught on both sides. The changes to migration 0020 also fail its pinned digest, which is not counted here.
+
+## Every check, on the code head
+
+| Check | Result |
+|---|---|
+| The trusted classifier, from `main` at `046d581`, outside the checkout, `python3 -I`, full SHAs, `--merge-base` | `"full": true`, `behavior-or-empty` |
+| The diff from `70eb1bb` | 47 files, each in an owned path |
+| The API: `manage.py check`; `makemigrations --check --dry-run`; `manage.py test tests` | No issues; no changes; 1123 pass (1100 before) |
+| The proof's offline tests | 528 pass (523 before) |
+| `ruff check`, `ruff format --check`, `mypy`, in both | Pass |
+| The contract's Python tests; `npm run check` | 66 pass (60 before); 1177 pass (1108 before) |
+| A second `npm run generate` | Changes nothing |
+| `npm run check --prefix apps/mobile` | 853 pass |
+
+The API's and the proof's offline tests ran here in parts, by module, side by side. CI runs each whole.
+
+## Local database runs (iteration, not evidence)
+
+On throwaway clusters under P06.DB's D4: `initdb` for each run, `127.0.0.1`, SCRAM, generated values, migrations through the proof's own command, all removed afterwards.
+
+| Tree | Profile | Discovery | Composed | Chat |
+|---|---|---|---|---|
+| `70eb1bb`, as found | 108 of 108 | 76 of 76 | 55 of 55 | |
+| Part 5, before its last edits | 120 of 120, 273 s | 81 of 81, 379 s | 56 of 56, 323 s | 80 of 80, 350 s |
+
+After those runs: the seed's case reads its pointers through the store, a docstring was reworded, and `24a3f9b5` came. Each changed case was run again alone. The whole suites on the code head are CI's.
+
+## The run of record
+
+**[51975035211](https://github.com/amthorn78/glow-dating-app/actions/runs/51975035211)**, on `24a3f9b5`, 26 December 2026, first attempt: fourteen of fourteen jobs, "Application checks passed".
+
+| Job | Duration | What it counted |
+|---|---|---|
+| Change scope | 5 s | Every check runs |
+| API checks | 174 s | 1123 tests, and the contract's 66 |
+| Mobile checks | 567 s | The contract package's 1177 tests, the app's 853 and 116 rendered |
+| App journey checks | 272 s | 9 |
+| API mobile smoke | 83 s | |
+| API artifact checks | 19 s | |
+| Stream proof checks | 70 s | 648 tests |
+| Database proof checks (ordering) | 433 s | 56, 108 and 66 cases, unchanged. Each database job also ran the proof's 528 offline tests |
+| Database proof checks (identity) | 140 s | 55 cases, unchanged |
+| Database proof checks (profile) | 267 s | 120 cases: 108, and SV2-S's twelve |
+| Database proof checks (discovery) | 464 s | 81 cases: 76, and SV2-S's five |
+| Database proof checks (chat) | 389 s | 80 cases, unchanged |
+| Database proof checks (composed) | 394 s | 56 cases: 55, and SV2-S's one. The concurrency run: 523 writes of 22 kinds in 47 s, 36 pushes, no deadlock |
+| Foundation gate | 3 s | "Application checks passed" |
+
+Each suite's own scans were clean. No failed first attempt of an installer was found in the jobs' logs.
+
+**One run before it,** [51974656271](https://github.com/amthorn78/glow-dating-app/actions/runs/51974656271) on `ed0c4bea`, was cancelled by the push of `24a3f9b5`. No job of it failed by itself; its gate did, since the jobs it asks for were cancelled. It is no evidence.
+
+## What the review must know
+
+**No way was found of being shown to somebody one should not be, or of losing a choice, that breaks D2 to D4.** Looked for, beyond what the brief names:
+
+| Way | What was found |
+|---|---|
+| **A chosen set that comes to match by itself** | Somebody who looks for romance chooses to see romance and friendship. Later they add friendship to their answer, so the two now say the same. When they then drop romance, the set follows, and romance goes from it. D2's words allow it ("one that the member chose themselves and that holds the same is followed too"), but it is a choice made before the match and lost after it. Shown offline; nothing outside that rule |
+| The other member's side | A set that follows changes whom the member sees and who sees them in one commit. A page or a like in between is refused as stale, as after any save |
+| A set of Glow's while the field may not be narrowed | It is stored, and discovery passes over it, as over any other. Switching narrowing on again puts it in force |
+| An answer that staff retire | Its holders keep it and still match on it. A new member cannot join them |
+| An old command sent again | Within a day its key replays, and moves nothing. After that its expected version is old |
+| The same ten saved by the member | No change, so they stay Glow's, and a new first answer moves them. By SV3-P's D7 and the brief's D3 |
+| The withdrawal of the sensitive-fields consent | It touches neither the answer, nor its set, nor the two columns |
+| A main answer made a finer one by a publication | Nobody's rows move. The member's next save is by the new setting |
+| A pick limit of 1 on "looking for" | The console can publish one. Then no finer and no second answer can be saved. For P07's page |
+| `profile.starting_points` missing or broken | Every save that reads the catalog is `policy_unresolved`, as with each of its other settings. A date under 18 still resets |
+
+**Also worth a look:**
+
+- **A profile that lacked its words alone** is complete by the new rule, and stays `incomplete` until its owner's next save, as with any requirement that lapses or falls away without a write. Nobody is in that state: nothing is deployed.
+- **`set_field` locks one row more,** the preferences, after the field's own. The consent's withdrawal takes the two the other way round; both hold the account's row first, so they cannot meet.
+- **`starting_answer` has no constraint in the table,** and nor has its agreement with the ten rows. The writer holds both, as it does all ten or none.
+- **The seed's audit rows** have the action `seed_launch_default`, with 1 and 2 as the versions of the two lists.
+
+## What the scans cannot tell from ordinary text
+
+They look for the list of answers, an answer beside a column's or a field's name, each main answer's ten in every form that a set of priorities is looked for, and its number one beside its name. **Not for one answer's bare name:** "friendship" and "casual" are words, and the settings, the catalog and the cases have each name too. Nor for a bare number or a category's name alone, as in SV3-P. The case on what leaves the server looks for one bare name, `creative-collaboration`, and for the two columns' names, in its own exchange.
+
+## What this does not bound
+
+In the brief's words (D8): "An answer shows the priorities"; "The zero rule now meets everybody"; "A few orders for nothing"; "At the start a member sees fewer people".
+
+## Limits and deviations
+
+- The offline tests' tables, clock and settings are stand-ins. What PostgreSQL adds, the locks and the rollback above all, is the suites'.
+- **Two places that call the seed do so outside `migrate`:** the profile case runs both directions on the real tables, in transactions it rolls back.
+- **Deviations:** the branch's name; the commands named above that ran outside the empty environment; and the parts' commits. Part 4 was committed before parts 2 and 3, and the offline tests of part 2 came with part 3.
+- The reversals ran with SV2-S's own cases, not the whole suites.

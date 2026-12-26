@@ -445,8 +445,14 @@ class CrossArtifactRegressionTests(unittest.TestCase):
                 "forbidden",
             )
 
-    def test_clearing_bio_can_remove_visibility_without_granting_eligibility(self):
-        self.assertEqual(transition("F04", "edit", "visible", "incomplete", OWNER), "allowed")
+    def test_clearing_bio_cannot_remove_visibility(self):
+        # SV2-S (D5; OD-114): a profile shows without words, so the owner's edit leaves a visible
+        # one visible, and nothing of an edit is a transition to incomplete.
+        eligible = replace(OWNER, eligible=True)
+        self.assertEqual(transition("F04", "edit", "visible", "visible", eligible), "allowed")
+        self.assertEqual(
+            transition("F04", "edit", "visible", "incomplete", OWNER), "state_conflict"
+        )
 
     def test_restrict_media_requires_case_and_asset_scope_and_selected_policy(self):
         for flow, before, after in (
@@ -584,8 +590,8 @@ class SV2StageATransitionTests(unittest.TestCase):
         self.check("F04", "requirement_removed", "visible", "incomplete", SYSTEM, "allowed")
         self.check("F04", "requirement_removed", "visible", "incomplete", OWNER, "forbidden")
         self.check("F04", "requirement_removed", "paused", "incomplete", SYSTEM, "state_conflict")
-        # The owner's own edit that clears the summary keeps F04's owner edit.
-        self.check("F04", "edit", "visible", "incomplete", OWNER, "allowed")
+        # SV2-S (D5): it is the only one. The owner's own edit takes no profile out of sight.
+        self.check("F04", "edit", "visible", "incomplete", OWNER, "state_conflict")
 
     def test_f04_requirements_met_is_the_systems_completion(self):
         # SV2 Stage A, correction C1 (DM-54, Y4): the completion that follows a write in another
@@ -1097,8 +1103,9 @@ class SV2LContractTests(unittest.TestCase):
                     "ProfileCatalog",
                     "OwnCompletion",
                     "OwnChangeLimits",
-                    # SV3-P: appended after it.
+                    # SV3-P, then SV2-S: appended after it.
                     "OwnPriorities",
+                    "OwnStartingPoint",
                 ],
             },
         )
@@ -1210,12 +1217,15 @@ class SV3PContractTests(unittest.TestCase):
                 "PrioritiesIntent",
             ],
         )
-        self.assertEqual(flow["response_contracts"][-1], "OwnPriorities")
+        # SV2-S's read joined after it.
+        self.assertEqual(
+            flow["response_contracts"][-2:], ["OwnPriorities", "OwnStartingPoint"]
+        )
         self.assertEqual(flow["projection_roles"]["OwnPriorities"], ["owner"])
         intents = self.definitions["AppIntent"]["oneOf"]
         answers = self.definitions["AppResponse"]["properties"]["data"]["oneOf"]
         self.assertEqual(intents[-1], {"$ref": "#/$defs/PrioritiesIntent"})
-        self.assertEqual(answers[-1], {"$ref": "#/$defs/OwnPriorities"})
+        self.assertEqual(answers[-2], {"$ref": "#/$defs/OwnPriorities"})
 
     def test_the_command_names_both_or_neither_and_all_ten_by_name(self):
         intent, ten = self.definitions["PrioritiesIntent"], self.definitions["CategoryPriorities"]
@@ -1258,3 +1268,94 @@ class SV3PContractTests(unittest.TestCase):
                 self.assertFalse(self.definitions[name]["additionalProperties"])
                 self.assertNotIn("band", self.definitions[name]["properties"])
                 self.assertNotIn("fit", self.definitions[name]["properties"])
+
+
+class SV2SContractTests(unittest.TestCase):
+    """SV2-S (its brief's D3, D5 and D7; OD-114; DM-131): the owner's read of what is still as Glow
+    set it, ``OwnStartingPoint``; the catalog's main answers; and a profile without words. Unlike
+    the items before it, it changes existing types: ``ProfileCatalog``, ``CandidateProfile`` and
+    ``OwnProfile``. F04 loses the one transition that only cleared words made."""
+
+    def setUp(self):
+        path = ROOT / "production/gapp-api-v1.schema.json"
+        self.definitions = json.loads(path.read_text(encoding="utf-8"))["$defs"]
+        self.f04 = next(flow for flow in FLOWS_JSON["flows"] if flow["id"] == "F04")
+
+    def test_the_starting_point_is_the_owners_own_and_joins_f04_at_its_end(self):
+        self.assertEqual(read_projection("F04", "OwnStartingPoint", OWNER), "allowed")
+        for context in (
+            replace(OWNER, actor_id="other-member"),
+            replace(OWNER, session_state="revoked"),
+            PARTICIPANT,
+            STAFF,
+            SYSTEM,
+            Context(None, "provider", None),
+            Context(None, "public", None),
+        ):
+            with self.subTest(context=context):
+                self.assertEqual(read_projection("F04", "OwnStartingPoint", context), "not_found")
+        for flow in FLOWS_JSON["flows"]:
+            with self.subTest(flow=flow["id"]):
+                self.assertEqual(
+                    "OwnStartingPoint" in flow["response_contracts"], flow["id"] == "F04"
+                )
+                self.assertNotIn("OwnStartingPoint", flow["request_contracts"])
+        self.assertEqual(self.f04["response_contracts"][-1], "OwnStartingPoint")
+        self.assertEqual(self.f04["projection_roles"]["OwnStartingPoint"], ["owner"])
+        answers = self.definitions["AppResponse"]["properties"]["data"]["oneOf"]
+        self.assertEqual(answers[-1], {"$ref": "#/$defs/OwnStartingPoint"})
+
+    def test_it_says_three_facts_and_a_version_and_no_more(self):
+        read = self.definitions["OwnStartingPoint"]
+        self.assertEqual(
+            read["required"],
+            ["kind", "version", "show_me_saved", "looking_for_follows", "priorities_from"],
+        )
+        self.assertEqual(list(read["properties"]), read["required"])
+        self.assertFalse(read["additionalProperties"])
+        self.assertNotIn("allOf", read)
+
+    def test_the_catalog_gives_each_main_answer_what_it_starts_by_reference(self):
+        catalog = self.definitions["ProfileCatalog"]
+        self.assertEqual(catalog["required"][-1], "looking_for_answers")
+        self.assertEqual(sorted(catalog["properties"]), sorted(catalog["required"]))
+        entry = catalog["properties"]["looking_for_answers"]["items"]
+        self.assertEqual(entry["required"], ["id", "finer_ids", "number_one", "priorities"])
+        self.assertEqual(list(entry["properties"]), entry["required"])
+        self.assertFalse(entry["additionalProperties"])
+        self.assertEqual(entry["properties"]["priorities"], {"$ref": "#/$defs/CategoryPriorities"})
+        self.assertEqual(entry["properties"]["number_one"], {"$ref": "#/$defs/DiscoveryCategory"})
+
+    def test_a_profile_without_words_is_one_rule_in_both_places(self):
+        own, card = self.definitions["OwnProfile"], self.definitions["CandidateProfile"]
+        self.assertEqual(card["properties"]["summary"], own["properties"]["summary"])
+        empty, words = own["properties"]["summary"]["anyOf"]
+        self.assertEqual(empty, {"const": ""})
+        self.assertEqual((words["minLength"], words["maxLength"]), (1, 500))
+        # Nothing ties the words to the state any more.
+        self.assertNotIn("allOf", own)
+
+    def test_the_owners_edit_never_leaves_visible(self):
+        edits = [(r["from"], r["to"]) for r in self.f04["transitions"] if r["event"] == "edit"]
+        self.assertEqual(
+            edits, [("incomplete", "incomplete"), ("paused", "paused"), ("visible", "visible")]
+        )
+        out = {
+            (r["event"], r["role"])
+            for r in self.f04["transitions"]
+            if (r["from"], r["to"]) == ("visible", "incomplete")
+        }
+        self.assertEqual(out, {("requirement_removed", "system")})
+
+    def test_no_command_and_no_other_read_gains_a_word_of_it(self):
+        named = [
+            name
+            for name, definition in self.definitions.items()
+            if any(
+                word in json.dumps(definition.get("properties", {}))
+                for word in ("show_me_saved", "looking_for_follows", "priorities_from")
+            )
+        ]
+        self.assertEqual(named, ["OwnStartingPoint"])
+        intents = self.definitions["AppIntent"]["oneOf"]
+        self.assertEqual(intents[-1], {"$ref": "#/$defs/PrioritiesIntent"})

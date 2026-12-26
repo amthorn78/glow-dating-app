@@ -6,8 +6,8 @@ after the account row lock, which every writer of a requirement takes first:
 - ``consent``: the account's latest onboarding consent decision is ``accepted``, at the consent
   policy's current version (filtered by purpose: a ``sensitive_profile`` decision never counts);
 - ``adult_check``: the age state is ``self_declared_adult``;
-- ``profile_fields``: a display name, a non-empty summary, a gender and at least one "looking for"
-  value;
+- ``profile_fields``: a display name, a gender and at least one "looking for" value. A few words
+  about their owner are not among them (SV2-S; OD-114): a profile shows without any;
 - ``area``: a home area;
 - ``photo``: at least one approved photo (SV2 Stage B; D10). How a photo reaches ``approved``
   depends on the photo check's toggle, ``media.photo_check`` (SV2-R; OD-68): while it is off (its
@@ -119,7 +119,6 @@ def missing(account_id: UUID, profile: Any, onboarding_policy_version: str) -> l
     fields_ok = (
         profile is not None
         and pf.text_ok(profile.display_name, 80)
-        and pf.text_ok(profile.bio, 500)
         and bool(_field_values(account_id, pf.GENDER))
         and bool(_field_values(account_id, pf.LOOKING_FOR))
     )
