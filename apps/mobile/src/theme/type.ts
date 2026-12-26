@@ -9,8 +9,8 @@ const bundled = (family: string | undefined): family is FontFamily => family !==
 
 /**
  * What stands in for a bundled face that has not loaded: the phone's own font at the style's
- * weight. Nothing at all once the face is there, because a weight beside a bundled family sends
- * Android to look for another file. On the web an unknown family would fall to the browser's
+ * weight. Nothing at all once the face is there. The faces are loaded as the app runs, and a weight
+ * beside such a family is applied to that face, which changes how it is drawn. On the web an unknown family would fall to the browser's
  * serif face, so the stack is named.
  */
 export function standIn(family: string | undefined, loaded: ReadonlySet<string>, web: boolean): Face | null {

@@ -346,8 +346,61 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM17-17 | 25 Dec 2026 | accuracy | A carried entry says of a pause that failed that it "was not saved but still holds", and asks the real profile to say so. That is the sample store's way. On the server a pause that failed hides nobody, so the entry asked for a false sentence that would hurt a member. The manager had not read the server's `set_visibility`. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-127, BN1) |
 | AM17-18 | 25 Dec 2026 | completeness | Five points of AC1-A were carried to the wrong item: three to AC2 and two to AC3, against PF01 §8, where the first tab's screens are AC3's and the profile is AC2's. And one was carried nowhere: when the buttons that repeat a tab go, a member with no bar needs another way to those screens. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-127, BN2) |
 | AM17-19 | 25 Dec 2026 | completeness | A row put into AC1-B's table has `rendered/look.spec.ts` look for split words. The manager had not tried it. It fails on the case's first screen, on a file that AC1-B may not change, and would have stopped that session. Breaks PF02-R25, a repeat | Dev Manager 10 (DM-127, BN3) |
+| AM17-20 | 25 Dec 2026 | accuracy | Twice, the time of a branch listing was written into Notion ahead of the clock: 17:00 for 16:31, and 18:00 for 17:55 (UTC). Breaks PF02-R01, a repeat | App Manager 17, in each sync's read-back |
+| AM17-21 | 25 Dec 2026 | accuracy | AC1-A's verification passed its check 4, "no label is cut with text at 200%", on a case that enlarges every element but the titles. The manager had read the case, and not what its selector leaves out. Breaks PF02-R54 | AC1-B's session |
+| AM17-22 | 25 Dec 2026 | accuracy | AC1's brief, check 6: "A stop at any point leaves the sign-out to be finished, and opens no private screen." A stop between the press and the end of the mark's one write does neither, and nothing can change that. D9 itself claims less. Breaks PF02-R51 | AC1-B's session, by its table of stops |
+| AM17-23 | 25 Dec 2026 | accuracy | Since SV3-P, the discovery suite's `SECRET_KEY` keys the order of recommendations. The carried entry named the workflow's comment that says otherwise, and not the CI policy, which said the same (App Manager 16's batch). Breaks PF02-R03, a repeat | AC1-B's session |
+| AM17-24 | 26 Dec 2026 | accuracy | C1's verification says that no random run broke a rule, one of them being that two entries never both say open "unless a mark was refused or an entry could not be read". That exception excused the fault that the review then found, and two more like it. Breaks PF02-R54 | AC1-B's exact-head review, finding 1; the manager's probes after it |
+| AM17-25 | 25 Dec 2026 | accuracy | AC1-B's review prompt counts "three earlier tests" outside the folders that it names. There are two. The diff command beside it is right, and nothing followed. Seen after the push, and given as written. Breaks PF02-R53, a repeat | App Manager 17, reading the filled prompt |
+| AM17-26 | 25 Dec 2026 | completeness | AC1-B's prompt calls the composed job's scan "the pattern" for the new job, and does not name the tests that hold that pattern in every other suite's job. So nothing held the new job's order of file, scans and show. Breaks PF02-R25, a repeat | AC1-B's exact-head review, finding 2 |
+| AM17-27 | 26 Dec 2026 | accuracy | Nathan asked for a TypeSafe score with DM-128's relay message. The manager wrote that one request into the register, the workflow, PF02 and the start prompt as a standing rule for every relay message, and logged its absence as a mistake. He withdrew the request minutes later: a relay message needs no reading. Breaks PF02-R50, a repeat | Nathan's next message; App Manager 17 |
+| AM17-28 | 26 Dec 2026 | accuracy | The entry on AM17-24 says that C2 "closes the order on every path", and DM-128 rests the change that was tried on 8,800 random runs. In that test each step waits for the one before, which nobody wrote down. Three more paths stay open, and one line of the change gives the last free name to the wrong session. Breaks PF02-R54, a repeat | Dev Manager 10 (DM-128, BO1 and BO2) |
+| AM17-29 | 26 Dec 2026 | accuracy | The consultation and the trial's file give `src/account` 102 tests. It has 101. Breaks PF02-R53, a repeat | Dev Manager 10 (DM-128, section 4) |
+| AM18-01 | 26 Dec 2026 | accuracy | C2's verification says that a session with a name waits for the store "in the same way" as one without, whose sign-out now waits for a load. It is the same kind of wait, and not the same amount: one write, against up to four reads and a write. It also left out what follows if the app closes meanwhile. Breaks PF02-R51, a repeat | C2's delta review |
+
+## App Manager 18
+
+### AM18-01 — "In the same way", for two waits of different length (accuracy)
+
+- **What happened:** the manager found that a sign-out without a name now waits for the store, and compared it with one that has a name by reading both paths. It did not count what each waits for, and wrote "in the same way" in the record and in the review's prompt.
+- **Caught by:** C2's delta review, by a store that takes ten turns for each operation: turn 51, against turn 11.
+- **Effect:** none on the decision: the review reads it as a limit too. The record made the limit look smaller than it is.
+- **Correction:** the record's section on the review, and P09.2's entry.
+- **Prevention:** PF02-R51 stands. A comparison of two paths gives the figure for each.
 
 ## App Manager 17
+
+### AM17-28 and AM17-29 — A test whose steps never overlapped, and a count (accuracy)
+
+- **What happened:** App Manager 17 tried a change for C2 and tested it with random sequences. The test let each step end before the next began, and neither the trial's file nor the consultation said so. It also gave the folder's tests as 102.
+- **Caught by:** Dev Manager 10, DM-128, by a test that starts a step and goes on, and by counting.
+- **Effect:** none on code: no prompt had been written. As proposed, C2 would have left three ways to two open entries, and could have left a signed-in person unstored where today's code stores them.
+- **Correction:** C2's prompt has the Dev Manager's rule, cases and test. Recorded by App Manager 18.
+- **Prevention:** PF02-R54 has a sentence for it, in the Dev Manager's words: a test that finds nothing is reported with what it never does, such as two steps at once.
+
+### AM17-27 — A standing rule made from one request (accuracy)
+
+- **What happened:** Nathan wrote *"you didn't give me a typesafe score. give me the score"* of DM-128's relay message. The manager took it for a rule about every such message. It wrote OD-108 "In force", changed the manager workflow, PF02-R68 and the next-manager start prompt, and logged the missing reading as its mistake, all in the handover commits (`437ba584`, `22563fab`).
+- **Caught by:** Nathan's next message, at 01:54 UTC on 26 December: *"nevermind I see it's a dev manager prompt"*. App Manager 17 passed it on after the handover, and App Manager 18 read it in that session's transcript.
+- **Effect:** three governing or start texts and Notion said a wrong rule until App Manager 18's first records batch. DM-128 itself is not changed by it.
+- **Correction:** App Manager 18's first records batch: OD-108 is marked withdrawn, and the three texts are as they were. This entry replaces the first AM17-27, which called the missing reading a mistake; it was none.
+- **Prevention:** PF02-R50 stands: a reading that adds a scope to his words cites the record it rests on. A request about one message is answered for that message.
+
+### AM17-24 to AM17-26 — An exception that hid the fault, a count, and a pattern without its tests (accuracy, completeness)
+
+- **What happened:** the manager's random test of the custody code met the fault that C1 left, two open entries at once. The manager took each such run for a case that the prompt accepts, wrote an exception for it, and reported that nothing broke (AM17-24). The review prompt gave a count from memory (AM17-25). And the implementation prompt named a job as the pattern without looking for what tests it (AM17-26).
+- **Caught by:** AC1-B's exact-head review; the count by the manager.
+- **Effect:** the record claimed more for C1 than was so, for five hours, and the review corrected it before the merge. The fault itself is safe: it signs out a person who has just signed in. The new job's order is right today.
+- **Correction:** the record says so at the claim; C2 closes the order on every path and adds the tests.
+- **Prevention:** PF02-R25, R53 and R54 stand. An exception that a test of the manager's own needs is written into the record as what the test did not look at, and each run that it excuses is traced to its cause first.
+
+### AM17-20 to AM17-23 — Two times, two claims and a sweep (accuracy)
+
+- **What happened:** a listing's time was written from an estimate, twice (AM17-20). A test's name was taken for what the test does: "text at 200%" left the titles as they were (AM17-21). A check promised "any point", while the design it checks has one write before which nothing is stored (AM17-22). And a stale sentence, reported in one file, was not looked for by its own words in the others (AM17-23).
+- **Caught by:** the manager's read-back; and AC1-B's session, for the other three.
+- **Effect:** the two times stood in Notion for minutes. AC1-A's screens do hold with the titles in, by two runs. The brief's check 6 stands as written until the Dev Manager's words replace it. The CI policy said something untrue of the discovery suite's key for a day.
+- **Correction:** AC1-A's record says what the case did not show, and AC1-B C1 closes it; the CI policy is corrected; the pre-merge read is asked for check 6's words.
+- **Prevention:** PF02-R01, R03, R51 and R54 stand.
 
 ### AM17-17 to AM17-19 — Three faults in what was carried from AC1-A's review (accuracy, completeness)
 

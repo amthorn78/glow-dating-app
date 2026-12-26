@@ -1,6 +1,6 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
-Also follow the repository-root `AGENTS.md`. This app is a development-only fixture preview; this directory's `README.md` has the walkthroughs and verified limits.
+Also follow the repository-root `AGENTS.md`. This app is a development-only preview, on fixtures or, for the account journey alone, against Glow's own development server; this directory's `README.md` has the walkthroughs and verified limits.
 
 ## Expo has changed — do not trust your training data
 
@@ -16,16 +16,18 @@ Run these from this directory on the pinned toolchain: Node 24.19.0 and npm 11.9
 
 ```bash
 npm ci --ignore-scripts                    # install exactly from package-lock.json
-npm start                                  # Expo dev server through the fixture-only wrapper
+npm start                                  # Expo dev server through the development-only wrapper
 npm run android                            # the same wrapper; opens an installed Android emulator
 npm run ios                                # the same wrapper; opens an installed iOS simulator
 npm run check                              # typecheck, lint and unit tests
 EXPO_OFFLINE=1 npm run check:expo          # SDK compatibility against the installed map
 EXPO_OFFLINE=1 npm run export:development  # development JS bundles in .work/native-export
 npm run test:rendered                      # fixture journeys rendered in Chromium (Playwright)
+npm run test:journey                       # the client against Glow's own server, without a browser (README, "The account journey")
+npm run test:journey:browser               # the six account screens on that server, in Chromium
 ```
 
-- `start`, `android`, `ios`, `check:expo` and `export:development` run `scripts/development.mjs`. It supplies `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture` and refuses any other value. `app.config.ts` rejects Expo CLI runs without them, so use the npm scripts rather than calling Expo directly.
+- `start`, `android`, `ios`, `check:expo` and `export:development` run `scripts/development.mjs`. It supplies `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture`, takes `EXPO_PUBLIC_GLOW_MODE=server` instead when it is set, and refuses any other value. `app.config.ts` rejects Expo CLI runs without them, so use the npm scripts rather than calling Expo directly.
 - Run `npm run check` before declaring a mobile change done. Add `check:expo`, `export:development` and `test:rendered` when the assignment needs rendering or export proof.
 - `test:rendered` needs the Chromium revision pinned by `@playwright/test`. In Claude Code cloud sessions, the preinstalled Chromium is a different revision, and `playwright install` must not be run there. The pinned-browser evidence therefore comes from hosted CI (Foundation, Mobile checks). A local run against another browser is informational only. **A CLI environment can provide the pinned browser** (Nathan's CLI agent in an open environment; OD-43, OD-57): when a prompt names one and authorizes it, `npx playwright install --with-deps chromium` and `npm run test:rendered` run there at the pinned revision, and CI's run stays the run of record. See `docs/operations/local-development.md`.
 
@@ -49,10 +51,15 @@ Change dependencies only when an assignment requires it.
 
 No EAS project, signing identity, store submission or over-the-air update is configured or authorized.
 
-- `app.config.ts` rejects any environment other than `GLOW_APP_ENV=development` with `EXPO_PUBLIC_GLOW_MODE=fixture`, and any EAS build profile other than `development`.
+- `app.config.ts` rejects any environment other than `GLOW_APP_ENV=development` with `EXPO_PUBLIC_GLOW_MODE` at `fixture` or `server`, `server` without a safe development origin, and any EAS build profile other than `development`. Both modes are development only.
 - The runtime refuses to render routes when `__DEV__` is false.
 - Do not run `eas` or `eas-cli` (build, submit, update), create an EAS project, add signing credentials or weaken these guards unless Nathan explicitly authorizes release work.
 - `export:development` produces development JavaScript bundles, not signed builds.
+
+## The two modes
+
+- **`fixture`** is the default: every screen, on samples inside the app. **`server`** is the account journey, on six screens, against Glow's own server. It has no sample: nothing that `src/account/root.tsx` or its screens import may reach one, and a new file in `src/app` goes into `src/account/routes.ts` as open or closed. Tests hold both.
+- **A sign-in is kept in the phone's secure storage and nowhere else** (AC1's brief, D7). Never log a token, a password, a code or an email address, or put one in a URL, an error or a test's output.
 
 ## Rules
 

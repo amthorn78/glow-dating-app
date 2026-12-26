@@ -74,8 +74,8 @@ All names in this table are **nonsecret**. The “where set” column identifies
 | `PORT` | Gunicorn artifact loopback TCP port | Default 8000; container smoke sets 8123 | Optional local/artifact CI; 1024–65535 only; no public bind |
 | `DJANGO_SETTINGS_MODULE` | Django module selection | Entry points `glow_api.settings`; static checker selects `glow_persistence.static_settings` | Script-managed local/CI; artifact rejects alternate settings |
 | `GLOW_APP_ENV` | Mobile build guard | Mobile example; wrapper defaults development | Required by app config, supplied by wrapper local/CI; release refused |
-| `EXPO_PUBLIC_GLOW_MODE` | Public fixture selector | Mobile example; wrapper defaults fixture | Required mobile config/runtime local/CI; client-safe, never secret |
-| `EXPO_PUBLIC_GLOW_API_BASE_URL` | Optional development HTTP origin | Commented mobile example / local Expo env | Optional local; unset for bundled fixtures; no live deployment meaning |
+| `EXPO_PUBLIC_GLOW_MODE` | Public development mode, `fixture` or `server` (AC1-B) | Mobile example; wrapper defaults fixture; `server` in App journey checks | Required mobile config/runtime local/CI; client-safe, never secret; both are refused in a release build |
+| `EXPO_PUBLIC_GLOW_API_BASE_URL` | Development HTTP origin | Commented mobile example / local Expo env; loopback in App journey checks | Required in `server` mode; unset for bundled fixtures; no live deployment meaning |
 | `EAS_BUILD_PROFILE` | Mobile build guard | EAS tooling if present | Unset/development only; preview/production rejected |
 | `GLOW_RENDERED_TESTS` | Enable internal web rendering target | Playwright child sets `1` | Browser tests only; absent in ordinary mobile/API runtime |
 | `EXPO_PUBLIC_PROJECT_ROOT` | Expo-injected config directory | Expo SDK during rendered tests | Accepted only with rendered flag and exact directory match; not a user credential |

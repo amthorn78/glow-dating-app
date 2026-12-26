@@ -119,8 +119,8 @@ No current template contains a deployment credential or real application target.
 | `GLOW_APP_ENV` | Mobile development-only build selection | Mobile development | Mobile build only | App Builder 1 | No | Future native release work; not an API variable |
 | `GLOW_RENDERED_TESTS` | `1` enables the internal web rendering harness | Playwright child process only | Mobile development test only | App Builder 1 | No | Existing fixture/development/release guards still apply; not an API variable |
 | `EAS_BUILD_PROFILE` | Mobile build profile | Unset or development only | Mobile build only | App Builder 1 | No | Verified EAS account, signing and release authorization |
-| `EXPO_PUBLIC_GLOW_MODE` | Public fixture mode | Mobile fixture only | Public client bundle | App Builder 1 | Public | No production preview activation |
-| `EXPO_PUBLIC_GLOW_API_BASE_URL` | Public validated development origin | Mobile optional | Public client bundle | App Builder 1 | Public | Explicit local development reachability only |
+| `EXPO_PUBLIC_GLOW_MODE` | Public development mode: `fixture`, the samples inside the app and the default, or `server`, the account journey against Glow's own server (AC1-B) | Mobile, development only | Public client bundle | App Builder 1 | Public | No production preview activation |
+| `EXPO_PUBLIC_GLOW_API_BASE_URL` | Public validated development origin: HTTPS, or HTTP on a private network, with no credentials or path | Mobile; needed in `server` mode, optional in `fixture` mode | Public client bundle | App Builder 1 | Public | Explicit local development reachability only |
 | `EXPO_PUBLIC_PROJECT_ROOT` | Expo-injected app-config directory, exact match only | Rendered harness only | Public development bundle | Expo SDK injection | Public | Requires `GLOW_RENDERED_TESTS=1`; arbitrary values rejected |
 
 The mobile `app.config.ts` rejects every other `EXPO_PUBLIC_*` variable. Normal
@@ -520,7 +520,7 @@ seeds its version 1, and refuses to be reversed once a later version exists. A s
 the next one, which applies at once, to the changes already counted too, and makes no member's catalog
 stale. **One exception (DM-120):** no publication brings back an account that a date under 18 has reset
 and that has a correction counted, of any of the birth details (SV2-L2). None is left to it, whatever
-`birth_date.corrections` says. **Before `birth_date.corrections` is raised above 1,** a known fault is closed
+`birth_date.corrections` says. **Before the console can lift this limit, or `birth_date.corrections` is raised above 1,** a known fault is closed
 first: an old command can move a corrected date back and take another correction (the
 [carried-items file](../planning/carried-to-later-items.md), "Carried to P07"). The code
 holds the limits below, which no publication can cross: one that tries is refused by the limit's name,

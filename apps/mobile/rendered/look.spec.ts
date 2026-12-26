@@ -347,10 +347,10 @@ test('a sign-out from each screen with the bar, then back, is account entry', as
   }
 });
 
-/** Text at 200%, as the earlier cases double it: React Native Web always reports the phone's setting as 1. */
+/** Text at 200%, as the earlier cases double it, and its letter spacing with it, as on Android: React Native Web always reports the phone's setting as 1. A title is an `h1`. */
 const scaleText = (page: Page, factor: number) => page.evaluate(by => {
-  const sizes = Array.from(document.querySelectorAll<HTMLElement>('#root div, #root input, #root button')).map(node => [node, parseFloat(getComputedStyle(node).fontSize), parseFloat(getComputedStyle(node).lineHeight)] as const);
-  for (const [node, size, line] of sizes) { node.style.fontSize = `${size * by}px`; if (line) node.style.lineHeight = `${line * by}px`; }
+  const sizes = Array.from(document.querySelectorAll<HTMLElement>('#root div, #root h1, #root input, #root button')).map(node => [node, parseFloat(getComputedStyle(node).fontSize), parseFloat(getComputedStyle(node).lineHeight), parseFloat(getComputedStyle(node).letterSpacing)] as const);
+  for (const [node, size, line, spacing] of sizes) { node.style.fontSize = `${size * by}px`; if (line) node.style.lineHeight = `${line * by}px`; if (spacing) node.style.letterSpacing = `${spacing * by}px`; }
 }, factor);
 /** Check 4: nothing visible is cut, leaves the page or lies over other words, and every target has its 48 points. */
 const layoutFaults = (page: Page) => page.evaluate(() => {
@@ -360,7 +360,7 @@ const layoutFaults = (page: Page) => page.evaluate(() => {
     const box = node.getBoundingClientRect();
     if (box.width < 48 || box.height < 48) found.push(`target ${box.width} by ${box.height}: ${name(node)}`);
   }
-  const words = [...document.querySelectorAll<HTMLElement>('#root div, #root button')].filter(shown)
+  const words = [...document.querySelectorAll<HTMLElement>('#root div, #root h1, #root button')].filter(shown)
     .filter(node => [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())).map(node => {
       const range = document.createRange(); range.selectNodeContents(node);
       return { node, box: range.getBoundingClientRect() };
@@ -398,11 +398,21 @@ test('at 320 points with text at 200%, no label is cut or overlaps and every tar
     await expect(screen(page, name)).toBeVisible();
     // At the usual size first: a target is at its smallest there.
     await expect.poll(() => layoutFaults(page), name).toEqual([]);
+    const title = page.getByRole('heading', { level: 1 }).filter({ visible: true }).first(), size = () => title.evaluate(node => parseFloat(getComputedStyle(node).fontSize)), usual = await size();
     await scaleText(page, 2);
+    expect(await size(), `${name}: the title is enlarged too`).toBe(2 * usual);
     await expect.poll(() => layoutFaults(page), name).toEqual([]);
     await scaleText(page, 0.5);
   };
   await large('account');
+  // The measure finds a title that is cut, by the page's width or by its own box.
+  for (const cut of [{ whiteSpace: 'nowrap', width: '60px' }, { height: '10px', overflow: 'hidden' }]) {
+    const title = screen(page, 'account').locator('h1').first(), words = (await title.innerText()).slice(0, 40), before = await title.getAttribute('style');
+    await title.evaluate((node, style) => { Object.assign((node as HTMLElement).style, style); }, cut);
+    expect(await layoutFaults(page)).toContain(`cut: ${words}`);
+    await title.evaluate((node, style) => { if (style === null) node.removeAttribute('style'); else node.setAttribute('style', style); }, before);
+    expect(await layoutFaults(page)).toEqual([]);
+  }
   await active(page, 'recover-access').click(); await large('recovery');
   await active(page, 'recovery-email').fill('alex@example.invalid');
   await active(page, 'recovery-submit').click(); await active(page, 'open-reset').click(); await large('reset-password');

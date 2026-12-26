@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
-// Expo's config loader needs the file's ending in this import.
+// Expo's config loader needs the files' endings in these imports.
+import { getDevelopmentConfig } from './src/config/development.ts';
 import { theme } from './src/theme/tokens.ts';
 
 // Expo embeds EXPO_PUBLIC_* values into client bundles. Only these reviewed
@@ -14,13 +15,18 @@ if (Object.keys(process.env).some((name) => name.startsWith('EXPO_PUBLIC_') && !
   throw new Error('Unreviewed public environment configuration is forbidden.');
 }
 
+const mode = process.env.EXPO_PUBLIC_GLOW_MODE;
 if (
   process.env.GLOW_APP_ENV !== 'development' ||
-  process.env.EXPO_PUBLIC_GLOW_MODE !== 'fixture' ||
+  (mode !== 'fixture' && mode !== 'server') ||
   (process.env.EAS_BUILD_PROFILE && process.env.EAS_BUILD_PROFILE !== 'development')
 ) {
   throw new Error('Glow foundation is development-only. Production and preview release builds are blocked.');
 }
+// The server mode has no samples to fall back on, so a missing or unsafe origin ends the build. The app checks it again.
+if (mode === 'server') getDevelopmentConfig({ isDevelopment: true, mode, apiOrigin: process.env.EXPO_PUBLIC_GLOW_API_BASE_URL });
+// The journey's harness exports the pages in one file: a page's own file would reload it, and meet the proof server's 404.
+const router: [string, { asyncRoutes: boolean }] | string = renderedTests && mode === 'server' ? ['expo-router', { asyncRoutes: false }] : 'expo-router';
 
 const config: ExpoConfig = {
   name: 'Glow Development',
@@ -33,10 +39,12 @@ const config: ExpoConfig = {
   scheme: 'glow-development',
   userInterfaceStyle: 'dark',
   backgroundColor: theme.color.bg.base,
-  plugins: ['expo-router', ['expo-image-picker', {
+  plugins: [router, ['expo-image-picker', {
     photosPermission: 'Choose a synthetic test photo for the private media preview.',
     cameraPermission: false, microphonePermission: false,
-  }]],
+  }],
+  // It keeps Android's backup away from what a sign-in leaves on the phone. Nothing here asks for a face.
+  ['expo-secure-store', { faceIDPermission: false }]],
   experiments: { typedRoutes: true },
   ios: { supportsTablet: true },
   android: { blockedPermissions: ['android.permission.RECORD_AUDIO'] },

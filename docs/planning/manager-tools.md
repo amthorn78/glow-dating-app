@@ -90,6 +90,9 @@ grep -hE '^(FAIL|ERROR):' "$O"/*.txt | sort | uniq -c
 
 - **Reversals of the manager's own:** in a copy for each, replace one passage that occurs exactly once, run the test modules it should break, and read which test fails. One that no test catches is a finding (App Manager 15 found one in SV5 B-C1 that way).
 
+- **The rendered suite,** split into parts that run side by side, one port each. A second configuration in the copy, never committed, takes the browser that is there: it spreads `playwright.config.ts`, and sets `use.launchOptions.executablePath` to `/opt/pw-browsers/chromium`, its own port in `baseURL` and in the web server's command and address, and its own `outputDir`. Each part has a `TMPDIR` of its own. Run it with `--trace off`. CI's run stays the run of record.
+- **Random sequences** for code that keeps state through failures: AC1-B's is in [the C2 trial](../ephemeral/2026-12-26-ac1-b-c2-trial.md) until that file is pruned.
+
 ## Check a records batch
 
 Save it outside the checkout, and run it at the repository's root with `python3 -I` before each records commit. It lists the relative links that lead nowhere (17 old ones stand), each mistake that [GAPP-PF02](../pf-canon/GAPP-PF02-Manager-Practice-Rules.md) places nowhere (PF02-R69; none is expected), and each count in its section 6 that differs from its list. Then `git diff --check`, and the handoff's size, under 5,000 bytes.

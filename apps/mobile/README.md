@@ -1,6 +1,6 @@
 # Glow native development foundation
 
-An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Production authentication, interactions, messaging, provider uploads, persistence and HDE connections remain unavailable.
+An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** sign-up, the mailed code, sign-in, recovery and sign-out against Glow's own server ("The account journey" below). Nothing is served to anyone.
 
 ## Reproduce
 
@@ -13,9 +13,9 @@ npm run check:expo
 npm start
 ```
 
-The `start`, `android`, and `ios` scripts explicitly select development fixture mode when unset. They reject any request for a different mode. On a suitably equipped workstation, `npm run android` or `npm run ios` opens the installed emulator/simulator. Native runtime and device acceptance have not yet been performed. Consumer web delivery is outside scope; only iOS/Android are configured. React DOM/web packages are pinned Router peers, not a web product.
+The `start`, `android`, and `ios` scripts explicitly select development fixture mode when unset. They also take `EXPO_PUBLIC_GLOW_MODE=server`, the account journey, and reject any other mode. On a suitably equipped workstation, `npm run android` or `npm run ios` opens the installed emulator/simulator. Native runtime and device acceptance have not yet been performed. Consumer web delivery is outside scope; only iOS/Android are configured. React DOM/web packages are pinned Router peers, not a web product.
 
-The earlier nonpersistent API layout transport remains available for smoke checks. Since P05.2 no screen mounts a loader for it, so setting `EXPO_PUBLIC_GLOW_API_BASE_URL` for `npm start` changes no screen. `app.config.ts` still allows the name, and the root smoke script checks an origin with the same rules (`src/config/development.ts`). It is set as follows after starting the isolated API:
+The earlier nonpersistent API layout transport remains available for smoke checks. Since P05.2 no screen mounts a loader for it, so setting `EXPO_PUBLIC_GLOW_API_BASE_URL` for `npm start` in `fixture` mode changes no screen. `app.config.ts` still allows the name, and the root smoke script checks an origin with the same rules (`src/config/development.ts`). It is set as follows after starting the isolated API:
 
 ```sh
 EXPO_PUBLIC_GLOW_API_BASE_URL=http://127.0.0.1:8000 npm start
@@ -37,7 +37,8 @@ Use `http://10.0.2.2:8000` for the Android emulator's host loopback. A physical 
 - `src/discovery`: bounded in-memory recommendation and broader-discovery composition, current per-candidate eligibility, continuation/adoption guards and shared fictional source corpus. See [discovery semantics](../../docs/architecture/discovery-fixtures.md).
 - `src/interactions`: current-session fixture commands, immutable-receipt retry, committed consumption, participant-scoped matches and revocation. The Python domain remains authoritative; this presentation substitute follows shared contract cases.
 - `src/chat`: P06.2 C2's conversation list, conversation and composer on an in-process chat fixture behind the `ChatTransport` interface, with the generated validators as the boundary. No network client, API URL, socket or provider package; see the P06.2 C2 walkthrough below.
-- `src/config/development.ts`: explicit fixture configuration and origin validation.
+- `src/config/development.ts`: the two development modes and origin validation.
+- `src/api` and `src/account`: the client of Glow's own server, the custody of a sign-in and the six screens of `server` mode; see "The account journey" below.
 - `app.config.ts` and `src/app/_layout.tsx`: build-config and runtime development guards; the layout's predicate is `src/config/release-guard.ts`, so a unit test covers it.
 
 Recommended and broader discovery use finite queues with accessible browsing controls, explicit refresh and honest exhaustion. Each mode preserves its own progress; switching modes does not reset it. Browsing records no like or pass, and no chat action is available. Portraits are synthetic placeholders, not real people. The colours, text styles, logo and icons are the brand's, which Nathan has approved tentatively (BD-12); see "The look" below.
@@ -65,9 +66,31 @@ The file's header names the commit, the source's SHA-256 and its own body's, so 
 
 The font and icon packages are not dependencies. `react-native-svg` draws the logo, the icons and the field behind a missing portrait. It has native code, so a phone needs a new development build. The rendered cases are in `rendered/look.spec.ts`; no phone has shown any of this yet (P09.2). Hashes and checks are in the [AC1-A record](../../docs/testing/evidence/2026-12-25-ac1-a-look.md).
 
+## The account journey (`server` mode)
+
+`EXPO_PUBLIC_GLOW_MODE=server`, with the origin of a development server in `EXPO_PUBLIC_GLOW_API_BASE_URL`, mounts a second root (`src/account/root.tsx`): six screens, on `/`, `/account`, `/verify`, `/recovery` and `/reset-password`, and no sample back-end. One screen is open at a time, and the step the person is at says which (`src/account/routes.ts`). Every other address is closed, and a link from outside opens `/`.
+
+| Module | What it does |
+|---|---|
+| `src/api/transport.ts` | One origin, JSON only, a time limit longer than the server's own, no redirect followed, no cookie |
+| `src/api/sign-in-answers.ts` | The closed decoder of the sign-in service's answers. Glow's own routes go by the generated validators |
+| `src/account/vault.ts`, `phone-store.ts` | Secure storage: `glow.session.1` to `.4`, each open or waiting to end, and `glow.code`. A write that fails is wanted still |
+| `src/account/sessions.ts` | One refresh at a time, stored before it is used; a sign-out that only the server's refusal of the refresh token finishes |
+| `src/account/account.ts`, `copy.ts` | Each step, and what a screen says after each answer |
+
+The client imports no React Native. It is given its request function, its secure store, its clock and the news that the app is in front, so Node's test runner runs all of it (`src/api/*.test.ts`, `src/account/*.test.ts`). On the web, which is the harness alone, a stand-in in memory takes the place of secure storage (`secure-store.web.ts`), so a reload signs out.
+
+**Two runs against the real server,** the proof's `composed-serve` on a throwaway database; [local development](../../docs/operations/local-development.md) has the commands, and App journey checks runs both in CI. Neither is part of `npm test`.
+
+- **`npm run test:journey`** shows what a page cannot: a restart, 300 seconds by the app's clock, a lost answer, ten requests at once, a sign-out that finishes later, and a stop at each point of a sign-in, a refresh and a sign-out.
+- **`npm run test:journey:browser`** walks the six screens in Chromium, with every other address closed, what is said after each answer, and the layout at 320 points with text at 200%. `playwright.journey.config.ts` is its configuration.
+- **`npm run test:journey:bundles`** reads the exports made in `server` mode: both phones' have the phone's secure store, and not the stand-in.
+
+**Not proven:** a phone. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's copy pass's, with a few of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) lists them.
+
 ## Release exclusion and verification
 
-`app.config.ts` rejects any environment except `GLOW_APP_ENV=development` with `EXPO_PUBLIC_GLOW_MODE=fixture`; it also rejects EAS profiles other than `development`. The runtime refuses to render routes when React Native `__DEV__` is false. No EAS project, signing identity, application bundle ID, production profile or store distribution is configured. These are guardrails in this foundation, not a certification of a future release pipeline.
+`app.config.ts` rejects any environment except `GLOW_APP_ENV=development` with `EXPO_PUBLIC_GLOW_MODE` at `fixture` or `server`; it also rejects `server` without a safe origin, and EAS profiles other than `development`. The runtime refuses to render routes when React Native `__DEV__` is false. No EAS project, signing identity, application bundle ID, production profile or store distribution is configured. These are guardrails in this foundation, not a certification of a future release pipeline.
 
 ```sh
 npm run export:development

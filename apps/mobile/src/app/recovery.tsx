@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
+import { RecoveryScreen } from '../account/screens';
 import { Text } from '../components/primitives';
 import { Button, Field, styles } from '../components/ui';
+import { isServerMode } from '../config/development';
 import { useOnboarding } from '../onboarding/context';
 import { FixtureOutcomeControl, OnboardingScreen } from '../onboarding/shell';
 import type { FixtureOutcome } from '../onboarding/store';
 
-export default function RecoveryScreen() {
+function FixtureRecoveryScreen() {
   const { state, store } = useOnboarding();
   const [email, setEmail] = useState('');
   const [outcome, setOutcome] = useState<FixtureOutcome>('success');
@@ -19,3 +21,5 @@ export default function RecoveryScreen() {
     <FixtureOutcomeControl value={outcome} onChange={setOutcome} />
   </OnboardingScreen>;
 }
+
+export default isServerMode() ? RecoveryScreen : FixtureRecoveryScreen;

@@ -18,7 +18,10 @@ test('the logo keeps the shapes of the brand\'s file', () => {
 test('one module draws, with shapes alone: nothing of the drawing package that reads a file or an address is used', () => {
   const users = files(join(APP, 'src')).filter(file => !file.endsWith('.test.ts') && /['"]react-native-svg/.test(readFileSync(file, 'utf8')));
   assert.deepEqual(users.map(file => relative(APP, file)), ['src/components/vectors.tsx']);
-  const imported = /import Svg, \{([^}]+)\} from 'react-native-svg';/.exec(readFileSync(users[0]!, 'utf8'))![1]!;
+  const source = readFileSync(users[0]!, 'utf8');
+  // The one import that is read below is the only one, whatever form a second would take.
+  assert.equal(source.match(/['"`]react-native-svg/g)?.length, 1);
+  const imported = /import Svg, \{([^}]+)\} from 'react-native-svg';/.exec(source)![1]!;
   assert.deepEqual(imported.split(',').map(name => name.trim()), ['Circle', 'Defs', 'G', 'Line', 'Path', 'RadialGradient', 'Rect', 'Stop']);
 });
 

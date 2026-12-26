@@ -137,6 +137,25 @@ step 5's command says why), `database_not_ready`, `port_unavailable`, `address_i
 `server_unreachable`. `worker_ended` means the worker stopped by itself, and the command with it.
 The phone's photo upload has no way in yet: AC2 needs one.
 
+**The app's account journey** (AC1-B) runs on these two commands, from `apps/mobile/`. Export its
+pages with the address that the server will answer on, start `composed-serve` with
+`--pages ../../apps/mobile/.work/journey-pages`, then run either of its two runs:
+
+```bash
+GLOW_RENDERED_TESTS=1 EXPO_OFFLINE=1 EXPO_PUBLIC_GLOW_MODE=server EXPO_PUBLIC_GLOW_API_BASE_URL=http://127.0.0.1:8081 npm run export:journey
+```
+
+```bash
+GLOW_JOURNEY_ORIGIN=http://127.0.0.1:8081 GLOW_JOURNEY_CODE_PORT=8082 GLOW_JOURNEY_PYTHON=<dir>/bin/python GLOW_JOURNEY_LEDGER=<private file> npm run test:journey
+```
+
+`GLOW_JOURNEY_PYTHON` is the interpreter with the proof's lock; the runs start `composed-code` with
+it. The ledger holds every token, password, code and address of the run: keep it in a private
+directory, and delete it after. `npm run test:journey:browser`, with the same four names, walks the
+six screens in Chromium, where the note on the pinned revision below applies. The server allows one
+address 20 sign-ups a minute, so leave a minute between two runs. No step of either needs a secret,
+and `README.md` in `apps/mobile` says what each shows.
+
 ### Run the outbox worker locally
 
 Use the same isolated server interpreter and disposable, already migrated proof database
@@ -167,7 +186,7 @@ cp .env.example .env
 npm start
 ```
 
-The development wrapper defaults to `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture`. Expo loads mobile dotenv using its own tooling; the wrapper/runtime guards still reject release modes. Leave `EXPO_PUBLIC_GLOW_API_BASE_URL` unset for the bundled fixture experience. A simulator smoke connection may use the example loopback origin; physical-device reachability is unproven, and the API still binds only loopback. The public-origin parser accepting private HTTP does not make that server reachable over a LAN.
+The development wrapper defaults to `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture`, and also takes `EXPO_PUBLIC_GLOW_MODE=server` with an origin in `EXPO_PUBLIC_GLOW_API_BASE_URL`: the account journey against Glow's own server, development only (AC1-B). Expo loads mobile dotenv using its own tooling; the wrapper/runtime guards still reject release modes. Leave `EXPO_PUBLIC_GLOW_API_BASE_URL` unset for the bundled fixture experience. A simulator smoke connection may use the example loopback origin; physical-device reachability is unproven, and the API still binds only loopback. The public-origin parser accepting private HTTP does not make that server reachable over a LAN.
 
 ## Checks
 
@@ -248,4 +267,4 @@ If a tool is missing or has the wrong version, the Setup script did not produce 
 
 **Rendered tests.** The container's preinstalled Chromium (`/opt/pw-browsers`) was revision 1243 on 26 October 2026 [Corrected by M05, finding 35: this said revision 1194; the M05 session found `chromium-1243` only], while `@playwright/test` 1.62.1 expects revision 1234, and the Playwright download host is not on the allowlist. Never run `playwright install` in the cloud container. Rendered acceptance comes from hosted CI (Foundation, Mobile checks). A local run against the preinstalled browser, through an uncommitted configuration, is informational only. **Playwright and similar tool support can be implemented via CLI environments** (OD-57): in Nathan's CLI agent's open environment (OD-43), a prompt may authorize installing the pinned Chromium and running `npm run test:rendered` at the pinned revision; CI's run stays the run of record.
 
-**Other limits.** The container has no Docker daemon, so the API artifact checks also rely on hosted CI; a CLI environment can provide one (OD-57).
+**Other limits.** The container has Docker installed, and no daemon runs in it until a session starts one by hand. A session does so only when its prompt allows a throwaway database, as AC1-B's did (25 December 2026). The API artifact checks still rely on hosted CI; a CLI environment can run them (OD-57).
