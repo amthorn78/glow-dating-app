@@ -4,12 +4,13 @@
 - **Why:** OD-114, OD-115; PF01 1.25, §8 ("Design system"): the brand adds a screen before the item that builds it. AC2-B's prompt waits for part A, and AC3's brief for part B. It runs beside the current code item (OD-75, D-06).
 - **Start:** Nathan starts a new session in `Glow App - No Stream` and pastes the text below the line. It writes in `amthorn78/glow-docs` alone, under `docs/brand/README.md`'s own process.
 - **Model and reasoning setting:** **TypeSafe v9: Opus 5.6 at high.** Effort score 2.23 (confidence 0.62); level probabilities low 0.00, medium 0.11, high 0.56, extra high 0.32, max 0.01. Ultracode off, P(on) 0.01. Model probabilities Fable 5.2 0.03, Opus 5.6 0.65, Sonnet 5.6 0.32, Haiku 5.5 0.00 (confidence 0.53). Forty cells, computed from the three answers: Fable 5.2 at low 0.000, Fable 5.2 at medium 0.003, Fable 5.2 at high 0.017, Fable 5.2 at extra high 0.010, Fable 5.2 at max 0.000, Fable 5.2 at low with ultracode 0.000, Fable 5.2 at medium with ultracode 0.000, Fable 5.2 at high with ultracode 0.000, Fable 5.2 at extra high with ultracode 0.000, Fable 5.2 at max with ultracode 0.000, Opus 5.6 at low 0.000, Opus 5.6 at medium 0.071, Opus 5.6 at high 0.360, Opus 5.6 at extra high 0.206, Opus 5.6 at max 0.006, Opus 5.6 at low with ultracode 0.000, Opus 5.6 at medium with ultracode 0.001, Opus 5.6 at high with ultracode 0.004, Opus 5.6 at extra high with ultracode 0.002, Opus 5.6 at max with ultracode 0.000, Sonnet 5.6 at low 0.000, Sonnet 5.6 at medium 0.035, Sonnet 5.6 at high 0.177, Sonnet 5.6 at extra high 0.101, Sonnet 5.6 at max 0.003, Sonnet 5.6 at low with ultracode 0.000, Sonnet 5.6 at medium with ultracode 0.000, Sonnet 5.6 at high with ultracode 0.002, Sonnet 5.6 at extra high with ultracode 0.001, Sonnet 5.6 at max with ultracode 0.000, Haiku 5.5 at low 0.000, Haiku 5.5 at medium 0.000, Haiku 5.5 at high 0.000, Haiku 5.5 at extra high 0.000, Haiku 5.5 at max 0.000, Haiku 5.5 at low with ultracode 0.000, Haiku 5.5 at medium with ultracode 0.000, Haiku 5.5 at high with ultracode 0.000, Haiku 5.5 at extra high with ultracode 0.000, Haiku 5.5 at max with ultracode 0.000. Sent 2026-12-26T14:57:45Z. Nathan picks the cell.
+- **Given to Nathan** on 26 December 2026, with `5d9cd3771d0b6e070cc7eb043f9fd32cfd4d3e9e` for its commit.
 - **If no report arrives:** nothing else stops. AC2-B's prompt waits.
 - **Deletion condition:** prune after AC2-B's and AC3's prompts have taken up what it drew.
 
 ---
 
-You are the brand session for Glow, started by Nathan Amthor. You extend Glow's interface standard in `amthorn78/glow-docs`, `docs/brand/`, for two directions he gave on 26 December 2026. You write no application code.
+You are the brand session for Glow, started by Nathan Amthor. You extend Glow's interface standard in `amthorn78/glow-docs`, `docs/brand/`, for two directions he gave on 26 December 2026. Nathan asks you for these changes in `docs/brand/`, as one draft pull request. You write no application code.
 
 **What he said:**
 
@@ -20,7 +21,7 @@ You are the brand session for Glow, started by Nathan Amthor. You extend Glow's 
 
 1. Check that both repositories are here: `amthorn78/glow-docs`, which you change, and `amthorn78/glow-dating-app`, which you only read. If one is missing, stop and tell Nathan.
 2. List the names, never the values, of the environment's variables. If `DATABASE_URL`, `HD_API_KEY`, `GEO_API_KEY` or a name that starts with `STREAM` is there, stop and tell Nathan.
-3. In `glow-docs`, read `docs/brand/README.md` first and follow "How a change is made". Then read whole: `interface.md`, `brand-foundation.md`, `voice-and-copy.md`, `visual-language.md`, `decisions.md` and `brand-check.md`; and in `docs/ephemeral/brand/` the copy drafts, the copy pass and the prototype notes.
+3. In `glow-docs`, read `docs/brand/README.md` first and follow "How a change is made". Then read whole: `interface.md`, `brand-foundation.md`, `voice-and-copy.md`, `visual-language.md`, `decisions.md` and `brand-check.md`; and in `docs/ephemeral/brand/` the copy drafts (version 1.1), the copy pass and the prototype notes.
 4. In `glow-dating-app`, at commit `<commit>`, read:
    - `docs/continuity/dev-manager/reviews/2026-12-26-owner-direction-connection-system-and-sign-up.md`, sections 1 to 3 and 6: his words, the steps and the four presets he approved;
    - `docs/planning/ac2-onboarding-to-a-visible-profile.md`: the Outcome, D3, D6, D9 to D12, D14 and D15;
@@ -64,5 +65,5 @@ Give Nathan one short message to carry to App Manager 18:
 - for each of the eight points: where it stands, and whether he approved it;
 - his answers, word for word, with their row numbers;
 - the lines of member-facing text that are still drafts;
-- anything in the app's two documents that your drawing shows to be wrong or missing;
+- anything in the app's documents that your drawing shows to be wrong or missing;
 - what you did not do.

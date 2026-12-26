@@ -20,11 +20,12 @@ This file only routes: the current item, what happens next and who waits on whom
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
 | App Manager 18 | Nathan, then Dev Manager 10 | He carries DM-131 and relays the answer | Nothing until his words or its report |
+| App Manager 18 | Nathan, then the brand's session | He starts it from the request and relays its report | Only AC2-B's prompt waits |
 
 ## Next actions
 
 1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 1. **Now:** [DM-131](../ephemeral/2026-12-26-dm-131-sv2-s-brief.md), its first read. **Then:** its words, and SV2-S's prompt. No prompt before the read (D-07).
-   - **Beside it (D-06):** the brand draws the new sign-up. [The request](../ephemeral/2026-12-26-brand-sign-up-and-connections-prompt.md) goes to Nathan in the next message, alone (OD-29), with its commit filled in. AC2-B's prompt waits for it.
+   - **Beside it (D-06):** the brand draws the new sign-up. [The request](../ephemeral/2026-12-26-brand-sign-up-and-connections-prompt.md) was given to Nathan on 26 December, in a message of its own (OD-29). AC2-B's prompt waits for it.
    - **After it, AC2:** [its brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 2, approved (DM-130). Revision 3 reads the code again after SV2-S's merge; then AC2-A's prompt. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
