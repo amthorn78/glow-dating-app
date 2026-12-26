@@ -232,3 +232,26 @@ In the brief's words (D8): "An answer shows the priorities"; "The zero rule now 
 - **Two places that call the seed do so outside `migrate`:** the profile case runs both directions on the real tables, in transactions it rolls back.
 - **Deviations:** the branch's name; the commands named above that ran outside the empty environment; and the parts' commits. Part 4 was committed before parts 2 and 3, and the offline tests of part 2 came with part 3.
 - The reversals ran with SV2-S's own cases, not the whole suites.
+
+## Manager verification of SV2-S (26 December 2026)
+
+App Manager 18 read every change to the server's code, the two migrations, the contract and the guides, and the changes to the earlier database cases and their support, at the code head, `24a3f9b`, against the brief's revision 2, DM-131 and the prompt. The new cases and offline tests were run and tried with reversals, not read line by line. **The manager finds each decision of the brief in the code, only owned paths changed, and no earlier assertion weakened but those that state the old rule on words.** The branch is merged into the manager branch.
+
+- **The run of record,** 51975035211: a push of `24a3f9b`, first attempt, fourteen of fourteen jobs, "Application checks passed". The counts, read from the jobs' logs and result files, are the record's: 1123, 528, 66 and 648 tests, the contract package's 1177, the app's 853 and 116; ordering 56, 108 and 66, identity 55, profile 120, discovery 81, chat 80, composed 56. No case failed, and no scan of the profile, discovery or composed suite found a secret or a private value.
+- **The trusted classifier:** `"full": true`. **The diff:** 47 files, each an owned path, 42 of them not Markdown.
+- **Run again by the manager,** on a checkout of `24a3f9b`, with no database: the API's 1123 tests, the proof's 528 and the contract's 66; `makemigrations --check`; lint, format and types on the API and the proof; the contract package's 1177 and the app's 853 with its types and lint; and a second `npm run generate`, which changed nothing. All pass.
+- **The manager's own reversals,** twelve, offline, each in a copy. **Eleven fail a test:** the catalog's version not taken with a written set; no refusal for a missing preferences row; the set written in another order; a member's own priorities called Glow's at the first answer; the number one lost; the answers offered in the setting's order; the pointer's version not given back by the reversal; a saved set that matches and is not followed; a lapse that the edit finds without an event of its own; the preferences read without a lock; and the two columns not stored. **The twelfth changes nothing that can happen:** the new read without its check for a profile, since a member with no profile has no preferences row either, and is refused for that.
+- **The open point, "A chosen set that comes to match by itself":** the manager ran the story on the code, offline, and it is as the record says. The question is in DM-132.
+
+**What the session addresses to the manager:**
+
+| Point | The manager's answer |
+|---|---|
+| Should a set that the member chose stay theirs once it comes to match? | **To the Dev Manager** (DM-132) |
+| `test_every_binding_of_a_label_name_is_pinned`, a test that no list named | **Right to change:** it holds a digest of the values that a case named by the brief goes through |
+| `profile_suite.used_database_reasons`, a place that the brief does not name | **Right to change,** and no weaker: it now asks for a version that no seed wrote, so any publication by staff still counts |
+| A pick limit of 1 on "looking for" can be published | **Carried** to P07 |
+| `starting_answer` has no constraint in the table | **A stated limit.** The review is asked to judge it |
+| Some commands ran outside the empty environment; the parts were committed in another order | Noted. No forbidden name was present, and no value was read |
+
+**A pull request that is not the manager's:** number 76 was opened from this session's branch at 16:37:54 UTC, not as a draft, under Nathan's account. The session says that it opened none. It names `5d8b29a`; its run 51976548570 passed, and Codex completed a code review of that commit with no finding. It is not used for the merge, since the manager's pull request carries the same commits with the records.

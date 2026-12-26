@@ -1,7 +1,7 @@
 # SV2-S — Sign-up's answers, and what they start a member with
 
 - **Work ID:** SV2-S (PF01 1.25, §8, "Server slices"; OD-114).
-- **Status: brief, revision 2, 26 December 2026, by App Manager 18.** Dev Manager 10 approved revision 1 with BR1 to BR8 ([DM-131](../continuity/dev-manager/reviews/2026-12-26-dm-131-sv2-s-brief.md), `8ad6853`). This revision holds its words as given, and the manager read it whole after they went in, so it needs no further read. [The prompt](../ephemeral/2026-12-26-sv2-s-prompt.md) follows from it.
+- **Status: brief, revision 2, 26 December 2026, by App Manager 18.** Dev Manager 10 approved revision 1 with BR1 to BR8 ([DM-131](../continuity/dev-manager/reviews/2026-12-26-dm-131-sv2-s-brief.md), `8ad6853`). This revision holds its words as given, and the manager read it whole after they went in, so it needs no further read. [The prompt](../ephemeral/2026-12-26-sv2-s-prompt.md) follows from it. **Built on 26 December 2026** ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md)); one question on D2 is with the Dev Manager (DM-132), and the exact-head review follows.
 - **Owner:** Nathan Amthor, by OD-114. **Manager:** App Manager 18. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential.
 - **Starting point:** `main` at `046d581` (PR75). Every line cited below was read there.
 - **Nathan's decisions,** 26 December 2026: what sign-up asks, the four presets and what each raises, orientation's list, and whom a member starts with (OD-114, *"approve all"*). [The Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-connection-system-and-sign-up.md) has his words and the tables he approved. "Carried to SV2-S's brief" in [the carried-items file](carried-to-later-items.md) has the list this brief takes up.
@@ -194,3 +194,5 @@ Full scope: code, two migrations and the contract.
 - **Revision 1** (26 December 2026, App Manager 18, `5d9cd37`): the brief, for the Dev Manager's first read as DM-131.
 - **DM-131** (26 December 2026, `8ad6853`): approved, with BR1 to BR8. The Dev Manager tried D1 to D7 on a copy.
 - **Revision 2** (26 December 2026, App Manager 18): its 26 pairs for this file, by script, each old passage found once. `OwnProfile` may be `visible` without words (D5, D7); each of the two starting points goes by its own rule (D2, check 3); the carried entries that fall due; and the earlier tests from the trial.
+- **The implementation session** (26 December 2026, from the prompt at `70eb1bb`): code head `24a3f9b`, run 51975035211, fourteen of fourteen jobs. The manager verified it and merged it into its branch ([the record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md)).
+- **DM-132** (26 December 2026): whether a set that the member chose, and that comes to match their answers later, goes with them (D2). Awaited.
