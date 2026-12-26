@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (26 December 2026; SV2-S's correction C1 is with Nathan)
+# Current handoff — App Manager 18 (26 December 2026; SV2-S's exact-head review is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then C1's session | He starts it from [its prompt](../ephemeral/2026-12-26-sv2-s-c1-prompt.md) and relays its report | Nothing until his words or its branch |
+| App Manager 18 | Nathan, then the review session | He starts it from [its prompt](../ephemeral/2026-12-26-sv2-s-review-prompt.md) and relays its report | Nothing until his words: it pushes no branch |
 
 ## Next actions
 
-1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 3 (DM-131, DM-132). Built and verified ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md); code head `24a3f9b`). **Now:** [correction C1](../ephemeral/2026-12-26-sv2-s-c1-prompt.md) (DM-132, BS2). **Then:** the manager's verification; [the exact-head review](../ephemeral/2026-12-26-sv2-s-review-prompt.md), as revision 2, on the new head; the Dev Manager's pre-merge read (BS9, BR8); the merge.
+1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 3 (DM-131, DM-132). Built and verified ([its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md); code head `f091ff7`, after correction C1). **Now:** [the exact-head review](../ephemeral/2026-12-26-sv2-s-review-prompt.md), revision 2. **Then:** any correction; the Dev Manager's pre-merge read (BS9, BR8); the merge.
    - **Beside it (D-06), done:** the brand drew all of AC2's pages and AC3's screens, and Nathan approved them (glow-docs `49e6426` and `fa14795`; BD-14 to BD-25). What they leave open is in the carried-items file, for AC2's revision 3 and AC3's brief.
    - **After it, AC2:** [its brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 2, approved (DM-130). Revision 3 reads the code again after SV2-S's merge; then AC2-A's prompt. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
@@ -33,4 +33,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (26 December 2026)
 
 - **Open PRs:** 77, the manager's draft for SV2-S. A stray one, 76, is closed unmerged (OD-117).
-- **Remote branches, seven:** `main` (`046d581`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`e676886`, merged); `claude/great-volta-0zkdsu` (`5d8b29a`, SV2-S's, merged into the manager's); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).
+- **Remote branches, eight:** `main` (`046d581`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`e676886`, merged); `claude/great-volta-0zkdsu` (`5d8b29a`) and `claude/gallant-albattani-nspfmz` (`e58db96`), SV2-S's and C1's, both merged into the manager's; `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged, no further use).

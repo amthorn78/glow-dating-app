@@ -373,8 +373,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-15 | 26 Dec 2026 | accuracy | A standing line of Implementation Control still said that the register's copy holds OD-01 to OD-110, after the syncs that added OD-111 to OD-116. Their read-backs did not search for the old last direction. Breaks PF02-R11, a repeat | App Manager 18, on searching for "OD-01 to" for OD-117's sync; corrected in it |
 | AM18-16 | 26 Dec 2026 | completeness | DM-132 recommended the weaker of two ways, and said that a page could hardly explain the other. A page that Nathan had approved that day already explains it. The manager noted that drawing's findings in the same batch, and did not search its words for the question. Breaks PF02-R59, a repeat | Dev Manager 10, DM-132 (BS1) |
 | AM18-17 | 26 Dec 2026 | process | Logged AM18-10 and AM18-13, which reached Nathan, without the section that this log asks for. Breaks PF02-R69, a repeat | Dev Manager 10, DM-132 (BS5) |
+| AM18-18 | 26 Dec 2026 | follow-through | The review log's row for Dev Manager 10 still gave BQ as the next label after DM-130, DM-131 and DM-132 were recorded, each in its own row. Breaks PF02-R02, a repeat | App Manager 18, on finding the same old line in Notion and searching the repository for it |
 
 ## App Manager 18
+
+### AM18-18 — The next label, left behind in one of its homes (follow-through)
+
+- **What happened:** three batches recorded the Dev Manager's answers and moved the next label in the handoff. The session's own row in the review log says it too, and stayed at BQ.
+- **Caught by:** App Manager 18, two batches later.
+- **Effect:** none: each relay message named the right label.
+- **Correction:** the row.
+- **Prevention:** PF02-R02 stands. The search for a consultation's records includes "labels start at".
 
 ### AM18-16 — A question about a page, asked without reading the page (completeness)
 

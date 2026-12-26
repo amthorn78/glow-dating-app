@@ -473,6 +473,7 @@ From the delta review of SV2-R's correction C1 (its [record](../testing/evidence
 - **[Taken by SV2-L, `eb75c57`]** **`proofs/postgres-ordering/glow_ordering_proof/profile_cases.py`** (nit 2): `_photo_snapshot` does not read a photo's restriction reference, removal time, detection or position, its media-object rows, or the account's `eligibility_version`, and counts audit rows and events rather than comparing them.
 - **[Taken by SV5 A1, `a376f06`]** **`proofs/postgres-ordering/glow_ordering_proof/profile_support.py` and the proof's README** (nit 3): the ledger's docstring, and the README's sentence, leave out that `add_bytes` also holds the whole text of printable ASCII bytes.
 - **[Taken by SV5 A1, `a376f06`]** **`services/api/tests/test_profile_recompute.py`** (nit 4): `_clones` misses a key cleared by tuple unpacking, `_state.adding = True`, and `force_insert` passed through `**kwargs`.
+- **`services/api/tests/test_sign_up_offline.py`** (SV2-S C1's verification, 26 December 2026): no test has a "looking for" set of the member's own that matches their answers by itself, sent back in a save about gender while the field may not be narrowed. The brief's D4 takes it, whoever chose it, and the code does. Tied to the mark, that rule still passes every offline test.
 
 ## Carried to the next change to the Foundation workflow (DM-59)
 

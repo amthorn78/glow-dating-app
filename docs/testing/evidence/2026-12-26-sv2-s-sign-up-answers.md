@@ -410,3 +410,22 @@ The scans of the identity, profile, discovery, chat and composed suites were cle
 - **A member whose own set has come to match** cannot join the two by saving the same set again (BS3).
 - **Not every file was read whole,** as the prompt asks. The code that changed, the brief, DM-132, this record, the API's and the contract's READMEs and `test_sign_up_offline.py` were, but for parts of `operations.py` and `contract.py` that C1 does not touch. Of `models.py`, `profile_cases.py`, `discovery_support.py`, the other three test files, the two guides and the proof's README, the parts that name this work were read, found by search.
 - **The empty environment:** the tests, the checks, the installs, `npm`, the push and every process that met a database ran under `env -i` with their own variables. Some reading Git commands, `gh`, file commands and the scripts that made the edits ran in the session's own shell, in which none of the forbidden names was present.
+
+## Manager verification of SV2-S C1 (26 December 2026)
+
+App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line, with its tests, its case and this record's section, against DM-132's BS1 to BS3, the brief's revision 3 and the prompt. **The code does what BS2's table says, in each of its six rows, and no more; only owned paths changed; and no earlier assertion moved that the prompt does not name.** The branch is merged into the manager branch.
+
+- **The run of record,** 51984389526: a push of `f091ff7`, first attempt, fourteen of fourteen jobs, "Application checks passed". The counts, read from the jobs' logs and result files, are the record's: 1131, 528, 66 and 648 tests, the contract package's 1177, the app's 853 and 116; ordering 56, 108 and 66, identity 55, profile 121, discovery 81, chat 80, composed 56. No case failed, and no scan found a secret or a private value.
+- **The trusted classifier:** `"full": true`. **The diff:** 19 files, each an owned path.
+- **Run again by the manager,** on a checkout of `f091ff7`, with no database: the API's 1131 tests, the proof's 528 and the contract's 66; `makemigrations --check`; lint, format and types on the API; the contract package's 1177 and the app's 853; and a second `npm run generate`, which changed nothing. All pass.
+- **The manager's own reversals,** eight, offline, each in a copy. **Six fail a test:** everyone keeps the mark; a wider set counts as the answers; the mark that a save can set and never clear; a saved set that never goes with the answers again; a set of the member's own that joins once an answer matches it; and a read that goes by whether the sets were saved.
+  - **One changes nothing that can happen:** the first answer going by the mark too, since no mark is set before it.
+  - **One shows a missing test:** D4's rule tied to the mark passes every offline test. The brief takes back a set that holds just the answers, *whoever chose it*. No test has one of the member's own while the field may not be narrowed. The manager ran that story on the code: the save about gender is taken, and the set and its mark stay.
+
+| Point | The manager's answer |
+|---|---|
+| Three sentences of `data-model.md` that C1 left behind | **Corrected by the manager,** in the commit that holds this section |
+| The missing test of D4 for a set of the member's own | **Carried** to the next change to `test_sign_up_offline.py`: the code is right, no acceptance check rests on it, and it is no security boundary. The review is asked to judge that |
+| Files read in part, and commands outside the empty environment | Noted. No forbidden name was present, and no value was read |
+
+**Next:** the pull request's run and Codex; [the exact-head review](../../ephemeral/2026-12-26-sv2-s-review-prompt.md), revision 2, on this head.
