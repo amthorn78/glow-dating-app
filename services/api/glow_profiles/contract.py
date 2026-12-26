@@ -21,7 +21,7 @@ import json
 import math
 import re
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, timedelta
 from typing import Any
 
@@ -495,7 +495,10 @@ def profile_catalog(
     age_range: dict[str, Any],
     location: dict[str, Any],
     consents: dict[str, tuple[str, str]],
+    offered: Sequence[tuple[ps.StartingPoint, Sequence[str]]],
 ) -> dict[str, Any]:
+    """``ProfileCatalog``. ``offered`` is ``catalog.offered``'s: the main answers to "looking for",
+    each with its finer ones and what it starts a member with (SV2-S's D1)."""
     return {
         "kind": "profile_catalog",
         "policy_version": catalog_version,
@@ -520,6 +523,15 @@ def profile_catalog(
             purpose: {"policy_version": version, "text": wording}
             for purpose, (version, wording) in consents.items()
         },
+        "looking_for_answers": [
+            {
+                "id": start.answer,
+                "finer_ids": list(finer_ids),
+                "number_one": _number_one(start.priorities),
+                "priorities": _ten(start.priorities),
+            }
+            for start, finer_ids in offered
+        ],
     }
 
 
@@ -579,6 +591,18 @@ def own_change_limits(left: Mapping[str, Any], corrections_left: int) -> dict[st
     }
 
 
+def _number_one(held: Mapping[str, priorities.Priority]) -> str | None:
+    return next((name for name, own in held.items() if own.number_one), None)
+
+
+def _ten(held: Mapping[str, priorities.Priority]) -> dict[str, Any]:
+    """``CategoryPriorities``: each category's importance and level, in HDE's order."""
+    return {
+        name: {"importance": held[name].importance, "level": held[name].level}
+        for name in priorities.CATEGORIES
+    }
+
+
 def own_priorities(
     version: int,
     held: Mapping[str, priorities.Priority],
@@ -593,10 +617,8 @@ def own_priorities(
     return {
         "kind": "own_priorities",
         "version": int(version),
-        "number_one": next((name for name, own in shown.items() if own.number_one), None),
-        "priorities": {
-            name: {"importance": own.importance, "level": own.level} for name, own in shown.items()
-        },
+        "number_one": _number_one(shown),
+        "priorities": _ten(shown),
         "changes": _own_change_limit(left),
         "ranking": setting["ranking"],
         "zero_rule": setting["zero_rule"],
