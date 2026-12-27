@@ -605,6 +605,9 @@ count in the order.
   one main or a main one finer. Whoever answered before it would otherwise share an answer with people
   who mean something else by it, and the two would be shown to each other. An answer added by mistake, or
   in the wrong place, is left off the list, or retired there, and a new ID takes the right place.
+- **All of this holds only while members may narrow "looking for"** (`profile.narrowing`). Switched off for
+  that field, everybody's set counts as everyone: people are shown to each other whatever each of them
+  looks for, and can like and match. That is what the switch is for, and no fixed limit refuses it.
 - **A new meaning takes a new ID,** here and in each of the four lists. A label can be reworded, but
   everybody who gave that answer keeps it, under the new words too. No fixed limit can tell a better
   wording from another meaning.

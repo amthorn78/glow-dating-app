@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; C2's delta review is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; SV2-S merges)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then its session | [C2's delta review](../ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md), given at `a6fd6a7` | Pull request 77 does not merge |
+| App Manager 18 | CI and Codex | PR77's final head | The manager reads both itself |
 
 ## Next actions
 
-1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 4. Built, reviewed and corrected (C1, C2; [its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md); code head `ebe5e74`). The Dev Manager's pre-merge read is done (DM-134). **Now:** C2's delta review. **Then:** the merge, if it approves and no code changes (BU6).
+1. **SV2-S, sign-up's server part** (OD-114): [its brief](../planning/sv2-s-sign-up-answers.md), revision 4. Built, reviewed and corrected (C1, C2; [its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md); code head `ebe5e74`). The Dev Manager's pre-merge read is done (DM-134), and C2's delta review approved. **Now:** the merge of PR77.
    - **Beside it (D-06), done:** the brand drew all of AC2's pages and AC3's screens, and Nathan approved them (glow-docs `49e6426` and `fa14795`; BD-14 to BD-25). What they leave open is in the carried-items file, for AC2's revision 3 and AC3's brief.
    - **After its merge, M10, Python 3.14** (OD-118): [its brief](../planning/m10-python-3-14.md) needs no further read; then a prompt. **M11** (locks) comes after M10 and before the next new server command.
    - **Beside M10, AC2:** [its brief](../planning/ac2-onboarding-to-a-visible-profile.md) (DM-130) gets revision 3. AC2-A's prompt waits for both. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).

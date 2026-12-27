@@ -381,8 +381,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-23 | 26 Dec 2026 | accuracy | SV2-S's record, DM-133's text and M11's entry said that a request's wait for a lock ends after 5 seconds. It ends after 4: 5 is the worker's. The review had named no figure, and the manager wrote one without reading `connections.py`. Breaks PF02-R53, a repeat | App Manager 18, on reading the ten runs' report, whose longest waits stop at 4.0 |
 | AM18-24 | 26 Dec 2026 | accuracy | The text sent to the scorer for C2's delta review said nine files of tests and cases. There are ten: the count was made after the text was sent. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
 | AM18-25 | 26 Dec 2026 | completeness | DM-134 proposed four more measuring runs and a rule to judge them, and had tried neither. By chance alone the rule is met about every second time, and it asks for a quarter more time where SV2-S adds at most 4 statements to 26. Beside PF02-R56, whose rule says nothing of this | Dev Manager 10, DM-134 (BU2) |
+| AM18-26 | 27 Dec 2026 | accuracy | The manager's verification of SV2-S C2 said that no sentence of it says more than the code. Three do: the proof's README ("in each place"), a case's docstring ("answers, sets and priorities") and two comments on the four refused changes. Breaks PF02-R54, a repeat | C2's delta review, N2, N4 and N5 |
 
 ## App Manager 18
+
+### AM18-26 — "No sentence was found" was not a list of the sentences read (accuracy)
+
+- **What happened:** the verification held four claims of C2's record against the code, and then wrote one sentence about all the others. It did not say which ones it had not checked, as PF02-R54 asks.
+- **Caught by:** C2's delta review.
+- **Effect:** none on the merge: each is a nit.
+- **Correction:** a note in the sentence itself; the README's words; the rest carried.
+- **Prevention:** PF02-R54 stands. The verification lists the sentences it checked, one by one, and writes nothing about the rest but that they are unchecked.
 
 ### AM18-25 — A rule for measuring that chance alone would meet (completeness)
 

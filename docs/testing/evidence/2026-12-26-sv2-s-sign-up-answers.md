@@ -639,7 +639,7 @@ App Manager 18 read C2's whole change at its code head, `ebe5e74`, line by line,
 - **DM-133's section 9:** its nine pairs, by script. Each old passage stands once at `d72e018`, and the three guides at `ebe5e74` are those texts with exactly these pairs applied.
 - **Run again by the manager,** on a checkout of `8df2a31`, with no database: the API's 1134 tests, the proof's 530 and the contract's 66; `manage.py check`; `makemigrations --check`; lint, format and types in both. All pass.
 - **The manager's own reversals,** eight, offline, each in a copy, **all caught:** the rule by names alone, without places; the two versions held to be the same; the comparison the other way round; places counted by position; the priorities counted as part of a place; a first answer that never gives the ten; one that always does; and one that gives them where the clearing was on another day.
-- **The claims,** each held against the code: "every outbox row after the last one before its exchange", by `sequence`; "every text column that the model has"; the 29 planted copies; and "under the setting's lock" (`settings_store.publish`). No sentence was found that says more than the code.
+- **The claims,** each held against the code: "every outbox row after the last one before its exchange", by `sequence`; "every text column that the model has"; the 29 planted copies; and "under the setting's lock" (`settings_store.publish`). No sentence was found that says more than the code. *(Three do: C2's delta review, N2, N4 and N5; AM18-26.)*
 
 | Point | The manager's answer |
 |---|---|
@@ -676,3 +676,26 @@ The review's own session made them in Nathan's Codex environment, by DM-133's BT
 - **What SV2-S changes in that run, by the manager's reading:** no lock on an account's row, in mode, order or place. The commands and reads that build the catalog send two statements more while they hold the row, and the save of the "show me" sets two reads more. The run saves no answer to "looking for" in its timed part. Its members start with priorities, where on `main` they get them on the way. For each write the two sides sent the same number of statements, 155.9 on `main` and 155.0 with SV2-S.
 - **In CI** the run has still never met the limit: 92 runs read so far, thirteen of them with SV2-S's code (DM-133's 88 and nine, and four since: 52015074089, 52017514380, 52025259908 and 52025264213).
 - **The answer (DM-134):** SV2-S merges without a further measuring, and M11 finds the cause. The rule was there to have this result looked at. By chance alone it is met about one time in six: dealt at random into two fives, the ten runs meet it in 41 of 252 ways. SV2-S adds two statements to a save of the gender, four to a save of the "show me" sets and two to the catalog's read before it. That is under one in a hundred of all that this run sends, and nothing else of it changes. Whether SV2-S makes the failure likelier in a way that nobody sees is neither shown nor ruled out.
+
+## Delta review of SV2-S C2 (27 December 2026)
+
+- **The review:** an independent session, from [the review prompt](../../ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md)'s revision 1 at `a6fd6a7`, of code head `ebe5e74`. **Verdict: approve with nits.** No finding is blocking or should be fixed, and none falls in a correction class. Start gate, classification and the count of 48 lines passed. It names no defect that is already on `main`.
+- **B1, S1, S2 and S3 are closed on this head,** by its own runs:
+  - **the rule:** 180 random chains of publications, 2,536 versions taken and 924 refused for a place, 115,443 pairs of made-up members compared, and no fault. The same walk finds 2,420 faults without the rule, and 41 clearings given back without S2's line;
+  - **two publications at once:** the second waited for the first each time, and was then judged against it;
+  - **B1's story on the database:** a finer answer moved, one made main, and one dropped and put elsewhere are all refused. With the rule taken out, each story ends in likes both ways;
+  - **a clearing** stays, on the same day and on an earlier one, through every other save in between;
+  - **what leaves the server:** each control fails when the check is broken, and four real leaks planted in the app's code are caught.
+- **What it ran:** the API's 1134 offline tests and the proof's 530, lint and types; the profile and discovery suites whole on PostgreSQL 17.11, 121 and 82, their scans clean; and fifteen reversals. **Not run:** the contract's tests, and the ordering, identity, chat and composed suites. Large files were read around what changed.
+- **The runs, as it read them:** 52017514380 and 52025264213, fourteen of fourteen each. Codex found nothing on `a6fd6a7`.
+
+| Finding | What | Disposition |
+|---|---|---|
+| N1 | The comment on the discovery suite's count says "SV2-S's 5"; it is 6, and the count is right | **Carried** to the next change to `discovery_cases.py` |
+| N2 | The proof's README says that copies are planted "in each place". They go into one event of each kind | **Corrected by the manager,** in the commit that holds this section |
+| N3 | The exchange also writes the commands' records (`IdempotencyRecord`). The case checks their digest alone, and names no limit for the other columns. Nothing is there today, and these rows do not leave the server | **Carried** to the next change to `starting_cases.py` |
+| N4 | The case does not see a value in a log record's extra fields, and none has one today. Its docstring says "answers, sets and priorities", where its exchange saves answers alone | **Carried** with N3 |
+| N5 | Two comments say that each of the four refused changes would let two people share an answer. A drop does so only with a second version, which puts the answer elsewhere | **Carried** to the next change to `starting_cases.py` and `test_sign_up_offline.py` |
+| N6 | With `profile.narrowing` switched off for "looking for", people with different main answers are shown to each other. That is the switch's design (OD-60), and older than C2. The guide did not say so beside the starting points | **The guide says it,** from this commit on. Carried to P07's page for the setting, and to the next consultation: whether "looking for" should keep that switch, now that it decides who meets whom |
+
+**With it DM-134's terms hold** (BU6): the review approves, and nothing but Markdown has changed since `ebe5e74`. **Next:** the merge of pull request 77.
