@@ -135,7 +135,14 @@ A wrong start of either prints one fixed code and exits 78: `settings_unsupporte
 module but the composed suite's), `pages_unreadable`, `configuration_refused` (the loader refused:
 step 5's command says why), `database_not_ready`, `port_unavailable`, `address_invalid` and
 `server_unreachable`. `worker_ended` means the worker stopped by itself, and the command with it.
-The phone's photo upload has no way in yet: AC2 needs one.
+
+**A photo's way in** (AC2-A) is on the page's own address, a stand-in for the photo store: `PUT /photo-upload`,
+with the bytes, their `Content-Length` and the grant's reference in the header `X-Glow-Upload-Grant`. It takes one
+upload for one grant, before the grant's 60 seconds are over and within the byte limit, puts it in the
+sample store and tells the server so; the worker beside it does the rest. The answer is 200, or 403
+for whatever it does not take, with no reason. The reference is a secret, so it belongs in no address,
+and an upload that carries an access token is refused. Whoever holds a grant's reference can use it
+once: the stand-in is not told who sends, as the real store is not.
 
 **The app's account journey** (AC1-B) runs on these two commands, from `apps/mobile/`. Export its
 pages with the address that the server will answer on, start `composed-serve` with
@@ -150,8 +157,9 @@ GLOW_JOURNEY_ORIGIN=http://127.0.0.1:8081 GLOW_JOURNEY_CODE_PORT=8082 GLOW_JOURN
 ```
 
 `GLOW_JOURNEY_PYTHON` is the interpreter with the proof's lock; the runs start `composed-code` with
-it. The ledger holds every token, password, code and address of the run: keep it in a private
-directory, and delete it after. `npm run test:journey:browser`, with the same four names, walks the
+it. The ledger holds every token, password, code and address of the run, and what its made-up members
+said of themselves: birth date, time and place, own words, name, text and area, and each photo's
+reference. Keep it in a private directory, and delete it after. The run takes about two minutes. `npm run test:journey:browser`, with the same four names, walks the
 six screens in Chromium, where the note on the pinned revision below applies. The server allows one
 address 20 sign-ups a minute, so leave a minute between two runs. No step of either needs a secret,
 and `README.md` in `apps/mobile` says what each shows.

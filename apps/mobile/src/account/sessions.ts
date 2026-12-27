@@ -1,4 +1,4 @@
-import type { GlowApi, OwnAnswer, OwnRoute } from '../api/glow-api.ts';
+import type { Answered, CommandAnswer, GlowApi, OwnAnswer, OwnIntent, OwnRoute } from '../api/glow-api.ts';
 import type { Pair } from '../api/sign-in-answers.ts';
 import type { Clock } from '../api/transport.ts';
 import { readSession, SESSION_NAMES, writeSession, type SessionEntry, type SessionName, type Vault } from './vault.ts';
@@ -11,7 +11,7 @@ const END_ROUNDS = 3;
 type Failure = 'fault' | 'no_answer';
 type Renewal = 'renewed' | 'refused' | Failure;
 type Session = {
-  /** Its entry in secure storage, or null while every name is taken: it then lives until the app closes. */
+  /** Its entry in secure storage. Null until a load has ended that could read every entry before it, and while every name is taken: a later load can still give it one, and until then it lives as long as the app does. */
   name: SessionName | null;
   state: 'open' | 'ending';
   refresh: string;
@@ -48,6 +48,12 @@ export class Sessions {
   #again = false;
   #finishing: Promise<void> | null = null;
   #asked = false;
+  /**
+   * Told the moment the open session goes or another takes its place, before anything is stored or sent (AC2's brief,
+   * D4). It must not throw. It is given the session itself, or null: whoever holds that object can ask for that one
+   * person and for nobody else, and has no other use for it.
+   */
+  onPerson: (person: object | null) => void = () => undefined;
   /** Told when the server has ended the open session, and when anything that `leaving` says may have changed. */
   onEnded: () => void = () => undefined;
   onChanged: () => void = () => undefined;
@@ -62,10 +68,19 @@ export class Sessions {
     if (this.#ending.some(session => (session.tried || session.unmarked) && !this.#stored(session))) return 'unsaved';
     return this.#ending.some(session => session.tried) ? 'waiting' : null;
   }
+  /** The one place where the open session changes. */
+  #open(session: Session | null): void { this.#current = session; this.onPerson(session); }
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
 
   /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. One asked for while another is under way starts after that one, and both end with it. False while one is still unread. */
-  load(): Promise<boolean> { this.#again = true; return this.#loading ??= this.#load().then(all => { this.#loading = null; return this.#again ? this.load() : all; }); }
+  load(): Promise<boolean> {
+    this.#again = true;
+    // One that throws, as it does when a listener throws, ends itself and no other: the next one starts anew.
+    return this.#loading ??= this.#load().then(
+      all => { this.#loading = null; return this.#again ? this.load() : all; },
+      (error: unknown) => { this.#loading = null; if (this.#again) return this.load(); throw error; },
+    );
+  }
   async #load(): Promise<boolean> {
     this.#again = false;
     let all = true;
@@ -83,7 +98,7 @@ export class Sessions {
     const found = this.#found;
     this.#found = [];
     // Two that say `open` mean that a sign-out could not be marked. Which one it was is not known, so neither is opened.
-    if (found.length === 1 && !this.#current && !this.#begun) this.#current = found[0]!;
+    if (found.length === 1 && !this.#current && !this.#begun) this.#open(found[0]!);
     else for (const session of found) await this.#leave(session);
     await this.#place();
     this.onChanged();
@@ -94,7 +109,7 @@ export class Sessions {
   async begin(pair: Pair, since: number): Promise<void> {
     const before = [...(this.#current ? [this.#current] : []), ...this.#found];
     const session = held({ state: 'open', refresh: pair.refresh }, null);
-    this.#current = session;
+    this.#open(session);
     this.#found = [];
     this.#begun = true;
     await Promise.all(before.map(earlier => this.#leave(earlier)));
@@ -106,16 +121,25 @@ export class Sessions {
    * A request to one of Glow's own routes. The server refuses one that is `unauthenticated` before it
    * does any of it, so that one is sent once more, after one refresh. A second such answer signs the
    * person out. `by` says who asks: a refresh that had no answer twice is sent again for a person
-   * alone, when the app comes to the front and when it starts.
+   * alone, when the app comes to the front and when it starts. `person` is whose request it is, as `onPerson` gave
+   * them: if another one is open by now, or none, nothing is sent (DM-136, P1). Left out, it is whoever is there.
    */
-  async ask<Route extends OwnRoute>(route: Route, by: 'app' | 'person' = 'app'): Promise<OwnAnswer<Route> | { kind: 'signed_out' }> {
+  ask<Route extends OwnRoute>(route: Route, by: 'app' | 'person' = 'app', person: object | null = this.#current): Promise<OwnAnswer<Route> | { kind: 'signed_out' }> {
+    return this.#send(token => this.#api.own(route, token), by, person);
+  }
+  /** A command goes the same way: sent once more after a refresh, it is the same intent, with the same key. */
+  command(intent: OwnIntent, by: 'app' | 'person' = 'app', person: object | null = this.#current): Promise<CommandAnswer | { kind: 'signed_out' }> {
+    return this.#send(token => this.#api.command(intent, token), by, person);
+  }
+  async #send<Data>(send: (token: string) => Promise<Answered<Data>>, by: 'app' | 'person', person: object | null): Promise<Answered<Data> | { kind: 'signed_out' }> {
     const session = this.#current;
-    if (session && by === 'person') session.quiet = null;
-    for (let refused: string | null = null; session && this.#current === session;) {
+    if (!session || session !== person) return { kind: 'signed_out' };
+    if (by === 'person') session.quiet = null;
+    for (let refused: string | null = null; this.#current === session;) {
       const token = await this.#token(session, refused);
       if (this.#current !== session) break;
       if (typeof token !== 'string') return { kind: token.failed };
-      const answer = await this.#api.own(route, token);
+      const answer = await send(token);
       if (this.#current !== session) break;
       if (answer.kind !== 'unauthenticated') return answer;
       if (refused !== null) {
@@ -132,7 +156,7 @@ export class Sessions {
   async signOut(): Promise<void> {
     const session = this.#current;
     if (!session) return;
-    this.#current = null;
+    this.#open(null);
     const marked = this.#leave(session);
     this.onChanged();
     await marked;
@@ -148,12 +172,16 @@ export class Sessions {
   /** After any request that the server answered, its own requests aside. */
   answered(): void { if (!this.#finishing) void this.finish(); }
 
-  /** The app is in front again, or starts: what secure storage refused is tried again, and so may a refresh be. */
+  /**
+   * The app is in front again, or starts: what secure storage refused is tried again, and so may a refresh be. An
+   * entry that has not answered is asked for first, and marked if it says `open`. A sign-in's own write that was
+   * refused comes after it, so the two do not both say `open`, but in the three cases that `#place` names.
+   */
   async wake(): Promise<void> {
     if (this.#current) this.#current.quiet = null;
-    await this.#vault.retry();
     // One without a name has no write to try again: the entries are read, at whatever step the person is.
     if (this.#begun) await this.load();
+    await this.#vault.retry();
     this.onChanged();
   }
 
@@ -196,8 +224,10 @@ export class Sessions {
   /**
    * The one place where a session gets a name, whoever is open first: the end of a load, when every unread entry
    * has been asked for, what says `open` is marked and secure storage has nothing left to do. So no stop leaves two
-   * entries that both say `open`, but in two cases: an older one was asked for in this same load and did not
-   * answer, or secure storage refused one write or one deletion and took the next.
+   * entries that both say `open`, but in three cases. An older one was asked for just before and did not answer: in this
+   * same load or, where this one's own write had been refused and goes again, in the same return to the front or
+   * sign-in. Or secure storage refused the older one's mark or its deletion, and took this one's write after it. Or a
+   * refresh of the token saves this one, whose write had been refused before, while an older one is still unread.
    */
   async #place(): Promise<void> {
     while (await this.#vault.rest(() => {
@@ -261,7 +291,7 @@ export class Sessions {
   async #forget(session: Session): Promise<void> {
     session.over = true;
     const wasOpen = this.#current === session;
-    if (wasOpen) this.#current = null;
+    if (wasOpen) this.#open(null);
     this.#ending = this.#ending.filter(other => other !== session);
     if (wasOpen) this.onEnded();
     if (session.name) await this.#vault.keep(session.name, null);

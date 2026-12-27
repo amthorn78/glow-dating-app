@@ -387,8 +387,53 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-29 | 27 Dec 2026 | completeness | M10's brief held the new version against Django's stated support alone. Gunicorn, the package that serves, declares no 3.14, and neither the brief, the prompt nor the verification says so. Breaks PF02-R14, a repeat | M10's exact-head review, N1 |
 | AM18-30 | 27 Dec 2026 | accuracy | AC2's brief, revision 3, and before it the carried-items file, said that a new consent text hides nobody until the member's next save. Discovery reads the consent itself, and hides the member at once. The manager had read the writer and not the other reader. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV6) |
 | AM18-31 | 27 Dec 2026 | completeness | The same brief had two rules for where the app opens, and one state meets both: a member whose only photo was refused. It did not say when sign-up is over. And it took the one page with a sign-out away without a way out in sign-up. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV7) |
+| AM18-32 | 27 Dec 2026 | accuracy | The text sent to the scorer for AC2-A's prompt says that a table has ten kinds of answer. It has nine rows, counted after the text was sent. The third time in two days, after AM18-24 and AM18-27. Breaks PF02-R53, a repeat | App Manager 18, on counting it a minute later |
+| AM18-33 | 27 Dec 2026 | accuracy | The manager's verification of AC2-A said that the change does what the brief asks, but for one thing. The exact-head review found three blocking faults and more. The verification also let a sentence of the session's stand that says more than the code does. Breaks PF02-R54, a repeat | AC2-A's exact-head review |
+| AM18-34 | 27 Dec 2026 | notion | M10's row in the Work Register went on saying that Nathan has yet to paste the setup script, after he had. The syncs since then read Implementation Control and AC2's row, and not the row of the item that had changed. In the same way the handoff kept `claude/dev-manager` at the commit before DM-136's answer. Breaks PF02-R11, a repeat | Dev Manager 10, DM-136 (section 9); the handoff's line by App Manager 18 |
+| AM18-35 | 27 Dec 2026 | accuracy | The prompt for C1's exact-head review said that the manager had probed each of the thirteen kinds of command. It was twelve, as the record of the same commit says. And it summed up the first review's verdicts on the threats from memory: two were left out. Breaks PF02-R53, a repeat | App Manager 18, on reading the filled prompt before giving it |
+| AM18-36 | 27 Dec 2026 | accuracy | C2 made the change limits a condition for sending a birth date. The manager tried that change on a copy, put it in C2's prompt, and passed its consequence on as a known limit, without saying that it also holds back a date under 18, which the server is built never to do (SV2-L's D1; DM-120). Breaks PF02-R25, a repeat of AM17-02 | C2's delta review, N3 |
 
 ## App Manager 18
+
+### AM18-36 — A new condition also held back a date under 18 (accuracy)
+
+- **What happened:** the number of corrections joined what has to be held before a save of the date (DM-137, BX4). The manager had tried it, and saw that all the tests still passed. It did not list what else reads that condition: the save of a date under 18 is the same command. C2's session wrote the consequence for a save in general, and the manager carried that sentence on.
+- **Caught by:** C2's delta review.
+- **Effect:** none for anybody: no page sends a date yet. The Dev Manager approved the form without being told, and one more question goes to them.
+- **Correction:** the record, the carried-items file and DM-138.
+- **Prevention:** PF02-R25 stands, its first step: where a setting or a state comes to hold more than before, each place that reads it is listed with what it now does. That holds for a condition in the app as well: for each new one, the prompt names each command that now waits for it, and the date under 18 by name.
+
+### AM18-35 — Thirteen for twelve, in a prompt (accuracy)
+
+- **What happened:** the prompt's text was written before the record's table of what was tried, and was not read against it afterwards.
+- **Caught by:** the manager, reading the filled prompt whole.
+- **Effect:** none: nobody had it. One more commit, and the pull request's run began anew.
+- **Correction:** revision 2.
+- **Prevention:** a prompt's sentences on what the manager did are written last, from the record, and checked against it by the same reading that checks the placeholders.
+
+### AM18-34 — The row of the item that had changed was not read (notion)
+
+- **What happened:** "Pasted in both" changed M10's state. The sync after it wrote Implementation Control, the inventory and AC2's row. M10 was done already, so nobody opened its row.
+- **Caught by:** Dev Manager 10, who read the rows by ID.
+- **Effect:** for about three hours one row asked Nathan for something that he had done.
+- **Correction:** the row, on 27 December 2026; the handoff's branch line, with C1's verification.
+- **Prevention:** PF02-R11 stands: when a status changes an item, that item's row moves in the same sync. The search for old values after a sync also covers the Work Register, by a query for the old words over every row, and not the one page alone.
+
+### AM18-33 — "But for one thing" was a sum nobody had made (accuracy)
+
+- **What happened:** the manager read the code, ran the tests and made 17 reversals, all caught, and wrote that the change does what the brief asks but for one thing. A reversal shows that a test holds what it names. It does not show what no test names: no answer had been taken away from a pause, nobody else had changed anything before a repeat, and no two answers had come from two moments.
+- **Caught by:** AC2-A's exact-head review, by probes of exactly those three kinds.
+- **Effect:** none on anybody: nothing is served, and the review stands before the merge for this. The Dev Manager would have read a wrong sentence.
+- **Correction:** the record says so in its last section. The probes are made again by the manager, and agree with the review.
+- **Prevention:** a verification gives no sum. It lists what was tried and what was not. For a client that sends commands, the manager's own probes include, for each kind of command, a lost answer, a change by somebody else before the repeat, and two answers from two moments. Proposed as a sentence of PF02-R54 (DM-136).
+
+### AM18-32 — The same count, a third time (accuracy)
+
+- **What happened:** the text for the scorer was written after the prompt, as AM18-27 asks, and most of its numbers had been counted. One had not.
+- **Caught by:** the manager, a minute after sending.
+- **Effect:** none on the choice of a session that can be seen: nine for ten. The reading stands as made, and the prompt's header says so.
+- **Correction:** the note in the header.
+- **Prevention:** a rule that is only remembered failed three times. From the next prompt on, the numbers of the text are listed first in the command that sends it, each beside the output that counted it, and the text is sent by the same command only after that.
 
 ### AM18-31 — Two rules for one state, and no way out (completeness)
 

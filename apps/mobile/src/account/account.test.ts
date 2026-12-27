@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Account, Step } from './account.ts';
+import { createClient } from './client.ts';
 import { DOING, LEAVING, NOT_KEPT, NOTICES, noticeForCodes, type NoticeKey } from './copy.ts';
-import { ANSWERS, settle, world } from './testing.ts';
+import { ANSWERS, ORIGIN, settle, world } from './testing.ts';
 
 const EMAIL = 'someone@example.invalid', PASSWORD = 'a long password', CODE = 'ABCD-EFGH';
 const said = (account: Account): [Step, NoticeKey | undefined] => { const { step, notice, doing } = account.getSnapshot(); assert.equal(doing, null); return [step, notice?.key]; };
@@ -197,6 +198,28 @@ test('one thing runs at a time, and a sign-out does not wait for it', async () =
   assert.equal(waiting.getSnapshot().step, 'signed_in');
 });
 
+for (const next of ['nobody', 'another person'] as const) for (const says of ['yes', 'nothing'] as const) test(`a sign-out right after the server said ${says} at a start leaves no step of a session that is gone, at whatever distance, and ${next} is signed in after it`, async () => {
+  for (let distance = 0; distance <= 40; distance++) {
+    const { server, store, clock, signedIn } = world(); await signedIn();
+    let go = () => undefined as void; const until = new Promise<void>(resolve => { go = resolve; });
+    server.upset('account/access', async answer => { await until; if (says === 'nothing') throw new TypeError('the connection closed'); return answer; });
+    const { account, sessions, member } = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock }), starting = account.start(); await settle(); await settle();
+    assert.deepEqual([account.getSnapshot().doing, sessions.open], ['reaching', true]);
+    go(); for (let turn = 0; turn < distance; turn++) await Promise.resolve();
+    const leaving = account.signOut(), wrong: string[] = [];
+    assert.deepEqual([account.getSnapshot().step, sessions.open], ['signed_out', false]);
+    account.subscribe(() => { const { step } = account.getSnapshot(); if ((step === 'signed_in' || step === 'unreachable') && !sessions.open) wrong.push(step); });
+    if (next === 'another person') await account.signIn('another@example.invalid', PASSWORD);
+    await starting; await leaving; await sessions.finish(); for (let turn = 0; turn < 4; turn++) await settle();
+    assert.deepEqual(wrong, [], `${distance}`);
+    assert.deepEqual([...said(account), sessions.open, server.sessions.map(({ alive }) => alive)], next === 'another person' ? ['signed_in', undefined, true, [false, true]] : ['signed_out', 'signed_out', false, [false]], `${distance}`);
+    assert.deepEqual(member.getSnapshot().held, {});
+    // A press does what it says.
+    await account.signOut(); assert.equal(account.getSnapshot().step, 'signed_out');
+    await account.signIn(EMAIL, PASSWORD); assert.equal(account.getSnapshot().step, 'signed_in');
+  }
+});
+
 test('from an entry that cannot be read the person can sign in anew, and the old one is ended once it can', async () => {
   const { server, store, open, signedIn, entries } = world();
   await signedIn();
@@ -251,4 +274,23 @@ test('no line of the service\'s own is ever said, and each line of Glow\'s is pl
     assert.doesNotMatch(line, /password (?:is|was) (?:wrong|incorrect|not right)|wrong password|does not exist|no account|already/i, line);
     assert.match(line, /^[A-Z].*\.$/, line);
   }
+});
+
+test('a listener that throws stops neither a sign-out nor the end that the server gives a session: it is closed, its entry is marked, and nothing of the member is left', async () => {
+  const raised: unknown[] = [], catching = (error: unknown) => { raised.push(error); }, others = process.listeners('uncaughtException');
+  process.removeAllListeners('uncaughtException'); process.on('uncaughtException', catching);
+  try {
+    for (const way of ['a sign-out', 'a second refusal'] as const) {
+      const { server, store, signedIn, entries } = world(), { account, sessions, member } = await signedIn();
+      member.subscribe(() => undefined); await settle(); await settle();
+      const leave = account.subscribe(() => { throw new Error('a screen'); });
+      // The server ends nothing yet, so the entry shows whether it was marked.
+      server.upset('auth/session', 'never');
+      if (way === 'a sign-out') await account.signOut();
+      else { server.upset('account/access', ANSWERS.error(401, 'unauthenticated'), ANSWERS.error(401, 'unauthenticated')); assert.deepEqual(await sessions.ask('access'), { kind: 'signed_out' }); for (let turn = 0; turn < 12; turn++) await settle(); }
+      assert.deepEqual([sessions.open, account.getSnapshot().step, store.log.at(-1)?.value?.includes('"state":"ending"'), entries()['glow.session.1']?.state, member.getSnapshot().held, member.getSnapshot().where], [false, 'signed_out', true, 'ending', {}, null], way);
+      leave(); await settle();
+      assert.ok(raised.length > 0, 'its error is raised by itself'); raised.length = 0;
+    }
+  } finally { process.removeListener('uncaughtException', catching); for (const each of others) process.on('uncaughtException', each); }
 });

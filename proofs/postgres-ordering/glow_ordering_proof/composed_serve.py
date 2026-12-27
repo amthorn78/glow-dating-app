@@ -21,6 +21,13 @@ passes everything else to the server's own application:
   one thread. Each connection has a thread of its own, because a browser opens some and sends
   nothing on them.
 
+- **A photo's way in** (``PhotoDoor``; AC2's brief, D7) is the stand-in for the photo store that the
+  phone will send to: a ``PUT`` at ``/photo-upload`` and nowhere else, for one grant, once, before
+  its expiry and within the byte limit. The grant is named by its reference, in a header of its own,
+  since the reference is a secret. It puts the object in the sample store and hands the store's own
+  event to ``record_upload``, as the composed case does by hand. Whatever it does not take ends in
+  one answer that says no reason. It lists nothing, reads nothing back and logs nothing.
+
 **The mailed code** (``CodeListener``) goes by a second loopback port, so that no page of the first
 origin can read it, and not in HTTP: a connection sends one line, ``code <address>``, and gets one
 back. A browser's request is not such a line, so it is closed unanswered.
@@ -40,7 +47,9 @@ import signal
 import socketserver
 import stat
 import threading
+import time
 from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from wsgiref.simple_server import make_server
@@ -67,6 +76,16 @@ LINE_LIMIT = 300
 NONE = b"none\n"
 SECONDS = 10.0
 
+# The photo's way in. Its first segment is none of the server's own, or it would be the server's.
+UPLOAD_PATH = "/photo-upload"
+GRANT_HEADER = "HTTP_X_GLOW_UPLOAD_GRANT"
+REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}")
+LENGTH = re.compile(r"[1-9][0-9]{0,9}")
+# The most a photo may ever have: the ceiling of the media policy's own limit, which a grant then
+# has under it. And the time for one to arrive, which is a grant's.
+UPLOAD_BYTES = 1_048_576
+UPLOAD_SECONDS = 60.0
+
 # Fixed, so that no file of the machine decides a page's types.
 TYPES = mimetypes.MimeTypes(filenames=(), strict=True)
 TYPES.types_map[True].update(
@@ -75,6 +94,8 @@ TYPES.types_map[True].update(
 
 StartResponse = Callable[..., Any]
 Application = Callable[[dict[str, Any], StartResponse], Iterable[bytes]]
+# A grant's reference and a photo's bytes, and whether the store took them.
+TakePhoto = Callable[[str, bytes], bool]
 
 
 def refuse(code: str) -> int:
@@ -91,14 +112,106 @@ def api_segments(routes: Iterable[str]) -> frozenset[str]:
     return frozenset(route.lstrip("^/").split("/", 1)[0] for route in routes)
 
 
-class OneOrigin:
-    """The page's files and the server's application, behind one address."""
+def take_photo(reference: str, data: bytes) -> bool:
+    """What the photo store does with an upload that a grant allows. The caller holds the turn, so
+    of two for one grant the second finds it used. Nothing is put in the store before the grant is
+    found good, so a refused upload never writes over a photo that was taken."""
+    from django.db import connection
+    from glow_domain import media as md
+    from glow_domain import profile_settings as ps
+    from glow_persistence.models import MediaUploadGrant
+    from glow_profiles import media, settings_store
+    from glow_profiles.media_fixtures import default_storage
 
-    def __init__(self, application: Application, pages: Path, reserved: frozenset[str]) -> None:
+    try:
+        grant = MediaUploadGrant.objects.filter(grant_ref=reference).select_related("asset").first()
+        now = datetime.now(UTC)
+        if grant is None or grant.used_at is not None or now > grant.expires_at:
+            return False
+        limit = settings_store.version_content(ps.MEDIA_POLICY, grant.policy_version)["max_bytes"]
+        if grant.asset.state != md.UPLOAD_PENDING or not 1 <= len(data) <= int(limit):
+            return False
+        storage = default_storage()
+        taken = media.record_upload(storage.put(grant.object_key, data, uploaded_at=now))
+        if taken.outcome != "applied":
+            # The domain did not adopt it, so the store keeps nothing of it.
+            storage.objects.pop(grant.object_key, None)
+        return bool(taken.outcome == "applied")
+    finally:
+        # This thread is the request's own, and ends with it.
+        connection.close()
+
+
+class PhotoDoor:
+    """The photo's way in. Every refusal is the same answer, whatever it was for."""
+
+    def __init__(self, take: TakePhoto, turn: threading.Lock) -> None:
+        self.take = take
+        self._turn = turn
+
+    @staticmethod
+    def arrived(environ: dict[str, Any]) -> bytes | None:
+        """The body, or ``None``. Its length is the request's own word, judged before a byte is
+        read, and no more than that is read. One that stops, or comes too slowly, ends by itself."""
+        stated = str(environ.get("CONTENT_LENGTH", ""))
+        if LENGTH.fullmatch(stated) is None or int(stated) > UPLOAD_BYTES:
+            return None
+        parts: list[bytes] = []
+        left, until = int(stated), time.monotonic() + UPLOAD_SECONDS
+        try:
+            while left and time.monotonic() < until:
+                part = environ["wsgi.input"].read1(left)
+                if not part:
+                    return None
+                parts.append(part)
+                left -= len(part)
+        except TimeoutError, ConnectionError:
+            return None
+        return None if left else b"".join(parts)
+
+    def admits(self, environ: dict[str, Any]) -> bool:
+        """A ``PUT`` with a reference where it belongs, and with nothing that a store is not sent: a
+        reference in the address, or the member's own access token."""
+        return (
+            environ.get("REQUEST_METHOD") == "PUT"
+            and not environ.get("QUERY_STRING")
+            and "HTTP_AUTHORIZATION" not in environ
+            and "HTTP_TRANSFER_ENCODING" not in environ
+            and REFERENCE.fullmatch(str(environ.get(GRANT_HEADER, ""))) is not None
+        )
+
+    def __call__(self, environ: dict[str, Any], start_response: StartResponse) -> Iterable[bytes]:
+        data = self.arrived(environ) if self.admits(environ) else None
+        taken = False
+        if data is not None:
+            with self._turn:
+                taken = self.take(str(environ[GRANT_HEADER]), data)
+        start_response(
+            "200 OK" if taken else "403 Forbidden",
+            [("Content-Length", "0"), ("Cache-Control", "no-store")],
+        )
+        return [b""]
+
+
+class OneOrigin:
+    """The page's files, the photo's way in and the server's application, behind one address."""
+
+    def __init__(
+        self,
+        application: Application,
+        pages: Path,
+        reserved: frozenset[str],
+        take: TakePhoto = take_photo,
+    ) -> None:
+        if api_segments([UPLOAD_PATH]) & reserved:
+            raise ValueError("the photo's way in is a path of the server's own")
         self.application = application
         self.root = pages.resolve(strict=True)
         self.reserved = reserved
+        # The application is reached by one request at a time, and an upload writes to the same
+        # database, so it takes the same turn. It takes it only once its bytes are there.
         self._turn = threading.Lock()
+        self.photos = PhotoDoor(take, self._turn)
 
     def named(self, path: str) -> Path | None:
         """The file of the directory that a request's path names, or ``None``."""
@@ -136,6 +249,8 @@ class OneOrigin:
 
     def __call__(self, environ: dict[str, Any], start_response: StartResponse) -> Iterable[bytes]:
         method = environ.get("REQUEST_METHOD")
+        if environ.get("PATH_INFO") == UPLOAD_PATH:
+            return self.photos(environ, start_response)
         if method in ("GET", "HEAD"):
             try:
                 # WSGI gives the path's bytes as Latin-1.

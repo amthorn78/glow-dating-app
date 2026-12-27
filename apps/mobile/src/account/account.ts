@@ -1,5 +1,6 @@
 import type { GlowApi } from '../api/glow-api.ts';
 import type { Clock } from '../api/transport.ts';
+import type { Member } from '../member/member.ts';
 import { noticeForCodes, type NoticeKey } from './copy.ts';
 import type { Sessions } from './sessions.ts';
 import { CODE_NAME, readCode, writeCode, type CodeEntry, type Vault } from './vault.ts';
@@ -36,6 +37,7 @@ export class Account {
   readonly #sessions: Sessions;
   readonly #vault: Vault;
   readonly #clock: Clock;
+  readonly #member: Member;
   readonly #listeners = new Set<() => void>();
   #state: AccountState = { step: 'opening', doing: null, notice: null, address: '', leaving: null, kept: false };
   /** The step that waits for a mailed code. Its entry goes when the step is done, given up or over. */
@@ -46,11 +48,11 @@ export class Account {
   #notices = 0;
   #running: object | null = null;
   #started = false;
-  /** Whoever signs in past an unread entry, or leaves recovery, has shown that they have an account. */
+  /** Whether account entry opens on "Sign in": after an unread entry that was passed, or recovery that was left, somebody has most likely an account. Leaving a sign-up sets it back. */
   known = false;
 
-  constructor({ api, sessions, vault, clock }: { api: GlowApi; sessions: Sessions; vault: Vault; clock: Clock }) {
-    this.#api = api; this.#sessions = sessions; this.#vault = vault; this.#clock = clock;
+  constructor({ api, sessions, vault, clock, member }: { api: GlowApi; sessions: Sessions; vault: Vault; clock: Clock; member: Member }) {
+    this.#api = api; this.#sessions = sessions; this.#vault = vault; this.#clock = clock; this.#member = member;
     sessions.onChanged = () => this.#show({});
     sessions.onEnded = () => this.#show({ step: 'signed_out', notice: 'sign_in_again' });
   }
@@ -60,7 +62,8 @@ export class Account {
 
   #show({ notice, ...changed }: Partial<Omit<AccountState, 'notice'>> & { notice?: NoticeKey | null }): void {
     this.#state = { ...this.#state, ...changed, ...(notice !== undefined && { notice: notice && { key: notice, id: ++this.#notices } }), leaving: this.#sessions.leaving, kept: this.#sessions.kept };
-    for (const listener of this.#listeners) listener();
+    // As in the member's store: one that throws stops neither a sign-out nor the listeners after it. Its error is raised by itself.
+    for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
   }
   /** One thing at a time: a second press while one runs does nothing. */
   async #run(doing: Doing, work: () => Promise<void>): Promise<void> {
@@ -81,6 +84,7 @@ export class Account {
 
   /** The app is in front again: what secure storage or the server did not answer is tried again. */
   async front(): Promise<void> {
+    this.#member.here();
     if (!this.#started) return;
     await this.#sessions.wake();
     if (['signed_out', 'signed_in'].includes(this.#state.step) && !this.#state.doing) {
@@ -90,7 +94,10 @@ export class Account {
     } else if (this.#state.step === 'unread') await this.#open();
     else if (this.#state.step === 'unreachable') await this.#run('reaching', () => this.#check('app'));
     await this.#sessions.finish();
+    await this.#member.front();
   }
+  /** The app is no longer in front, so nothing is asked for by itself. */
+  away(): void { this.#member.away(); }
 
   /** The person asks for what the app could not do before. */
   async tryAgain(): Promise<void> {
@@ -120,9 +127,10 @@ export class Account {
 
   /** Only the server's own answer about the account opens the signed-in screen. */
   async #check(by: 'app' | 'person'): Promise<void> {
-    const answer = await this.#sessions.ask('access', by);
-    if (answer.kind === 'signed_out') return; // a sign-out or the server's refusal has already said so
-    if (answer.kind === 'data' && answer.data.state === 'active' && answer.data.session_state === 'valid') this.#show({ step: 'signed_in', notice: null });
+    const run = this.#running, answer = await this.#sessions.ask('access', by);
+    // A sign-out or the server's refusal has already said so. A sign-out can also come after the answer, so it is asked once more whether that session is still there.
+    if (answer.kind === 'signed_out' || this.#running !== run || !this.#sessions.open) return;
+    if (answer.kind === 'data' && answer.data.state === 'active' && answer.data.session_state === 'valid') { this.#show({ step: 'signed_in', notice: null }); void this.#member.opened(); }
     else this.#show({ step: 'unreachable', notice: answer.kind === 'no_answer' ? 'cannot_reach' : 'cannot_open' });
   }
 

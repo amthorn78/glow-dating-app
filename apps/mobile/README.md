@@ -1,6 +1,6 @@
 # Glow native development foundation
 
-An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** sign-up, the mailed code, sign-in, recovery and sign-out against Glow's own server ("The account journey" below). Nothing is served to anyone.
+An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** sign-up, the mailed code, sign-in, recovery and sign-out against Glow's own server ("The account journey" below). Its client goes further than its screens: every request up to a profile that shows ("A member's own way" there). Nothing is served to anyone.
 
 ## Reproduce
 
@@ -39,6 +39,7 @@ Use `http://10.0.2.2:8000` for the Android emulator's host loopback. A physical 
 - `src/chat`: P06.2 C2's conversation list, conversation and composer on an in-process chat fixture behind the `ChatTransport` interface, with the generated validators as the boundary. No network client, API URL, socket or provider package; see the P06.2 C2 walkthrough below.
 - `src/config/development.ts`: the two development modes and origin validation.
 - `src/api` and `src/account`: the client of Glow's own server, the custody of a sign-in and the six screens of `server` mode; see "The account journey" below.
+- `src/member` and `src/areas`: what the app remembers of a member on that server, the step they are at, what they ask for, and the list of home areas. No screen uses them yet; see "A member's own way" below.
 - `app.config.ts` and `src/app/_layout.tsx`: build-config and runtime development guards; the layout's predicate is `src/config/release-guard.ts`, so a unit test covers it.
 
 Recommended and broader discovery use finite queues with accessible browsing controls, explicit refresh and honest exhaustion. Each mode preserves its own progress; switching modes does not reset it. Browsing records no like or pass, and no chat action is available. Portraits are synthetic placeholders, not real people. The colours, text styles, logo and icons are the brand's, which Nathan has approved tentatively (BD-12); see "The look" below.
@@ -72,7 +73,7 @@ The font and icon packages are not dependencies. `react-native-svg` draws the lo
 
 | Module | What it does |
 |---|---|
-| `src/api/transport.ts` | One origin, JSON only, a time limit longer than the server's own, no redirect followed, no cookie |
+| `src/api/transport.ts` | One origin, a time limit longer than the server's own, no redirect followed, no cookie. JSON both ways, but for a photo's bytes, which go out by a `PUT` of their own |
 | `src/api/sign-in-answers.ts` | The closed decoder of the sign-in service's answers. Glow's own routes go by the generated validators |
 | `src/account/vault.ts`, `phone-store.ts` | Secure storage: `glow.session.1` to `.4`, each open or waiting to end, and `glow.code`. A write that fails is wanted still |
 | `src/account/sessions.ts` | One refresh at a time, stored before it is used; a sign-out that only the server's refusal of the refresh token finishes |
@@ -80,13 +81,36 @@ The font and icon packages are not dependencies. `react-native-svg` draws the lo
 
 The client imports no React Native. It is given its request function, its secure store, its clock and the news that the app is in front, so Node's test runner runs all of it (`src/api/*.test.ts`, `src/account/*.test.ts`). On the web, which is the harness alone, a stand-in in memory takes the place of secure storage (`secure-store.web.ts`), so a reload signs out.
 
+### A member's own way (AC2-A; no screen yet)
+
+`createClient` gives a third thing beside the account and the sessions: `member`, one store in memory alone. [AC2's brief](../../docs/planning/ac2-onboarding-to-a-visible-profile.md), D3 to D12, is its specification.
+
+| Module | What it does |
+|---|---|
+| `src/member/member.ts` | What the server holds of the member, and what they ask for. It is emptied the moment the open session goes or another takes its place. Each request belongs to the person at the press: the sessions send it for nobody else, and its answer reaches nobody who comes after them. By itself it asks the server only while the app is in front and a screen listens: after a sign-in, at a start, at each return to the front, and on the waiting page while that is open. One question goes out also while the app is away: what came of one of the eight kinds of change that can move who sees the profile, after an answer that does not tell |
+| `src/member/held.ts` | What it holds, by the name of each read, and what an answer can show to be old: two answers from two moments, about the photo, the chart or the onboarding consent; a new consent text; and a private consent that was taken back elsewhere. That is read once more |
+| `src/member/where.ts` | Where the person is, by what the server holds and by nothing else: `opens` for a start or a sign-in, `open` for the first step that is open, and whether the page may say that others see the profile |
+| `src/member/change.ts` | Each thing that a person can ask for, as the contract's own command, with its key and the version that the server last gave |
+| `src/member/outcome.ts` | What became of it: one kind for each row of D5's table, and none of them a text |
+| `src/member/show-me.ts` | Which held "show me" set would have a save refused, before anything is sent |
+| `src/areas/` | The 925 home areas, generated from the server's file by `node scripts/area-list.mjs`, their names as they are shown, and the search |
+| `src/api/upload.ts` | A photo's bytes, by one grant: `sent`, `refused` or `no_answer`. Its one form is for development; the real store's adapter takes its place (P11) |
+
+- **The same change asked for again,** after no answer, an answer that cannot be read or `unavailable`, is the same command, with the same key and the same bytes. The same fields are the same change, in whatever order they come. A changed one is another command, and takes the place of the one before it of its kind; each chosen photo has a place of its own. Birth details that left the date alone are made anew once that date has changed. To a command that it knows the server answers with what is held now, so a repeat is `saved` only if that is what was asked for, and `changed` otherwise. After a restart nothing is sent again.
+- **After an answer that does not tell what came of a change,** for each of the eight kinds that can move who sees the profile, `where.shown` is `unsaid`, and the app reads the thing and completion at once. Only that reading, or a later one of completion, says one of the two again.
+- **Before each save of the birth details that leaves the date alone,** one that gives no date or the one that was held at the press, the store reads the age state, since no version protects the date. If the date is another one, nothing is sent: the details, the change limits and completion are read too, and the outcome is `changed`. If it cannot be read, nothing is sent either: the outcome is `unread`, or `unknown` where the same save had gone out before without an answer that tells. With no age state held at the press the save goes out with the date that was read.
+- **The number of corrections left** is read again after each save of the date or of the birth details, also after an answer that does not tell and after `stale_version`. It has to be held before a new one of either goes out; where it cannot be read, nothing is sent. A repeat goes without it.
+- **After `stale_version`** the app sends one new command by itself, only where nothing that the person saw has changed, and never for a birth detail or a consent.
+- **Three pages save several things with one press:** `saveAboutYou`, `savePrivateAnswers` and `saveWhomToMeet`. The first that is not saved ends it, and what was saved before it stands. Pressing again leaves out what is held already, but for step 4, which sends the ages again, and for the private consent, which goes first whenever the accepted text is not the present one. Step 4 saves everyone only for a page that asks for everyone.
+- **What became of a photo** is told by the photos, read after its upload. `addPhoto(selection, instead)` removes `instead` only if it did not finish or was not approved, by a reading right before.
+
 **Two runs against the real server,** the proof's `composed-serve` on a throwaway database; [local development](../../docs/operations/local-development.md) has the commands, and App journey checks runs both in CI. Neither is part of `npm test`.
 
-- **`npm run test:journey`** shows what a page cannot: a restart, 300 seconds by the app's clock, a lost answer, ten requests at once, a sign-out that finishes later, and a stop at each point of a sign-in, a refresh and a sign-out.
+- **`npm run test:journey`** shows what a page cannot, in two files that share one process, since the server counts sign-ups by the machine's address. `journey/client.test.ts`: a restart, 300 seconds by the app's clock, a lost answer, ten requests at once, a sign-out that finishes later, and a stop at each point of a sign-in, a refresh and a sign-out. `journey/member.test.ts`: two made-up members from sign-up to a profile that shows, with a new start after each step, and then each change, limit and consent, lost answers, and the photo's way in. The job fails if its summary counts a case as skipped or as not run. It takes about two minutes, one of them the wait for a grant to run out.
 - **`npm run test:journey:browser`** walks the six screens in Chromium, with every other address closed, what is said after each answer, and the layout at 320 points with text at 200%. `playwright.journey.config.ts` is its configuration.
 - **`npm run test:journey:bundles`** reads the exports made in `server` mode: both phones' have the phone's secure store, and not the stand-in.
 
-**Not proven:** a phone. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's copy pass's, with a few of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) lists them.
+**Not proven:** a phone, on which nobody can choose a photo yet either. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's copy pass's, with a few of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) lists them.
 
 ## Release exclusion and verification
 
@@ -487,7 +511,7 @@ field, is refused whole and shows Glow's own error state.
 **Verified limits.** All people, messages and times are fictional and last only for the
 current in-memory session. The fixture applies C1's semantics as a presentation
 substitute; the Python reads in `services/api` remain authoritative, and P11 serves them.
-The chat code has no network client, API URL, WebSocket, `EventSource`, push or realtime service; the app's only network code is the retained development transport in `src/data/recommendations.ts`, used by the root smoke script.
+The chat code has no network client, API URL, WebSocket, `EventSource`, push or realtime service; outside the account journey's client (`src/api/`, above), the app's only network code is the retained development transport in `src/data/recommendations.ts`, used by the root smoke script.
 `src/chat/no-provider.test.ts` checks the forms DM-22 7.1 names: it fails on a package
 whose name contains `stream-chat`, `getstream` or `@stream-io/` in `package.json`,
 `package-lock.json` or a literal import, `require` or dynamic import in the app's source,

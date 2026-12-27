@@ -7,7 +7,7 @@ export interface Clock {
 }
 
 export type Path = `/${string}`;
-export type Asked = { method: 'GET' | 'POST' | 'DELETE'; path: Path; headers?: Readonly<Record<string, string>>; body?: Readonly<Record<string, string>> };
+export type Asked = { method: 'GET' | 'POST' | 'DELETE'; path: Path; headers?: Readonly<Record<string, string>>; body?: object };
 /** What the server answered. `body` is undefined where it was not JSON. */
 export type Answer = { status: number; body: unknown };
 
@@ -17,10 +17,12 @@ export type Answer = { status: number; body: unknown };
  * that gives a refresh up while the server still works on it, and sends it again, ends its own session.
  */
 export const ANSWER_LIMIT_MS = 35_000;
+/** How long it waits for a photo to go up: as long as its grant lasts, since nothing is taken after that. */
+export const UPLOAD_LIMIT_MS = 60_000;
 
 /**
- * The app's one way to its server: one origin, JSON only, a time limit on every request, no redirect
- * followed and no cookie sent or kept. Expo's own `fetch`, which a phone uses, follows redirects and
+ * The app's one way to its server: one origin, a time limit on every request, no redirect followed and no
+ * cookie sent or kept. What it sends and reads is JSON, but for a photo's bytes, which go out by `put`. Expo's own `fetch`, which a phone uses, follows redirects and
  * keeps cookies when it is told nothing. No error of the platform's leaves this class, since its
  * text can hold an address or an answer: a request that nothing answered is `null`.
  */
@@ -37,15 +39,26 @@ export class Transport {
   }
 
   async send(asked: Asked): Promise<Answer | null> {
+    const answer = await this.#within(ANSWER_LIMIT_MS, signal => this.#ask(asked, signal));
+    if (answer) this.onAnswered();
+    return answer;
+  }
+  /** Bytes instead of JSON, by the same rules, to a store that says nothing but its status. It is not Glow's server that answers. */
+  put(path: Path, headers: Readonly<Record<string, string>>, bytes: Uint8Array<ArrayBuffer>): Promise<number | null> {
+    return this.#within(UPLOAD_LIMIT_MS, async signal => {
+      const fetcher = this.#fetch, response = await fetcher(`${this.#origin}${path}`, { method: 'PUT', redirect: 'error', credentials: 'omit', signal, headers: { ...headers }, body: bytes });
+      return response.status;
+    });
+  }
+
+  async #within<Result>(milliseconds: number, work: (signal: AbortSignal) => Promise<Result>): Promise<Result | null> {
     const controller = new AbortController();
     let settled = (): void => undefined;
     const late = new Promise<null>(resolve => {
-      settled = this.#clock.after(ANSWER_LIMIT_MS, () => { controller.abort(); resolve(null); });
+      settled = this.#clock.after(milliseconds, () => { controller.abort(); resolve(null); });
     });
     try {
-      const answer = await Promise.race([late, this.#ask(asked, controller.signal)]);
-      if (answer) this.onAnswered();
-      return answer;
+      return await Promise.race([late, work(controller.signal)]);
     } catch {
       return null;
     } finally {

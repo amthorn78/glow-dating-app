@@ -4,10 +4,11 @@
  * the proof's `composed-serve`, on a throwaway database, with made-up people. See `README.md`.
  */
 import { execFile } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { shownName } from '../src/areas/names.ts';
 import type { Kind } from './scan.ts';
 
 const named = (name: string): string => { const value = process.env[name]; if (!value) throw new Error(`${name} is not set.`); return value; };
@@ -31,12 +32,21 @@ export function record(kind: Kind, value: unknown): void {
 export function recordRequest(headers: Readonly<Record<string, string>>, body: string | null | undefined): void {
   const lower = Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
   record('token', lower.authorization?.replace(/^Bearer /, '')); record('token', lower['x-session-token']); record('code', lower['x-password-reset-key']);
+  record('reference', lower['x-glow-upload-grant']);
   const sent = parsed(body);
   record('address', sent.email); record('password', sent.password); record('code', sent.key); record('token', sent.refresh_token);
+  recordMember(sent);
 }
 export function recordAnswer(body: string): void {
   const { meta, data } = parsed(body);
+  recordMember(data);
   for (const part of [meta, data]) for (const name of ['session_token', 'access_token', 'refresh_token']) record('token', (part as Record<string, unknown> | undefined)?.[name]);
+}
+/** What Glow's own routes hold of a member (AC2's brief, D4), by the names that the contract gives it, wherever it stands. */
+const OF_A_MEMBER: Readonly<Record<string, Kind>> = { birth_date: 'date', local_time: 'time', place_label: 'place', own_words: 'words', display_name: 'name', summary: 'text', area_name: 'area', grant_ref: 'reference', approved_delivery_ref: 'reference' };
+function recordMember(value: unknown): void {
+  if (typeof value !== 'object' || value === null) return;
+  for (const [name, held] of Object.entries(value)) if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held);
 }
 function parsed(text: string | null | undefined): Record<string, unknown> {
   try { const value = JSON.parse(text ?? '') as unknown; return typeof value === 'object' && value ? value as Record<string, unknown> : {}; } catch { return {}; }
@@ -44,6 +54,14 @@ function parsed(text: string | null | undefined): Record<string, unknown> {
 
 export const newAddress = () => { const address = `journey.${randomBytes(6).toString('hex')}@example.invalid`; record('address', address); return address; };
 export const newPassword = () => { const password = `Synthetic-${randomBytes(12).toString('base64url')}`; record('password', password); return password; };
+
+/** A made-up member's own answers. Each is long enough to look for, and is like nothing else that the job prints. */
+export function newAnswers() {
+  const made = (what: string, bytes = 5) => `${what} ${randomBytes(bytes).toString('hex')}`, day = new Date(Date.UTC(1970 + randomInt(30), randomInt(12), 1 + randomInt(28)));
+  // Half a day from now, so that no line of a log has it.
+  const time = new Date(Date.now() + 12 * 3_600_000 + randomInt(1_800_000));
+  return { birth_date: day.toISOString().slice(0, 10), local_time: time.toISOString().slice(11, 19), place_label: made('Synthetic Place'), display_name: made('Synthetic Name'), summary: made('A synthetic text,'), own_words: made('Synthetic words') };
+}
 
 /** The command reads the settings module's name and nothing else of its environment. */
 const environment: Record<string, string | undefined> = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', DJANGO_SETTINGS_MODULE: 'glow_ordering_proof.composed_settings' };

@@ -26,8 +26,14 @@ PREPARED = "AC1: apply the reviewed migrations from zero"
 CLIENT = "AC1: run the app's client against the server"
 BROWSER = "AC1: walk the journey in a browser"
 STOPPED = "AC1: stop the server"
-# The one place that a failed case names in each suite's stand-in, as the step shows it.
-PLACES = {CLIENT: "client.test.ts:88", BROWSER: "browser.spec.ts:202"}
+# The one place that a failed case names in each file of a suite's stand-in, as the step shows them.
+PLACES = {
+    CLIENT: ("client.test.ts:88", "member.test.ts:77"),
+    BROWSER: ("browser.spec.ts:202",),
+}
+# What each scan of a ledger asks for at least: of each kind that a sign-in has and, where a
+# member's own way is walked, of each kind that this has (AC2-A).
+MINIMA = {CLIENT: ["5,1"], BROWSER: ["5"], STOPPED: ["10,1"]}
 # How a scan ends: clean, not clean, and one that cannot run (no such command, or its own refusal).
 CLEAN, ENDS_BADLY = 0, (1, 3, 127)
 
@@ -42,11 +48,30 @@ case "$*" in
     echo '✔ one case at journey/client.test.ts:11:1'
     echo '✖ another at journey/client.test.ts:88:1 with {value}'
     echo '﹣ one that did not run, at journey/client.test.ts:303:1'
-    echo '    at made-up (file:///made-up/journey/client.test.ts:88:9)' ;;
+    echo '    at made-up (file:///made-up/journey/client.test.ts:88:9)'
+    echo '✔ a member at journey/member.test.ts:12:1'
+    echo '✖ another member at journey/member.test.ts:77:1' ;;
 esac
+printf '%s' '{summary}'
 echo "{value}" >&2
 exit {run}
 """
+# How each runner ends its output: Node's counts each kind on a line of its own, also none, and
+# Playwright's names a kind only when it counts one.
+NODE_SUMMARY = "ℹ tests 31\nℹ pass 31\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n"
+SUMMARIES = {CLIENT: NODE_SUMMARY, BROWSER: "\n  9 passed (1.4m)\n"}
+LEFT_OUT = {
+    CLIENT: [
+        NODE_SUMMARY.replace(f"ℹ {kind} 0", f"ℹ {kind} {count}")
+        for kind in ("skipped", "cancelled", "todo")
+        for count in (1, 12)
+    ],
+    BROWSER: [
+        f"\n{line}  8 passed (1.4m)\n"
+        for line in ("  1 skipped\n", "  1 did not run\n", "  12 skipped\n  2 did not run\n")
+    ],
+}
+COUNTED = "FAIL: the run's own summary counts a case as skipped or as not run\n"
 # The journey's own scan. It names the file it was given, so that a scan of another file is seen.
 NODE = """#!/bin/bash
 echo "journey scan of ${{@: -1}}" >> "{calls}"
@@ -87,6 +112,7 @@ class ShownOutputTests(unittest.TestCase):
         job_scan: int = 0,
         event: str = "composed_serving",
         named: bool = True,
+        summary: str = "",
     ) -> tuple[int, str]:
         """The step's whole script, and the log that it leaves."""
         self.calls.write_text("", encoding="utf-8")
@@ -108,6 +134,7 @@ class ShownOutputTests(unittest.TestCase):
                     run=run,
                     scan=scan,
                     job_scan=job_scan,
+                    summary=summary,
                 ),
                 encoding="utf-8",
             )
@@ -156,7 +183,7 @@ class ShownOutputTests(unittest.TestCase):
         self,
     ) -> None:
         withheld = {
-            CLIENT: "the full output is withheld: 1 cases passed, 1 lines of failures\n",
+            CLIENT: "the full output is withheld: 2 cases passed, 2 lines of failures\n",
             BROWSER: "the full output is withheld: 1 cases passed, 1 failed\n",
         }
         for name, words in withheld.items():
@@ -168,26 +195,26 @@ class ShownOutputTests(unittest.TestCase):
                                 name, run=run, scan=scans[0], job_scan=scans[1]
                             )
                             self.assertNotEqual(status, 0)
-                            place = f"{PLACES[name]}\n" if run else ""
+                            place = "".join(f"{each}\n" for each in PLACES[name] if run)
                             self.assertEqual(shown, place + words + "FAIL: the scan did not pass\n")
 
     def test_a_failed_case_names_its_place_once_and_nothing_else_of_its_line(self) -> None:
-        for name, place in PLACES.items():
+        for name, places in PLACES.items():
             for scan in (CLEAN, *ENDS_BADLY):
                 with self.subTest(step=name, scan=scan):
                     status, shown = self.ran(name, run=1, scan=scan)
                     self.assertNotEqual(status, 0)
                     # Of a passed case, and of one that did not run, no place is shown.
                     lines = [line for line in shown.splitlines() if re.search(r"\.ts:\d+$", line)]
-                    self.assertEqual(lines, [place])
+                    self.assertEqual(lines, list(places))
                     self.assertEqual(shown.count(VALUE), 2 if scan == CLEAN else 0)
 
     def test_a_run_that_passed_shows_no_place_of_its_own(self) -> None:
-        for name, place in PLACES.items():
+        for name, places in PLACES.items():
             for scan in (CLEAN, *ENDS_BADLY):
                 with self.subTest(step=name, scan=scan):
                     _, shown = self.ran(name, run=0, scan=scan)
-                    self.assertNotIn(place, shown.splitlines())
+                    self.assertFalse(set(places) & set(shown.splitlines()))
 
     def test_a_failed_run_that_names_no_place_ends_as_before(self) -> None:
         for name in PLACES:
@@ -196,8 +223,43 @@ class ShownOutputTests(unittest.TestCase):
                 self.assertEqual((status, shown.count(VALUE)), (1, 2), shown)
                 status, shown = self.ran(name, run=1, scan=3, named=False)
                 self.assertEqual(status, 1)
-                self.assertTrue(shown.startswith("the full output is withheld: 1 cases"), shown)
+                passed = f"the full output is withheld: {len(PLACES[name])} cases passed"
+                self.assertTrue(shown.startswith(passed), shown)
                 self.assertTrue(shown.endswith("FAIL: the scan did not pass\n"), shown)
+
+    def test_a_run_whose_summary_counts_a_case_that_was_left_out_fails_whatever_else_passed(
+        self,
+    ) -> None:
+        for name, summaries in LEFT_OUT.items():
+            finished = self.dir / "client-finished"
+            with self.subTest(step=name, left_out=False):
+                status, shown = self.ran(name, summary=SUMMARIES[name])
+                self.assertEqual((status, shown.count(VALUE)), (0, 2), shown)
+                self.assertNotIn(COUNTED, shown)
+                self.assertIn(SUMMARIES[name], shown)
+                self.assertEqual(finished.read_text(encoding="ascii") == "0\n", name != CLIENT)
+            for summary in summaries:
+                with self.subTest(step=name, summary=summary):
+                    status, shown = self.ran(name, summary=summary)
+                    # Its output is shown first, since both scans of it are clean.
+                    self.assertEqual((status, shown.count(VALUE)), (1, 2), shown)
+                    self.assertIn(summary, shown)
+                    self.assertTrue(shown.endswith(COUNTED), shown)
+                    # The next step does not take the run for one that has finished.
+                    self.assertEqual(finished.read_text(encoding="ascii"), "0\n")
+                with self.subTest(step=name, summary=summary, scan=3):
+                    status, shown = self.ran(name, summary=summary, scan=3)
+                    self.assertEqual(status, 1)
+                    self.assertTrue(shown.startswith("the full output is withheld: "), shown)
+                    self.assertTrue(shown.endswith("FAIL: the scan did not pass\n"), shown)
+
+    def test_each_scan_asks_for_every_kind_that_its_ledger_should_hold(self) -> None:
+        for name, least in MINIMA.items():
+            with self.subTest(step=name):
+                asked = re.findall(
+                    r'journey/scan\.ts "\$DIR/[a-z-]*ledger" (\S+) ', self.script(name)
+                )
+                self.assertEqual(asked, least)
 
     def test_the_migrations_output_is_shown_once_its_scan_is_clean(self) -> None:
         log = f"job scan of {self.dir / 'journey-prepared.log'}"

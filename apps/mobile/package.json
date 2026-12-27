@@ -48,7 +48,7 @@
     "export:development": "node scripts/development.mjs export --dev --platform all --output-dir .work/native-export",
     "test:rendered": "playwright test",
     "export:journey": "node scripts/development.mjs export --dev --platform web --output-dir .work/journey-pages",
-    "test:journey": "node --test journey/client.test.ts",
+    "test:journey": "node --test --test-isolation=none journey/client.test.ts journey/member.test.ts",
     "test:journey:bundles": "node --test journey/bundles.test.ts",
     "test:journey:browser": "playwright test --config playwright.journey.config.ts"
   },

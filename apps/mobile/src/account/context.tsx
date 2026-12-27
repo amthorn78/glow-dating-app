@@ -31,7 +31,7 @@ export function useAccountLife() {
   const account = theAccount();
   useEffect(() => {
     void account.start();
-    const front = AppState.addEventListener('change', state => { if (state === 'active') void account.front(); });
+    const front = AppState.addEventListener('change', state => { if (state === 'active') void account.front(); else account.away(); });
     const back = BackHandler.addEventListener('hardwareBackPress', () => account.back());
     return () => { front.remove(); back.remove(); };
   }, [account]);

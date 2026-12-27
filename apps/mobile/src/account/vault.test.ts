@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { phoneStore } from './phone-store.ts';
-import { LastingStore } from './testing.ts';
+import { LastingStore, settle } from './testing.ts';
 import { CODE_NAME, readCode, readSession, SESSION_NAMES, Vault, writeCode, writeSession } from './vault.ts';
 import { secureStore as webStore } from './secure-store.web.ts';
 import type { secureStore as deviceStore } from './secure-store.ts';
@@ -61,4 +61,16 @@ test('a write that failed after it took effect is not taken for one that did not
   assert.equal(store.entries.size, 1);
   assert.equal(await vault.keep(CODE_NAME, null), true);
   assert.deepEqual([store.entries.size, store.log.at(-1)?.act], [0, 'remove']);
+});
+
+test('what waits for the store to rest waits for what is asked of it meanwhile too', async () => {
+  const store = new LastingStore(), vault = new Vault(store), write = store.write.bind(store), done: string[] = [], go: (() => void)[] = [];
+  store.write = async (name, value) => { await new Promise<void>(resolve => { go.push(resolve); }); await write(name, value); done.push(value); };
+  const first = vault.keep(CODE_NAME, 'one'), rest = vault.rest(() => { done.push('rest'); return true; });
+  await settle();
+  const second = vault.keep('glow.session.1', 'two');
+  go[0]!(); await settle();
+  assert.deepEqual(done, ['one']);
+  go[1]!();
+  assert.deepEqual([await first, await second, await rest, done], [true, true, true, ['one', 'two', 'rest']]);
 });

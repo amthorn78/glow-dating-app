@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Clock, Fetch } from '../src/api/transport.ts';
 import { createClient } from '../src/account/client.ts';
-import { LastingStore, stoppable } from '../src/account/testing.ts';
-import { counted, mailedCode, newAddress, newPassword, otherCode, recordAnswer, recordRequest, room, SERVER } from './harness.ts';
+import { stoppable } from '../src/account/testing.ts';
+import { mailedCode, newAddress, newPassword, otherCode, room, SERVER } from './harness.ts';
+import { Phone, type Upset } from './phone.ts';
 
 /**
  * The app's own client against Glow's real server, on a throwaway database: what a page cannot show.
@@ -11,38 +11,6 @@ import { counted, mailedCode, newAddress, newPassword, otherCode, recordAnswer, 
  * clock is the app's alone, so the server would still take a token that the app calls old.
  */
 const REFRESH = 'tokens/refresh', SIGN_OUT = 'auth/session', ACCESS = 'account/access', RUN_OUT = 300_000;
-type Upset = 'never' | 'lost' | 'token refused' | ((response: Response) => Promise<Response>);
-
-/** A phone: its secure storage, its clock and its connection, which outlive the app that is opened on it. */
-class Phone {
-  readonly store = new LastingStore();
-  readonly asked: { route: string; method: string }[] = [];
-  readonly #upsets: { route: string; upset: Upset }[] = [];
-  #ahead = 0;
-  away = false;
-  readonly clock: Clock = { now: () => Date.now() + this.#ahead, after: (milliseconds, then) => { const timer = setTimeout(then, milliseconds); timer.unref(); return () => { clearTimeout(timer); }; } };
-  move(milliseconds: number) { this.#ahead += milliseconds; }
-  upset(route: string, ...upsets: Upset[]) { for (const upset of upsets) this.#upsets.push({ route, upset }); }
-  count(route: string) { return this.asked.filter(request => request.route.endsWith(route)).length; }
-  entries() { return Object.fromEntries([...this.store.entries].map(([name, value]) => [name, JSON.parse(value) as Record<string, string>])); }
-
-  readonly fetch: Fetch = async (input, init) => {
-    this.asked.push({ route: input, method: init.method! });
-    const at = this.#upsets.findIndex(({ route }) => input.endsWith(route)), upset = at < 0 ? undefined : this.#upsets.splice(at, 1)[0]!.upset;
-    if (this.away || upset === 'never') throw new TypeError('no connection');
-    counted(input);
-    // One changed letter in the signature: the server refuses it as it refuses one that it has let go.
-    const headers = { ...init.headers as Record<string, string> };
-    if (upset === 'token refused') headers.Authorization = headers.Authorization!.replace(/.{5}$/, tail => tail.startsWith('A') ? `B${tail.slice(1)}` : `A${tail.slice(1)}`);
-    recordRequest(headers, init.body as string | undefined);
-    const response = await fetch(input, { ...init, headers }), text = await response.text();
-    recordAnswer(text);
-    if (upset === 'lost') throw new TypeError('the connection closed');
-    const answer = new Response(text, { status: response.status, headers: response.headers });
-    return typeof upset === 'function' ? upset(answer) : answer;
-  };
-  async open() { const client = createClient({ origin: SERVER, fetch: this.fetch, store: this.store, clock: this.clock }); await client.account.start(); return client; }
-}
 const step = ({ account }: { account: { getSnapshot(): { step: string } } }) => account.getSnapshot().step;
 const said = ({ account }: { account: { getSnapshot(): { notice: { key: string } | null } } }) => account.getSnapshot().notice?.key;
 

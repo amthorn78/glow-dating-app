@@ -533,6 +533,50 @@ test('N5 one that was signed out without a name is stored at the front, at the r
   assert.deepEqual(Object.values(entries()).map(({ state }) => state), ['ending']);
 });
 
+// Four points of C2's delta review (AC2's brief, AC2-A's check 10).
+test('a load that throws ends itself and no other: the next one works, and so does one asked for meanwhile', async () => {
+  for (const meanwhile of [false, true]) {
+    const { store, open, entries } = world();
+    store.refuses = () => true;
+    const { account, sessions } = await open();
+    account.signInInstead();
+    store.refuses = () => false;
+    const said = sessions.onChanged;
+    let thrown = 0;
+    sessions.onChanged = () => { if (thrown === 0) { thrown += 1; throw new Error('a listener'); } said(); };
+    // It throws at the end of its first load alone.
+    const first = sessions.load().then(() => 'ended', () => 'threw'), second = meanwhile ? sessions.load() : null;
+    assert.equal(await first, meanwhile ? 'ended' : 'threw');
+    if (second) assert.equal(await second, true);
+    assert.equal(thrown, 1);
+    assert.equal(await sessions.load(), true);
+    await account.signIn('someone@example.invalid', 'a long password');
+    assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept, Object.keys(entries())], ['signed_in', true, ['glow.session.1']]);
+  }
+});
+test('at the front an older entry is asked for, and marked, before a sign-in\'s own refused write is tried again', async () => {
+  const w = world(), { store } = w, account = await unread(w, 'glow.session.4');
+  // The older entry does not answer the sign-in, which gets a name. Its own first write is refused.
+  store.refuses = (act, name) => act === 'read' ? name === 'glow.session.4' : true;
+  await account.signIn('b@example.invalid', 'pw');
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().kept], ['signed_in', false]);
+  store.refuses = () => false;
+  const most = watch(store), before = store.log.length;
+  await account.front(); await turns(4);
+  stored(account, most);
+  assert.deepEqual(written(store.log.slice(before)).writes.slice(0, 2), ['session.4:ending', 'session.1:open']);
+});
+test('two sessions without a name both get one in the same load, whoever is open first', async () => {
+  const w = world(), { server, store, entries } = w; store.refuses = () => true;
+  const { account, sessions } = await w.open(); account.signInInstead(); await account.signIn('a@example.invalid', 'pw');
+  server.upset('auth/session', ...Array(40).fill('never')); server.upset('tokens/refresh', ...Array(80).fill('never'));
+  await account.signOut(); await account.signIn('b@example.invalid', 'pw');
+  assert.deepEqual(entries(), {});
+  store.refuses = () => false;
+  await sessions.load();
+  assert.deepEqual(entries(), { 'glow.session.1': { v: 1, state: 'open', refresh: server.sessions[1]!.refresh }, 'glow.session.2': { v: 1, state: 'ending', refresh: server.sessions[0]!.refresh } });
+});
+
 test('a sign-out whose mark cannot be written says so, goes on, and is marked at the front', async () => {
   const { server, store, signedIn, entries } = world();
   const { account } = await signedIn();
