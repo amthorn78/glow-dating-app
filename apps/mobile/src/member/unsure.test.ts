@@ -99,6 +99,18 @@ test('if the server cannot be asked either, what was held stays, the step stays,
   }
 });
 
+test('the question after a lost answer is the app\'s own: after two refreshes of the token with no answer it sends no third, for each kind that asks', async () => {
+  for (const [name, row] of Object.entries(ROWS)) if (row.then) {
+    const { server, clock, member, change, sent, shown } = await ready(row), before = sent().length, refreshes = server.count('tokens/refresh');
+    // The token has run out, so the command itself brings the two.
+    clock.move(300_000); server.upset('tokens/refresh', 'never', 'never', 'never', 'never');
+    // The birth details are not sent before the date was read, so nothing is asked after them.
+    const { kind } = await member.save(change), birth = change.do === 'birth_input';
+    assert.deepEqual([kind, server.count('tokens/refresh') - refreshes, sent().length - before], [birth ? 'unread' : 'unknown', 2, 0], name);
+    if (!birth) assert.equal(shown(), 'unsaid', name);
+  }
+});
+
 for (const [name, row] of Object.entries(ROWS)) if (name !== 'a date under 18') test(`${name}, changed by somebody else before the repeat: it is not called saved, and what is held now is shown`, async () => {
   const world = await ready(row), { server, member, account, change, sent } = world;
   server.upset(row.path, 'lost');
@@ -229,7 +241,7 @@ test('a birth detail asked for again never puts back a date that was changed sin
     assert.equal((await member.save(details)).kind, 'unknown', at);
     if (dateLost) server.upset('eligibility/adult', 'lost');
     assert.equal((await member.save({ do: 'adult_check', birth_date: '1994-03-03' })).kind, dateLost ? 'unknown' : 'saved', at);
-    assert.deepEqual([await member.save(details), account.age.birth_date, account.corrections], [{ kind: 'saved' }, '1994-03-03', 2], at);
+    assert.deepEqual([await member.save(details), account.age.birth_date, account.corrections], [{ kind: 'saved' }, '1994-03-03', way === 'lost' ? 1 : 2], at);
     assert.equal((intents().at(-1) as { input: { birth_date: string } }).input.birth_date, '1994-03-03', at);
   }
 });
@@ -239,5 +251,5 @@ test('after a new date among the birth details, whose answer was lost, the next 
   server.upset('api/v1/birth-input', 'lost');
   assert.equal((await member.save({ do: 'birth_input', birth_date: '1994-03-03' })).kind, 'unknown');
   assert.equal(member.getSnapshot().held.age!.birth_date, '1994-03-03');
-  assert.deepEqual([await member.save({ do: 'birth_input', place_label: 'Elsewhere' }), account.age.birth_date, account.corrections], [{ kind: 'saved' }, '1994-03-03', 2]);
+  assert.deepEqual([await member.save({ do: 'birth_input', place_label: 'Elsewhere' }), account.age.birth_date, account.corrections], [{ kind: 'saved' }, '1994-03-03', 1]);
 });

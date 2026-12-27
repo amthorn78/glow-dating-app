@@ -21,6 +21,10 @@ export const catalog = (): ProfileCatalog => ({
   consents: { onboarding: { policy_version: 'consent.onboarding.v1', text: 'The text.' }, sensitive_profile: { policy_version: 'consent.sensitive_profile.v1', text: 'Its text.' } },
   looking_for_answers: [{ id: ROMANCE, finer_ids: ['long-term', 'casual'], number_one: 'harmony', priorities: ten }, { id: 'friendship', finer_ids: [], number_one: 'comfort', priorities: ten }],
 });
+/** What a save of the birth details on the date held is, by the state of the details held: with the same six again, and with others (`change_limits.py`, `ON_THE_DATE_HELD`). */
+export const ON_THE_DATE_HELD: Record<OwnBirthInput['resolution'], readonly ['unchanged' | 'free', 'correction' | 'free']> = {
+  pending: ['unchanged', 'correction'], resolved: ['unchanged', 'correction'], missing: ['free', 'free'], unavailable: ['free', 'free'], ambiguous: ['unchanged', 'free'], unsupported: ['unchanged', 'free'],
+};
 type Consent = { version: number; state: 'accepted' | 'withdrawn'; policy_version: string } | null;
 type Refusal = { status: number; code: string };
 const refuse = (status: number, code: string): Refusal => ({ status, code });
@@ -156,14 +160,20 @@ export class PlayGlow {
         if (account.age.version > 1 && account.age.birth_date !== intent.birth_date) { if (account.corrections === 0) return refuse(429, 'rate_limited'); account.corrections -= 1; if (account.birth) account.birth.resolution = 'missing'; }
         account.age = { version: account.age.version + 1, birth_date: intent.birth_date };
         break;
-      case 'birth_input':
+      case 'birth_input': {
         if (account.consent?.state !== 'accepted') return refuse(403, 'forbidden');
         if (expected_version !== (account.birth?.version ?? 0)) return stale;
-        if (intent.input.local_time === null || !intent.input.place_label.trim()) return refuse(400, 'invalid_request');
-        // Another date than the age state's takes the correction and becomes it, whatever the details held (`change_limits.py`, `birth_save`).
-        if (intent.input.birth_date !== account.age.birth_date) { if (account.corrections === 0) return refuse(429, 'rate_limited'); account.corrections -= 1; account.age = { version: account.age.version + 1, birth_date: intent.input.birth_date }; }
-        account.birth = { input_id: uuid(900), version: expected_version + 1, input: { ...intent.input }, resolution: 'pending' };
+        const { input } = intent, { birth } = account, moved = input.birth_date !== account.age.birth_date;
+        if (input.local_time === null || !input.place_label.trim()) return refuse(400, 'invalid_request');
+        // Another date than the age state's takes a correction and becomes it, whatever the details held (`change_limits.py`, `birth_save`).
+        const same = !!birth && (Object.keys(input) as (keyof typeof input)[]).every(name => input[name] === birth.input[name]), save = moved ? 'correction' : birth ? ON_THE_DATE_HELD[birth.resolution][same ? 0 : 1] : 'free';
+        // The same command again is known, and nothing of it took effect.
+        if (save === 'unchanged') { account.recompute(offered); account.done.set(slot, { text }); return answer(); }
+        if (save === 'correction') { if (account.corrections === 0) return refuse(429, 'rate_limited'); account.corrections -= 1; }
+        if (moved) account.age = { version: account.age.version + 1, birth_date: input.birth_date };
+        account.birth = { input_id: uuid(900), version: expected_version + 1, input: { ...input }, resolution: 'pending' };
         break;
+      }
       case 'profile':
         if (expected_version !== (profile?.version ?? 0)) return stale;
         if (!intent.display_name.trim()) return refuse(400, 'invalid_request');

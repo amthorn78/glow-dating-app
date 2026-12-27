@@ -12,7 +12,7 @@ export type Outcome =
   | Readonly<{ kind: 'saved' }>
   /** No answer: it is not known whether it was saved. The same change asked for again is the same command, with the same key. */
   | Readonly<{ kind: 'unknown' }>
-  /** `stale_version`: not saved, and what the server holds has been read again. Or a repeat that the server knew, and whose thing has been changed since. `gone` are choices of theirs that are no longer offered. */
+  /** `stale_version`: not saved, and what the server holds has been read again. Or a repeat that the server knew, and whose thing has been changed since. Or birth details that were not sent, since the date is another one than the page showed (D10). `gone` are choices of theirs that are no longer offered. */
   | Readonly<{ kind: 'changed'; gone: readonly string[] }>
   /** `stale_version` at a consent whose text is new: it is shown, and accepted anew. */
   | Readonly<{ kind: 'new_text' }>

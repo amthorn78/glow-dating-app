@@ -41,7 +41,8 @@ const SHOWS: Record<Page, readonly Thing[]> = {
 /** The waiting page asks after 2, 4, 8 and 16 seconds, and then every 30. */
 const WAITS_MS = [2_000, 4_000, 8_000, 16_000], EVERY_MS = 30_000, LONG_MS = 120_000;
 
-type Command = Readonly<{ change: string; intent: OwnIntent }>;
+/** `alone`: it left the birth date as the page showed it. `unsure`: it has gone out without an answer that tells what came of it. */
+type Command = Readonly<{ change: string; intent: OwnIntent; alone: boolean; unsure?: boolean }>;
 type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
 
 /**
@@ -50,7 +51,7 @@ type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
  * emptied the moment the open session goes or another comes. Each request belongs to the person at the
  * press, and the sessions send it for nobody else; its answer reaches nobody who comes after them. What
  * nobody asked for starts only while the app is in front and a screen listens, and for the waiting page
- * only while that is open; what has started is read to its end. After a change whose answer did not tell what came of it, the store asks at once.
+ * only while that is open; what has started is read to its end. After one of the eight kinds of change that can move who sees the profile, with an answer that did not tell what came of it, the store asks at once, also while the app is away.
  */
 export class Member {
   readonly #sessions: Sessions;
@@ -225,10 +226,10 @@ export class Member {
   /** `first` runs in the same turn, right before the change, and can end it with an outcome of its own. Nothing else is joined to such a one. */
   #send(person: object | null, change: Change, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
     if (this.#person !== person) return Promise.resolve({ outcome: SIGNED_OUT });
-    const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot);
+    const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot), shown = this.#state.held.age?.birth_date;
     if (last?.change === text && !first) return last.run;
     this.#show({ saving: [...this.#state.saving, change.do] });
-    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text); }, { outcome: SIGNED_OUT }).finally(() => {
+    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text, shown); }, { outcome: SIGNED_OUT }).finally(() => {
       if (this.#person !== person) return;
       if (this.#last.get(slot)?.run === run) this.#last.delete(slot);
       const { saving } = this.#state, at = saving.indexOf(change.do);
@@ -238,17 +239,29 @@ export class Member {
     return run;
   }
 
-  async #saving(person: object, change: Change, text: string): Promise<Done> {
-    const rule = ruleFor(change), slot = slotOf(change), left = () => this.#person !== person;
+  /** `shown` is the birth date that was held at the press: null for none, and undefined where the age state was not held. */
+  async #saving(person: object, change: Change, text: string, shown: string | null | undefined): Promise<Done> {
+    const rule = ruleFor(change), slot = slotOf(change), left = () => this.#person !== person, alone = change.do === 'birth_input' && (change.birth_date === undefined || change.birth_date === shown);
     // Made and sent in one step with this comparison, so that what is held is still that person's.
     const made = (): Command | Outcome => {
       if (left()) return SIGNED_OUT;
       const { held } = this.#state, sets = change.do === 'preferences' ? heldSets(held) : null;
       const way = change.do === 'preferences' && sets ? inTheWay({ ...sets, ...change.sets }, held) : [];
-      return way.length > 0 ? { kind: 'in_the_way', sets: way } : { change: text, intent: frozen(rule.intent(held, newKey(this.#clock.now()))) };
+      return way.length > 0 ? { kind: 'in_the_way', sets: way } : { change: text, alone, intent: frozen(rule.intent(held, newKey(this.#clock.now()))) };
     };
     let command: Command | Outcome | undefined = this.#unanswered.get(slot);
-    if (command?.change !== text || rule.old?.(command.intent, this.#state.held)) {
+    // No version protects the date, so it is read right before each save of the birth details that leaves it alone (D10).
+    if (alone) {
+      const read = await this.#read(person, ['age'], 'person');
+      if (left()) return { outcome: SIGNED_OUT };
+      if (read !== 'read') return { outcome: { kind: command?.change === text && command.unsure ? 'unknown' : 'unread' } };
+      // Another one than the page showed: nothing is sent, and what goes with the date is read too, so that the person confirms all of it again.
+      if (shown !== undefined && this.#state.held.age?.birth_date !== shown) {
+        await this.#read(person, ['birth', 'limits', 'completion'], 'person', { moved: true });
+        return { outcome: left() ? SIGNED_OUT : { kind: 'changed', gone: [] } };
+      }
+    }
+    if (command?.change !== text || (command.alone && rule.old?.(command.intent, this.#state.held))) {
       this.#unanswered.delete(slot);
       const lacking = rule.needs.filter(thing => this.#state.held[thing] === undefined);
       if (lacking.length > 0 && await this.#read(person, lacking, 'person') !== 'read') return { outcome: left() ? SIGNED_OUT : { kind: 'unread' } };
@@ -261,6 +274,7 @@ export class Member {
       if (left() || answer.kind === 'signed_out') return { outcome: SIGNED_OUT };
       // What came of it is not known, so the same command stays the one to send.
       if ((answer.kind === 'data' && (rule.fits?.(answer.data) === false || this.#another(rule.answers, answer.data))) || (answer.kind !== 'data' && (answer.kind !== 'refused' || answer.code === 'provider_unavailable'))) {
+        this.#unanswered.set(slot, { ...command, unsure: true });
         await this.#ask(person, rule);
         return { outcome: left() ? SIGNED_OUT : { kind: answer.kind === 'no_answer' ? 'unknown' : answer.kind === 'refused' ? 'unavailable' : 'fault' } };
       }
