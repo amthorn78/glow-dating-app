@@ -1,7 +1,7 @@
 # M10 — The app moves to Python 3.14
 
 - **Work ID:** M10 (PF01 1.26, §8, stage 1; OD-118).
-- **Status: brief, revision 2, 27 December 2026, by App Manager 18.** It holds to sections 2 to 4 of [the Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-python-3.14.md) (`002e948`), so it needs no first read; the Dev Manager read revision 1 as well (DM-134, BU7). Revision 2 corrects one count and names the places that a new search found. Its [prompt](../ephemeral/2026-12-27-m10-prompt.md) is written from `main` after SV2-S's merge.
+- **Status: brief, revision 2, 27 December 2026, by App Manager 18.** It holds to sections 2 to 4 of [the Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-python-3.14.md) (`002e948`), so it needs no first read; the Dev Manager read revision 1 as well (DM-134, BU7). Revision 2 corrects one count and names the places that a new search found. Its [prompt](../ephemeral/2026-12-27-m10-prompt.md) is written from `main` after SV2-S's merge. **Built and verified on 27 December 2026** ([its record](../testing/evidence/2026-12-27-m10-python-3-14.md)), on 3.14.11; its exact-head review comes next.
 - **Owner:** Nathan Amthor, by OD-118: *"Move after SV2-S"*. **Manager:** App Manager 18. **Session:** one, started by Nathan in `Glow App - No Stream`: no Stream call, no provider, no credential.
 - **Starting point:** `main` after SV2-S's merge. The places below were read at `d0045b2e`, and again after SV2-S's correction C2.
 
@@ -121,3 +121,5 @@ It can run while AC2's brief gets its revision 3, which is Markdown alone (D-06)
 
 - **Revision 1** (26 December 2026, App Manager 18): from the Dev Manager's note, sections 2 to 4.
 - **Revision 2** (27 December 2026, App Manager 18): 37 lines and not 32; `container_smoke.py`; the manager workflow; and each carried entry by its words, two of them docstrings of the server. No decision changes.
+- **The implementation session** (27 December 2026, from the prompt at `1c40e86`; `claude/keen-curie-fkdvzk`): code head `c808ca0`, in three commits, runs 52045502430 and 52046688590, fourteen of fourteen jobs each. The manager verified it and merged it into its branch.
+- **The exact-head review:** [its prompt](../ephemeral/2026-12-27-m10-review-prompt.md).

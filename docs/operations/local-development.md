@@ -11,7 +11,7 @@ Use Python **3.14.11**, Node **24.19.0** and npm **11.9.0**. The pins live in:
 - `.github/workflows/foundation.yml` (`python-version`, `node-version`, `npm@…`);
 - the `Dockerfile` Python tag.
 
-There is no `.node-version` file. `scripts/bootstrap-toolchain.sh` carries the same pins, and `services/api/tests/test_toolchain_pins.py` fails, naming the diverging file, when any of them disagree, except `proofs/stream-chat/package.json`, which it does not read [Corrected by M05, finding 13: this said the test covers every pin; a changed Node and npm pin in that file passed the test in M05's scratch reversal]. Do not upgrade pins during this migration.
+There is no `.node-version` file. `scripts/bootstrap-toolchain.sh` carries the same pins, and `services/api/tests/test_toolchain_pins.py` fails, naming the diverging file, when any of them disagree. It has read `proofs/stream-chat/package.json` too since SV4 A0 [Corrected with M10's verification: this said that it does not]. No test holds the script's uv to the version that the API's README names. Do not upgrade pins during this migration.
 
 Install the tools with your environment's normal trusted tool manager. On Linux x86_64 you can instead run `bash scripts/bootstrap-toolchain.sh`, which installs all three, and uv, from hash-verified downloads (see [Claude Code cloud sessions](#claude-code-cloud-sessions)).
 

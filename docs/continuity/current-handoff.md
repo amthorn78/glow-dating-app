@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; SV2-S is closed, M10's prompt is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; M10 is verified, its review is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then M10's session | [Its prompt](../ephemeral/2026-12-27-m10-prompt.md), and its report | Nothing until his words or its branch |
+| App Manager 18 | Nathan, then its session | [M10's exact-head review](../ephemeral/2026-12-27-m10-review-prompt.md) | Nothing until his words |
 
 ## Next actions
 
-1. **M10, the app moves to Python 3.14** (OD-118): [its brief](../planning/m10-python-3-14.md), revision 2, and [its prompt](../ephemeral/2026-12-27-m10-prompt.md). **Then:** the manager's verification; an exact-head review; the Dev Manager's pre-merge read; the merge; Nathan pastes the setup script into both app environments.
+1. **M10, the app moves to Python 3.14** (OD-118): [its brief](../planning/m10-python-3-14.md), revision 2. Built and verified ([its record](../testing/evidence/2026-12-27-m10-python-3-14.md); code head `c808ca0`). **Now:** [its exact-head review](../ephemeral/2026-12-27-m10-review-prompt.md). **Then:** the Dev Manager's pre-merge read; the merge; Nathan pastes the setup script into both app environments.
    - **Beside it (D-06), the manager's own: AC2's brief, revision 3** ([the brief](../planning/ac2-onboarding-to-a-visible-profile.md); DM-130). What it takes in is in the carried-items file: the code after SV2-S, and what the brand's drawings leave open. AC2-A's prompt waits for both. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes after M10 and before the next item that adds a server command (DM-134).
    - **SV2-S is closed:** [its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md).
@@ -33,5 +33,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs (27 December 2026)
 
-- **Open PRs:** none; the manager opens M10's, a draft, with its verification.
-- **Remote branches, six:** `main` (`e7f4754`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`da23b97`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged).
+- **Open PRs:** the manager's draft for M10.
+- **Remote branches, seven:** `main` (`e7f4754`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`da23b97`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/keen-curie-fkdvzk` (`c8252fe`), M10's, merged into the manager's; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged).
