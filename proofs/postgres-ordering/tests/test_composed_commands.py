@@ -3,6 +3,9 @@ the concurrency run's parts, and the job's scan of what its first commands print
 
 - **One origin** (``composed_serve.OneOrigin``): an API path is never answered with a file, and
   nothing outside the directory, no listing and nothing but a regular file is served.
+- **A photo's way in** (``PhotoDoor``; AC2-A): one ``PUT`` at one path, for one grant, within its
+  length; everything else ends in the same answer, by itself. What it does with a grant is shown by
+  the app's own run on the real server (``apps/mobile/journey/member.test.ts``).
 - **The code** (``CodeListener``, ``composed_code``): one line each way, on loopback, and no answer
   to a browser's request.
 - **Each command refuses** every settings module but the composed suite's, with a fixed code.
@@ -152,6 +155,189 @@ class OneOriginTests(unittest.TestCase):
         for thread in threads:
             thread.join()
         self.assertEqual(most, 1)
+
+
+GOOD = "a-made-up-reference"
+
+
+class PhotoTests(unittest.TestCase):
+    """AC2-A (AC2's brief, D7), with a store that takes one upload for the one good reference."""
+
+    def setUp(self) -> None:
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        # A page of the same name is not served in its place.
+        (Path(scratch.name) / serving.UPLOAD_PATH[1:]).write_text("a file", encoding="utf-8")
+        self.taken: list[tuple[str, bytes]] = []
+        self.asked = 0
+        reserved = frozenset({"api", "_allauth", "health"})
+        self.origin = serving.OneOrigin(application, Path(scratch.name), reserved, self.take)
+
+    def take(self, reference: str, data: bytes) -> bool:
+        self.asked += 1
+        if reference != GOOD or self.taken:
+            return False
+        self.taken.append((reference, data))
+        return True
+
+    def send(self, body: Any = b"bytes", **changes: Any) -> tuple[str, dict[str, str], bytes]:
+        said: list[Any] = []
+        stream = io.BytesIO(body) if isinstance(body, bytes) else body
+        environ = {
+            "REQUEST_METHOD": "PUT",
+            "PATH_INFO": serving.UPLOAD_PATH,
+            "QUERY_STRING": "",
+            "CONTENT_LENGTH": str(len(body)) if isinstance(body, bytes) else "5",
+            "wsgi.input": stream,
+            serving.GRANT_HEADER: GOOD,
+            **changes,
+        }
+        environ = {name: value for name, value in environ.items() if value is not None}
+        answer = b"".join(self.origin(environ, lambda status, head: said.append((status, head))))
+        ((status, head),) = said
+        return status, dict(head), answer
+
+    REFUSED = ("403 Forbidden", {"Content-Length": "0", "Cache-Control": "no-store"}, b"")
+
+    def test_one_upload_is_taken_for_one_grant_and_nothing_after_it(self) -> None:
+        taken = ("200 OK", {"Content-Length": "0", "Cache-Control": "no-store"}, b"")
+        self.assertEqual(self.send(), taken)
+        self.assertEqual(self.send(b"other"), self.REFUSED)
+        self.assertEqual(self.taken, [(GOOD, b"bytes")])
+
+    def test_every_refusal_is_the_same_answer_and_most_never_reach_the_store(self) -> None:
+        large = b"x" * (serving.UPLOAD_BYTES + 1)
+        wrong: dict[str, dict[str, Any]] = {
+            **{
+                method: {"REQUEST_METHOD": method}
+                for method in ("GET", "HEAD", "POST", "DELETE", "OPTIONS", "PATCH", "put")
+            },
+            "no reference": {serving.GRANT_HEADER: None},
+            "an empty one": {serving.GRANT_HEADER: ""},
+            "one in another form": {serving.GRANT_HEADER: "a\0b"},
+            "one in the address": {"QUERY_STRING": f"grant={GOOD}"},
+            "with the member's token beside it": {"HTTP_AUTHORIZATION": "Bearer made-up"},
+            "in pieces": {"HTTP_TRANSFER_ENCODING": "chunked"},
+            "no length": {"CONTENT_LENGTH": ""},
+            "no bytes": {"CONTENT_LENGTH": "0"},
+            "a length that is none": {"CONTENT_LENGTH": "-5"},
+            "another": {"CONTENT_LENGTH": "5x"},
+            "a longer number": {"CONTENT_LENGTH": "9" * 5000},
+            "too many bytes": {"CONTENT_LENGTH": str(len(large)), "wsgi.input": io.BytesIO(large)},
+        }
+        for name, changes in wrong.items():
+            with self.subTest(what=name):
+                self.assertEqual(self.send(**changes), self.REFUSED)
+        self.assertEqual((self.asked, self.taken), (0, []))
+        # An unknown one is asked for, and is refused alike.
+        self.assertEqual(self.send(**{serving.GRANT_HEADER: "another"}), self.REFUSED)
+        self.assertEqual((self.asked, self.taken), (1, []))
+
+    def test_the_length_is_judged_before_a_byte_is_read_and_no_more_is_read(self) -> None:
+        read = io.BytesIO(b"bytes and more")
+        self.assertEqual(
+            self.send(read, CONTENT_LENGTH=str(serving.UPLOAD_BYTES + 1)), self.REFUSED
+        )
+        self.assertEqual(read.tell(), 0)
+        self.assertEqual(self.send(read)[0], "200 OK")
+        self.assertEqual((self.taken, read.tell()), ([(GOOD, b"bytes")], 5))
+
+    def test_a_body_that_stops_half_way_is_refused(self) -> None:
+        class Stops:
+            def __init__(self, ends: type[Exception]) -> None:
+                self.ends, self.given = ends, False
+
+            def read1(self, _: int) -> bytes:
+                if self.given:
+                    raise self.ends()
+                self.given = True
+                return b"by"
+
+        self.assertEqual(self.send(b"by", CONTENT_LENGTH="5"), self.REFUSED)
+        for ends in (TimeoutError, ConnectionResetError):
+            with self.subTest(ends=ends.__name__):
+                self.assertEqual(self.send(Stops(ends)), self.REFUSED)
+        self.assertEqual(self.asked, 0)
+
+    def test_it_is_that_one_path_alone(self) -> None:
+        for path in (
+            serving.UPLOAD_PATH + "/",
+            serving.UPLOAD_PATH + "/a",
+            "/" + serving.UPLOAD_PATH,
+            serving.UPLOAD_PATH.upper(),
+            "/api" + serving.UPLOAD_PATH,
+            "/",
+        ):
+            with self.subTest(path=path):
+                status, _, body = self.send(PATH_INFO=path)
+                self.assertEqual(status, "404 Not Found")
+                self.assertTrue(body.startswith(b"the application: "))
+        self.assertEqual(self.asked, 0)
+        with self.assertRaises(ValueError):
+            serving.OneOrigin(application, self.origin.root, frozenset({"photo-upload"}), self.take)
+
+    def test_it_takes_its_turn_with_the_application_and_not_while_bytes_arrive(self) -> None:
+        origin = self.origin
+        turns: list[bool] = []
+
+        class Arrives:
+            def read1(self, _: int) -> bytes:
+                turns.append(origin._turn.locked())
+                return b"bytes"
+
+        def take(reference: str, data: bytes) -> bool:
+            turns.append(origin._turn.locked())
+            return True
+
+        with mock.patch.object(origin.photos, "take", take):
+            self.assertEqual(self.send(Arrives())[0], "200 OK")
+        self.assertEqual((turns, origin._turn.locked()), ([False, True], False))
+
+    def test_on_a_socket_each_wrong_upload_ends_by_itself(self) -> None:
+        secrets = Secrets()
+        self.addCleanup(secrets.close)
+        result = run(
+            r"""
+import django
+django.setup()
+import socket,tempfile,threading,time
+from pathlib import Path
+from glow_ordering_proof import composed_serve as serving
+serving.SECONDS=0.5; serving.UPLOAD_SECONDS=1.5
+taken=[]
+origin=serving.OneOrigin(None,Path(tempfile.mkdtemp()),frozenset({"api"}),
+                         lambda r,d:taken.append((r,d)) or True)
+server=serving._server(origin,0)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+def ask(length,*parts,pause=0.0,closes=False):
+    began=time.monotonic()
+    with socket.create_connection(server.server_address,timeout=10) as caller:
+        head="PUT /photo-upload HTTP/1.1\r\nHost: x\r\nX-Glow-Upload-Grant: made-up\r\n"
+        head+="" if length is None else f"Content-Length: {length}\r\n"
+        caller.sendall(head.encode()+b"\r\n")
+        try:
+            for part in parts:
+                caller.sendall(part); time.sleep(pause)
+            if closes:
+                caller.shutdown(socket.SHUT_WR)
+            said=caller.recv(4000)
+        except ConnectionError:
+            said=b""
+    return said.split(b"\r\n")[0],time.monotonic()-began
+assert ask(5,b"by",b"tes")[0]==b"HTTP/1.0 200 OK" and taken==[("made-up",b"bytes")]
+for name,said in {
+    "none":ask(None),"half and gone":ask(5,b"by",closes=True),"half and silent":ask(5,b"by"),
+    "more than it sends":ask(50,b"bytes",closes=True),
+    "a byte at a time":ask(50,*([b"x"]*9),pause=0.3),
+}.items():
+    assert said[0] in (b"HTTP/1.0 403 Forbidden",b"") and said[1]<5,(name,said)
+assert ask(None)[0]==ask(5,b"by",closes=True)[0]==b"HTTP/1.0 403 Forbidden"
+assert len(taken)==1
+server.shutdown(); server.server_close()
+""",
+            secrets.environ(),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class CodeTests(unittest.TestCase):
