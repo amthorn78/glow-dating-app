@@ -1,0 +1,150 @@
+import { useCallback, useRef, type PropsWithChildren, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
+import { NOT_KEPT } from '../account/copy';
+import { Pressable, Text, TextInput } from '../components/primitives';
+import { Button, focusText, Page, ScreenTitle, StatusText, styles } from '../components/ui';
+import { Icon, Logo, type IconName } from '../components/vectors';
+import { theme } from '../theme/tokens';
+import { OWN, WORDS } from './copy';
+import type { Said, Spot } from './way';
+
+const { color, type, space, radius, border, size, opacity } = theme;
+type Heard = (Said & { id: number }) | null;
+
+/** What was said takes the focus each time that it is said, as an error on account entry does. */
+function useHeard(said: Heard) {
+  const ref = useRef<HostInstance>(null), id = said?.id;
+  useFocusEffect(useCallback(() => {
+    if (id === undefined) return;
+    const frame = requestAnimationFrame(() => focusText(ref.current));
+    return () => cancelAnimationFrame(frame);
+  }, [id]));
+  return ref;
+}
+/** News in a part of its own, with the edge of its kind. */
+export function Notice({ said, testID = 'said' }: { said: Heard; testID?: string }) {
+  const ref = useHeard(said);
+  if (!said) return null;
+  return <View style={[styles.notice, own.notice, said.kind === 'error' && own.wrong, said.kind === 'success' && own.right]} accessibilityLiveRegion="polite" testID={testID}>
+    <StatusText kind={said.kind} ref={ref} accessible accessibilityRole={said.kind === 'error' ? 'alert' : undefined} style={own.said}>{said.text}</StatusText></View>;
+}
+/** Something that holds while the page stands. It takes no focus. */
+export function Standing({ children, kind = 'information', testID }: { children: string; kind?: 'information' | 'error' | 'success'; testID?: string }) {
+  return <View style={[styles.notice, own.notice]} testID={testID}><StatusText kind={kind} style={own.said}>{children}</StatusText></View>;
+}
+/** A line under a field: a hint, or what is wrong with what stands in it. */
+export function Under({ children, wrong = false, said = null, testID }: { children?: string | null; wrong?: boolean; said?: Heard; testID?: string }) {
+  const ref = useHeard(said), text = said?.text ?? children;
+  if (!text) return null;
+  if (!wrong && !said) return <Text style={styles.hint} testID={testID}>{text}</Text>;
+  return <View style={own.under} testID={testID}><Icon name="error" tone="danger" /><Text ref={ref} accessible accessibilityRole={said ? 'alert' : undefined} style={[styles.hint, own.underWrong, styles.flex]}>{text}</Text></View>;
+}
+
+/** One line of text, with its label above, and below it the hint, what it was read as, and what is wrong with it. */
+export function Entry({ label, hint, reads, said = null, icon, ...props }: TextInputProps & { label: string; hint?: string; reads?: { text: string; wrong: boolean } | null; said?: Heard; icon?: IconName }) {
+  const bad = said !== null || reads?.wrong === true;
+  return <View style={styles.fieldGroup}>
+    <Text style={styles.fieldLabel}>{label}</Text>
+    <View>
+      <TextInput accessibilityLabel={label} accessibilityHint={hint} aria-invalid={bad} autoCorrect={false} autoCapitalize="none" autoComplete="off" placeholderTextColor={color.text.hint} selectionColor={color.line.control} cursorColor={color.text.primary}
+        {...props} style={[styles.input, icon && own.withIcon, bad && own.wrong, props.editable === false && styles.disabled]} />
+      {icon && <View style={own.inField} pointerEvents="none"><Icon name={icon} tone="secondary" /></View>}
+    </View>
+    {hint && !reads && <Under>{hint}</Under>}
+    {!said && reads && <Under wrong={reads.wrong} testID={props.testID && `${props.testID}-reads`}>{reads.text}</Under>}
+    {said && <Under said={said} testID="said" />}
+  </View>;
+}
+/** A heading above a group of choices, with what is said about it under it. */
+export function Group({ label, said = null, hint, children }: PropsWithChildren<{ label?: string; said?: Heard; hint?: string }>) {
+  return <View style={styles.group} accessibilityLabel={label}>
+    {label && <Text style={styles.fieldLabel}>{label}</Text>}
+    {children}
+    {hint && <Text style={styles.hint}>{hint}</Text>}
+    {said && <Under said={said} testID="said" />}
+  </View>;
+}
+
+/** A quiet way to another page, as wide as its words. */
+export function Go({ label, onPress, onward = true, disabled = false, testID }: { label: string; onPress: () => void; onward?: boolean; disabled?: boolean; testID?: string }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} testID={testID} onPress={onPress} style={({ pressed }) => [own.go, disabled && styles.disabled, pressed && styles.pressed]}>
+    <Text style={[styles.fieldLabel, styles.shrinks]}>{label}</Text>{onward && <Icon name="onward" tone="secondary" />}
+  </Pressable>;
+}
+/** The rows of one panel. */
+export function Panel({ children, closed = false }: PropsWithChildren<{ closed?: boolean }>) { return <View style={[own.panel, closed && { opacity: opacity.disabled }]}>{children}</View>; }
+/** A row that says its value, and opens where it has something to open. */
+export function Row({ label, value, icon, first = false, onPress, disabled = false, testID }: { label: string; value: string; icon?: IconName; first?: boolean; onPress?: () => void; disabled?: boolean; testID?: string }) {
+  const inside = <>
+    <Text style={[styles.fieldLabel, own.rowLabel]}>{label}</Text>
+    <View style={own.value}>{icon && <Icon name={icon} tone={icon === 'done' ? 'success' : 'secondary'} />}<Text style={[icon ? styles.small : styles.body, styles.shrinks]}>{value}</Text>{onPress && <Icon name="onward" tone="secondary" />}</View>
+  </>, look = [own.row, !first && own.later];
+  if (!onPress) return <View style={look} testID={testID} accessible accessibilityLabel={`${label}: ${value}`}>{inside}</View>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} accessibilityState={{ disabled }} disabled={disabled} testID={testID} onPress={onPress} style={({ pressed }) => [look, pressed && styles.pressed]}>{inside}</Pressable>;
+}
+/** The server's own text of a consent, whole and never folded. */
+export function ConsentText({ children }: { children: string }) {
+  return <View style={[styles.notice, own.consent]} testID="consent-text"><Text style={styles.eyebrow}>{WORDS.your_consent}</Text><Text style={own.words}>{children}</Text></View>;
+}
+/** A thing that is held, as text. */
+export function Fact({ label, children, testID }: { label: string; children: string; testID?: string }) { return <View style={own.fact}><Text style={styles.fieldLabel}>{label}</Text><Text style={own.words} testID={testID}>{children}</Text></View>; }
+
+export type Frame = Readonly<{ kept: boolean; signOut: () => void }>;
+/**
+ * The frame of every page of a signed-in person: the logo, the step, the title, and its buttons at the bottom of the
+ * screen. "Sign out" is always there, last and quiet, and works also while something is being saved.
+ */
+export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, buttons, signOutFirst = false, wide = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
+  return <Page testID={`screen-${name}`} footer={<>
+    <Notice said={said} />
+    {signOutFirst && <Button label={WORDS.sign_out} onPress={frame.signOut} testID="sign-out" />}
+    {buttons}
+    {aside}
+    {!signOutFirst && <Go label={WORDS.sign_out} onward={false} onPress={frame.signOut} testID="sign-out" />}
+  </>}>
+    <View style={styles.headerRow}><Logo />{step !== undefined && <Text style={styles.small} testID="step">{WORDS.step(step)}</Text>}</View>
+    <View style={styles.group}><View style={wide && own.wide}><ScreenTitle>{title}</ScreenTitle></View>{lines.map(line => <Text key={line} style={styles.body}>{line}</Text>)}</View>
+    {!frame.kept && <Standing testID="account-not-kept">{NOT_KEPT}</Standing>}
+    {children}
+  </Page>;
+}
+/** "Back" beside the one thing to do (SU-3). While it saves, that one says so, and nothing else on the page can be pressed (SU-5). */
+export function Ways({ onBack, onGo, label = WORDS.go_on, busy = false, waiting = WORDS.saving, closed = false, testID = 'continue' }: { onBack?: (() => void) | null; onGo?: () => void; label?: string; busy?: boolean; waiting?: string; closed?: boolean; testID?: string }) {
+  return <View style={own.ways}>
+    {onBack && <View style={own.back}><Button label={WORDS.back} secondary disabled={busy} onPress={onBack} testID="back" /></View>}
+    {onGo && <View style={own.on}><Button label={label} waiting={busy ? waiting : undefined} disabled={closed} onPress={onGo} testID={testID} /></View>}
+  </View>;
+}
+/** What a page has in its place while it is read, and once that has failed. */
+export function NotYet({ failed, choices = false, busy, onAgain }: { failed: boolean; choices?: boolean; busy: boolean; onAgain: () => void }) {
+  if (!failed) return <View style={own.under} accessibilityLiveRegion="polite" testID="page-loading"><Icon name="clock" tone="secondary" /><Text accessibilityRole="progressbar" style={[styles.small, styles.flex]}>{choices ? WORDS.loading_choices : OWN.loading}</Text></View>;
+  return <View style={styles.group} testID="page-not-loaded"><Standing kind="error">{choices ? WORDS.choices_not_loaded : OWN.not_loaded}</Standing><Button label={WORDS.try_again} waiting={busy ? WORDS.checking : undefined} secondary onPress={onAgain} testID="ask-again" /></View>;
+}
+/** What was said, if it is about this part of the page. */
+export const at = (said: Heard, ...spots: Spot[]): Heard => said?.at && spots.includes(said.at) ? said : null;
+
+const own = StyleSheet.create({
+  notice: { borderColor: color.line.control },
+  // At 320 points with text at 200% one word of such a title needs some of the page's own margin.
+  wide: { marginRight: -space[6] },
+  wrong: { borderColor: color.status.danger },
+  right: { borderColor: color.status.success },
+  said: { color: color.text.primary },
+  under: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  underWrong: { color: color.status.danger, paddingTop: border.focus },
+  withIcon: { paddingLeft: space[10] + space[2] },
+  inField: { position: 'absolute', left: space[4], top: 0, bottom: 0, justifyContent: 'center' },
+  go: { minHeight: size.touchMin, minWidth: size.touchMin, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space[2] },
+  panel: { backgroundColor: color.bg.surface, borderRadius: radius.panel, borderWidth: border.width, borderColor: color.line.subtle },
+  row: { minHeight: size.touchMin + space[3], paddingVertical: space[3], paddingHorizontal: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: space[3], rowGap: space[1] },
+  later: { borderTopWidth: border.width, borderTopColor: color.line.subtle },
+  rowLabel: { flexShrink: 1 },
+  value: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space[2], flexShrink: 1 },
+  consent: { padding: space[5] },
+  words: { ...type.body, color: color.text.primary },
+  fact: { gap: space[1] },
+  ways: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
+  back: { flexGrow: 1, flexBasis: size.touchMin * 2 },
+  on: { flexGrow: 3, flexBasis: size.touchMin * 4 },
+});

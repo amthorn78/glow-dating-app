@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, type ComponentProps, type PropsWithChildren } from 'react';
+import { useCallback, useEffect, useRef, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DevelopmentProfile } from '../contracts/recommendations';
 import { theme } from '../theme/tokens';
@@ -9,11 +9,12 @@ import { Icon, LightField, Logo, Tick } from './vectors';
 
 const { color, type, space, radius, size, border, opacity } = theme;
 
-export function Page({ children, testID }: PropsWithChildren<{ testID?: string }>) {
+/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. */
+export function Page({ children, footer, testID }: PropsWithChildren<{ footer?: ReactNode; testID?: string }>) {
   return <SafeAreaView style={styles.safe} testID={testID}><KeyboardAvoidingView style={styles.flex}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     {/* RNWeb dismisses on programmatic scroll too; preserve browser input focus. */}
-    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={styles.page}>{children}</ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={footer ? [styles.page, styles.tall] : styles.page}>{children}{footer && <View style={styles.footer}>{footer}</View>}</ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
 }
 
@@ -45,9 +46,9 @@ export function BrandHeader() {
   return <View style={styles.headerRow}><Logo /><Text style={styles.eyebrow}>A LITTLE MORE CONNECTION</Text></View>;
 }
 
-/** An error or a piece of news: its icon says nothing that the words do not. */
-export function StatusText({ kind, style, ...props }: ComponentProps<typeof Text> & { kind: 'error' | 'information' }) {
-  return <View style={styles.statusRow}><Icon name={kind} tone={kind === 'error' ? 'danger' : 'secondary'} />
+/** An error, a piece of news or something that is done, told apart by its kind: its icon says nothing that the words do not. */
+export function StatusText({ kind, style, ...props }: ComponentProps<typeof Text> & { kind: 'error' | 'information' | 'success' }) {
+  return <View style={styles.statusRow}><Icon name={kind === 'success' ? 'done' : kind} tone={kind === 'error' ? 'danger' : kind === 'success' ? 'success' : 'secondary'} />
     <Text {...props} style={[kind === 'error' ? styles.error : styles.body, style, styles.flex]} /></View>;
 }
 
@@ -85,35 +86,63 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
   </View>;
 }
 
-export function Choice({ label, selected, onPress, disabled = false, testID }: {
-  label: string; selected: boolean; onPress: () => void; disabled?: boolean; testID?: string;
+/** `edged` is the brand's present drawing, with a stronger edge on the one that is selected (interface standard, 6.1). */
+export function Choice({ label, selected, onPress, disabled = false, edged = false, testID }: {
+  label: string; selected: boolean; onPress: () => void; disabled?: boolean; edged?: boolean; testID?: string;
 }) {
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected, checked: selected, disabled }} aria-checked={selected}
-    testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, selected && styles.choiceSelected]}>
+    testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, selected && styles.choiceSelected, edged && styles.edged, edged && selected && styles.edgedOn]}>
     <View style={[styles.mark, styles.radio, selected && styles.markOn]} aria-hidden>{selected && <View style={styles.dot} />}</View>
-    <Text style={styles.choiceText}>{label}</Text>
+    <Text style={edged ? styles.edgedText : styles.choiceText}>{label}</Text>
   </Pressable>;
 }
 
 /** One thing that is on or off. The spoken label may be shorter than the text beside the mark. */
-export function Checkbox({ text, label = text, checked, onPress, disabled = false, testID }: {
-  text: string; label?: string; checked: boolean; onPress: () => void; disabled?: boolean; testID?: string;
+export function Checkbox({ text, label = text, checked, onPress, disabled = false, edged = false, testID }: {
+  text: string; label?: string; checked: boolean; onPress: () => void; disabled?: boolean; edged?: boolean; testID?: string;
 }) {
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }} aria-checked={checked}
-    testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, checked && styles.choiceSelected]}>
+    testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, checked && styles.choiceSelected, edged && styles.edged, edged && checked && styles.edgedOn]}>
     <View style={[styles.mark, styles.box, checked && styles.markOn, checked && styles.boxOn]} aria-hidden>{checked && <Tick />}</View>
-    <Text style={styles.choiceText}>{text}</Text>
+    <Text style={edged ? styles.edgedText : styles.choiceText}>{text}</Text>
   </Pressable>;
 }
 
-export function Button({ label, onPress, secondary = false, disabled = false, hint, testID }: {
-  label: string; onPress?: () => void; secondary?: boolean; disabled?: boolean; hint?: string; testID?: string;
+/** `waiting` says what is in progress in the label's place, and takes no press. */
+export function Button({ label, spoken = label, onPress, secondary = false, disabled = false, waiting, hint, testID }: {
+  label: string; /** What a screen reader hears, where that has to say more. */ spoken?: string; onPress?: () => void; secondary?: boolean; disabled?: boolean; waiting?: string; hint?: string; testID?: string;
 }) {
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}
+  if (waiting) return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={waiting} accessibilityState={{ disabled: true, busy: true }} disabled
+    style={[styles.button, styles.waiting, secondary && styles.secondary, styles.pressed]}>
+    <Icon name="clock" tone={secondary ? 'primary' : 'onPrimary'} />
+    <Text style={[styles.buttonText, styles.shrinks, secondary && styles.secondaryText]}>{waiting}</Text>
+  </Pressable>;
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={hint}
     accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.button, secondary && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
     <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
   </Pressable>;
+}
+
+/**
+ * A decision that needs an explanation, over the page: a title, what follows from it, and its buttons (interface standard, 6.1).
+ * It holds the focus while it is open, and Android's own back button closes it.
+ */
+export function Sheet({ title, quiet = false, open, onClose, testID, children }: PropsWithChildren<{ title: string; /** A smaller title, for one with a word that would not fit across a small phone at large text. */ quiet?: boolean; open: boolean; onClose: () => void; testID?: string }>) {
+  const ref = useRef<HostInstance>(null);
+  // The focus goes to its title, once the sheet has taken it from the page.
+  const arrived = () => { requestAnimationFrame(() => focusText(ref.current)); };
+  return <Modal visible={open} transparent animationType="none" onRequestClose={onClose} onShow={arrived}>
+    <View style={styles.behind}>
+      <View style={[StyleSheet.absoluteFill, styles.dimmed]} />
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.sheet} testID={testID}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody}>
+          <Text ref={ref} style={quiet ? styles.subtitle : styles.sheetTitle} accessibilityRole="header" accessible>{title}</Text>
+          {children}
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  </Modal>;
 }
 
 export function PreviewNotice() {
@@ -191,4 +220,18 @@ export const styles = StyleSheet.create({
   disabled: { opacity: opacity.disabled },
   pressed: { opacity: opacity.pressed },
   group: { gap: space[3] },
+  tall: { flexGrow: 1 },
+  footer: { marginTop: 'auto', gap: space[3] },
+  shrinks: { flexShrink: 1 },
+  waiting: { flexDirection: 'row', gap: space[2] },
+  // The stronger edge takes its point from the padding, so that nothing moves as the choice does.
+  edged: { gap: space[2], padding: space[3] - border.width, backgroundColor: color.bg.surface },
+  edgedOn: { padding: space[3] - border.focus, borderWidth: border.focus, borderColor: color.text.primary, backgroundColor: color.bg.raised },
+  // A word that is wider than the choice breaks inside it, and does not leave it.
+  edgedText: { ...type.label, color: color.text.primary, flex: 1, minWidth: 0 },
+  behind: { flex: 1, justifyContent: 'flex-end' },
+  dimmed: { backgroundColor: color.bg.base, opacity: opacity.pressed },
+  sheet: { maxHeight: '100%', width: '100%', maxWidth: size.contentMax, alignSelf: 'center', backgroundColor: color.bg.raised, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  sheetBody: { padding: space[6], paddingBottom: space[8], gap: space[3] },
+  sheetTitle: { ...type.title, color: color.text.primary },
 });

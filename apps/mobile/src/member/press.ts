@@ -1,0 +1,376 @@
+import type { SelectionResult } from '../media/picker-core.ts';
+import type { MediaSelection } from '../media/policy.ts';
+import type { Change } from './change.ts';
+import { OWN, WORDS, wordsFor } from './copy.ts';
+import { ALL, NOT_STATED, privateConsentHolds, type Field, type Held, type PRIVATE_FIELDS, type Thing } from './held.ts';
+import type { Member, SeenState, Trouble } from './member.ts';
+import type { Outcome } from './outcome.ts';
+import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
+import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
+import { after, answersFor, askedPrivately, before, pageOf, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+
+/**
+ * What each page shows of what is held and typed, and what each of its buttons does. No page decides more than this:
+ * so Node's tests hold what goes out, and in which order (AC2's brief, AC2-B's checks). No page takes a second press
+ * while one runs, and what a press came to is said on the page that it leaves the person on.
+ */
+type Private = typeof PRIVATE_FIELDS[number];
+const wrong = (text: string, at?: Said['at']): Said => ({ kind: 'error', text, ...(at && { at }) });
+const none: Said | null = null;
+
+/** One press. `work` gives what is to be said, or null for nothing. What it says goes to the page that is open by then, unless that has moved on by itself. */
+export async function press(member: Member, work: (seen: SeenState) => Promise<Said | null> | Said | null): Promise<void> {
+  const seen = member.getSeen(), { of } = seen.way, from = pageOf(seen);
+  if (seen.way.pressing) return;
+  member.note(of, { pressing: true, said: null });
+  let said: Said | null = wrong(OWN.fault);
+  try { said = await work(seen); }
+  finally {
+    const now = member.getSeen(), page = pageOf(now);
+    // Something is said of the page where it was pressed. A page that a press leads to says by itself why it is there.
+    member.note(of, { pressing: false, said: said && (page === from || STAYS_WITH[from] === page) ? { ...said, page, id: ++said_ } : null });
+  }
+}
+let said_ = 0;
+/** A page of a step's own that closes, and the page of that step that then says why. */
+const STAYS_WITH: Partial<Record<View, View>> = { change_date: 'birth', under_18: 'date' };
+
+const type = (member: Member, { way }: SeenState, typed: Typed, more: Partial<Omit<Way, 'of'>> = {}) => { const now = member.getSeen().way; member.note(way.of, { typed: { ...now.typed, ...typed }, ...more }); };
+/** A field changes, and what was said of the last press is over. While one runs nothing changes. */
+export function edit(member: Member, typed: Typed): void { const seen = member.getSeen(); if (!seen.way.pressing) type(member, seen, typed, { said: null }); }
+const without = (typed: Typed, ...names: (keyof Typed)[]): Typed => Object.fromEntries(Object.entries(typed).filter(([name]) => !names.includes(name as keyof Typed)));
+/** On from a page, with what it had typed forgotten: it is saved, or was passed over. The server's own page leads to its next one, and a page that the person went back to leads one page on. */
+function goOn(member: Member, of: object, view: StepView, forget: (keyof Typed)[] = [], more: Partial<Omit<Way, 'of' | 'typed'>> = {}): null {
+  const { way } = member.getSeen();
+  member.note(of, { typed: without(way.typed, ...forget), ...more });
+  const seen = member.getSeen();
+  member.note(of, { at: seen.way.at === view ? after(view, seen) : null });
+  return null;
+}
+/** On after a save. Where what comes next cannot be read the page stays, and says that it was saved. */
+function savedOn(member: Member, of: object, view: StepView, forget: (keyof Typed)[], more: Partial<Omit<Way, 'of' | 'typed'>> = {}): Said | null {
+  goOn(member, of, view, forget, more);
+  return member.getSeen().where === null ? { kind: 'success', text: OWN.saved_on } : null;
+}
+/** "Back", and Android's own button on such a page. False where there is no page before, and then that button leaves the app. */
+export function back(member: Member): boolean {
+  const seen = member.getSeen(), to = before(pageOf(seen), seen);
+  // Nothing on a page moves while it saves (SU-5).
+  if (seen.way.pressing) return true;
+  // The sheet of step 5 is over the page.
+  if (seen.way.check) { member.note(seen.way.of, { check: null }); return true; }
+  if (!to) return false;
+  member.note(seen.way.of, { at: to, said: null });
+  return true;
+}
+/** To a page that a page of step 5 opens. */
+export function open(member: Member, at: 'change_date' | 'time_help'): void { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at, said: null }); }
+
+// -- What a page needs ---------------------------------------------------------------------------
+
+/** What each page shows, and so reads before it shows it. */
+export const SHOWS: Readonly<Partial<Record<View, readonly Thing[]>>> = {
+  date: ['age', 'limits'], under_18: ['age', 'limits'], consent: ['consent', 'catalog'], looking_for: ['catalog', 'fields'], about_you: ['profile', 'fields', 'catalog', 'limits'], private_questions: ['sensitive', 'catalog', 'fields', 'limits'],
+  whom_to_meet: ['preferences', 'filters', 'sensitive', 'catalog', 'fields'], birth: ['age', 'birth', 'limits'], change_date: ['age', 'limits'], area: ['area'], photo: ['photos'],
+};
+/** The number of corrections and of changes left holds no page back (D10; DM-138): it is said that it is not known. */
+export const lacks = (view: View, held: Held): boolean => (SHOWS[view] ?? []).some(thing => thing !== 'limits' && held[thing] === undefined);
+
+// -- Step 1 --------------------------------------------------------------------------------------
+
+/** How a date stands under its field: said back in words, with the age that it makes. */
+export function dateLine(typed: string | undefined, now: number): { text: string; wrong: boolean } | null {
+  const read = readDate(typed ?? '');
+  if (read.kind !== 'read') return read.kind === 'no_such' ? { text: OWN.no_such_date, wrong: true } : null;
+  const age = ageOf(read.value, now), date = OWN.says_date(sayDate(read.value));
+  return age === null ? { text: `${date} ${WORDS.not_come}`, wrong: true } : { text: `${date} ${WORDS.makes(age)}`, wrong: false };
+}
+const DATE_WRONG = { nothing: OWN.date_missing, unclear: OWN.date_unclear, no_such: OWN.no_such_date } as const;
+/** How many corrections are left, or null where the number could not be read. */
+export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;
+
+async function giveDate(member: Member, seen: SeenState, typed: string | undefined, forget: 'date' | 'new_date', view: 'date' | 'birth'): Promise<Said | null> {
+  const read = readDate(typed ?? ''), { of } = seen.way;
+  if (read.kind !== 'read') return wrong(DATE_WRONG[read.kind], 'date');
+  if (seen.held.age?.birth_date === read.value) return wrong(OWN.same_date, 'date');
+  const outcome = await member.save({ do: 'adult_check', birth_date: read.value });
+  switch (outcome.kind) {
+    case 'signed_out': return none;
+    // After another date the details are asked for once more, on step 5's own page.
+    case 'saved': if (view === 'date') return savedOn(member, of, view, [forget]); member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return none;
+    // Glow did not keep the date, and neither does the app: the way back leads to an empty form (D9).
+    case 'not_allowed': member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'under_18' }); return none;
+    case 'invalid': return wrong(wordsFor(outcome), 'date');
+    case 'limit': return wrong(OWN.limit);
+    default: return wrong(wordsFor(outcome));
+  }
+}
+export const pressDate = (member: Member) => press(member, seen => seen.held.age?.birth_date ? goOn(member, seen.way.of, 'date') : giveDate(member, seen, seen.way.typed.date, 'date', 'date'));
+/** From the page after a date under 18, back to an empty form. */
+export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, said: null, typed: without(way.typed, 'date', 'new_date') }); };
+export const pressNewDate = (member: Member) => press(member, seen => giveDate(member, seen, seen.way.typed.new_date, 'new_date', 'birth'));
+
+/** The box holds for the text that stood there when it was ticked. */
+export const agreed = ({ held: { catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => !!catalog && typed.agreed === catalog.consents.onboarding.policy_version;
+export const consentHeld = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
+/** Another text stands there than the one that was accepted, or than the one that the box was ticked for. */
+export const newText = ({ held: { consent, catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => { const now = catalog?.consents.onboarding.policy_version; return (consent?.state === 'accepted' && consent.policy_version !== now) || (typed.agreed !== undefined && typed.agreed !== now); };
+export const tick = (member: Member) => { const seen = member.getSeen(); edit(member, { agreed: agreed(seen) ? undefined : seen.held.catalog?.consents.onboarding.policy_version }); };
+export const pressConsent = (member: Member) => press(member, async seen => {
+  const { way: { of, typed }, held } = seen;
+  if (consentHeld(held)) return goOn(member, of, 'consent', ['agreed']);
+  if (!agreed(seen)) return wrong(WORDS.consent_missing, 'agree');
+  const outcome = await member.save({ do: 'consent', decision: 'accepted', policy_version: typed.agreed! });
+  if (outcome.kind === 'signed_out') return none;
+  // The page itself says that the text is a new one.
+  return outcome.kind === 'saved' ? savedOn(member, of, 'consent', ['agreed']) : wrong(wordsFor(outcome), outcome.kind === 'new_text' ? 'agree' : undefined);
+});
+
+// -- Step 2 --------------------------------------------------------------------------------------
+
+/** The main answer that is held: one that the catalog still gives at sign-up. */
+const mainAnswer = ({ fields, catalog }: Held): string | null => fields?.looking_for.value_ids.find(id => catalog?.looking_for_answers.some(answer => answer.id === id)) ?? null;
+export function chosenAnswer(seen: Pick<SeenState, 'held' | 'way'>): string | null {
+  const { held, way } = seen, offered = (id: string | null | undefined) => id && held.catalog?.looking_for_answers.some(answer => answer.id === id) ? id : null;
+  return offered(way.typed.looking_for) ?? offered(way.looking_for) ?? mainAnswer(held);
+}
+/** Whether an answer that the person gave is no longer among those that Glow offers. */
+export const answerGone = ({ held: { catalog }, way }: Pick<SeenState, 'held' | 'way'>): boolean => { const last = way.typed.looking_for ?? way.looking_for; return !!catalog && typeof last === 'string' && !catalog.looking_for_answers.some(({ id }) => id === last); };
+/** Nothing is sent: the answer waits for step 3 (D11). */
+export const pressLookingFor = (member: Member) => press(member, seen => {
+  const answer = chosenAnswer(seen);
+  return answer === null ? wrong(answerGone(seen) ? OWN.gone : WORDS.nothing_chosen) : goOn(member, seen.way.of, 'looking_for', ['looking_for'], { looking_for: answer === mainAnswer(seen.held) ? null : answer });
+});
+
+// -- Step 3 --------------------------------------------------------------------------------------
+
+export type Limited = Readonly<{ /** The last change for now. */ last: boolean; /** No change is left, until then. */ until: string | null }>;
+/** What is left of a field's changes, for whoever has given an answer. The first one is none, nor one that Glow asks for anew. */
+export function changesLeft({ fields, limits }: Held, field: 'gender' | Private): Limited {
+  const own = fields?.[field], limit = limits?.[field];
+  if (!own || own.version === 0 || own.choose_again || !limit) return { last: false, until: null };
+  return { last: limit.changes_left === 1, until: limit.changes_left === 0 ? limit.next_change_at : null };
+}
+const live = ({ catalog }: Held, field: Field, values: readonly string[]) => values.filter(value => catalog?.[field].values.some(({ id }) => id === value));
+export const chosenName = ({ held, way }: Pick<SeenState, 'held' | 'way'>): string => way.typed.name ?? held.profile?.display_name ?? '';
+/** What was typed, or what is held. With no change left it is what is held, so that what else the page saves can go on. */
+export const chosenGender = ({ held, way }: Pick<SeenState, 'held' | 'way'>): readonly string[] => live(held, 'gender', (changesLeft(held, 'gender').until === null ? way.typed.gender : undefined) ?? held.fields?.gender.value_ids ?? []);
+/** What the same press saved before the change that failed (DM-138, BY4). */
+const savedAlready = (done: readonly Change[]): string => {
+  const parts = done.map(change => OWN.parts[(change.do === 'profile_field' ? change.field : change.do) as keyof typeof OWN.parts]);
+  return parts.length === 0 ? '' : ` ${OWN.saved_already(parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!)}`;
+};
+const NEXT = (outcome: Outcome) => outcome.kind === 'limit' && outcome.next ? ` ${WORDS.again_from(sayMoment(outcome.next))}` : '';
+
+export const pressAboutYou = (member: Member) => press(member, async seen => {
+  const { of } = seen.way, name = chosenName(seen).trim(), gender = chosenGender(seen), done: Change[] = [];
+  if (!name) return wrong(OWN.name_missing, 'name');
+  if ([...name].length > 80) return wrong(OWN.name_long, 'name');
+  if (gender.length === 0) return wrong(seen.held.fields?.gender.choose_again ? OWN.choose_again : OWN.no_gender_of_yours, 'gender');
+  const outcome = await member.saveAboutYou({ display_name: name, looking_for: answersFor(seen), gender }, change => { done.push(change); });
+  if (outcome.kind === 'signed_out') return none;
+  if (outcome.kind === 'saved') return savedOn(member, of, 'about_you', ['name', 'gender', 'looking_for'], { looking_for: null });
+  const now = member.getSeen().held.profile?.display_name;
+  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' && done.length === 0 && now && now !== name ? ` ${OWN.now_holds(now)}` : ''}${savedAlready(done)}`);
+});
+
+/** The answer that stands beside a private question: what was chosen now, or else what is held. Null for one that is open. */
+export function privateAnswer({ held, way }: Pick<SeenState, 'held' | 'way'>, field: Private): readonly string[] | null {
+  const chosen = changesLeft(held, field).until === null ? way.typed[field] : undefined, values = live(held, field, chosen === undefined ? held.fields?.[field].value_ids ?? [] : chosen ?? []);
+  return values.length > 0 ? values : null;
+}
+/** The box of the second consent: ticked for this very text, or given for it before. */
+export const agreedPrivately = ({ held, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => privateConsentHolds(held) || (!!held.catalog && typed.agreed_private === held.catalog.consents.sensitive_profile.policy_version);
+export const tickPrivate = (member: Member) => { const seen = member.getSeen(); edit(member, { agreed_private: agreedPrivately(seen) ? undefined : seen.held.catalog?.consents.sensitive_profile.policy_version }); };
+export const newPrivateText = ({ held: { sensitive, catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => { const now = catalog?.consents.sensitive_profile.policy_version; return (sensitive?.state === 'accepted' && sensitive.policy_version !== now) || (typed.agreed_private !== undefined && typed.agreed_private !== now); };
+const PRIVATE_FORM: (keyof Typed)[] = ['agreed_private', 'orientation', 'relationship_status'];
+/** Nothing goes out, whatever was ticked or chosen, and it is forgotten (the standard, 4.2). */
+export const skipPrivate = (member: Member) => press(member, ({ way }) => goOn(member, way.of, 'private_questions', PRIVATE_FORM, { passed: true }));
+export const pressPrivate = (member: Member) => press(member, async seen => {
+  const { held, way } = seen, answers: Partial<Record<Private, readonly string[]>> = {}, done: Change[] = [];
+  for (const field of askedPrivately(seen)) {
+    if (way.typed[field] === undefined || changesLeft(held, field).until !== null) continue;
+    const answer = privateAnswer(seen, field), was = held.fields?.[field].value_ids ?? [NOT_STATED];
+    // One that was answered and is left open now is taken back. One that never was is not sent: that would use the free first choice (D12).
+    const now = answer ?? (was.some(value => value !== NOT_STATED) ? [NOT_STATED] : null);
+    if (now && JSON.stringify(now) !== JSON.stringify(was)) answers[field] = now;
+  }
+  if (Object.keys(answers).length === 0) return goOn(member, way.of, 'private_questions', PRIVATE_FORM, { passed: true });
+  if (!agreedPrivately(seen)) return wrong(WORDS.consent_missing, 'agree');
+  const outcome = await member.savePrivateAnswers({ policy_version: held.catalog!.consents.sensitive_profile.policy_version, ...answers }, change => { done.push(change); });
+  if (outcome.kind === 'signed_out') return none;
+  if (outcome.kind === 'saved') return savedOn(member, way.of, 'private_questions', PRIVATE_FORM, { passed: true });
+  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
+});
+
+// -- Step 4 --------------------------------------------------------------------------------------
+
+/** Whom the page stands on: everyone or some of the genders that Glow offers, and everyone alone where none may be chosen (D12). */
+export function chosenGenders({ held, way }: Pick<SeenState, 'held' | 'way'>): readonly string[] {
+  if (held.catalog && !held.catalog.gender.narrowable) return [ALL];
+  const chosen = way.typed.genders ?? heldSets(held)?.gender ?? [ALL];
+  return chosen.includes(ALL) ? [ALL] : [...new Set(live(held, 'gender', chosen))];
+}
+/** Everyone stands alone, and any other choice takes its place. */
+export const chooseGender = (member: Member, id: string) => { const chosen = chosenGenders(member.getSeen()); edit(member, { genders: id === ALL ? chosen.includes(ALL) ? [] : [ALL] : chosen.includes(id) ? chosen.filter(each => each !== id) : [...chosen.filter(each => each !== ALL), id] }); };
+/** A narrower choice, made here or held, that Glow no longer allows: the page says so, and saves everyone only by the next press. */
+export const gendersOff = ({ held, way }: Pick<SeenState, 'held' | 'way'>): boolean => held.catalog?.gender.narrowable === false && !(way.typed.genders ?? heldSets(held)?.gender ?? [ALL]).includes(ALL);
+export const chosenAges = ({ held: { filters, catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>) => {
+  const most = filters ? filters.maximum_age : catalog?.age_range.default_maximum ?? null;
+  return { from: typed.from ?? String(filters?.minimum_age ?? catalog?.age_range.default_minimum ?? 18), to: typed.to ?? (most === null ? '' : String(most)) };
+};
+/** The other sets that would have the save refused, and that the person has not put back at everyone (D12). */
+export function standInTheWay(seen: Pick<SeenState, 'held' | 'way'>): readonly InTheWay[] {
+  const sets = heldSets(seen.held), back = seen.way.typed.everyone ?? [];
+  return sets ? inTheWay({ ...sets, gender: chosenGenders(seen) }, seen.held).filter(({ field }) => field !== 'gender' && !back.includes(field)) : [];
+}
+/** To the private questions, whose text is a new one: the way on beside everyone (D12). */
+export const readPrivateText = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at: 'private_questions', said: null }); };
+export const putBack = (member: Member, field: Field) => { const { typed } = member.getSeen().way; edit(member, { everyone: [...new Set([...typed.everyone ?? [], field])] }); };
+export const pressWhomToMeet = (member: Member) => press(member, async seen => {
+  const { of, typed } = seen.way, genders = chosenGenders(seen), ages = chosenAges(seen), minimum_age = readAge(ages.from), maximum_age = readAge(ages.to), done: Change[] = [];
+  if (genders.length === 0) return wrong((typed.genders ?? heldSets(seen.held)?.gender ?? []).length > 0 ? OWN.gone : WORDS.no_gender, 'genders');
+  if (typeof minimum_age !== 'number' || maximum_age === undefined || (maximum_age !== null && maximum_age < minimum_age)) return wrong(OWN.ages_wrong, 'ages');
+  const [way] = standInTheWay(seen);
+  if (way) return wrong(OWN.in_the_way(way.field, way.why));
+  const outcome = await member.saveWhomToMeet({ minimum_age, maximum_age, genders, everyone: typed.everyone ?? [] }, change => { done.push(change); });
+  if (outcome.kind === 'signed_out') return none;
+  if (outcome.kind === 'saved') return savedOn(member, of, 'whom_to_meet', ['genders', 'from', 'to', 'everyone']);
+  const [stands] = outcome.kind === 'in_the_way' ? outcome.sets : [];
+  return wrong(`${!stands ? wordsFor(outcome) : stands.field === 'gender' ? stands.why === 'retired_value' ? OWN.gone : OWN.genders_off : OWN.in_the_way(stands.field, stands.why)}${savedAlready(done)}`, stands?.field === 'gender' ? 'genders' : undefined);
+});
+
+// -- Step 5 --------------------------------------------------------------------------------------
+
+const ASKS_AGAIN = ['missing', 'ambiguous', 'unsupported', 'unavailable'];
+/** With none left the form is closed, but only while a chart is asked for or held (D10). Where the number is not known it stays open. */
+export const birthClosed = (held: Held): boolean => !!held.birth && !ASKS_AGAIN.includes(held.birth.resolution) && correctionsLeft(held) === 0;
+export type Birth = Readonly<{ time: string; precision: 'known' | 'approximate' | null; place: string }>;
+export function chosenBirth({ held: { birth }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): Birth {
+  const input = birth?.input, precision = typed.precision ?? input?.time_precision;
+  return { time: typed.time ?? (input?.local_time ? sayTime(input.local_time) : ''), precision: precision === 'known' || precision === 'approximate' ? precision : null, place: typed.place ?? input?.place_label ?? '' };
+}
+export const timeLine = (typed: string | undefined): string | null => { const read = readTime(typed ?? ''); return read.kind === 'read' ? OWN.says_time(sayTime(read.value)) : null; };
+/** What a save of these would take, in words: under the three, before it goes out (D10). */
+export function whatItTakes(held: Held): string {
+  const left = correctionsLeft(held), { birth } = held;
+  if (left === null) return OWN.corrections_unknown;
+  if (birthClosed(held)) return OWN.details_closed;
+  if (!birth) return left === 0 ? OWN.correct_never : left === 1 ? WORDS.correct_once : OWN.correct_many(left);
+  if (ASKS_AGAIN.includes(birth.resolution)) return left === 0 ? WORDS.used_check : `${leftInWords(left)} ${WORDS.free}`;
+  return left === 1 ? OWN.uses_one : OWN.uses_one_of(left);
+}
+/** What stands under the date at step 5: what a correction is needed for, and how many are left (BA-2). */
+export function aboutTheDate(held: Held): string {
+  const left = correctionsLeft(held), state = held.birth?.resolution;
+  if (left === null) return OWN.corrections_unknown;
+  if (birthClosed(held)) return OWN.details_closed;
+  if (state === 'missing') return `${left === 0 ? WORDS.date_stays : leftInWords(left)} ${WORDS.free}`;
+  if (state && ASKS_AGAIN.includes(state)) return left === 0 ? WORDS.date_stays_unusable : `${leftInWords(left)} ${WORDS.date_takes}`;
+  return left === 0 ? WORDS.date_stays : leftInWords(left);
+}
+export const leftInWords = (left: number): string => left === 1 ? WORDS.one_left : OWN.many_left(left);
+
+/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
+export const pressBirth = (member: Member) => press(member, seen => {
+  const { held, way: { of } } = seen, { age, birth } = held, { time, precision, place } = chosenBirth(seen), read = readTime(time), label = place.normalize('NFC').trim();
+  if (birthClosed(held)) return goOn(member, of, 'birth', ['time', 'precision', 'place']);
+  // No save while no age state is held (check 3). The page offers none, and this holds to it.
+  if (!age?.birth_date || birth === undefined) return wrong(OWN.not_loaded);
+  if (read.kind !== 'read') return wrong(read.kind === 'nothing' ? WORDS.time_missing : OWN.time_unclear, 'time');
+  if (!precision) return wrong(WORDS.nothing_chosen, 'precision');
+  if (!label) return wrong(OWN.place_missing, 'place');
+  if ([...label].length > 200) return wrong(OWN.place_long, 'place');
+  const same = !!birth && birth.input.local_time === read.value && birth.input.time_precision === precision && birth.input.place_label.normalize('NFC').trim() === label && birth.input.birth_date === age.birth_date;
+  // The same six again ask for no other chart, but where Glow could not work one out at all or the date has moved on (`change_limits.py`, `ON_THE_DATE_HELD`).
+  if (same && (birth.resolution === 'pending' || birth.resolution === 'resolved')) return goOn(member, of, 'birth', ['time', 'precision', 'place']);
+  if (same && (birth.resolution === 'ambiguous' || birth.resolution === 'unsupported')) return wrong(WORDS.nothing_changed);
+  member.note(of, { check: { birth_date: age.birth_date, local_time: read.value, time_precision: precision, place_label: label, change: { do: 'birth_input', local_time: read.value, time_precision: precision, place_label: label } } });
+  return none;
+});
+export const keepEditing = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { check: null }); };
+/** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, nothing goes out and the page shows it. */
+export const saveBirth = (member: Member) => press(member, async seen => {
+  const { held, way: { of, check } } = seen;
+  if (!check) return none;
+  const said = (now: Held): Said => now.age?.birth_date && now.age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(now.age.birth_date))) : wrong(OWN.details_changed);
+  if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : said(held); }
+  const outcome = await member.save(check.change);
+  member.note(of, { check: null });
+  switch (outcome.kind) {
+    case 'signed_out': return none;
+    case 'saved': return savedOn(member, of, 'birth', ['time', 'precision', 'place']);
+    case 'changed': return said(member.getSeen().held);
+    case 'limit': return wrong(OWN.limit);
+    case 'invalid': return wrong(wordsFor(outcome), outcome.why === 'place_blank' ? 'place' : outcome.why === 'time_missing' ? 'time' : undefined);
+    default: return wrong(wordsFor(outcome));
+  }
+});
+
+// -- Step 6 --------------------------------------------------------------------------------------
+
+export const chosenArea = ({ held, way }: Pick<SeenState, 'held' | 'way'>): string | null => way.typed.area ?? held.area?.area_id ?? null;
+export const pressArea = (member: Member, shown: readonly { id: string }[]) => press(member, async seen => {
+  const { of } = seen.way, area_id = chosenArea(seen);
+  // Only one that stands on the page is saved: nobody saves what they do not see.
+  if (area_id === null || !shown.some(({ id }) => id === area_id)) return wrong(WORDS.no_area, 'area');
+  if (area_id === seen.held.area?.area_id) return goOn(member, of, 'area', ['search', 'area']);
+  const outcome = await member.save({ do: 'area', area_id });
+  if (outcome.kind === 'signed_out') return none;
+  if (outcome.kind === 'saved') return savedOn(member, of, 'area', ['search', 'area']);
+  return wrong(wordsFor(outcome), outcome.kind === 'invalid' ? 'area' : undefined);
+});
+
+// -- Step 7 --------------------------------------------------------------------------------------
+
+/** The photos that stand on the page: those that are being removed do not. */
+export const livePhotos = ({ photos }: Held) => (photos?.items ?? []).filter(({ state }) => state !== 'removed' && state !== 'removal_pending');
+/** One chosen photo goes up. The page stays, and shows what became of it, until the person goes on. */
+export const addPhoto = (member: Member, photo: MediaSelection, instead?: string) => press(member, async seen => {
+  type(member, seen, { photo }, { at: 'photo' });
+  const outcome = await member.addPhoto(photo, instead);
+  switch (outcome.kind) {
+    case 'signed_out': return none;
+    case 'saved': member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') }); return none;
+    // Not to be tried again: the next one is another file.
+    case 'invalid': member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') }); return wrong(OWN.photo_unsupported, 'photo');
+    case 'changed': return wrong(OWN.photo_busy, 'photo');
+    case 'conflict': return wrong(OWN.photo_full, 'photo');
+    case 'unknown': return wrong(OWN.photo_unknown, 'photo');
+    default: return wrong(wordsFor(outcome), 'photo');
+  }
+});
+let selections = 0;
+/** Each choice of a photo has a name of its own, also for the same picture. */
+export const newSelection = (): string => `photo-${Date.now().toString(36)}-${++selections}`;
+/** What came of the picker, for whoever opened it: a photo that comes after they have gone goes up for nobody. */
+export function picked(member: Member, of: object, result: SelectionResult, instead?: string): Promise<void> {
+  if (member.getSeen().way.of !== of || result.kind === 'cancelled') return Promise.resolve();
+  return result.kind === 'selected' ? addPhoto(member, result.selection, instead) : press(member, () => wrong(OWN.photo_unsupported, 'photo'));
+}
+/** The picture of one that did not finish, to go up once more, or null where the app no longer has it. With no answer to the first request it is the same choice, so that the same grant comes. */
+export function sameAgain({ pictures, way: { typed } }: Pick<SeenState, 'pictures' | 'way'>, asset?: string): MediaSelection | null {
+  const bytes = asset === undefined ? undefined : pictures.get(asset);
+  return bytes ? { selectionId: newSelection(), name: 'Selected photo', declaredMime: 'image/png', bytes: Array.from(bytes) } : typed.photo ?? null;
+}
+export const removePhoto = (member: Member, asset_id: string) => press(member, async seen => {
+  // Without one the server's own page is step 7 again.
+  const outcome = await member.save({ do: 'remove', asset_id });
+  if (outcome.kind === 'signed_out') return none;
+  if (outcome.kind !== 'saved') return wrong(outcome.kind === 'unknown' ? OWN.photo_not_removed : wordsFor(outcome), 'photo');
+  member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') });
+  return none;
+});
+export const pressPhoto = (member: Member) => press(member, seen => {
+  const states = livePhotos(seen.held).map(({ state }) => state);
+  if (states.some(state => state === 'quarantined' || state === 'review_pending' || state === 'approved')) return goOn(member, seen.way.of, 'photo', ['photo']);
+  return wrong(states.includes('rejected') ? WORDS.was_not_approved : states.includes('upload_pending') ? WORDS.did_not_finish : OWN.no_photo, 'photo');
+});
+
+// -- While Glow checks, and after ----------------------------------------------------------------
+
+/** The person asks, on any page. What could not be read then shows by the store's own sign. */
+export const askAgain = (member: Member) => press(member, async () => { await member.askNow(); const seen = member.getSeen(); return seen.trouble && pageOf(seen) === 'waiting' ? wrong(troubleSaid(seen.trouble)) : none; });
+export const troubleSaid = (trouble: Trouble): string => trouble === 'no_answer' ? OWN.cannot_reach : WORDS.not_checked;
+/** On from the page that says once that the profile is ready. It does not come back (D11). */
+export const leaveReady = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { first: 'no' }); };

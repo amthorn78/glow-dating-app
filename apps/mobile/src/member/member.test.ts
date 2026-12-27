@@ -95,6 +95,13 @@ test('the waiting page asks after 2, 4, 8 and 16 seconds and then every 30, whil
   await asked(0); assert.equal(await asked(600), 0);
 });
 
+test('a waiting page that opens before the one before it has closed starts its own two minutes', async () => {
+  const { clock, signedIn } = memberWorld(), { member } = await signedIn(); await walk(member);
+  const first = member.wait(); for (let turn = 0; turn < 6; turn++) { clock.move(30_000); await quiet(); }
+  assert.equal(member.getSnapshot().long, true);
+  const second = member.wait(); first();
+  assert.equal(member.getSnapshot().long, false); second();
+});
 test('a question that was on its way as the app left the front is the last one until it is back', async () => {
   const { server, clock, signedIn } = memberWorld(), { member, account } = await signedIn(), held = gate();
   await walk(member); member.wait();

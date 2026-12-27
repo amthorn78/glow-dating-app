@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop } from 're
 import { theme } from '../theme/tokens';
 import { logoShapes } from './logo-shapes';
 
-const { text, status, band, bg } = theme.color;
+const { text, status, band, bg, action } = theme.color;
 
 /** Vectors of the icon set named in `assets/icons/LICENSE.txt`, on its grid of 24 with strokes of 2. */
 const ICONS = {
@@ -14,9 +14,14 @@ const ICONS = {
   you: <><Circle cx={12} cy={8} r={5} /><Path d="M20 21a8 8 0 0 0-16 0" /></>,
   error: <><Circle cx={12} cy={12} r={10} /><Line x1={12} x2={12} y1={8} y2={12} /><Line x1={12} x2={12.01} y1={16} y2={16} /></>,
   information: <><Circle cx={12} cy={12} r={10} /><Path d="M12 16v-4" /><Path d="M12 8h.01" /></>,
+  done: <Path d="M20 6 9 17l-5-5" />,
+  clock: <><Circle cx={12} cy={12} r={10} /><Path d="M12 6v6l4 2" /></>,
+  onward: <Path d="m9 18 6-6-6-6" />,
+  search: <><Path d="m21 21-4.34-4.34" /><Circle cx={11} cy={11} r={8} /></>,
+  add: <><Path d="M5 12h14" /><Path d="M12 5v14" /></>,
 } as const;
 export type IconName = keyof typeof ICONS;
-const TONES = { primary: text.primary, secondary: text.secondary, danger: status.danger } as const;
+const TONES = { primary: text.primary, secondary: text.secondary, danger: status.danger, success: status.success, onPrimary: action.primary.text } as const;
 
 /** Always beside words that say the same, so a screen reader never hears it. */
 export function Icon({ name, tone }: { name: IconName; tone: keyof typeof TONES }) {
