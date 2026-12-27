@@ -34,9 +34,12 @@ export class TestClock implements Clock {
 }
 
 export const ORIGIN = 'https://glow.example.test';
-type Request = { path: string; method: string; headers: Record<string, string>; body: Record<string, string>; init: RequestInit };
-type Reply = { status: number; body: unknown };
-type Held = { address: string; refresh: string; access: Set<string>; alive: boolean };
+export type Request = { path: string; method: string; headers: Record<string, string>; body: Record<string, string>; init: RequestInit };
+export type Reply = { status: number; body: unknown };
+export type Held = { address: string; refresh: string; access: Set<string>; alive: boolean };
+
+/** What becomes of the next request to a path: it never arrives, its answer is lost or is another one, or it is refused with this answer and nothing of it is done. */
+export type Upset = 'never' | 'lost' | ((answer: Reply, request: Request) => Reply | Promise<Reply>) | Reply;
 
 const flows = (pending?: 'verify_email' | 'password_reset_by_code') => [{ id: 'login' }, { id: 'signup' }, ...(pending === 'verify_email' ? [{ id: pending, is_pending: true }] : []),
   { id: 'password_reset_by_code', is_pending: pending === 'password_reset_by_code' }];
@@ -66,24 +69,26 @@ export class PlayServer {
   readonly asked: Request[] = [];
   readonly sessions: Held[] = [];
   #made = 0;
-  /** What becomes of the next request to a path: it never arrives, its answer is lost, or it is another one. */
-  readonly #upsets: { path: string; upset: 'never' | 'lost' | ((answer: Reply, request: Request) => Reply | Promise<Reply>) }[] = [];
+  readonly #upsets: { path: string; upset: Upset }[] = [];
+  /** Glow's other own routes, and the photo store's door, for whoever tests what stands on a session (`member/testing.ts`). */
+  own: ((request: Request, session: Held | undefined) => Reply | undefined) | null = null;
   /** No request arrives while this is set. */
   away = false;
 
-  upset(path: string, ...upsets: ('never' | 'lost' | ((answer: Reply, request: Request) => Reply | Promise<Reply>))[]) { for (const upset of upsets) this.#upsets.push({ path, upset }); }
+  upset(path: string, ...upsets: (Upset)[]) { for (const upset of upsets) this.#upsets.push({ path, upset }); }
   count(path: string, method?: string) { return this.asked.filter(request => request.path.endsWith(path) && (!method || request.method === method)).length; }
   end(session: Held) { session.alive = false; }
 
   readonly fetch: Fetch = async (input, init) => {
     const url = new URL(input);
-    const request: Request = { path: url.pathname, method: init.method!, headers: init.headers as Record<string, string>, body: init.body ? JSON.parse(init.body as string) as Record<string, string> : {}, init };
+    const request: Request = { path: url.pathname, method: init.method!, headers: init.headers as Record<string, string>, body: typeof init.body === 'string' ? JSON.parse(init.body) as Record<string, string> : {}, init };
     if (url.origin !== ORIGIN) throw new Error('another origin');
     this.asked.push(request);
     await Promise.resolve();
     const at = this.#upsets.findIndex(({ path }) => request.path.endsWith(path));
     const upset = at < 0 ? undefined : this.#upsets.splice(at, 1)[0]!.upset;
     if (this.away || upset === 'never') throw new TypeError('no connection');
+    if (typeof upset === 'object') return reply(upset);
     const answer = this.#answer(request);
     if (upset === 'lost') throw new TypeError('the connection closed');
     return reply(upset ? await upset(answer, request) : answer);
@@ -94,9 +99,10 @@ export class PlayServer {
     const access = this.#token('access'); session.access.add(access); session.refresh = this.#token('refresh');
     return [access, session.refresh];
   }
-  #answer({ path, method, headers, body }: Request): Reply {
+  #answer({ path, method, headers, body, init }: Request): Reply {
     const bearer = headers.Authorization?.replace(/^Bearer /, ''), session = this.sessions.find(held => held.alive && bearer && held.access.has(bearer));
     if (path === '/api/v1/account/access') return session ? ANSWERS.access() : ANSWERS.error(401, 'unauthenticated');
+    if (this.own && !path.startsWith('/_allauth/')) return this.own({ path, method, headers, body, init }, session) ?? ANSWERS.error(404, 'not_found');
     switch (`${method} ${path.replace('/_allauth/app/v1/', '')}`) {
       case 'POST auth/signup': return ANSWERS.codeSent('verify_email', this.#token('session'));
       case 'POST auth/login': case 'POST auth/email/verify': {

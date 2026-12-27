@@ -48,6 +48,8 @@ export class Sessions {
   #again = false;
   #finishing: Promise<void> | null = null;
   #asked = false;
+  /** Told the moment the open session goes or another takes its place, before anything is stored or sent (AC2's brief, D4). It must not throw. */
+  onPerson: () => void = () => undefined;
   /** Told when the server has ended the open session, and when anything that `leaving` says may have changed. */
   onEnded: () => void = () => undefined;
   onChanged: () => void = () => undefined;
@@ -62,6 +64,8 @@ export class Sessions {
     if (this.#ending.some(session => (session.tried || session.unmarked) && !this.#stored(session))) return 'unsaved';
     return this.#ending.some(session => session.tried) ? 'waiting' : null;
   }
+  /** The one place where the open session changes. */
+  #open(session: Session | null): void { this.#current = session; this.onPerson(); }
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
 
   /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. One asked for while another is under way starts after that one, and both end with it. False while one is still unread. */
@@ -83,7 +87,7 @@ export class Sessions {
     const found = this.#found;
     this.#found = [];
     // Two that say `open` mean that a sign-out could not be marked. Which one it was is not known, so neither is opened.
-    if (found.length === 1 && !this.#current && !this.#begun) this.#current = found[0]!;
+    if (found.length === 1 && !this.#current && !this.#begun) this.#open(found[0]!);
     else for (const session of found) await this.#leave(session);
     await this.#place();
     this.onChanged();
@@ -94,7 +98,7 @@ export class Sessions {
   async begin(pair: Pair, since: number): Promise<void> {
     const before = [...(this.#current ? [this.#current] : []), ...this.#found];
     const session = held({ state: 'open', refresh: pair.refresh }, null);
-    this.#current = session;
+    this.#open(session);
     this.#found = [];
     this.#begun = true;
     await Promise.all(before.map(earlier => this.#leave(earlier)));
@@ -139,7 +143,7 @@ export class Sessions {
   async signOut(): Promise<void> {
     const session = this.#current;
     if (!session) return;
-    this.#current = null;
+    this.#open(null);
     const marked = this.#leave(session);
     this.onChanged();
     await marked;
@@ -268,7 +272,7 @@ export class Sessions {
   async #forget(session: Session): Promise<void> {
     session.over = true;
     const wasOpen = this.#current === session;
-    if (wasOpen) this.#current = null;
+    if (wasOpen) this.#open(null);
     this.#ending = this.#ending.filter(other => other !== session);
     if (wasOpen) this.onEnded();
     if (session.name) await this.#vault.keep(session.name, null);

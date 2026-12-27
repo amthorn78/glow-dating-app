@@ -47,12 +47,14 @@ function reached(from: string, seen = new Set<string>()): Set<string> {
   }
   return seen;
 }
+/** The reader of a chosen photo and its limits, which `server` mode uses too (AC2's brief, "Read, not changed"). Nothing else of that folder. */
+const PHOTO_READER = ['media/picker.ts', 'media/picker.web.ts', 'media/picker-core.ts', 'media/policy.ts'];
 const SAMPLE = /^(?:onboarding|profiles|media|discovery|interactions|chat|notifications|eligibility|data|app)\/|fixture|testing|\.test\./;
 
 test('no sample back-end can be reached from the second root or its screens, and the test\'s own way finds one from the first', () => {
   const second = [...new Set([...reached('account/root.tsx'), ...reached('account/screens.tsx')])];
   assert.ok(second.includes('account/client.ts') && second.includes('account/secure-store.ts') && second.includes('account/secure-store.web.ts') && second.includes('api/transport.ts') && second.length > 15, second.join(' '));
-  assert.deepEqual(second.filter(file => SAMPLE.test(file)), []);
+  assert.deepEqual(second.filter(file => SAMPLE.test(file) && !PHOTO_READER.includes(file)), []);
   const first = [...reached('onboarding/context.tsx')];
   for (const file of ['onboarding/fixture-adapter.ts', 'profiles/fixture-adapter.ts', 'media/fixture-adapter.ts']) assert.ok(first.includes(file), file);
 });

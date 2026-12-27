@@ -1,0 +1,334 @@
+import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
+import type { Clock } from '../api/transport.ts';
+import type { Upload } from '../api/upload.ts';
+import type { Sessions } from '../account/sessions.ts';
+import type { MediaUploadGrant } from '../contracts/generated/gapp-api-v1.ts';
+import { inspectSelection, type MediaSelection } from '../media/policy.ts';
+import { newKey, ruleFor, slotOf, type Change } from './change.ts';
+import { ALL, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
+import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
+import { heldSets, inTheWay } from './show-me.ts';
+import { whereIs, type Page, type Where } from './where.ts';
+
+/** Why the last reading did not end well: nobody answered, Glow cannot say now, or an answer was not one. */
+export type Trouble = 'no_answer' | 'unavailable' | 'fault';
+type Reading = 'read' | Trouble | 'signed_out';
+export type MemberState = Readonly<{
+  held: Held;
+  /** Where the person is, or null until enough has been read. */
+  where: Where | null;
+  reading: boolean;
+  trouble: Trouble | null;
+  /** What is being saved now, each by its kind: a screen waits for its own. */
+  saving: readonly Change['do'][];
+  /** The photo that is going up. Until it has, the server calls it unfinished. */
+  uploading: string | null;
+  /** The chosen photos of this run, by the server's own name for each. The server gives none back yet (D8). */
+  pictures: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
+  /** The waiting page has been open for two minutes: this takes longer than usual (D3). */
+  long: boolean;
+}>;
+const EMPTY: MemberState = { held: {}, where: null, reading: false, trouble: null, saving: [], uploading: null, pictures: new Map(), long: false };
+const SAVED: Outcome = { kind: 'saved' }, SIGNED_OUT: Outcome = { kind: 'signed_out' };
+
+/** What says where a person is. Then, what the page that opens there shows. */
+const WHERE = ['completion', 'photos', 'consent', 'birth', 'fields', 'start', 'catalog'] as const satisfies readonly Thing[];
+const SHOWS: Record<Page, readonly Thing[]> = {
+  age_and_consent: ['age', 'limits'], looking_for: [], about_you: ['profile', 'limits'], private_questions: ['sensitive', 'limits'], whom_to_meet: ['preferences', 'filters', 'sensitive'],
+  birth: ['age', 'limits'], area: ['area'], photo: [], waiting: [], closed: [], own: ['age', 'limits', 'profile', 'preferences', 'filters', 'area', 'sensitive'],
+};
+/** The waiting page asks after 2, 4, 8 and 16 seconds, and then every 30. */
+const WAITS_MS = [2_000, 4_000, 8_000, 16_000], EVERY_MS = 30_000, LONG_MS = 120_000;
+
+type Command = Readonly<{ change: string; intent: OwnIntent }>;
+type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
+
+/**
+ * What the app remembers of a member, and what they ask for (AC2's brief, D3 to D5). It is in memory
+ * alone, beside the session's store, and is the server's own words: the app keeps no progress. It is
+ * emptied the moment the open session goes or another comes, and an answer that was asked for by
+ * whoever was there before reaches nobody. It asks the server nothing by itself while no screen listens.
+ */
+export class Member {
+  readonly #sessions: Sessions;
+  readonly #clock: Clock;
+  readonly #upload: Upload;
+  readonly #listeners = new Set<() => void>();
+  #state = EMPTY;
+  /** Whoever is signed in: another object after each sign-out and each sign-in. */
+  #person = {};
+  /** The server has said that the session is good. */
+  #opened = false;
+  #asked = false;
+  #inFront = true;
+  /** One thing at a time: a command carries the version that the one before it left, and no reading crosses one. */
+  #turn: Promise<unknown> = Promise.resolve();
+  /** Commands with no answer that decides. Each goes again only when the person asks for the same thing. */
+  readonly #unanswered = new Map<string, Command>();
+  readonly #running = new Map<string, Promise<Done>>();
+  #waiting: { since: number; turn: number; stop: () => void } | null = null;
+
+  constructor({ sessions, clock, upload }: { sessions: Sessions; clock: Clock; upload: Upload }) { this.#sessions = sessions; this.#clock = clock; this.#upload = upload; }
+
+  getSnapshot = () => this.#state;
+  subscribe = (listener: () => void) => { this.#listeners.add(listener); void this.#first(); return () => { this.#listeners.delete(listener); }; };
+  #show(changed: Partial<MemberState>): void {
+    const held = changed.held ?? this.#state.held;
+    this.#state = { ...this.#state, ...changed, ...(changed.held && { where: whereIs(held) }) };
+    // A listener that throws must not keep a sign-out from emptying the rest: its error is raised by itself.
+    for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
+  }
+
+  // -- Whoever is there, and whoever comes next --------------------------------------------------
+
+  /** Told by the sessions, before anything is stored or sent, that the open one has gone or that another has come. */
+  empty(): void {
+    this.#person = {};
+    this.#opened = this.#asked = false;
+    this.#turn = Promise.resolve();
+    this.#unanswered.clear(); this.#running.clear();
+    this.#waiting?.stop(); this.#waiting = null;
+    this.#show(EMPTY);
+  }
+  /** The server has said that the session is good: after a sign-in, and when the app starts. */
+  opened(): Promise<void> { this.#opened = true; return this.#first(); }
+  /** The app is in front again: it asks the server anew, so a session that was ended elsewhere shows at once. */
+  async front(): Promise<void> {
+    this.#inFront = true;
+    if (!this.#opened || this.#listeners.size === 0) return;
+    this.#waiting?.stop();
+    await this.refresh('app');
+    this.#next();
+  }
+  away(): void { this.#inFront = false; this.#waiting?.stop(); }
+  async #first(): Promise<void> { if (this.#opened && !this.#asked && this.#listeners.size > 0) await this.refresh('app'); }
+
+  // -- Reading -----------------------------------------------------------------------------------
+
+  /** Reads where the person is, and what the page there shows. */
+  refresh(by: 'app' | 'person' = 'person'): Promise<Reading> {
+    this.#asked = true;
+    return this.#inTurn(person => this.#whole(person, WHERE, by), 'signed_out');
+  }
+  /** Reads what a page shows beside that. */
+  read(...things: Thing[]): Promise<Reading> { return this.#inTurn(person => this.#told(person, () => this.#read(person, things, 'person')), 'signed_out'); }
+
+  async #whole(person: object, first: readonly Thing[], by: 'app' | 'person'): Promise<Reading> {
+    return this.#told(person, async () => {
+      const read = await this.#read(person, first, by), { where } = this.#state;
+      if (read !== 'read' || !where) return read;
+      // The waiting page's question is a short one. Once it is over, all of it is read.
+      if (first !== WHERE && where.opens !== 'waiting') return this.#whole(person, WHERE, by);
+      // The step that is open is read with the page that opens: in the same run the one leads to the other.
+      return this.#read(person, [...SHOWS[where.opens], ...(first === WHERE && where.open ? SHOWS[where.open.page] : [])], by);
+    });
+  }
+  async #told(person: object, work: () => Promise<Reading>): Promise<Reading> {
+    this.#show({ reading: true });
+    const read = await work();
+    if (this.#person === person) this.#show({ reading: false, trouble: read === 'read' || read === 'signed_out' ? null : read });
+    return read;
+  }
+  /** Reads each once and keeps them together. One that could not be read stays as it was, unless something `moved` it: then it goes. `also` is an answer that comes with them. */
+  async #read(person: object, things: readonly Thing[], by: 'app' | 'person', { moved = false, also = {} }: { moved?: boolean; also?: Held } = {}): Promise<Reading> {
+    const read: Record<string, unknown> = { ...also }, gone = new Set<Thing>();
+    let worst: Reading = 'read';
+    await Promise.all([...new Set(things)].map(async thing => {
+      const answer = await this.#sessions.ask(thing, by);
+      if (answer.kind === 'data') read[thing] = answer.data;
+      else if (answer.kind === 'refused' && answer.code === 'not_found' && mayBeNothing(thing)) read[thing] = null;
+      else {
+        if (moved) gone.add(thing);
+        if (answer.kind !== 'signed_out') worst = answer.kind === 'refused' ? answer.code === 'provider_unavailable' || answer.code === 'policy_unresolved' ? 'unavailable' : 'fault' : answer.kind === 'no_answer' ? 'no_answer' : 'fault';
+      }
+    }));
+    if (this.#person !== person) return 'signed_out';
+    const held = Object.fromEntries(Object.entries({ ...this.#state.held, ...read }).filter(([thing]) => !gone.has(thing as Thing))) as Held;
+    const { photos } = held, { pictures } = this.#state;
+    this.#show({ held, ...(moved && worst !== 'read' && { trouble: worst }), pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id }) => asset_id === asset))) : pictures });
+    return worst;
+  }
+  #inTurn<Result>(work: (person: object) => Promise<Result>, left: Result): Promise<Result> {
+    const person = this.#person, run = this.#turn.then(() => this.#person === person ? work(person) : left);
+    this.#turn = run.catch(() => undefined);
+    return run;
+  }
+
+  // -- The waiting page --------------------------------------------------------------------------
+
+  /** The waiting page is open, until what this returns is called. While it is in front, it asks the server again and again. */
+  wait(): () => void {
+    this.#waiting?.stop();
+    const mine = this.#waiting = { since: this.#clock.now(), turn: 0, stop: () => undefined };
+    this.#next();
+    return () => { mine.stop(); if (this.#waiting === mine) { this.#waiting = null; this.#show({ long: false }); } };
+  }
+  /** The person asks, and is answered at once. */
+  async askNow(): Promise<Reading> {
+    this.#waiting?.stop();
+    const read = await this.refresh();
+    this.#next();
+    return read;
+  }
+  #next(): void {
+    const mine = this.#waiting;
+    if (!mine) return;
+    mine.stop();
+    if (this.#clock.now() - mine.since >= LONG_MS && !this.#state.long) this.#show({ long: true });
+    if (!this.#inFront) return;
+    mine.stop = this.#clock.after(WAITS_MS[mine.turn] ?? EVERY_MS, () => {
+      mine.turn += 1;
+      void this.#inTurn(person => this.#whole(person, ['completion', 'photos', 'birth'], 'app'), 'signed_out').then(() => { if (this.#waiting === mine) this.#next(); });
+    });
+  }
+
+  // -- Saving ------------------------------------------------------------------------------------
+
+  /** One change. While the same one is being saved, a second press gets the first one's outcome. */
+  async save(change: Exclude<Change, { do: 'request_upload' }>): Promise<Outcome> { return (await this.#send(change)).outcome; }
+
+  #send(change: Change): Promise<Done> {
+    const text = JSON.stringify(change), same = this.#running.get(text);
+    if (same) return same;
+    const person = this.#person;
+    this.#show({ saving: [...this.#state.saving, change.do] });
+    const run = this.#inTurn(() => this.#saving(person, change, text), { outcome: SIGNED_OUT }).finally(() => {
+      if (this.#person !== person) return;
+      this.#running.delete(text);
+      const { saving } = this.#state, at = saving.indexOf(change.do);
+      this.#show({ saving: saving.filter((_, index) => index !== at) });
+    });
+    this.#running.set(text, run);
+    return run;
+  }
+
+  async #saving(person: object, change: Change, text: string): Promise<Done> {
+    const rule = ruleFor(change), slot = slotOf(change), left = () => this.#person !== person;
+    const made = (): Command | Outcome => {
+      const { held } = this.#state, sets = change.do === 'preferences' ? heldSets(held) : null;
+      const way = change.do === 'preferences' && sets ? inTheWay({ ...sets, ...change.sets }, held) : [];
+      return way.length > 0 ? { kind: 'in_the_way', sets: way } : { change: text, intent: frozen(rule.intent(held, newKey(this.#clock.now()))) };
+    };
+    let command: Command | Outcome | undefined = this.#unanswered.get(slot);
+    if (command?.change !== text) {
+      this.#unanswered.delete(slot);
+      const lacking = rule.needs.filter(thing => this.#state.held[thing] === undefined);
+      if (lacking.length > 0 && await this.#read(person, lacking, 'person') !== 'read') return { outcome: left() ? SIGNED_OUT : { kind: 'unread' } };
+      command = made();
+    }
+    for (let again = false; ; again = true) {
+      if ('kind' in command) return { outcome: command };
+      this.#unanswered.set(slot, command);
+      const answer = await this.#sessions.command(command.intent, 'person');
+      if (left() || answer.kind === 'signed_out') return { outcome: SIGNED_OUT };
+      if (answer.kind === 'no_answer') return { outcome: { kind: 'unknown' } };
+      // What came of it is not known, so the same command stays the one to send.
+      if (answer.kind === 'fault' || answer.kind === 'unauthenticated' || (answer.kind === 'data' && rule.fits?.(answer.data) === false)) return { outcome: { kind: 'fault' } };
+      if (answer.kind === 'refused' && (answer.code === 'policy_unresolved' || answer.code === 'provider_unavailable')) return { outcome: { kind: 'unavailable' } };
+      this.#unanswered.delete(slot);
+      if (answer.kind === 'data') {
+        await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
+        return left() ? { outcome: SIGNED_OUT } : { outcome: SAVED, data: answer.data };
+      }
+      if (answer.code !== 'stale_version') return { outcome: await this.#refused(person, change, answer.code) };
+      const before = rule.saw && JSON.stringify(rule.saw(this.#state.held));
+      const read = await this.#read(person, [...rule.needs, 'catalog', 'completion'], 'person', { moved: true });
+      if (read !== 'read') return { outcome: left() ? SIGNED_OUT : { kind: 'unread' } };
+      const { held } = this.#state;
+      // Once by itself, with the version just read and a new key, and only where nothing that the person saw has changed.
+      if (again || !rule.saw || JSON.stringify(rule.saw(held)) !== before) return { outcome: this.#newText(change, held) ? { kind: 'new_text' } : { kind: 'changed', gone: choicesGone(change, held) } };
+      command = made();
+    }
+  }
+  #newText(change: Change, { catalog }: Held): boolean {
+    return (change.do === 'consent' || change.do === 'sensitive_consent') && change.decision === 'accepted' && catalog?.consents[change.do === 'consent' ? 'onboarding' : 'sensitive_profile'].policy_version !== change.policy_version;
+  }
+
+  /** What each other refusal of D5's table asks the app to read again, and what it then says. */
+  async #refused(person: object, change: Change, code: string): Promise<Outcome> {
+    const was = this.#state.held.age, again = (...things: Thing[]) => this.#read(person, things, 'person', { moved: true });
+    const outcome = async (): Promise<Outcome> => {
+      switch (code) {
+        case 'invalid_request': return { kind: 'invalid', why: whatIsWrong(change, this.#state.held, this.#clock.now()) };
+        case 'rate_limited':
+          await again('limits');
+          return { kind: 'limit', next: change.do === 'profile_field' && change.field !== 'looking_for' ? this.#state.held.limits?.[change.field].next_change_at ?? null : null };
+        case 'forbidden':
+          // A date under 18 has also taken the pass, and made the birth details and the profile fall behind.
+          await again('age', 'consent', 'sensitive', 'completion', 'birth', 'limits', 'profile', 'area');
+          return { kind: 'not_allowed', why: whyNotAllowed(change, was, this.#state.held, this.#clock.now()) };
+        case 'state_conflict': case 'not_found':
+          await again(...ruleFor(change).needs, 'completion');
+          return { kind: 'conflict' };
+        default: return { kind: 'fault' };
+      }
+    };
+    const said = await outcome();
+    return this.#person === person ? said : SIGNED_OUT;
+  }
+
+  // -- What a page saves with one press ----------------------------------------------------------
+
+  /** Several changes, one after another. The first that is not saved ends it, and what was saved before it stands. */
+  async #each(before: readonly Thing[], changes: readonly ((held: Held) => Exclude<Change, { do: 'request_upload' }> | null)[]): Promise<Outcome> {
+    const person = this.#person, read = before.length > 0 ? await this.read(...before) : 'read';
+    if (this.#person !== person || read === 'signed_out') return SIGNED_OUT;
+    if (read !== 'read') return { kind: 'unread' };
+    for (const make of changes) {
+      const change = make(this.#state.held);
+      if (!change) continue;
+      const outcome = await this.save(change);
+      if (outcome.kind !== 'saved') return outcome;
+      if (this.#person !== person) return SIGNED_OUT;
+    }
+    return SAVED;
+  }
+  /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
+  saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }): Promise<Outcome> {
+    const field = (name: Field, value_ids: readonly string[]) => ({ fields }: Held): Change & { do: 'profile_field' } | null => JSON.stringify(fields?.[name].value_ids) === JSON.stringify(value_ids) ? null : { do: 'profile_field', field: name, value_ids };
+    return this.#each(['profile', 'fields'], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)]);
+  }
+  /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). */
+  savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string; orientation?: readonly string[]; relationship_status?: readonly string[] }): Promise<Outcome> {
+    const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [{ do: 'profile_field', field, value_ids } as const] : []);
+    if (answers.length === 0) return Promise.resolve(SAVED);
+    return this.#each(['sensitive', 'catalog'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => () => answer)]);
+  }
+  /** Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read just before, and go back as they are (D11). */
+  saveWhomToMeet({ minimum_age, maximum_age, genders }: { minimum_age: number; maximum_age: number | null; genders: readonly string[] }): Promise<Outcome> {
+    return this.#each(['catalog', 'fields', 'sensitive', 'preferences', 'filters', 'start'], [() => ({ do: 'filters', minimum_age, maximum_age }), ({ catalog }) => ({ do: 'preferences', sets: { gender: catalog?.gender.narrowable === false ? [ALL] : genders } })]);
+  }
+
+  // -- Photos ------------------------------------------------------------------------------------
+
+  /**
+   * One chosen photo. Its bytes are read and checked before a grant is asked for, since that lasts a minute.
+   * `instead` is one that did not finish, and is removed first (D8).
+   */
+  async addPhoto(selection: MediaSelection, instead?: string): Promise<Outcome> {
+    let bytes: Uint8Array<ArrayBuffer>;
+    try { inspectSelection(selection); bytes = Uint8Array.from(selection.bytes); } catch { return { kind: 'invalid', why: 'photo' }; }
+    const person = this.#person, left = () => this.#person !== person;
+    if (instead !== undefined) { const removed = await this.save({ do: 'remove', asset_id: instead }); if (left()) return SIGNED_OUT; if (removed.kind !== 'saved') return removed; }
+    const { outcome, data } = await this.#send({ do: 'request_upload', selection: selection.selectionId });
+    // A grant that came for somebody who has gone is used by nobody.
+    if (left()) return SIGNED_OUT;
+    if (outcome.kind !== 'saved') return outcome;
+    const grant = data as MediaUploadGrant, { asset_id } = grant;
+    this.#show({ uploading: asset_id, pictures: new Map([...this.#state.pictures, [asset_id, bytes]]) });
+    const sent = await this.#upload(grant, bytes);
+    if (left()) return SIGNED_OUT;
+    const read = await this.#inTurn(each => this.#read(each, ['photos', 'completion'], 'person', { moved: true }), 'signed_out');
+    if (left()) return SIGNED_OUT;
+    if (this.#state.uploading === asset_id) this.#show({ uploading: null });
+    const photo = this.#state.held.photos?.items.find(item => item.asset_id === asset_id);
+    // Refused or not answered, the server's own word decides: it may have arrived all the same.
+    return sent === 'sent' || (read === 'read' && photo && photo.state !== 'upload_pending') ? SAVED : { kind: 'unfinished', asset_id };
+  }
+}
+
+/** A command never changes once it is made, so that a repeat is the same bytes. */
+function frozen<Value>(value: Value): Value {
+  if (typeof value === 'object' && value !== null) { Object.freeze(value); Object.values(value).forEach(frozen); }
+  return value;
+}
