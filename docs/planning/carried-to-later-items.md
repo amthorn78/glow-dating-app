@@ -260,6 +260,11 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - after `in_the_way` from step 4 the ages are saved already;
   - `where` can be null after a save, and can move on while the outcome is `unknown`: the form is kept;
   - the client is told `away()` if the app starts in the background, since it takes itself to be in front.
+- **From C2** (27 December 2026; the same record), for AC2-B's page of the birth details:
+  - `changed` can come before anything was sent. The page compares the date that it showed with the one that is held, and says which it was;
+  - a second press while the first still runs gets the first one's outcome, also if the page has shown the new date meanwhile. So the page takes no second press until the first has ended;
+  - **the number of corrections has to be read before a save of the date or of the details.** Where it cannot be, the outcome is `unread` and nothing was sent;
+  - three tests are missing, and go with AC2-B's: signed out while what goes with another date is being read; the consent's finding, started from the consent or the catalog alone; and each of the two conditions in `#check` by itself.
 
 ## Carried to the next change to the app's sessions (`src/account/sessions.ts`; DM-137, 27 December 2026)
 

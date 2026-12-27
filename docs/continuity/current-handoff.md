@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; AC2-A's small correction C2 is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; the delta review of AC2-A's correction C2 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then its session | [AC2-A C2](../ephemeral/2026-12-27-ac2-a-c2-prompt.md) | Nothing until his words |
+| App Manager 18 | Nathan, then its session | [The delta review of AC2-A C2](../ephemeral/2026-12-27-ac2-a-c2-review-prompt.md) | Nothing until his words |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)), and corrected once: C1, code head `fd03ea1`. Its exact-head review finds nothing that blocks, and one thing to fix; the Dev Manager has read it for the merge (DM-137). **Now:** [C2](../ephemeral/2026-12-27-ac2-a-c2-prompt.md), a small correction. **Then:** its delta review by somebody new; the merge, on DM-137's terms (BX6); then AC2-B, with no further read of its prompt. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)), and corrected twice: C1, and C2, code head `6873560`, which the manager has verified. **Now:** [C2's delta review](../ephemeral/2026-12-27-ac2-a-c2-review-prompt.md), by somebody new. **Then:** the merge of PR79, on DM-137's terms (BX6); then AC2-B, with no further read of its prompt. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
    - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
@@ -33,4 +33,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (27 December 2026)
 
 - **Open PRs:** the manager's draft for AC2-A.
-- **Remote branches, eight:** `main` (`112ca7b`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`21c1059`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/optimistic-ritchie-q0kpjm` (`6626aef`) and `claude/dazzling-lamport-kod0li` (`4595922`), AC2-A's and C1's, merged into the manager's; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged).
+- **Remote branches, nine:** `main` (`112ca7b`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`21c1059`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/optimistic-ritchie-q0kpjm` (`6626aef`), `claude/dazzling-lamport-kod0li` (`4595922`) and `claude/confident-volta-v6kjva` (`3524e3e`), AC2-A's, C1's and C2's, merged into the manager's; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged).
