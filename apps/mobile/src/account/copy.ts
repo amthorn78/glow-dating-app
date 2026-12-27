@@ -10,7 +10,8 @@ export const NOTICES = {
   no_answer: ['error', 'Glow did not answer. Check your connection, then try again.'],
   fault: ['error', 'Something went wrong on our side. Wait a few minutes, then try again.'],
   not_accepted: ['error', 'Glow could not take that. Check what you entered, then try again.'],
-  wait: ['error', 'There were too many tries. Wait a few minutes, then try again.'],
+  /** The limit can be ten seconds after a message, which the app no longer knows after a restart, or minutes. */
+  wait: ['error', 'There were too many tries. Wait a moment, then try again. It can take a few minutes.'],
   wait_a_moment: ['error', 'Glow sent a message to this address a moment ago. Wait a few seconds, then try again.'],
   address_missing: ['error', 'Enter your email address.'],
   address_wrong: ['error', 'That is not a whole email address. Check it, then try again.'],
@@ -27,7 +28,8 @@ export const NOTICES = {
   // -- a mailed code
   code_missing: ['error', 'Enter the code from the message.'],
   code_wrong: ['error', 'That code did not work. Check the message, then enter the code again.'],
-  code_over: ['error', 'That code no longer works. Enter your password, and Glow will send you a new one.'],
+  /** Also after a code that worked and a sign-in that did not: the password then signs in, and no new code comes. */
+  code_over: ['error', 'That code is used up or has run out. Enter your password to go on. If Glow still needs a code, it sends you a new one.'],
   code_unsure: ['error', 'Something went wrong on our side. Try the code again, or get a new one.'],
   code_over_recovery: ['error', 'That code no longer works. Send for a new one below.'],
   new_code: ['information', 'Glow sent you a new code. Only the newest one works.'],
@@ -54,6 +56,12 @@ const CODES: Readonly<Record<string, NoticeKey>> = {
 /** One thing at a time: the first code that has words, or the one line for those that have none. */
 export const noticeForCodes = (codes: readonly string[]): NoticeKey => codes.map(code => Object.hasOwn(CODES, code) ? CODES[code] : undefined).find(key => key !== undefined) ?? 'not_accepted';
 
+/** The two pages before an account (AC2's brief, D14): the brand's words, from its copy drafts, section 5. */
+export const BEFORE = {
+  welcome: 'A little more\nconnection.', welcome_text: 'Glow shows how two people tend to feel together, in plain words. No scores. No pressure.', get_started: 'Get started', sign_in: 'Sign in',
+  how: 'Built on\nHuman Design.', how_text: ['Glow uses Human Design, a system based on your birth date, time and place.', 'It works in the background. You will not see charts or types.', 'It is a perspective, not a prediction.'],
+} as const;
+
 /** What the app says while it waits. */
 export const DOING: Readonly<Record<NonNullable<AccountState['doing']>, string>> = {
   reaching: 'Opening Glow.', signing_up: 'Creating your account.', signing_in: 'Signing you in.', confirming: 'Checking your code.',
@@ -64,5 +72,5 @@ export const LEAVING: Readonly<Record<NonNullable<AccountState['leaving']>, stri
   waiting: 'You are signed out on this device. Glow could not finish that yet, and will try again by itself.',
   unsaved: 'You are signed out for now, but this device could not store that. Keep Glow open until this message goes away.',
 };
-/** What the signed-in screen says when secure storage refused the sign-in. */
+/** What each page of a signed-in person says when secure storage refused the sign-in. */
 export const NOT_KEPT = 'This device could not store your sign-in. When Glow closes, you will need to sign in again.';

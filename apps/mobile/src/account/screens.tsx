@@ -4,11 +4,13 @@ import { View, type HostInstance, type TextInputProps } from 'react-native';
 import { Text } from '../components/primitives';
 import { Button, Choice, Field, focusText, Page, ScreenTitle, StatusText, styles } from '../components/ui';
 import { Logo } from '../components/vectors';
+import { Ways } from '../member/parts';
+import { MemberScreen } from '../member/screens';
 import { useAccount } from './context';
-import { DOING, LEAVING, NOT_KEPT, NOTICES } from './copy';
+import { BEFORE, DOING, LEAVING, NOTICES } from './copy';
 import { SCREENS } from './routes';
 
-/** The parts that the six screens share. A new step on the same screen is a new page, so the focus goes to its title. */
+/** The parts that the screens before a sign-in share. A new step on the same screen is a new page, so the focus goes to its title. */
 function AccountPage({ title, testID, children }: PropsWithChildren<{ title: string; testID: string }>) {
   return <Page testID={testID}>
     <View style={styles.headerRow}><Logo /></View>
@@ -59,16 +61,12 @@ function useSent(send: (value: string) => Promise<void>) {
   return { value, onChangeText, submit: () => { onChangeText(''); void send(value); } };
 }
 
-/** `/`: the app opens here, shows here that somebody is signed in, and leads everybody else to their step. */
+/** `/`: the app opens here, shows a signed-in person their own page, and leads everybody else to their step. */
 export function EntryScreen() {
   const { account, state } = useAccount();
   const to = SCREENS[state.step];
   if (to !== '/') return <Redirect href={to} />;
-  if (state.step === 'signed_in') return <AccountPage key="signed-in" title="You are signed in." testID="screen-signed-in">
-    <Text style={styles.body}>This page stands in for the rest of Glow for now.</Text>
-    {!state.kept && <Standing words={NOT_KEPT} testID="account-not-kept" />}
-    <Button label="Sign out" testID="sign-out" secondary onPress={() => void account.signOut()} />
-  </AccountPage>;
+  if (state.step === 'signed_in') return <MemberScreen kept={state.kept} signOut={() => void account.signOut()} />;
   if (state.step === 'opening') return <AccountPage key="opening" title="Almost there." testID="screen-opening" />;
   return <AccountPage key="waiting" title="Not quite ready." testID="screen-entry">
     <Button label="Try again" testID="try-again" disabled={state.doing !== null} onPress={() => void account.tryAgain()} />
@@ -77,8 +75,32 @@ export function EntryScreen() {
   </AccountPage>;
 }
 
-/** `/account`: sign-up and sign-in. */
+/** `/account`: before an account the welcome and how it works, for whoever has just started the app, and then sign-up and sign-in. */
 export function DetailsScreen() {
+  const { state } = useAccount();
+  return state.welcome === 'welcome' ? <Welcome key="welcome" /> : state.welcome ? <HowItWorks key="how" /> : <Details key="details" />;
+}
+/** The logo is the one form that the app has (OD-107). */
+function Welcome() {
+  const { account, state } = useAccount();
+  return <Page testID="screen-welcome" footer={<>
+    {state.leaving && <Standing words={LEAVING[state.leaving]} testID="account-leaving" />}
+    <View style={styles.group}><ScreenTitle>{BEFORE.welcome}</ScreenTitle><Text style={styles.body}>{BEFORE.welcome_text}</Text></View>
+    <Button label={BEFORE.get_started} testID="get-started" onPress={() => account.getStarted()} />
+    <Button label={BEFORE.sign_in} testID="go-sign-in" secondary onPress={() => account.enter('sign_in')} />
+  </>}>
+    <View style={styles.headerRow}><Logo /></View>
+  </Page>;
+}
+function HowItWorks() {
+  const { account, state } = useAccount();
+  return <Page testID="screen-how-it-works" footer={<Ways onBack={() => { account.back(); }} onGo={() => account.enter('create')} />}>
+    <View style={styles.headerRow}><Logo /></View>
+    <View style={styles.group}><ScreenTitle>{BEFORE.how}</ScreenTitle>{BEFORE.how_text.map(line => <Text key={line} style={styles.body}>{line}</Text>)}</View>
+    {state.leaving && <Standing words={LEAVING[state.leaving]} testID="account-leaving" />}
+  </Page>;
+}
+function Details() {
   const { account, state } = useAccount(), busy = state.doing !== null;
   // Somebody who was signed in a moment ago, has just saved a password or is known to have an account comes to sign in.
   const [mode, setMode] = useState<'create' | 'sign_in'>(state.notice || account.known ? 'sign_in' : 'create');
@@ -118,7 +140,7 @@ function NewCode() {
   const { account, state } = useAccount(), busy = state.doing !== null;
   const [email, setEmail] = useState(state.address), password = useSent(value => account.signIn(email, value));
   return <AccountPage title="Check your address." testID="screen-verify-again">
-    <Text style={styles.body}>Enter your password, and Glow will send the message again with a new code.</Text>
+    <Text style={styles.body}>Enter your password. If your address is not confirmed yet, Glow will send the message again with a new code.</Text>
     <EmailField known value={email} onChangeText={setEmail} editable={!busy} />
     <PasswordField value={password.value} onChangeText={password.onChangeText} editable={!busy} onSubmitEditing={password.submit} />
     <Button label="Send the message again" testID="submit" disabled={busy} onPress={password.submit} />
