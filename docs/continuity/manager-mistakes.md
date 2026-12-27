@@ -387,8 +387,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-29 | 27 Dec 2026 | completeness | M10's brief held the new version against Django's stated support alone. Gunicorn, the package that serves, declares no 3.14, and neither the brief, the prompt nor the verification says so. Breaks PF02-R14, a repeat | M10's exact-head review, N1 |
 | AM18-30 | 27 Dec 2026 | accuracy | AC2's brief, revision 3, and before it the carried-items file, said that a new consent text hides nobody until the member's next save. Discovery reads the consent itself, and hides the member at once. The manager had read the writer and not the other reader. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV6) |
 | AM18-31 | 27 Dec 2026 | completeness | The same brief had two rules for where the app opens, and one state meets both: a member whose only photo was refused. It did not say when sign-up is over. And it took the one page with a sign-out away without a way out in sign-up. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV7) |
+| AM18-32 | 27 Dec 2026 | accuracy | The text sent to the scorer for AC2-A's prompt says that a table has ten kinds of answer. It has nine rows, counted after the text was sent. The third time in two days, after AM18-24 and AM18-27. Breaks PF02-R53, a repeat | App Manager 18, on counting it a minute later |
 
 ## App Manager 18
+
+### AM18-32 — The same count, a third time (accuracy)
+
+- **What happened:** the text for the scorer was written after the prompt, as AM18-27 asks, and most of its numbers had been counted. One had not.
+- **Caught by:** the manager, a minute after sending.
+- **Effect:** none on the choice of a session that can be seen: nine for ten. The reading stands as made, and the prompt's header says so.
+- **Correction:** the note in the header.
+- **Prevention:** a rule that is only remembered failed three times. From the next prompt on, the numbers of the text are listed first in the command that sends it, each beside the output that counted it, and the text is sent by the same command only after that.
 
 ### AM18-31 — Two rules for one state, and no way out (completeness)
 
