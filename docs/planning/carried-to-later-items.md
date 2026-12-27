@@ -264,7 +264,15 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - `changed` can come before anything was sent. The page compares the date that it showed with the one that is held, and says which it was;
   - a second press while the first still runs gets the first one's outcome, also if the page has shown the new date meanwhile. So the page takes no second press until the first has ended;
   - **the number of corrections has to be read before a save of the date or of the details.** Where it cannot be, the outcome is `unread` and nothing was sent;
-  - three tests are missing, and go with AC2-B's: signed out while what goes with another date is being read; the consent's finding, started from the consent or the catalog alone; and each of the two conditions in `#check` by itself.
+  - three tests are missing, and go with AC2-B's: signed out while what goes with another date is being read; the consent's finding, started from the consent or the catalog alone; and each of the two conditions in `#check` by itself, `!sessions.open` above all: a refresh that is refused at that moment needs it.
+- **From C2's delta review** (27 December 2026; the same record, N1 to N8), for AC2-B's session:
+  - **a date under 18 goes out also where the change limits cannot be read** (N3; SV2-L's D1). C2 holds it back. The form is DM-138's;
+  - `unread` at the birth details says that nothing was sent now, and not that nothing is saved (N1; DM-138);
+  - **no save of the birth details while no age state is held,** and a date that the person did not change is left out of it. Otherwise a save can go out beside a date that the page did not show (N2; AC2-B's check 3);
+  - after `limit` at a date, and after `stale_version` at one, the page can go on showing the old date, the old state of the details and "shown" (N4, N5). It reads them again;
+  - two comments say more than the code: `unknown` in `outcome.ts` (birth details whose date has changed are another command), and `unsure` in `member.ts` (it is also set where the token could not be renewed) (N6);
+  - the stand-in takes birth details after a new onboarding text, and the server refuses them (N7);
+  - three tests more: the age state is read as the person's question; another change whose reading fails while an unsure one waits; a sent command that stays after `changed` (N8).
 
 ## Carried to the next change to the app's sessions (`src/account/sessions.ts`; DM-137, 27 December 2026)
 

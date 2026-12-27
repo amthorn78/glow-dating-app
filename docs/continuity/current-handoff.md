@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; the delta review of AC2-A's correction C2 is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; AC2-A is reviewed, and PR79 merges once its last run has passed)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then its session | [The delta review of AC2-A C2](../ephemeral/2026-12-27-ac2-a-c2-review-prompt.md) | Nothing until his words |
+| App Manager 18 | GitHub | The run on PR79's last head, and Codex's answer to it | The manager looks itself, and merges |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)), and corrected twice: C1, and C2, code head `6873560`, which the manager has verified. **Now:** [C2's delta review](../ephemeral/2026-12-27-ac2-a-c2-review-prompt.md), by somebody new. **Then:** the merge of PR79, on DM-137's terms (BX6); then AC2-B, with no further read of its prompt. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)), and corrected twice: C1, and C2, code head `6873560`, which the manager has verified. C2's delta review approves with nits. **Now:** the merge of PR79, on DM-137's terms (BX6). **Then:** DM-138, one question (the review's N3: a date under 18 has to go out also where the change limits cannot be read) and PF02's place of AM18-36; then AC2-B's prompt. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
    - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
