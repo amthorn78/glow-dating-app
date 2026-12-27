@@ -389,8 +389,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-31 | 27 Dec 2026 | completeness | The same brief had two rules for where the app opens, and one state meets both: a member whose only photo was refused. It did not say when sign-up is over. And it took the one page with a sign-out away without a way out in sign-up. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV7) |
 | AM18-32 | 27 Dec 2026 | accuracy | The text sent to the scorer for AC2-A's prompt says that a table has ten kinds of answer. It has nine rows, counted after the text was sent. The third time in two days, after AM18-24 and AM18-27. Breaks PF02-R53, a repeat | App Manager 18, on counting it a minute later |
 | AM18-33 | 27 Dec 2026 | accuracy | The manager's verification of AC2-A said that the change does what the brief asks, but for one thing. The exact-head review found three blocking faults and more. The verification also let a sentence of the session's stand that says more than the code does. Breaks PF02-R54, a repeat | AC2-A's exact-head review |
+| AM18-34 | 27 Dec 2026 | notion | M10's row in the Work Register went on saying that Nathan has yet to paste the setup script, after he had. The syncs since then read Implementation Control and AC2's row, and not the row of the item that had changed. In the same way the handoff kept `claude/dev-manager` at the commit before DM-136's answer. Breaks PF02-R11, a repeat | Dev Manager 10, DM-136 (section 9); the handoff's line by App Manager 18 |
 
 ## App Manager 18
+
+### AM18-34 — The row of the item that had changed was not read (notion)
+
+- **What happened:** "Pasted in both" changed M10's state. The sync after it wrote Implementation Control, the inventory and AC2's row. M10 was done already, so nobody opened its row.
+- **Caught by:** Dev Manager 10, who read the rows by ID.
+- **Effect:** for about three hours one row asked Nathan for something that he had done.
+- **Correction:** the row, on 27 December 2026; the handoff's branch line, with C1's verification.
+- **Prevention:** PF02-R11 stands: when a status changes an item, that item's row moves in the same sync. The search for old values after a sync also covers the Work Register, by a query for the old words over every row, and not the one page alone.
 
 ### AM18-33 — "But for one thing" was a sum nobody had made (accuracy)
 

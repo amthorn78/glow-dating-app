@@ -246,6 +246,12 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 - **The page that offers the rest once,** and a choice that Glow has changed while its page was open (F13), each need a rule on the page.
 - **"Show me" pages give no set that the server refuses** (F13): none that is empty, no value twice, and "everyone" alone or not at all.
 - **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
+- **From C1** (27 December 2026; the same record, "C1"):
+  - **the waiting page says when Glow cannot be reached, and offers to ask again.** After two token refreshes with no answer nothing goes out by itself until the person asks or the app comes back to the front. What D3 is to say of it goes to the Dev Manager with C1;
+  - **before the page of the birth details, the age state is read.** Otherwise a date that was corrected on another phone goes back with the next detail saved here: no version protects it. The confirmation shows the date first;
+  - **a photo has four outcomes more:** `not_approved`, `removed`, `not_known` and `kept`. Each needs its words;
+  - the sign that it takes longer than usual (`long`) can be on for a waiting page that has just opened, if the page before it closes only afterwards;
+  - an outcome after no answer can take up to 70 seconds. Until then `where.shown` is `unsaid`.
 
 ## Carried to SV2-S's brief (sign-up's server part; OD-114, 26 December 2026)
 
