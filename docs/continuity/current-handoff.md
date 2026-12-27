@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; AC2-A's prompt is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; AC2-A is verified, its review is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then its session | [AC2-A](../ephemeral/2026-12-27-ac2-a-prompt.md), the client | Nothing until his words |
+| App Manager 18 | Nathan, then its session | [AC2-A's exact-head review](../ephemeral/2026-12-27-ac2-a-review-prompt.md) | Nothing until his words |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **Now: AC2-A,** the client: [its prompt](../ephemeral/2026-12-27-ac2-a-prompt.md), in `Glow App - No Stream` or Nathan's Codex environment. **Then:** the manager's verification, a draft pull request, an exact-head review with a threat model, the Dev Manager's read, the merge; then AC2-B. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built and verified ([its record](../testing/evidence/2026-12-27-ac2-a-client.md); code head `a925668`). **Now:** [its exact-head review](../ephemeral/2026-12-27-ac2-a-review-prompt.md), with a threat model. **Then:** the Dev Manager (its pre-merge read, and where a paused member opens), one small correction that is known (M1), the merge; then AC2-B. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
    - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
@@ -32,5 +32,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs (27 December 2026)
 
-- **Open PRs:** none.
-- **Remote branches, six:** `main` (`112ca7b`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`6dea35b`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged).
+- **Open PRs:** the manager's draft for AC2-A.
+- **Remote branches, seven:** `main` (`112ca7b`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`6dea35b`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/optimistic-ritchie-q0kpjm` (`6626aef`), AC2-A's, merged into the manager's; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged).
