@@ -195,11 +195,11 @@ composed server".
 
 ## Reproduce locally
 
-Use CPython **3.12.14**, the exact version in `.python-version`. From this directory:
+Use CPython **3.14.11**, the exact version in `.python-version`. From this directory:
 
 ```bash
-python3.12 --version   # Python 3.12.14
-python3.12 -m venv .venv
+python3.14 --version   # Python 3.14.11
+python3.14 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements-dev.lock
 GLOW_ENV=test .venv/bin/python manage.py check
 GLOW_ENV=test .venv/bin/python manage.py test tests --verbosity 2
@@ -211,19 +211,18 @@ GLOW_ENV=test .venv/bin/python -m glow_persistence.static_check
 ```
 
 The hash-locked files contain all resolved runtime/development dependencies.
-`requirements.in` and `requirements-dev.in` hold exact direct pins. Lock files
-were generated with uv 0.12.17 for Python 3.12 on Linux, and SV1 regenerated the
-development lock with uv 0.11.32, checking each package, version and hash against the
-earlier lock and PyPI; regenerate deliberately:
+`requirements.in` and `requirements-dev.in` hold exact direct pins. M10 compiled the
+lock files anew with uv 0.12.17 for Python 3.14 on Linux, and no package changed its
+version or its hashes; regenerate deliberately:
 
 ```bash
-uv pip compile requirements.in --python-version 3.12 --generate-hashes --output-file requirements.lock --no-header
-uv pip compile requirements-dev.in --python-version 3.12 --generate-hashes --output-file requirements-dev.lock --no-header --constraint ../../proofs/stream-chat/requirements.lock
-uv pip compile requirements-server.in --python-version 3.12 --generate-hashes --output-file requirements-server.lock --no-header --constraint requirements.lock --constraint requirements-dev.lock --constraint ../../proofs/postgres-ordering/requirements.lock
+uv pip compile requirements.in --python-version 3.14 --generate-hashes --output-file requirements.lock --no-header
+uv pip compile requirements-dev.in --python-version 3.14 --generate-hashes --output-file requirements-dev.lock --no-header --constraint ../../proofs/stream-chat/requirements.lock
+uv pip compile requirements-server.in --python-version 3.14 --generate-hashes --output-file requirements-server.lock --no-header --constraint requirements.lock --constraint requirements-dev.lock --constraint ../../proofs/postgres-ordering/requirements.lock
 ```
 
 The server lock (SV5 A2) takes every pin from the three locks it is constrained by, and
-`tests/test_dependency_pins.py` holds each of its 13 packages to them: it brings no
+`tests/test_dependency_pins.py` holds each of its 12 packages to them: it brings no
 package or version new to the repository.
 
 The development lock is compiled in place, so uv keeps its other pins as preferences,

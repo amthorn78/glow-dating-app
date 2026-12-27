@@ -1,9 +1,9 @@
 # M10 — The app moves to Python 3.14
 
 - **Work ID:** M10 (PF01 1.26, §8, stage 1; OD-118).
-- **Status: brief, revision 1, 26 December 2026, by App Manager 18.** It holds to sections 2 to 4 of [the Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-python-3.14.md) (`002e948`), so it needs no first read. **Not started:** its prompt follows SV2-S's merge, and is written from `main` as it is then.
+- **Status: brief, revision 2, 27 December 2026, by App Manager 18.** It holds to sections 2 to 4 of [the Dev Manager's note](../continuity/dev-manager/reviews/2026-12-26-owner-direction-python-3.14.md) (`002e948`), so it needs no first read; the Dev Manager read revision 1 as well (DM-134, BU7). Revision 2 corrects one count and names the places that a new search found. Its [prompt](../ephemeral/2026-12-27-m10-prompt.md) is written from `main` after SV2-S's merge. **Built and verified on 27 December 2026** ([its record](../testing/evidence/2026-12-27-m10-python-3-14.md)), on 3.14.11; its exact-head review comes next.
 - **Owner:** Nathan Amthor, by OD-118: *"Move after SV2-S"*. **Manager:** App Manager 18. **Session:** one, started by Nathan in `Glow App - No Stream`: no Stream call, no provider, no credential.
-- **Starting point:** `main` after SV2-S's merge. The places below were read at `d0045b2e`.
+- **Starting point:** `main` after SV2-S's merge. The places below were read at `d0045b2e`, and again after SV2-S's correction C2.
 
 ## Outcome
 
@@ -23,17 +23,17 @@ The newest 3.14 of the day on which the session pins it. The same exact version 
 
 ### D2 — No package moves
 
-The seven locks are compiled anew with the READMEs' own commands, with uv 0.12.17 and 3.14 as the version. Expected: three stay as they are, two change in comments alone, and the server's and the proof's lose `typing-extensions`, which psycopg asks for only below 3.13. First the session compiles them for 3.12 and finds the committed files again, byte for byte, so that the method is shown before it is used.
+The seven locks are compiled anew with the READMEs' own commands, with uv 0.12.17 and 3.14 as the version. Expected: three stay as they are, two change in comments alone, and the server's and the proof's lose `typing-extensions`, which psycopg asks for only below 3.13. The manager compiled them too, on 27 December 2026, with that result. The proof's runtime lock needs the constraint that its README names in the text and not in the command. First the session compiles them for 3.12 and finds the committed files again, byte for byte, so that the method is shown before it is used.
 
 **A package that has to change version stops the session** and comes to the Dev Manager.
 
 ### D3 — The formatter's change stands alone
 
-With 3.14 as its target the formatter rewrites 28 files, 32 lines, each from `except (A, B):` to `except A, B:`. That is one commit, holding nothing else. The record shows that the parsed code of each file is the same before and after.
+With 3.14 as its target the formatter rewrites 28 files, 37 lines, each from `except (A, B):` to `except A, B:` (counted again on 27 December; the note and revision 1 say 32 lines). That is one commit, holding nothing else. The record shows that the parsed code of each file is the same before and after.
 
 ### D4 — `scripts/` stays readable by older Pythons
 
-CI's first job runs `change_scope.py` with the runner's own `python3`, before any setup, and sessions run it with theirs. The new form of `except` is a syntax error there. So no Python file of `scripts/` changes but where it names the version, and each still parses as Python 3.11.
+CI's first job runs `change_scope.py` with the runner's own `python3`, before any setup, and sessions run it with theirs. The new form of `except` is a syntax error there. So no Python file of `scripts/` changes but where it names the version, which is one line: `container_smoke.py`, line 60, as `(3, 12, 14)`. Each still parses as Python 3.11.
 
 ### D5 — The digests go on saying what they say
 
@@ -46,13 +46,19 @@ CI's first job runs `change_scope.py` with the runner's own `python3`, before an
 ### D7 — The words
 
 - **Where a guide says how to work today,** it says 3.14: `CLAUDE.md`; the root README and those of the API and both proofs; `docs/operations/` (`local-development.md`, `build-and-deploy.md`, `ci-and-branch-policy.md`, `environment-inventory.md`, and `observability-and-workers.md`, one link); and the next-manager start procedure.
-- **`CLAUDE.md`, the CI policy and the start procedure are governing or manager-owned.** The session changes the version in them and nothing else, and the Dev Manager reads the first two before the merge.
+- **`CLAUDE.md`, the CI policy, the manager workflow (step 1 names the command) and the start procedure are governing or manager-owned.** The session changes the version in them and nothing else, and the Dev Manager reads the first three before the merge.
 - **What says what was done then stays:** the checkpoints and records under `docs/testing/`, closed briefs, and history.
 
 ### D8 — The carried entries that fall due (PF02-R30)
 
-- "Carried to the next change to the Foundation workflow (DM-97)": the open ones, with the durations of the Chromium install's first attempt since the last reading; and the comment of `foundation.yml` at lines 124 to 126.
-- `test_dependency_pins.py`, lines 7 and 8 and line 17, which name the version or the set.
+- **"Carried to the next change to the Foundation workflow (DM-97)", the open ones:**
+  1. **the Chromium install's first attempt:** its duration, from the runs' step times, in every run since `main`'s 51824202368, which AC1-B read last. One is known to have been stopped by its ten minutes, in PR74's run 51918460897, and its retry passed. That is what DM-115's BB3 built the retry for, so the limits stay. They come back to the manager only if a retry failed too, or if a job came within two minutes of its 30;
+  2. **`foundation.yml`, the job `app-journey`:** the comment above the migrations' step says "Otherwise only counts are said", and a failed run also shows places since AC1-B C3; and the comments beside the line "Where a failed case failed": it can also name a helper, or a Node case that passed and raised an error after its end;
+  3. **`test_journey_offline.py`:** the name of `test_after_a_scan_that_is_not_clean_or_cannot_run_only_fixed_words_and_counts_are_shown` leaves out the places;
+  4. **`glow_server/settings.py`,** the docstring on what `SECRET_KEY` keys: it leaves out the order of recommendations (`glow_discovery/keys.py`);
+  5. **`glow_discovery/keys.py`,** the clause "so no page is a key to another": two sets that give the same fits do show, between them, where the fits end, and that costs two changes. The clause says that cost.
+- **`test_dependency_pins.py`:** lines 7 and 8 say that the signer uses PyJWT directly. SV4 A1 retired the signer, and no module of the app imports it: allauth does. Line 17 names the version.
+- **Not due:** the comment on the leftover `apt-get` in `foundation.yml`, which AC1-B corrected (`36f032e`); and an entry for the next change to one of the formatter's files, since that commit holds nothing else.
 
 The prompt lists each by its words, after a new search at its own commit.
 
@@ -65,7 +71,7 @@ The prompt lists each by its words, after a new search at its own commit.
 
 ## Owned paths
 
-- `services/api/`: `.python-version`, `pyproject.toml`, the locks, `dependency-inventory.json`, `README.md`; the formatter's files; `tests/`;
+- `services/api/`: `.python-version`, `pyproject.toml`, the locks, `dependency-inventory.json`, `README.md`; the formatter's files; D8's two docstrings; `tests/`;
 - `proofs/postgres-ordering/` and `proofs/stream-chat/`: `pyproject.toml`, the locks, `README.md`, the formatter's files, `tests/`;
 - `Dockerfile`; `.github/workflows/foundation.yml`, its 20 version lines and D8's comments; `scripts/bootstrap-toolchain.sh`, and a script only where it names the version;
 - D7's guides; the item's evidence record.
@@ -114,3 +120,7 @@ It can run while AC2's brief gets its revision 3, which is Markdown alone (D-06)
 ## Sessions
 
 - **Revision 1** (26 December 2026, App Manager 18): from the Dev Manager's note, sections 2 to 4.
+- **Revision 2** (27 December 2026, App Manager 18): 37 lines and not 32; `container_smoke.py`; the manager workflow; and each carried entry by its words, two of them docstrings of the server. No decision changes.
+- **The implementation session** (27 December 2026, from the prompt at `1c40e86`; `claude/keen-curie-fkdvzk`): code head `c808ca0`, in three commits, runs 52045502430 and 52046688590, fourteen of fourteen jobs each. The manager verified it and merged it into its branch.
+- **The exact-head review** (27 December 2026, [its prompt](../ephemeral/2026-12-27-m10-review-prompt.md)): approve with nits, seven of them, none a correction ([the record](../testing/evidence/2026-12-27-m10-python-3-14.md), "Exact-head review of M10"). One is a gap of D1: it looked at Django's support for 3.14 and not at Gunicorn's, which declares 3.13 at most.
+- **The Dev Manager's pre-merge read** ([DM-135](../continuity/dev-manager/reviews/2026-12-27-dm-135-m10-pre-merge-and-ac2-brief.md), `6dea35b`, a read of `9278a3e`): it merges with no change to the code (BV1 to BV4, BV11).

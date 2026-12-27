@@ -90,7 +90,7 @@ class RuntimeTests(TestCase):
                     ) as response:
                         self.assertEqual(response.status, 200)
                     break
-                except (urllib.error.URLError, TimeoutError):
+                except urllib.error.URLError, TimeoutError:
                     if time.monotonic() >= deadline:
                         self.fail("Runtime liveness exceeded its startup budget.")
                     time.sleep(0.05)

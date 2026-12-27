@@ -120,7 +120,7 @@ def describe_token(token: str) -> dict[str, Any]:
     try:
         header = _b64url_json(parts[0])
         claims = _b64url_json(parts[1])
-    except (ValueError, binascii.Error, UnicodeDecodeError):
+    except ValueError, binascii.Error, UnicodeDecodeError:
         return {"form": "undecodable-jwt"}
     signature = parts[2]
     if signature == "devtoken":

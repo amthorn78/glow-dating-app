@@ -245,7 +245,7 @@ def _discard_retired(tokens: n.TokenStore, references: tuple[str, ...]) -> None:
         try:
             usable_connection()
             PendingTokenDiscard.objects.filter(token_secret_ref=value).delete()
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             logger.warning("discard_unknown", lane="devices")
 
 
@@ -310,7 +310,7 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
     for index, (key, value) in enumerate(found):
         try:
             usable_connection()
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             logger.warning("unreached", lane="discard")
             counts["discards_unreached"] = len(found) - index
             break
@@ -322,7 +322,7 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
             changed = PendingTokenDiscard.objects.filter(pk=key).update(
                 id=taken, updated_at=timezone.now()
             )
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             logger.warning("discard_unknown", lane="discard")
             counts["discards_unknown"] += 1
             continue
@@ -335,7 +335,7 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
         # discarded.
         try:
             held = DeviceRegistration.objects.filter(token_secret_ref=value).exists()
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             logger.warning("discard_waiting", lane="discard")
             counts["discards_waiting"] += 1
             continue
@@ -355,7 +355,7 @@ def _pending_discards(tokens: n.TokenStore) -> dict[str, int]:
         try:
             usable_connection()
             PendingTokenDiscard.objects.filter(pk=taken).delete()
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             logger.warning("discard_unknown", lane="discard")
             counts["discards_unknown"] += 1
     return counts

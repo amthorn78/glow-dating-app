@@ -382,8 +382,53 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-24 | 26 Dec 2026 | accuracy | The text sent to the scorer for C2's delta review said nine files of tests and cases. There are ten: the count was made after the text was sent. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
 | AM18-25 | 26 Dec 2026 | completeness | DM-134 proposed four more measuring runs and a rule to judge them, and had tried neither. By chance alone the rule is met about every second time, and it asks for a quarter more time where SV2-S adds at most 4 statements to 26. Beside PF02-R56, whose rule says nothing of this | Dev Manager 10, DM-134 (BU2) |
 | AM18-26 | 27 Dec 2026 | accuracy | The manager's verification of SV2-S C2 said that no sentence of it says more than the code. Three do: the proof's README ("in each place"), a case's docstring ("answers, sets and priorities") and two comments on the four refused changes. Breaks PF02-R54, a repeat | C2's delta review, N2, N4 and N5 |
+| AM18-27 | 27 Dec 2026 | accuracy | The text sent to the scorer for M10 says about 80 files. By the owned paths they are about 60, counted after the text was sent. The same as AM18-24, a day later, with its prevention written down. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
+| AM18-28 | 27 Dec 2026 | accuracy | The manager's verification of M10 said that `requires-python` in the proofs is read by nothing; uv reads it. It also let two lines of the session's record stand, on `uvx` and on where the stricter certificate checks first matter. Breaks PF02-R54, a repeat | M10's exact-head review, N3, N4 and N6 |
+| AM18-29 | 27 Dec 2026 | completeness | M10's brief held the new version against Django's stated support alone. Gunicorn, the package that serves, declares no 3.14, and neither the brief, the prompt nor the verification says so. Breaks PF02-R14, a repeat | M10's exact-head review, N1 |
+| AM18-30 | 27 Dec 2026 | accuracy | AC2's brief, revision 3, and before it the carried-items file, said that a new consent text hides nobody until the member's next save. Discovery reads the consent itself, and hides the member at once. The manager had read the writer and not the other reader. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV6) |
+| AM18-31 | 27 Dec 2026 | completeness | The same brief had two rules for where the app opens, and one state meets both: a member whose only photo was refused. It did not say when sign-up is over. And it took the one page with a sign-out away without a way out in sign-up. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV7) |
 
 ## App Manager 18
+
+### AM18-31 — Two rules for one state, and no way out (completeness)
+
+- **What happened:** D3 of AC2's brief opens the first open step, and also says that something which lapses later brings the member's own page. The brief did not walk a member of a year through a refused photo, who meets both rules. Nor did it ask what happens to the sign-out on the page that sign-up's pages replace.
+- **Caught by:** Dev Manager 10.
+- **Effect:** none: AC2-A has no prompt yet. As written, that member would have landed on the last step of sign-up, with no way to their own page, and nobody could have signed out while signing up.
+- **Correction:** the Dev Manager's words in D3, D11, D15 and two checks.
+- **Prevention:** PF02-R14 stands ("the whole route, from each entry to each answer"). A rule for where the app opens is walked with a new person and with an old member through each thing that can go missing.
+
+### AM18-30 — "Hides nobody", from one of the two places that decide it (accuracy)
+
+- **What happened:** the sentence was drawn from SV2's brief and the recompute, which leave the profile's state as it is. Discovery has a check of the consent of its own, and a case of the proof holds it.
+- **Caught by:** Dev Manager 10. It had stood in the carried-items file since 26 December, through DM-132.
+- **Effect:** none on what the page shows, since it claims neither. AC3 could have been built on it.
+- **Correction:** D3, the carried-items file, and a line for AC3.
+- **Prevention:** PF02-R14 stands: every reader of the row is searched for. A sentence that says who sees a member reads `glow_discovery/predicates.py` first.
+
+### AM18-29 — One package asked, and not the one that serves (completeness)
+
+- **What happened:** the brief's D1 names Django's support as the limit on the version. Nobody asked what the other packages declare. Gunicorn's own list ends at 3.13, in the pinned release and in the newest.
+- **Caught by:** M10's exact-head review.
+- **Effect:** none on the merge so far: it works on 3.14 in every run. Nathan and the Dev Manager chose the version without this fact, so it goes to the Dev Manager with DM-135.
+- **Correction:** the record's "Limits", the brief's "Sessions" and an entry for the served runtime, before stage 2.
+- **Prevention:** PF02-R14 stands: what a package supports is read in the installed package. A brief that moves an interpreter reads that line for each package that serves.
+
+### AM18-28 — "Read by nothing", and two lines let through (accuracy)
+
+- **What happened:** the verification looked for a job or an install that reads `requires-python`, found none, and wrote "nothing". The tool that the same change brings in reads it. The same verification says that the manager read the record whole. It does not list the sentences that it had not held against anything, and two of those were wrong.
+- **Caught by:** M10's exact-head review.
+- **Effect:** none on the merge: each is a nit. The first wrong line also stood in the review's prompt, as a question.
+- **Correction:** the three lines of the record, each marked.
+- **Prevention:** PF02-R54 stands, and AM18-26's list of the sentences checked was not made here. "Nothing" and "only" are searched for in the session's own lines before a verification is written.
+
+### AM18-27 — The same count, sent before it was made (accuracy)
+
+- **What happened:** the manager wrote M10's text for the scorer from its notes, and counted the files by the owned paths a minute later. AM18-24's prevention says to count first.
+- **Caught by:** the manager, on writing the prompt's header.
+- **Effect:** none on the choice of a session. The reading for M10 was made with 80 for 60, stands as made, and is noted beside it.
+- **Correction:** the note in the prompt's header and in the uses row.
+- **Prevention:** PF02-R53 stands. The text for the scorer is written after the prompt and not before it, with each number copied from the output that counted it.
 
 ### AM18-26 — "No sentence was found" was not a list of the sentences read (accuracy)
 

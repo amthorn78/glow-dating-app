@@ -60,10 +60,10 @@ The harness never prints, logs or writes the secret or a full token:
 
 ## Install
 
-From this directory, with the pinned toolchain (Python 3.12.14, Node 24.19.0, npm 11.9.0):
+From this directory, with the pinned toolchain (Python 3.14.11, Node 24.19.0, npm 11.9.0):
 
 ```bash
-python3.12 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements-dev.lock
 .venv/bin/python -m pip check
 npm ci --ignore-scripts
@@ -75,11 +75,11 @@ In a Claude Code cloud session, npm needs the proxy and CA variables. Pass them 
 HTTPS_PROXY="$HTTPS_PROXY" NODE_EXTRA_CA_CERTS="$NODE_EXTRA_CA_CERTS" npm ci --ignore-scripts
 ```
 
-Regenerating the locks was done deliberately, with uv 0.8.17 and npm 11.9.0, as follows:
+The locks are regenerated deliberately, with uv 0.12.17 and npm 11.9.0, as follows (M10 compiled the two Python locks for 3.14, and they came out unchanged):
 
 ```bash
-uv pip compile requirements.in --python-version 3.12 --generate-hashes --output-file requirements.lock --no-header
-uv pip compile requirements-dev.in --python-version 3.12 --generate-hashes --output-file requirements-dev.lock --no-header
+uv pip compile requirements.in --python-version 3.14 --generate-hashes --output-file requirements.lock --no-header
+uv pip compile requirements-dev.in --python-version 3.14 --generate-hashes --output-file requirements-dev.lock --no-header
 npm install --ignore-scripts --package-lock-only --no-audit --no-fund
 ```
 

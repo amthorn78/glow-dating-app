@@ -152,7 +152,7 @@ class ShownOutputTests(unittest.TestCase):
                 self.assertNotEqual(status, 0)
                 self.assertEqual(shown.count(VALUE), 2)
 
-    def test_after_a_scan_that_is_not_clean_or_cannot_run_only_fixed_words_and_counts_are_shown(
+    def test_after_a_scan_not_clean_or_that_cannot_run_only_fixed_words_counts_and_places_are_shown(
         self,
     ) -> None:
         withheld = {

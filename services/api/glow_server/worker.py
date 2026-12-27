@@ -119,7 +119,7 @@ class Worker:
                     active = self.pass_once()
                 except connections.WorkerBusy:
                     active = False
-                except (DatabaseError, InterfaceError):
+                except DatabaseError, InterfaceError:
                     diagnostics.warning("database_unavailable", lane="worker")
                     active = False
                 if not active and not self.stop.is_set():

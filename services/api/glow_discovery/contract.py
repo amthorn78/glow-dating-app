@@ -133,7 +133,7 @@ def parse(definition: str, body: bytes) -> dict[str, Any]:
         value = json.loads(
             body.decode("utf-8"), parse_constant=_reject_constant, parse_float=_number
         )
-    except (UnicodeDecodeError, ValueError, RecursionError):
+    except UnicodeDecodeError, ValueError, RecursionError:
         raise Invalid(definition) from None
     REQUESTS[definition](value, definition)
     assert isinstance(value, dict)

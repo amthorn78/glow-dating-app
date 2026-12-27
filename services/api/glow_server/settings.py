@@ -23,9 +23,10 @@ and keepalives are not, because the backend gives them itself (D10).
 
 **Secrets here.** Django reads ``SECRET_KEY``, and allauth the signing key, from settings, so those
 two are settings; nothing prints them (``diffsettings`` is refused by this package's own command).
-``SECRET_KEY`` also keys the stored request digests, discovery's cursors, allauth's encrypted
-session reference in each token, the cache's keys and Django's check on every signed-in session:
-changing it invalidates each and signs every member out.
+``SECRET_KEY`` also keys the stored request digests, discovery's cursors, the order of
+recommendations (``glow_discovery/keys.py``), allauth's encrypted session reference in each token,
+the cache's keys and Django's check on every signed-in session: changing it gives another order,
+invalidates each of the others and signs every member out.
 
 No setting says which environment this is: each sample adapter reads the process's own
 ``GLOW_ENV`` (D4).

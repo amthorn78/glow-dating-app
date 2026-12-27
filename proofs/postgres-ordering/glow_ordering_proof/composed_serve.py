@@ -115,7 +115,7 @@ class OneOrigin:
             return None
         try:
             found = self.root.joinpath(*segments).resolve(strict=True)
-        except (OSError, RuntimeError, ValueError):
+        except OSError, RuntimeError, ValueError:
             return None
         return found if found.is_relative_to(self.root) else None
 
@@ -214,7 +214,7 @@ def _server(application: Application, port: int) -> Any:
         def handle(self) -> None:
             try:
                 super().handle()
-            except (TimeoutError, ConnectionError):
+            except TimeoutError, ConnectionError:
                 pass
 
     return make_server(HOST, port, application, server_class=Server, handler_class=Handler)
@@ -257,7 +257,7 @@ def serve(pages: Path, port: int, code_port: int, setup: Callable[[], None]) -> 
     try:
         servers.append(_server(OneOrigin(application, pages, reserved), port))
         servers.append(CodeListener(code_port))
-    except (OSError, OverflowError):
+    except OSError, OverflowError:
         for server in servers:
             server.server_close()
         return refuse(PORT_UNAVAILABLE)

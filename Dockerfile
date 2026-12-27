@@ -1,6 +1,6 @@
-# Official Python tag and index resolved through Docker Hub's tag API 2026-09-23.
+# Official Python tag and index resolved through Docker Hub's tag API 2026-12-27.
 # P03 artifact only: its entrypoint refuses staging/production and binds loopback.
-FROM python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e
+FROM python:3.14.11-slim-bookworm@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
