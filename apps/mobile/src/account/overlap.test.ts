@@ -4,6 +4,9 @@
  * through, the stated limits: the older entry was asked for in the same load, a moment before, or in the same return to
  * the front or sign-in whose own write had been refused, and did not answer; or its own mark or deletion was refused.
  * Each lets an entry through only until secure storage has taken a write or a deletion of that entry again.
+ * A third case is known and not let through, and `SEED=41 ONLY=218` shows it: a refresh of the token saves its own entry,
+ * and if that entry's write was refused before, it goes out as `open` while an older one is still unread. If the app stops
+ * right then, the next start ends both, and the person signs in again (DM-137, BX7).
  * `N` and `SEED` change the runs, and `ONLY=<run>` prints one of them step by step.
  */
 import test from 'node:test';
