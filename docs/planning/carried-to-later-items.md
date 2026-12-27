@@ -251,7 +251,15 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - **before the page of the birth details, the age state is read.** Otherwise a date that was corrected on another phone goes back with the next detail saved here: no version protects it. The confirmation shows the date first;
   - **a photo has four outcomes more:** `not_approved`, `removed`, `not_known` and `kept`. Each needs its words;
   - the sign that it takes longer than usual (`long`) can be on for a waiting page that has just opened, if the page before it closes only afterwards;
-  - an outcome after no answer can take up to 70 seconds. Until then `where.shown` is `unsaid`.
+  - an outcome after no answer can take more than a minute (70 to 104 seconds, measured on the stand-in). Until then `where.shown` is `unsaid`.
+- **From C1's exact-head review** (27 December 2026; the same record), for AC2-B's session:
+  - **who sees the profile is said by `where.shown` alone.** `where.visibility` and `held.profile.visibility` keep the old word while it is `unsaid`;
+  - **after `not_known` or `unfinished` the photo's `asset_id` goes as `instead`,** also for the same picture. Without it a second press after `not_known` put the picture up twice;
+  - each choice of a photo has a `selectionId` of its own. Two choices under one name were both called saved, and one went up;
+  - `changed` after adding a photo can mean only that another photo is being checked: press again;
+  - after `in_the_way` from step 4 the ages are saved already;
+  - `where` can be null after a save, and can move on while the outcome is `unknown`: the form is kept;
+  - the client is told `away()` if the app starts in the background, since it takes itself to be in front.
 
 ## Carried to SV2-S's brief (sign-up's server part; OD-114, 26 December 2026)
 
