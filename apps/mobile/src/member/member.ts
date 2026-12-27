@@ -41,7 +41,7 @@ const SHOWS: Record<Page, readonly Thing[]> = {
 /** The waiting page asks after 2, 4, 8 and 16 seconds, and then every 30. */
 const WAITS_MS = [2_000, 4_000, 8_000, 16_000], EVERY_MS = 30_000, LONG_MS = 120_000;
 
-/** `alone`: it left the birth date as the page showed it. `unsure`: it has gone out without an answer that tells what came of it. */
+/** `alone`: it left the birth date as the page showed it. `unsure`: no answer has told what came of it. That is so too where it did not go out, since the token could not be renewed. */
 type Command = Readonly<{ change: string; intent: OwnIntent; alone: boolean; unsure?: boolean }>;
 type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
 
@@ -255,15 +255,15 @@ export class Member {
       const read = await this.#read(person, ['age'], 'person');
       if (left()) return { outcome: SIGNED_OUT };
       if (read !== 'read') return { outcome: { kind: command?.change === text && command.unsure ? 'unknown' : 'unread' } };
-      // Another one than the page showed: nothing is sent, and what goes with the date is read too, so that the person confirms all of it again.
-      if (shown !== undefined && this.#state.held.age?.birth_date !== shown) {
+      // Another one than the page showed, or the page had none to show: nothing is sent, and what goes with the date is read too, so that the person confirms all of it again.
+      if (this.#state.held.age?.birth_date !== shown) {
         await this.#read(person, ['birth', 'limits', 'completion'], 'person', { moved: true });
         return { outcome: left() ? SIGNED_OUT : { kind: 'changed', gone: [] } };
       }
     }
     if (command?.change !== text || (command.alone && rule.old?.(command.intent, this.#state.held))) {
       this.#unanswered.delete(slot);
-      const lacking = rule.needs.filter(thing => this.#state.held[thing] === undefined);
+      const lacking = rule.needs.filter(thing => this.#state.held[thing] === undefined && !rule.without?.includes(thing));
       if (lacking.length > 0 && await this.#read(person, lacking, 'person') !== 'read') return { outcome: left() ? SIGNED_OUT : { kind: 'unread' } };
       command = made();
     }
@@ -289,7 +289,8 @@ export class Member {
       }
       if (answer.code !== 'stale_version') return { outcome: await this.#refused(person, change, answer.code) };
       const before = rule.saw && JSON.stringify(rule.saw(this.#state.held));
-      const read = await this.#read(person, [...rule.needs, 'catalog', 'completion'], 'person', { moved: true });
+      // At the age check the details are no part of what it is made from, and another date has moved them.
+      const read = await this.#read(person, [...rule.needs, ...(change.do === 'adult_check' ? ['birth'] as const : []), 'catalog', 'completion'], 'person', { moved: true });
       if (left()) return { outcome: SIGNED_OUT };
       if (read !== 'read') return { outcome: { kind: 'unread' } };
       const { held } = this.#state;
@@ -322,7 +323,8 @@ export class Member {
       switch (code) {
         case 'invalid_request': return { kind: 'invalid', why: whatIsWrong(change, this.#state.held, this.#clock.now()) };
         case 'rate_limited':
-          await again('limits');
+          // Where none is left for a birth detail, one was used elsewhere, and can have moved the date and what goes with it.
+          await again('limits', ...(change.do === 'adult_check' || change.do === 'birth_input' ? ['age', 'birth', 'completion'] as const : []));
           return { kind: 'limit', next: change.do === 'profile_field' && change.field !== 'looking_for' ? this.#state.held.limits?.[change.field].next_change_at ?? null : null };
         case 'forbidden':
           // A date under 18 has also taken the pass, and made the birth details and the profile fall behind. A consent's present text stands in the catalog, whose version does not move with it.
@@ -372,7 +374,7 @@ export class Member {
    * shows the ages alone does, while gender may not be narrowed. A narrower choice then stands in the way, as in any other save (D12).
    */
   saveWhomToMeet({ minimum_age, maximum_age, genders }: { minimum_age: number; maximum_age: number | null; genders: readonly string[] }): Promise<Outcome> {
-    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters', 'start'], [() => ({ do: 'filters', minimum_age, maximum_age }), () => ({ do: 'preferences', sets: { gender: genders } })]);
+    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [() => ({ do: 'filters', minimum_age, maximum_age }), () => ({ do: 'preferences', sets: { gender: genders } })]);
   }
 
   // -- Photos ------------------------------------------------------------------------------------

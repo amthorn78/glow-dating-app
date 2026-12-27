@@ -18,11 +18,11 @@ const LOST: Record<string, Upset> = { 'the answer lost': 'lost', 'unreadable': (
 async function somebody(corrections = 1) {
   const world = memberWorld(), { server, glow, clock } = world;
   glow.of().corrections = corrections;
-  const { member } = await world.visible(), account = glow.of();
+  const client = await world.visible(), { member } = client, account = glow.of();
   /** The same person on another phone, with a sign-in of its own. */
   const elsewhere = async (change: Save) => {
     const phone = createClient({ origin: ORIGIN, fetch: server.fetch, store: new LastingStore(), clock });
-    await phone.account.start(); await phone.account.signIn('someone@example.invalid', 'a long password');
+    await phone.account.start(); await phone.account.signIn('someone@example.invalid', 'a long password'); await phone.member.read('age');
     assert.deepEqual(await phone.member.save(change), SAVED);
   };
   /** Saves it here, with what then went out for the birth details, and the date in each. */
@@ -30,7 +30,7 @@ async function somebody(corrections = 1) {
   /** What the page shows, and what the server holds: the date, the details' state, the corrections left and who sees the profile. */
   const page = () => { const { held, where } = member.getSnapshot(); return [held.age?.birth_date, held.birth?.resolution, held.limits?.birth_date.corrections_left, where?.shown]; };
   const truth = () => [account.age.birth_date, account.birth!.resolution, account.corrections, account.profile!.visibility === 'visible' ? 'shown' : 'not_shown'];
-  return { ...world, member, account, elsewhere, press, page, truth };
+  return { ...world, client, member, account, elsewhere, press, page, truth };
 }
 
 for (const corrections of [1, 3]) test(`a new date's answer is lost, and the reading of the age state after it: a new time is not sent beside the old date, and goes with the new one once the page has shown it (${corrections} left)`, async () => {
@@ -101,11 +101,13 @@ test('the age state is the last thing read before each save that leaves the date
   server.upset(DETAILS, 'lost');
   assert.deepEqual([await read(TIME), await read(TIME), await read({ ...TIME, birth_date: BIRTH.date }), await read({ do: 'birth_input', birth_date: NEW })], [[AGE], [AGE], [AGE], []]);
 });
-test('with nothing held at the press the save goes out with the date that is read', async () => {
+test('with nothing held at the press nothing is sent: the date is read, and the page shows it first', async () => {
   const { server, clock, glow, intents, elsewhere } = await somebody(3); await elsewhere(NEW_DATE);
   // No screen listens, so nothing was read by itself.
   const { account, member } = createClient({ origin: ORIGIN, fetch: server.fetch, store: new LastingStore(), clock }); await account.start(); await account.signIn('someone@example.invalid', 'a long password'); await quiet();
   assert.deepEqual(member.getSnapshot().held, {});
+  const before = intents().length;
+  assert.deepEqual([await member.save(TIME), intents().length - before, member.getSnapshot().held.age!.birth_date, member.getSnapshot().held.birth!.resolution], [CHANGED, 0, NEW, 'missing']);
   assert.deepEqual([await member.save(TIME), (intents().at(-1) as { input: { birth_date: string } }).input.birth_date, glow.of().age.birth_date], [SAVED, NEW, NEW]);
 });
 test('a pass that has gone elsewhere is another date too: nothing is sent, and the first step is open; also while a chart was being worked out', async () => {
@@ -162,6 +164,51 @@ test('somebody else signs in as the age state is read before a save, a first one
     const keys = intents().map(({ meta }) => meta.idempotency_key);
     assert.deepEqual([(await member.save(TIME)).kind, second.applied, second.birth!.input.birth_date, keys.includes(intents().at(-1)!.meta.idempotency_key)], ['saved', ['birth_input'], '1988-08-08', false], at);
   }
+});
+
+// -- What the reviews of AC2-A left (N4, N5, N8, and the manager's first) --------------------------
+
+test('signed out while what goes with another date is being read: the press ends so, and nothing of them is held', async () => {
+  const { server, client, member, elsewhere } = await somebody(); await elsewhere(NEW_DATE);
+  let go = () => undefined as void; const until = new Promise<void>(resolve => { go = resolve; });
+  server.upset('profile/completion', async answer => { await until; return answer; });
+  const pressed = member.save(TIME); await quiet();
+  assert.equal(member.getSnapshot().held.age!.birth_date, NEW, 'the date is there, and the rest is on its way');
+  const left = client.account.signOut(); await quiet(); go();
+  assert.deepEqual([await pressed, member.getSnapshot().held], [{ kind: 'signed_out' }, {}]); await left;
+});
+test('the age state before a save is the person\'s own question: it goes out also where the app itself no longer asks', async () => {
+  const { server, member, press } = await somebody();
+  server.sessions[0]!.access.clear(); server.upset('tokens/refresh', 'never', 'never');
+  await member.refresh();
+  assert.equal(member.getSnapshot().trouble, 'no_answer');
+  assert.deepEqual(await press(TIME), ['saved', BIRTH.date]);
+});
+test('another detail whose reading fails while an unsure one waits is not saved, and the unsure one is still the same command', async () => {
+  const { server, sent, press } = await somebody(3), first = async () => { await press(TIME); return sent().at(-1); };
+  server.upset(DETAILS, 'lost'); const waits = await first();
+  server.upset(AGE, 'never'); assert.deepEqual(await press({ do: 'birth_input', place_label: 'Elsewhere' }), ['unread']);
+  server.upset(AGE, 'never'); assert.deepEqual(await press(TIME), ['unknown']);
+  assert.equal(await first(), waits);
+});
+test('a command that was sent stays after `changed`: with the date back as it was, it goes again as the same one', async () => {
+  const { server, sent, press, elsewhere } = await somebody(3);
+  server.upset(DETAILS, 'never'); assert.deepEqual(await press(TIME), ['unknown', BIRTH.date]); const first = sent().at(-1);
+  await elsewhere(NEW_DATE); assert.deepEqual(await press(TIME), ['changed']);
+  await elsewhere({ do: 'adult_check', birth_date: BIRTH.date }); assert.deepEqual(await press(TIME), ['changed']);
+  assert.deepEqual([await press(TIME), sent().at(-1)], [['saved', BIRTH.date], first]);
+});
+test('after `limit` at a date the page has the date, the details, the corrections and who sees the profile as they are now', async () => {
+  for (const change of [{ do: 'adult_check', birth_date: '1994-03-04' }, { do: 'birth_input', birth_date: '1994-03-04' }] as const) {
+    const { elsewhere, press, page, truth } = await somebody(); await elsewhere(NEW_DATE);
+    if (change.do === 'birth_input') assert.equal((await press(change))[0], 'limit'); else { assert.equal((await press(change))[0], 'changed'); await elsewhere(TIME); assert.equal((await press(change))[0], 'limit'); }
+    assert.deepEqual(page(), truth(), change.do);
+  }
+});
+test('after `stale_version` at a date the details are read again too: a chart that was being worked out is not said to be so any more', async () => {
+  const { glow, account, member, elsewhere, press, page, truth } = await somebody();
+  account.birth!.resolution = 'pending'; account.recompute(glow.catalog); await member.refresh(); await elsewhere(NEW_DATE);
+  assert.deepEqual([page()[1], (await press({ do: 'adult_check', birth_date: '1994-03-04' }))[0], page()[1], page()], ['pending', 'changed', 'missing', truth()]);
 });
 
 // -- The number of corrections left --------------------------------------------------------------

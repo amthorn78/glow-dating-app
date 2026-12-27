@@ -57,6 +57,23 @@ for (const [what, { before, then, text }] of Object.entries(CONSENT)) for (const
   assert.equal(asked, 2, 'completion is among what is read again, once');
 });
 
+test('the consent\'s finding starts from a reading of the consent alone, and of the catalog alone', async () => {
+  for (const [thing, text] of [['consent', false], ['catalog', true]] as const) {
+    const world = memberWorld(), { glow, visible } = world, { member } = await visible(), account = glow.of();
+    if (text) glow.catalog.consents.onboarding = V2; else account.consent = { ...account.consent!, version: 2, state: 'withdrawn' };
+    account.recompute(glow.catalog);
+    const before = count(world, 'profile/completion');
+    assert.equal(await member.read(thing), 'read');
+    const { where, held } = member.getSnapshot();
+    assert.deepEqual([count(world, 'profile/completion') - before, where!.missing, where!.open?.page, held.consent!.state, held.catalog!.consents.onboarding.policy_version === V2.policy_version], [1, ['consent'], 'age_and_consent', text ? 'accepted' : 'withdrawn', text], thing);
+  }
+});
+test('the stand-in refuses birth details after a new onboarding text, as the server does', async () => {
+  const { glow, visible } = memberWorld(), { member } = await visible(), was = structuredClone(glow.of().birth);
+  glow.catalog.consents.onboarding = V2;
+  assert.deepEqual([await member.save({ do: 'birth_input', place_label: 'Elsewhere' }), glow.of().birth], [{ kind: 'not_allowed', why: 'no_consent' }, was]);
+});
+
 test('answers that still differ once they were read again count as Glow\'s own work: no step opens, and the waiting page asks again by itself', async () => {
   for (const [thing, missing] of [['photo', ['photo']], ['chart', ['chart']], ['photo and chart', ['photo', 'chart']]] as const) {
     const world = memberWorld(), { server, clock, visible } = world, { member } = await visible();

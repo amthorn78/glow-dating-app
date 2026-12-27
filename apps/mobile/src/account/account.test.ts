@@ -220,6 +220,34 @@ for (const next of ['nobody', 'another person'] as const) for (const says of ['y
   }
 });
 
+/** An app that opens on a stored sign-in, and what happens right after the server's yes, before the account goes by it. */
+async function rightAfterTheYes(between: (client: ReturnType<typeof createClient>, server: World['server']) => Promise<void>) {
+  const { server, store, clock, signedIn } = world(); await signedIn();
+  const client = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock }), { sessions } = client, ask = sessions.ask.bind(sessions);
+  let first = true;
+  sessions.ask = (async (...asked: Parameters<typeof ask>) => { const answer = await ask(...asked); if (first) { first = false; assert.equal(answer.kind, 'data'); await between(client, server); } return answer; }) as typeof sessions.ask;
+  await client.account.start();
+  return client;
+}
+test('a refresh that is refused right after the server\'s yes ends the session: the step is not signed in, though no sign-out came between', async () => {
+  const { account, sessions } = await rightAfterTheYes(async (client, server) => {
+    server.end(server.sessions[0]!);
+    assert.deepEqual(await client.sessions.ask('access', 'person'), { kind: 'signed_out' });
+  });
+  assert.deepEqual([...said(account), sessions.open], ['signed_out', 'sign_in_again', false]);
+});
+test('a sign-out and another person\'s sign-in right after the server\'s yes: its answer opens nothing for them, though a session is open', async () => {
+  let answer = () => undefined as void, signing = Promise.resolve();
+  const { account, sessions } = await rightAfterTheYes(async (client, server) => {
+    void client.account.signOut();
+    server.upset('account/access', async reply => { await new Promise<void>(resolve => { answer = resolve; }); return reply; });
+    signing = client.account.signIn('another@example.invalid', PASSWORD); await settle(); await settle();
+  });
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().doing, sessions.open], ['opening', 'signing_in', true]);
+  answer(); await signing;
+  assert.deepEqual(said(account), ['signed_in', undefined]);
+});
+
 test('from an entry that cannot be read the person can sign in anew, and the old one is ended once it can', async () => {
   const { server, store, open, signedIn, entries } = world();
   await signedIn();

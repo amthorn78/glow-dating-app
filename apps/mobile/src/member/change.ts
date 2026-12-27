@@ -29,8 +29,10 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 export const newKey = (now: number, random: () => number = Math.random): string => `k${Math.trunc(now).toString(36)}-${Array.from({ length: 24 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('')}`;
 
 export type Rule = Readonly<{
-  /** What has to be held before it can be sent, and is read again after `stale_version`. */
+  /** What it is made from, or is looked at before it goes out: it has to be held before it can be sent, but for what `without` names. All of it is read again after `stale_version`. */
   needs: readonly Thing[];
+  /** What of `needs` it can go out without. That is not asked for first and holds back nothing, a date under 18 and a consent that is taken back above all (DM-138). It is read again all the same. */
+  without?: readonly Thing[];
   /** What the answer is. A grant is nothing that is kept. */
   answers: Thing | null;
   /** What else a success moves, and is read again. Where completion is among it, the change can move who sees the profile, and D3's rule holds after an answer that does not tell. */
@@ -53,14 +55,14 @@ export function ruleFor(change: Change): Rule {
     case 'consent': case 'sensitive_consent': {
       const { do: operation, decision, policy_version } = change, thing = operation === 'consent' ? 'consent' : 'sensitive';
       // The read's version is already one ahead, so it is the one to send.
-      return { needs: [thing, 'catalog'], answers: thing, moves: operation === 'consent' ? ['completion', ...PROFILE] : ['fields', 'limits', ...PREFERENCES], saw: null,
+      return { needs: [thing, 'catalog'], without: ['catalog'], answers: thing, moves: operation === 'consent' ? ['completion', ...PROFILE] : ['fields', 'limits', ...PREFERENCES], saw: null,
         intent: (held, idempotency_key) => ({ operation, meta: { idempotency_key, expected_version: held[thing]?.version ?? 0 }, policy_version, decision }) };
     }
     case 'adult_check':
-      return { needs: ['age', 'limits'], answers: 'age', moves: ['completion', 'birth', 'limits', ...PROFILE], saw: null,
+      return { needs: ['age', 'limits'], without: ['limits'], answers: 'age', moves: ['completion', 'birth', 'limits', ...PROFILE], saw: null,
         intent: ({ age }, idempotency_key) => ({ operation: 'adult_check', meta: { idempotency_key, expected_version: age?.version ?? 0 }, birth_date: change.birth_date }) };
     case 'birth_input':
-      return { needs: ['age', 'birth', 'limits'], answers: 'birth', moves: ['completion', 'age', 'limits', ...PROFILE], saw: null,
+      return { needs: ['age', 'birth', 'limits'], without: ['limits'], answers: 'birth', moves: ['completion', 'age', 'limits', ...PROFILE], saw: null,
         // The details' version does not move with the age state's date, so the server would take the older date, as a correction (D10).
         old: (intent, { age }) => intent.operation === 'birth_input' && !!age?.birth_date && intent.input.birth_date !== age.birth_date,
         intent: ({ age, birth }, idempotency_key) => {
@@ -78,7 +80,7 @@ export function ruleFor(change: Change): Rule {
         intent: ({ profile }, idempotency_key) => ({ operation: 'profile', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, display_name: change.display_name, summary: change.summary ?? profile?.summary ?? '' }) };
     case 'profile_field': {
       const { field } = change, limited = field !== 'looking_for';
-      return { needs: ['fields', 'catalog', 'limits', ...(isPrivate(field) ? ['sensitive'] as const : [])], answers: 'fields', moves: ['completion', 'limits', ...PROFILE, ...(limited ? [] : PREFERENCES)],
+      return { needs: ['fields', 'catalog', 'limits', ...(isPrivate(field) ? ['sensitive'] as const : [])], without: isPrivate(field) ? ['limits', 'sensitive'] : ['limits'], answers: 'fields', moves: ['completion', 'limits', ...PROFILE, ...(limited ? [] : PREFERENCES)],
         saw: ({ fields, catalog, limits, sensitive }) => [fields && { ...fields[field], version: 0 }, catalog?.[field], limited ? limits?.[field] : catalog?.looking_for_answers, isPrivate(field) && [sensitive?.state, sensitive?.policy_version]],
         intent: ({ fields, catalog }, idempotency_key) => ({ operation: 'profile_field', meta: { idempotency_key, expected_version: fields?.[field].version ?? 0 }, policy_version: catalog?.policy_version ?? '', field,
           value_ids: [...change.value_ids] as [string, ...string[]], own_words: change.own_words !== undefined ? change.own_words : fields?.[field].own_words ?? null, shown: !limited || (change.shown ?? fields?.[field].shown ?? false) }) };

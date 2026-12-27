@@ -161,7 +161,8 @@ export class PlayGlow {
         account.age = { version: account.age.version + 1, birth_date: intent.birth_date };
         break;
       case 'birth_input': {
-        if (account.consent?.state !== 'accepted') return refuse(403, 'forbidden');
+        // An older text is no consent (`requirements.py`, `onboarding_current`).
+        if (account.consent?.state !== 'accepted' || account.consent.policy_version !== offered.consents.onboarding.policy_version) return refuse(403, 'forbidden');
         if (expected_version !== (account.birth?.version ?? 0)) return stale;
         const { input } = intent, { birth } = account, moved = input.birth_date !== account.age.birth_date;
         if (input.local_time === null || !input.place_label.trim()) return refuse(400, 'invalid_request');
