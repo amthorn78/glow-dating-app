@@ -109,19 +109,22 @@ export class Member {
   async front(): Promise<void> {
     if (!this.#inFront || !this.#opened || this.#listeners.size === 0) return;
     this.#waiting?.stop();
-    await this.refresh('app');
+    await this.#unasked(person => this.#all(person, 'app'));
     this.#next();
   }
   away(): void { this.#inFront = false; this.#waiting?.stop(); }
-  async #first(): Promise<void> { if (this.#opened && !this.#asked && this.#listeners.size > 0) await this.refresh('app'); }
+  /** The first reading, whichever comes last: the sign-in, a screen that listens, or the app in front. */
+  async #first(): Promise<void> { if (this.#opened && !this.#asked) await this.#unasked(person => this.#all(person, 'app'), () => !this.#asked); }
+  /** A question that nobody asked for. It goes out only if, at the moment when it starts, the app is in front, a screen listens, and it is wanted `still`. What is left out here is asked on the return, or for the next listener. */
+  async #unasked(work: (person: object) => Promise<Reading>, still = () => true): Promise<void> {
+    await this.#inTurn<Reading | null>(this.#person, person => this.#inFront && this.#listeners.size > 0 && still() ? work(person) : Promise.resolve(null), null);
+  }
 
   // -- Reading -----------------------------------------------------------------------------------
 
-  /** Reads where the person is, and what the page there shows. */
-  refresh(by: 'app' | 'person' = 'person'): Promise<Reading> {
-    this.#asked = true;
-    return this.#inTurn(this.#person, person => this.#whole(person, WHERE, by), 'signed_out');
-  }
+  /** The person has where they are read, and what the page there shows. */
+  refresh(): Promise<Reading> { return this.#inTurn(this.#person, person => this.#all(person, 'person'), 'signed_out'); }
+  #all(person: object, by: 'app' | 'person'): Promise<Reading> { this.#asked = true; return this.#whole(person, WHERE, by); }
   /** Reads what a page shows beside that. */
   read(...things: Thing[]): Promise<Reading> { return this.#reading(this.#person, things); }
   #reading(from: object | null, things: readonly Thing[]): Promise<Reading> { return this.#inTurn(from, person => this.#told(person, () => this.#read(person, things, 'person')), 'signed_out'); }
@@ -203,10 +206,11 @@ export class Member {
     if (!mine) return;
     mine.stop();
     if (this.#clock.now() - mine.since >= LONG_MS && !this.#state.long) this.#show({ long: true });
-    if (!this.#inFront) return;
+    // Whoever was told of that may have closed the page, or let somebody else in.
+    if (!this.#inFront || this.#waiting !== mine) return;
     mine.stop = this.#clock.after(WAITS_MS[mine.turn] ?? EVERY_MS, () => {
       mine.turn += 1;
-      void this.#inTurn(this.#person, person => this.#whole(person, ['completion', 'photos', 'birth'], 'app'), 'signed_out').then(() => { if (this.#waiting === mine) this.#next(); });
+      void this.#unasked(person => this.#whole(person, ['completion', 'photos', 'birth'], 'app'), () => this.#waiting === mine).then(() => { if (this.#waiting === mine) this.#next(); });
     });
   }
 
