@@ -33,7 +33,7 @@ export type Rule = Readonly<{
   needs: readonly Thing[];
   /** What the answer is. A grant is nothing that is kept. */
   answers: Thing | null;
-  /** What else a success moves, and is read again. */
+  /** What else a success moves, and is read again. Where completion is among it, the change can move who sees the profile, and D3's rule holds after an answer that does not tell. */
   moves: readonly Thing[];
   /** Whether an answer of the right kind is about the right thing. */
   fits?: (data: CommandData[CommandName]) => boolean;

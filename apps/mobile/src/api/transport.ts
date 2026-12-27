@@ -21,8 +21,8 @@ export const ANSWER_LIMIT_MS = 35_000;
 export const UPLOAD_LIMIT_MS = 60_000;
 
 /**
- * The app's one way to its server: one origin, JSON only, a time limit on every request, no redirect
- * followed and no cookie sent or kept. Expo's own `fetch`, which a phone uses, follows redirects and
+ * The app's one way to its server: one origin, a time limit on every request, no redirect followed and no
+ * cookie sent or kept. What it sends and reads is JSON, but for a photo's bytes, which go out by `put`. Expo's own `fetch`, which a phone uses, follows redirects and
  * keeps cookies when it is told nothing. No error of the platform's leaves this class, since its
  * text can hold an address or an answer: a request that nothing answered is `null`.
  */

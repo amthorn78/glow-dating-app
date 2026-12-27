@@ -87,12 +87,14 @@ for (const [name, row] of Object.entries(ROWS)) test(`${name}, with an answer th
 test('if the server cannot be asked either, what was held stays, the step stays, and the page says neither until a reading of completion', async () => {
   for (const [name, row] of Object.entries(ROWS)) if (row.then) for (const [way, { upset }] of Object.entries(WAYS)) {
     const { server, member, account, change, shown } = await ready(row), { held, where } = member.getSnapshot(), at = `${name}, ${way}`;
-    server.upset(row.path, upset, 'never'); server.upset('profile/completion', 'never');
-    // The thing alone could not say who sees the profile.
+    server.upset(row.path, upset, 'never');
+    // Twice, since another answer can show the held one to be old. The thing alone does not say who sees the profile.
+    server.upset('profile/completion', 'never', 'never');
     await member.save(change);
     const now = member.getSnapshot();
     assert.deepEqual([now.held.completion, { ...now.where, shown: null }, now.where!.shown], [held.completion, { ...where, shown: null }, 'unsaid'], at);
     await member.read('limits'); assert.equal(shown(), 'unsaid', `${at}: a reading of something else says nothing of it`);
+    while (await member.read('completion') !== 'read') assert.equal(shown(), 'unsaid', at);
     await member.refresh(); assert.equal(shown(), truly(account), at);
   }
 });
@@ -106,6 +108,21 @@ for (const [name, row] of Object.entries(ROWS)) if (name !== 'a date under 18') 
   assert.equal(sent().at(-1), sent().at(-2));
   // A photo that is gone is as removed as one that is going.
   assert.deepEqual(outcome, name === 'the only photo removed' ? { kind: 'saved' } : { kind: 'changed', gone: [] });
+});
+
+for (const [name, row] of Object.entries(ROWS)) test(`${name}, while the worker finishes the chart between its answer and the reading after it: what is held is of one moment, as a new start would have it`, async () => {
+  for (const lost of [false, true]) {
+    const world = await ready(row), { server, glow, member, account, change, open } = world;
+    account.birth!.resolution = 'pending'; recompute(account, world); await member.refresh(); await member.read(...ruleFor(change).needs);
+    server.upset(row.path, answer => { glow.work(); if (lost) throw new TypeError('the connection closed'); return answer; });
+    const { kind } = await member.save(change), { where, held } = member.getSnapshot();
+    assert.equal(kind === 'unknown', lost);
+    // These five move nobody's sight, so nothing of it is read. The next reading has it.
+    if (!row.then) { assert.deepEqual([where!.glows, held.birth!.resolution], [['chart'], 'pending']); await member.refresh(); }
+    const now = member.getSnapshot(), start = (await open()).member.getSnapshot();
+    assert.deepEqual([now.where, now.held.birth, now.held.photos, now.held.completion], [start.where, start.held.birth, start.held.photos, start.held.completion], lost ? 'its answer lost' : 'answered');
+    assert.ok(!now.where!.glows.includes('chart'));
+  }
 });
 
 test('what a repeat asked for stands only as the server means it: the answers in their order, details that are not `missing`, and exactly the approved photos', () => {

@@ -2345,8 +2345,10 @@ jobs:
       # once composed_scan has found none of the job's own values in it: the journey has not begun,
       # so there is nothing else to look for. A run of the journey is shown only once two scans of
       # its output are clean: composed_scan, and the journey's own for each token, password, code and
-      # address that the run used, and for what its made-up members said of themselves, from the
-      # ledger that it wrote into the job's protected directory. Otherwise only counts are said.
+      # address that the run used, and for its made-up members' birth dates, times and places, own words,
+      # names, texts, area names and photo references, from the ledger that it wrote into the job's
+      # protected directory. It does not look for what a member picks from a list, such as a gender or an
+      # orientation: those are words of the catalog. Otherwise only counts are said.
       # After a run of the journey that failed, each place in the suite's own files that its output
       # names is shown too, whatever the scans say. Nothing is uploaded.
       - name: "AC1: apply the reviewed migrations from zero, then start the composed server on one address"

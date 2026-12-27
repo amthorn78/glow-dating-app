@@ -90,3 +90,13 @@ test('what was not read is not guessed', () => {
   for (const thing of ['completion', 'photos', 'fields', 'start', 'catalog'] as const) assert.equal(whereIs({ ...DONE, start: start(false), [thing]: undefined }), null, thing);
   assert.equal(whereIs({ ...DONE, ...without('chart'), birth: undefined }), null);
 });
+
+test('a photo that is approved beside a completion that says there is none is Glow\'s own work, as a chart that came out is, whatever else is among the photos', () => {
+  for (const states of [['approved'], ['approved', 'rejected'], ['approved', 'upload_pending']] as const) assert.deepEqual(seen({ ...DONE, ...without('photo'), photos: photos(7, ...states) }), ['waiting', null, null, 'photo', 'not_shown'], states.join());
+});
+test('a paused member opens at their own page, also while only Glow\'s own work is left', () => {
+  const paused = (...missing: Missing) => ({ ...DONE, completion: completion(missing, 'paused') });
+  assert.deepEqual(seen({ ...paused('chart'), birth: birth('pending') }), ['own', null, null, 'chart', 'not_shown']);
+  assert.deepEqual(seen({ ...paused('photo', 'chart'), birth: birth('pending'), photos: photos(3, 'quarantined') }), ['own', null, null, 'photo chart', 'not_shown']);
+  assert.deepEqual(seen({ ...paused('photo'), photos: photos(5, 'rejected') }), ['own', 'photo', 'rejected', '', 'not_shown']);
+});

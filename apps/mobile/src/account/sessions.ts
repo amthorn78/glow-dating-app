@@ -174,8 +174,8 @@ export class Sessions {
 
   /**
    * The app is in front again, or starts: what secure storage refused is tried again, and so may a refresh be. An
-   * entry that has not answered is asked for first, and marked if it says `open`: a sign-in's own write that was
-   * refused comes after it, so the two never both say `open`.
+   * entry that has not answered is asked for first, and marked if it says `open`. A sign-in's own write that was
+   * refused comes after it, so the two do not both say `open`, but in the two cases that `#place` names.
    */
   async wake(): Promise<void> {
     if (this.#current) this.#current.quiet = null;
@@ -224,8 +224,9 @@ export class Sessions {
   /**
    * The one place where a session gets a name, whoever is open first: the end of a load, when every unread entry
    * has been asked for, what says `open` is marked and secure storage has nothing left to do. So no stop leaves two
-   * entries that both say `open`, but in two cases: an older one was asked for in this same load and did not
-   * answer, or secure storage refused one write or one deletion and took the next.
+   * entries that both say `open`, but in two cases. An older one was asked for just before and did not answer: in this
+   * same load or, where this one's own write had been refused and goes again, in the same return to the front or
+   * sign-in. Or secure storage refused the older one's mark or its deletion, and took this one's write after it.
    */
   async #place(): Promise<void> {
     while (await this.#vault.rest(() => {

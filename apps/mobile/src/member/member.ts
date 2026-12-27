@@ -47,8 +47,10 @@ type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
 /**
  * What the app remembers of a member, and what they ask for (AC2's brief, D3 to D5). It is in memory
  * alone, beside the session's store, and is the server's own words: the app keeps no progress. It is
- * emptied the moment the open session goes or another comes, and an answer that was asked for by
- * whoever was there before reaches nobody. It asks the server nothing by itself while no screen listens.
+ * emptied the moment the open session goes or another comes. Each request belongs to the person at the
+ * press, and the sessions send it for nobody else; its answer reaches nobody who comes after them. What
+ * nobody asked for goes out only while the app is in front and a screen listens, and for the waiting page
+ * only while that is open. After a change whose answer did not tell what came of it, the store asks at once.
  */
 export class Member {
   readonly #sessions: Sessions;
@@ -284,13 +286,14 @@ export class Member {
   /**
    * After an answer that does not tell what came of a change: where the change can move who sees the profile, which is
    * where it moves completion, the page says neither that others see it nor that they do not. The thing and completion
-   * are read at once, and only that reading, or a later one of completion, says one of the two again (D3).
+   * are read at once, and only that reading, or a later one of completion, says one of the two again (D3). So is what
+   * else it moves of what says where the person is: another birth date has the birth details fall behind, too.
    */
   async #ask(person: object, { answers, needs, moves }: Rule): Promise<void> {
     if (!moves.includes('completion')) return;
     this.#untold = true;
     this.#show({ held: this.#state.held });
-    await this.#read(person, [...(answers ? [answers] : needs), 'completion'], 'app');
+    await this.#read(person, [...(answers ? [answers] : needs), ...WHERE.filter(thing => moves.includes(thing))], 'app');
   }
   #newText(change: Change, { catalog }: Held): boolean {
     return (change.do === 'consent' || change.do === 'sensitive_consent') && change.decision === 'accepted' && catalog?.consents[change.do === 'consent' ? 'onboarding' : 'sensitive_profile'].policy_version !== change.policy_version;
