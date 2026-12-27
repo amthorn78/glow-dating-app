@@ -392,14 +392,23 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-34 | 27 Dec 2026 | notion | M10's row in the Work Register went on saying that Nathan has yet to paste the setup script, after he had. The syncs since then read Implementation Control and AC2's row, and not the row of the item that had changed. In the same way the handoff kept `claude/dev-manager` at the commit before DM-136's answer. Breaks PF02-R11, a repeat | Dev Manager 10, DM-136 (section 9); the handoff's line by App Manager 18 |
 | AM18-35 | 27 Dec 2026 | accuracy | The prompt for C1's exact-head review said that the manager had probed each of the thirteen kinds of command. It was twelve, as the record of the same commit says. And it summed up the first review's verdicts on the threats from memory: two were left out. Breaks PF02-R53, a repeat | App Manager 18, on reading the filled prompt before giving it |
 | AM18-36 | 27 Dec 2026 | accuracy | C2 made the change limits a condition for sending a birth date. The manager tried that change on a copy, put it in C2's prompt, and passed its consequence on as a known limit, without saying that it also holds back a date under 18, which the server is built never to do (SV2-L's D1; DM-120). Breaks PF02-R25, a repeat of AM17-02 | C2's delta review, N3 |
+| AM18-37 | 27 Dec 2026 | follow-through | AC2-A was closed, and the opening status line of AC2's brief went on saying that it is in review. The batch changed the brief's last section, the handoff, the review log and Notion, and did not read that line. Breaks PF02-R02, a repeat | App Manager 18, on reading the brief whole for AC2-B's prompt |
 
 ## App Manager 18
+
+### AM18-37 — The brief's own status line, two reviews old (follow-through)
+
+- **What happened:** the receipt batch was prepared as a script, by a list of passages. The brief's status line was not on it, and had been wrong since AC2-A's first review.
+- **Caught by:** the manager, reading the brief whole.
+- **Effect:** none beyond the line: the handoff and Notion had the present state.
+- **Correction:** the line, with DM-138's words.
+- **Prevention:** PF02-R02 stands: at a status change each changed document's status lines are read, headline first. A batch made as a script is checked the same way after it has run, on every document that it changes.
 
 ### AM18-36 — A new condition also held back a date under 18 (accuracy)
 
 - **What happened:** the number of corrections joined what has to be held before a save of the date (DM-137, BX4). The manager had tried it, and saw that all the tests still passed. It did not list what else reads that condition: the save of a date under 18 is the same command. C2's session wrote the consequence for a save in general, and the manager carried that sentence on.
 - **Caught by:** C2's delta review.
-- **Effect:** none for anybody: no page sends a date yet. The Dev Manager approved the form without being told, and one more question goes to them.
+- **Effect:** none for anybody: no page sends a date yet. The form was the Dev Manager's own (DM-137, BX4), and they had not held it against DM-120 either. One more question goes to them.
 - **Correction:** the record, the carried-items file and DM-138.
 - **Prevention:** PF02-R25 stands, its first step: where a setting or a state comes to hold more than before, each place that reads it is listed with what it now does. That holds for a condition in the app as well: for each new one, the prompt names each command that now waits for it, and the date under 18 by name.
 

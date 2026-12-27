@@ -245,6 +245,7 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 - **The waiting page's registration (`wait()`) ends with the page.**
 - **The page that offers the rest once,** and a choice that Glow has changed while its page was open (F13), each need a rule on the page.
 - **"Show me" pages give no set that the server refuses** (F13): none that is empty, no value twice, and "everyone" alone or not at all.
+- **For AC2-C, where a consent is taken back,** the page takes the version of its text from the consent that is held, and not from the catalog (DM-138).
 - **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
 - **From C1** (27 December 2026; the same record, "C1"):
   - **the waiting page says when Glow cannot be reached, and offers to ask again.** After two token refreshes with no answer nothing goes out by itself until the person asks or the app comes back to the front. What D3 is to say of it goes to the Dev Manager with C1;
@@ -257,18 +258,19 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - **after `not_known` or `unfinished` the photo's `asset_id` goes as `instead`,** also for the same picture. Without it a second press after `not_known` put the picture up twice;
   - each choice of a photo has a `selectionId` of its own. Two choices under one name were both called saved, and one went up;
   - `changed` after adding a photo can mean only that another photo is being checked: press again;
-  - after `in_the_way` from step 4 the ages are saved already;
+  - **after any outcome but `saved`, what the same press had sent before the change that failed is saved already:** at step 4 the ages, at step 3 the name (DM-138, BY4);
   - `where` can be null after a save, and can move on while the outcome is `unknown`: the form is kept;
   - the client is told `away()` if the app starts in the background, since it takes itself to be in front.
 - **From C2** (27 December 2026; the same record), for AC2-B's page of the birth details:
   - `changed` can come before anything was sent. The page compares the date that it showed with the one that is held, and says which it was;
   - a second press while the first still runs gets the first one's outcome, also if the page has shown the new date meanwhile. So the page takes no second press until the first has ended;
-  - **the number of corrections has to be read before a save of the date or of the details.** Where it cannot be, the outcome is `unread` and nothing was sent;
+  - **where the number of corrections cannot be read, the form stays open, and the page says that it cannot tell how many are left** (D10; DM-138). It goes by whether the limits are held, since `trouble` says only that something could not be read;
   - three tests are missing, and go with AC2-B's: signed out while what goes with another date is being read; the consent's finding, started from the consent or the catalog alone; and each of the two conditions in `#check` by itself, `!sessions.open` above all: a refresh that is refused at that moment needs it.
 - **From C2's delta review** (27 December 2026; the same record, N1 to N8), for AC2-B's session:
-  - **a date under 18 goes out also where the change limits cannot be read** (N3; SV2-L's D1). C2 holds it back. The form is DM-138's;
-  - `unread` at the birth details says that nothing was sent now, and not that nothing is saved (N1; DM-138);
-  - **no save of the birth details while no age state is held,** and a date that the person did not change is left out of it. Otherwise a save can go out beside a date that the page did not show (N2; AC2-B's check 3);
+  - **a date under 18 goes out also where the change limits cannot be read** (N3; SV2-L's D1). C2 holds it back. AC2-B's session mends this first (DM-138, BY2): each kind of change names what it can go out without, and nothing of that is asked for first or holds it back. One test goes over every kind;
+  - **`unread` says, on every page, that this press did not save the change and that the app could not see what Glow holds** (N1; D5; DM-138). It never says that what was typed is not saved. The comment in `outcome.ts` then says the same;
+  - **no save of the birth details while no age state is held,** and a date that the person did not change is left out of it. Otherwise a save can go out beside a date that the page did not show (N2; AC2-B's check 3). For a save that leaves the date alone the store holds to it too: its exception for a press with no age state held goes (`member.ts`; DM-138, BY5);
+  - **each consent taken back goes out also where the catalog cannot be read, and a field's change, hiding orientation included, also where the limits or the private consent cannot** (DM-138): the same mending, with cases for each, both ways. Step 4's press no longer asks for `start` first;
   - after `limit` at a date, and after `stale_version` at one, the page can go on showing the old date, the old state of the details and "shown" (N4, N5). It reads them again;
   - two comments say more than the code: `unknown` in `outcome.ts` (birth details whose date has changed are another command), and `unsure` in `member.ts` (it is also set where the token could not be renewed) (N6);
   - the stand-in takes birth details after a new onboarding text, and the server refuses them (N7);
