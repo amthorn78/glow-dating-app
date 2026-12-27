@@ -83,6 +83,7 @@ export class Account {
 
   /** The app is in front again: what secure storage or the server did not answer is tried again. */
   async front(): Promise<void> {
+    this.#member.here();
     if (!this.#started) return;
     await this.#sessions.wake();
     if (['signed_out', 'signed_in'].includes(this.#state.step) && !this.#state.doing) {

@@ -88,10 +88,11 @@ export function ruleFor(change: Change): Rule {
           selections: (preferences?.selections ?? []).map(({ dimension, accepted_option_ids }) => ({ dimension, accepted_option_ids: [...(change.sets[dimension as Field] ?? accepted_option_ids)] })) }) };
     }
     case 'filters':
+      // A distance that is no longer offered would have every save refused, also one of the ages. The catalog's own takes its place.
       return { needs: ['filters', 'catalog'], answers: 'filters', moves: ['preferences', 'start'],
         saw: ({ filters, catalog }) => [filters && [filters.minimum_age, filters.maximum_age, filters.distance_choice], catalog?.age_range, catalog?.location.distance_choices],
         intent: ({ filters, catalog }, idempotency_key) => ({ operation: 'filters', meta: { idempotency_key, expected_version: filters?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
-          minimum_age: change.minimum_age, maximum_age: change.maximum_age, distance_choice: change.distance_choice ?? filters?.distance_choice ?? '' }) };
+          minimum_age: change.minimum_age, maximum_age: change.maximum_age, distance_choice: change.distance_choice ?? (catalog?.location.distance_choices.some(({ id }) => id === filters?.distance_choice) ? filters!.distance_choice : catalog?.location.default_distance ?? '') }) };
     case 'area':
       return { needs: ['area'], answers: 'area', moves: ['completion', 'profile'], saw: ({ area }) => area && area.area_id,
         intent: ({ area }, idempotency_key) => ({ operation: 'area', meta: { idempotency_key, expected_version: area?.version ?? 0 }, area_id: change.area_id }) };
@@ -99,7 +100,7 @@ export function ruleFor(change: Change): Rule {
       return { needs: ['profile'], answers: 'profile', moves: ['completion', 'area'], saw: ({ profile }) => profile && profile.visibility,
         intent: ({ profile }, idempotency_key) => ({ operation: 'visibility', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, action: change.action }) };
     case 'request_upload':
-      return { needs: ['photos'], answers: null, moves: ['photos'], saw: ({ photos }) => photos?.items.map(({ asset_id }) => asset_id),
+      return { needs: ['photos'], answers: null, moves: ['photos'], saw: ({ photos }) => photos?.items.filter(({ state }) => state !== 'removal_pending').map(({ asset_id }) => asset_id),
         intent: ({ photos }, idempotency_key) => ({ operation: 'media', meta: { idempotency_key, expected_version: photos?.version ?? 0 }, asset_id: null, action: 'request_upload', ordered_asset_ids: [] }) };
     case 'remove': {
       const { asset_id } = change, photo = ({ photos }: Held) => photos?.items.find(item => item.asset_id === asset_id);
@@ -110,6 +111,24 @@ export function ruleFor(change: Change): Rule {
     case 'reorder':
       return { needs: ['photos'], answers: 'photos', moves: PROFILE, saw: ({ photos }) => photos?.items.filter(({ state }) => state === 'approved').map(({ asset_id }) => asset_id),
         intent: ({ photos }, idempotency_key) => ({ operation: 'media', meta: { idempotency_key, expected_version: photos?.version ?? 0 }, asset_id: null, action: 'reorder', ordered_asset_ids: [...change.ordered_asset_ids] }) };
+  }
+}
+const alike = (one: readonly string[], two: readonly string[]) => [...one].sort().join('\n') === [...two].sort().join('\n');
+/** Whether an answer still holds what its command asked for. */
+export function stands(intent: OwnIntent, data: CommandData[CommandName]): boolean {
+  switch (intent.operation) {
+    case 'consent': case 'sensitive_consent': return 'state' in data && data.state === intent.decision && (intent.decision === 'withdrawn' || ('policy_version' in data && data.policy_version === intent.policy_version));
+    case 'adult_check': return data.kind === 'own_age_state' && data.birth_date === intent.birth_date;
+    case 'birth_input': return data.kind === 'birth_input' && (Object.keys(intent.input) as (keyof typeof intent.input)[]).every(name => data.input[name] === intent.input[name]);
+    case 'profile': return data.kind === 'own_profile' && data.display_name === intent.display_name && data.summary === intent.summary;
+    case 'profile_field': return data.kind === 'own_profile_fields' && alike(data[intent.field].value_ids, intent.value_ids) && data[intent.field].own_words === intent.own_words && data[intent.field].shown === intent.shown;
+    case 'preferences': return data.kind === 'own_preferences' && intent.selections.every(({ dimension, accepted_option_ids }) => alike(accepted_option_ids, data.selections.find(held => held.dimension === dimension)?.accepted_option_ids ?? []));
+    case 'filters': return data.kind === 'own_filters' && data.minimum_age === intent.minimum_age && data.maximum_age === intent.maximum_age && data.distance_choice === intent.distance_choice;
+    case 'area': return data.kind === 'own_area' && data.area_id === intent.area_id;
+    case 'visibility': return data.kind === 'own_profile' && data.visibility === (intent.action === 'pause' ? 'paused' : 'visible');
+    case 'media':
+      if (data.kind === 'media') return data.state === 'removal_pending' || data.state === 'removed';
+      return data.kind !== 'media_collection' || data.items.map(({ asset_id }) => asset_id).filter(asset => intent.ordered_asset_ids.includes(asset)).join() === intent.ordered_asset_ids.join();
   }
 }
 /** One place has one form always: another one is another text to the server, and would take the one correction (D10). */

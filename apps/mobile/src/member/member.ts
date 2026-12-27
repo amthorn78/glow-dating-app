@@ -4,7 +4,7 @@ import type { Upload } from '../api/upload.ts';
 import type { Sessions } from '../account/sessions.ts';
 import type { MediaUploadGrant } from '../contracts/generated/gapp-api-v1.ts';
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
-import { newKey, ruleFor, slotOf, type Change } from './change.ts';
+import { newKey, ruleFor, slotOf, stands, type Change } from './change.ts';
 import { ALL, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
 import { heldSets, inTheWay } from './show-me.ts';
@@ -65,7 +65,9 @@ export class Member {
   #turn: Promise<unknown> = Promise.resolve();
   /** Commands with no answer that decides. Each goes again only when the person asks for the same thing. */
   readonly #unanswered = new Map<string, Command>();
-  readonly #running = new Map<string, Promise<Done>>();
+  /** The last one asked for of each kind, while it is not done: only that one can be joined. */
+  readonly #last = new Map<string, Readonly<{ change: string; run: Promise<Done> }>>();
+  readonly #adding = new Map<string, Promise<Outcome>>();
   #waiting: { since: number; turn: number; stop: () => void } | null = null;
 
   constructor({ sessions, clock, upload }: { sessions: Sessions; clock: Clock; upload: Upload }) { this.#sessions = sessions; this.#clock = clock; this.#upload = upload; }
@@ -86,16 +88,17 @@ export class Member {
     this.#person = {};
     this.#opened = this.#asked = false;
     this.#turn = Promise.resolve();
-    this.#unanswered.clear(); this.#running.clear();
+    this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
     this.#waiting?.stop(); this.#waiting = null;
     this.#show(EMPTY);
   }
   /** The server has said that the session is good: after a sign-in, and when the app starts. */
   opened(): Promise<void> { this.#opened = true; return this.#first(); }
-  /** The app is in front again: it asks the server anew, so a session that was ended elsewhere shows at once. */
+  /** The app is in front. It is told at once, since the account may ask the server something first. */
+  here(): void { this.#inFront = true; this.#next(); }
+  /** ... and has just come back: it asks the server anew, so a session that was ended elsewhere shows at once. */
   async front(): Promise<void> {
-    this.#inFront = true;
-    if (!this.#opened || this.#listeners.size === 0) return;
+    if (!this.#inFront || !this.#opened || this.#listeners.size === 0) return;
     this.#waiting?.stop();
     await this.refresh('app');
     this.#next();
@@ -184,21 +187,21 @@ export class Member {
 
   // -- Saving ------------------------------------------------------------------------------------
 
-  /** One change. While the same one is being saved, a second press gets the first one's outcome. */
+  /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. */
   async save(change: Exclude<Change, { do: 'request_upload' }>): Promise<Outcome> { return (await this.#send(change)).outcome; }
 
   #send(change: Change): Promise<Done> {
-    const text = JSON.stringify(change), same = this.#running.get(text);
-    if (same) return same;
+    const text = JSON.stringify(change), slot = slotOf(change), last = this.#last.get(slot);
+    if (last?.change === text) return last.run;
     const person = this.#person;
     this.#show({ saving: [...this.#state.saving, change.do] });
     const run = this.#inTurn(() => this.#saving(person, change, text), { outcome: SIGNED_OUT }).finally(() => {
       if (this.#person !== person) return;
-      this.#running.delete(text);
+      if (this.#last.get(slot)?.run === run) this.#last.delete(slot);
       const { saving } = this.#state, at = saving.indexOf(change.do);
       this.#show({ saving: saving.filter((_, index) => index !== at) });
     });
-    this.#running.set(text, run);
+    this.#last.set(slot, { change: text, run });
     return run;
   }
 
@@ -228,7 +231,9 @@ export class Member {
       this.#unanswered.delete(slot);
       if (answer.kind === 'data') {
         await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
-        return left() ? { outcome: SIGNED_OUT } : { outcome: SAVED, data: answer.data };
+        if (left()) return { outcome: SIGNED_OUT };
+        // To a command that it knows the server answers with what is held now, and something may have moved that since.
+        return stands(command.intent, answer.data) ? { outcome: SAVED, data: answer.data } : { outcome: { kind: 'changed', gone: [] } };
       }
       if (answer.code !== 'stale_version') return { outcome: await this.#refused(person, change, answer.code) };
       const before = rule.saw && JSON.stringify(rule.saw(this.#state.held));
@@ -303,9 +308,16 @@ export class Member {
 
   /**
    * One chosen photo. Its bytes are read and checked before a grant is asked for, since that lasts a minute.
-   * `instead` is one that did not finish, and is removed first (D8).
+   * `instead` is one that did not finish, and is removed first (D8). While it is on its way, a second press is the same photo.
    */
-  async addPhoto(selection: MediaSelection, instead?: string): Promise<Outcome> {
+  addPhoto(selection: MediaSelection, instead?: string): Promise<Outcome> {
+    const { selectionId } = selection, same = this.#adding.get(selectionId);
+    if (same) return same;
+    const run = this.#photo(selection, instead).finally(() => { if (this.#adding.get(selectionId) === run) this.#adding.delete(selectionId); });
+    this.#adding.set(selectionId, run);
+    return run;
+  }
+  async #photo(selection: MediaSelection, instead: string | undefined): Promise<Outcome> {
     let bytes: Uint8Array<ArrayBuffer>;
     try { inspectSelection(selection); bytes = Uint8Array.from(selection.bytes); } catch { return { kind: 'invalid', why: 'photo' }; }
     const person = this.#person, left = () => this.#person !== person;

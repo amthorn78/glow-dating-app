@@ -180,6 +180,7 @@ export class PlayGlow {
       }
       case 'filters':
         if (expected_version !== preferences.version) return stale;
+        if (!offered.location.distance_choices.some(({ id }) => id === intent.distance_choice)) return refuse(400, 'invalid_request');
         if (intent.maximum_age !== null && intent.maximum_age < intent.minimum_age) return refuse(400, 'invalid_request');
         Object.assign(preferences, { minimum_age: intent.minimum_age, maximum_age: intent.maximum_age, distance_choice: intent.distance_choice, version: preferences.version + 1 });
         break;

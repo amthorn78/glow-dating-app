@@ -109,6 +109,23 @@ test('a question that was on its way as the app left the front is the last one u
   assert.equal(count(), before + 2);
 });
 
+test('the app that leaves the front while the account still asks something is away, and stays so', async () => {
+  const { server, clock, signedIn } = memberWorld(), { member, account, sessions } = await signedIn(), held = gate();
+  await walk(member); member.wait();
+  // A sign-out from before has the return wait for the server.
+  const finish = sessions.finish.bind(sessions);
+  sessions.finish = async () => { await held.hold({ status: 200, body: null }); await finish(); };
+  const front = account.front(); await quiet();
+  account.away(); held.go(); await front;
+  const count = () => server.asked.filter(({ path }) => path.endsWith('profile/completion')).length, before = count();
+  for (let turn = 0; turn < 5; turn++) { clock.move(30_000); await quiet(); }
+  assert.equal(count(), before);
+  // While such a return waits, the page asks all the same.
+  void account.front(); await quiet(); clock.move(30_000); await quiet();
+  assert.equal(count(), before + 1);
+  held.go();
+});
+
 // -- D5's table ----------------------------------------------------------------------------------
 
 test('no answer: it is not known, and the same thing asked for again is the same command, byte for byte, and takes effect once', async () => {
@@ -309,6 +326,39 @@ test('commands go one after another, each with the version that the one before i
   assert.deepEqual([versions(intents().slice(before)), member.getSnapshot().saving], [[version, version + 1, version + 2], []]);
 });
 
+test('the last word holds: a change asked for again after another of its kind is a command of its own', async () => {
+  const { glow, visible, intents } = memberWorld(), { member } = await visible(), shown = (is: boolean): Save => ({ do: 'profile_field', field: 'gender', value_ids: ['woman'], shown: is });
+  await member.save(shown(true));
+  const before = intents().length, all = [member.save(shown(false)), member.save(shown(true)), member.save(shown(false)), member.save(shown(false))];
+  assert.deepEqual(await Promise.all(all), Array(4).fill({ kind: 'saved' }));
+  assert.deepEqual([intents().length - before, glow.of().fields.gender!.shown], [3, false]);
+  await Promise.all([PAUSE, { do: 'visibility', action: 'resume' } as const, PAUSE].map(change => member.save(change)));
+  assert.equal(glow.of().profile!.visibility, 'paused');
+});
+test('a repeat that the server answers with something newer is not called saved: what is held now is shown, and the next press is a new command', async () => {
+  const { server, glow, visible, sent } = memberWorld(), { member } = await visible(), account = glow.of();
+  // Taken back on another phone since.
+  account.sensitive = null; await member.read('sensitive');
+  const accept: Save = { do: 'sensitive_consent', decision: 'accepted', policy_version: 'consent.sensitive_profile.v1' };
+  server.upset('consent/sensitive', 'lost');
+  assert.deepEqual(await member.save(accept), { kind: 'unknown' });
+  account.sensitive = { ...account.sensitive!, version: 2, state: 'withdrawn' };
+  assert.deepEqual([await member.save(accept), member.getSnapshot().held.sensitive!.state], [{ kind: 'changed', gone: [] }, 'withdrawn']);
+  assert.deepEqual([await member.save(accept), account.sensitive.state, new Set(sent().slice(-3)).size], [{ kind: 'saved' }, 'accepted', 2]);
+  // On this phone: a set that a new answer has moved since.
+  const romance: Save = { do: 'preferences', sets: { looking_for: [ROMANCE] } };
+  server.upset('profile/preferences', 'lost');
+  await member.save(romance); await member.save({ do: 'profile_field', field: 'looking_for', value_ids: ['friendship'] });
+  assert.deepEqual(account.sets.looking_for, ['friendship']);
+  assert.equal((await member.save(romance)).kind, 'changed');
+  assert.deepEqual([await member.save(romance), account.sets.looking_for], [{ kind: 'saved' }, [ROMANCE]]);
+});
+test('a distance that is no longer offered does not have the ages refused', async () => {
+  const { glow, visible } = memberWorld(), { member } = await visible(), { preferences } = glow.of();
+  preferences.distance_choice = 'gone'; await member.refresh();
+  assert.deepEqual([await member.save({ do: 'filters', minimum_age: 20, maximum_age: 30 }), preferences.distance_choice], [{ kind: 'saved' }, 'anywhere']);
+});
+
 // -- "Show me" (D12) -----------------------------------------------------------------------------
 
 test('a "show me" save that goes again by itself is built from the sets just read, and never undoes what an answer moved', async () => {
@@ -405,6 +455,19 @@ test('an upload that did not finish is said, whether it was refused or not answe
     assert.deepEqual(await member.addPhoto({ ...syntheticSelection(), selectionId: 'third' }, (outcome as { asset_id: string }).asset_id), { kind: 'saved' });
     assert.deepEqual([photos(), intents().slice(-2).map(intent => (intent as { action: string }).action)], [['approved', 'removal_pending', 'quarantined'], ['remove', 'request_upload']]);
   }
+});
+test('a second press while a photo is on its way is the same photo, also after its grant came', async () => {
+  const { server, glow, visible } = memberWorld(), { member } = await visible(), held = gate(), chosen = { ...syntheticSelection(), selectionId: 'second' };
+  server.upset('photo-upload', held.hold);
+  const first = member.addPhoto(chosen); await quiet();
+  const second = member.addPhoto(chosen); await quiet(); held.go();
+  assert.deepEqual([await first, await second, glow.of().photos.length], [{ kind: 'saved' }, { kind: 'saved' }, 2]);
+});
+test('a removed photo that the store has taken away meanwhile does not keep the next one from being added', async () => {
+  const { glow, visible } = memberWorld(), { member } = await visible(), account = glow.of();
+  await member.save({ do: 'remove', asset_id: account.photos[0]!.asset_id });
+  account.photos[0]!.state = 'removed'; account.moves += 1;
+  assert.deepEqual(await member.addPhoto({ ...syntheticSelection(), selectionId: 'second' }), { kind: 'saved' });
 });
 test('a grant whose answer was lost is asked for again by the same command, so it uses up one photo and not two', async () => {
   const { server, glow, visible } = memberWorld(), { member } = await visible(), chosen = { ...syntheticSelection(), selectionId: 'second' };
