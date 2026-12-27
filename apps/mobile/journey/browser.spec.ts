@@ -675,11 +675,11 @@ test('at 320 points, with text and its letter spacing at 200%, each page of the 
   for (const state of ['Pennsylvania', 'Virginia', 'Indiana', 'Louisiana']) { await type(page, 'search', state); await expect.poll(() => faults(page, true), state).toEqual([]); }
   await FILL.area!(page, answers, ''); await holds('photo'); await says('photo', OWN.no_photo);
   await page.route('**/photo-upload', route => route.abort('connectionfailed'), { times: 1 }); await choose(page, 'add-photo'); await told(page, WORDS.did_not_finish); await fits('photo, one that did not finish');
-  // What the run's own worker does not give is put into the answers.
+  // What the run's own worker does not give, or gives too soon to be seen, is put into the answers.
   const completion = '**/api/v1/profile/completion', birth = '**/api/v1/birth-input';
+  await change(page, '**/api/v1/media', data => { for (const item of data.items as Record<string, unknown>[]) if (item.state === 'approved') Object.assign(item, { state: 'review_pending', approved_delivery_ref: null }); });
   await press(page, 'photo-again'); await state(page, WORDS.being_checked); await fits('photo, one that is being checked');
   await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['photo', 'chart'] }); }); await change(page, birth, data => { data.resolution = 'pending'; });
-  await change(page, '**/api/v1/media', data => { for (const item of data.items as Record<string, unknown>[]) if (item.state === 'approved') Object.assign(item, { state: 'review_pending', approved_delivery_ref: null }); });
   await press(page, 'continue'); await holds('waiting');
   const lose = (route: Route) => route.abort('connectionfailed'); await page.route(completion, lose); await press(page, 'check-now'); await told(page, OWN.cannot_reach); await fits('waiting, with nobody that answers'); await page.unroute(completion, lose);
   await page.unroute(birth); await change(page, birth, data => { data.resolution = 'ambiguous'; }); await press(page, 'check-now'); await holds('birth'); await says('birth', WORDS.nothing_changed);
@@ -689,8 +689,9 @@ test('at 320 points, with text and its letter spacing at 200%, each page of the 
   await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['adult_check'] }); }); await change(page, '**/api/v1/eligibility/adult', data => { Object.assign(data, { state: 'unknown', birth_date: null }); }); await change(page, '**/api/v1/profile/change-limits', data => { data.birth_date = { corrections_left: 0 }; });
   await again(page, person); await holds('no-date');
   for (const route of [completion, '**/api/v1/eligibility/adult', '**/api/v1/profile/change-limits']) await page.unroute(route);
+  await page.route(completion, lose); await again(page, person); await holds('not-read'); await page.unroute(completion, lose);
   await again(page, person); await holds('own');
-  expect(seen).toHaveLength(39);
+  expect(seen).toHaveLength(40);
 });
 
 test('the run\'s own ledger holds a value of each kind that was typed or given here, so that the scans have looked for each', () => {

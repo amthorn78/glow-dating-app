@@ -290,6 +290,8 @@ export function aboutTheDate(held: Held): string {
   if (state && ASKS_AGAIN.includes(state)) return left === 0 ? WORDS.date_stays_unusable : `${leftInWords(left)} ${WORDS.date_takes}`;
   return left === 0 ? WORDS.date_stays : leftInWords(left);
 }
+/** Under the date that stands as text at step 1: it names the way to change it only while there is one. */
+export const heldDateLine = (held: Held): string => correctionsLeft(held) === 0 ? OWN.date_held : OWN.date_held_change;
 export const leftInWords = (left: number): string => left === 1 ? WORDS.one_left : OWN.many_left(left);
 
 /** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */

@@ -75,7 +75,7 @@ export const OWN = {
   parts: { profile: 'your name', looking_for: 'what you are looking for', gender: 'your gender', sensitive_consent: 'your consent', orientation: 'your sexual orientation', relationship_status: 'your relationship status', filters: 'the ages', preferences: 'the genders' },
   // -- step 1, and a date anywhere
   date_hint: 'The month, the day and the year with four digits.', says_date: (date: string) => `${date}.`, date_missing: 'Your birth date is missing. Enter it to go on.', date_unclear: 'Glow cannot read that as a date. Write the month, the day and the year with four digits.', no_such_date: 'No calendar has that date. Check the day and the month.',
-  date_held: 'Glow has your birth date. Step 5 has the way to change it.', date_again: 'Glow needs your birth date again. That uses a correction.',
+  date_held: 'Glow has your birth date.', date_held_change: 'Glow has your birth date. Step 5 has the way to change it.', date_again: 'Glow needs your birth date again. That uses a correction.',
   corrections_unknown: 'Glow cannot tell right now how many corrections you have left. A change may use the last one.',
   consent_given: 'You have agreed to this.',
   // -- step 2, and 3

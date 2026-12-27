@@ -71,7 +71,7 @@ function DatePage(props: Props) {
   const { member, seen, frame } = props, { held, way } = seen, given = held.age?.birth_date;
   if (noDateLeft(held)) return <MemberPage name="no-date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.no_date]} frame={frame} said={way.said} signOutFirst />;
   return <StepPage {...props} page="date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.adults_text]} spots={['date']} onGo={() => press.pressDate(member)}>
-    {given ? <View style={styles.fieldGroup}><Fact label={WORDS.birth_date} testID="birth-date">{sayDate(given)}</Fact><Under>{OWN.date_held}</Under></View> : <>
+    {given ? <View style={styles.fieldGroup}><Fact label={WORDS.birth_date} testID="birth-date">{sayDate(given)}</Fact><Under>{press.heldDateLine(held)}</Under></View> : <>
       {(held.age?.version ?? 1) > 1 && <Standing>{OWN.date_again}</Standing>}
       <Entry label={WORDS.birth_date} hint={OWN.date_hint} testID="date" value={way.typed.date ?? ''} onChangeText={date => press.edit(member, { date })} editable={!way.pressing} reads={press.dateLine(way.typed.date, Date.now())} said={at(way.said, 'date')} maxLength={40} onSubmitEditing={() => void press.pressDate(member)} />
       {press.correctionsLeft(held) === null && <Standing testID="corrections">{OWN.corrections_unknown}</Standing>}

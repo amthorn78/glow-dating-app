@@ -161,6 +161,7 @@ test('with none left the form is closed while the details are `pending` or `reso
   const { member } = await on('area'), { held } = member.getSeen(), of = (resolution: 'pending' | 'resolved' | 'missing' | 'ambiguous' | 'unsupported' | 'unavailable', left: number) => ({ ...held, birth: { ...held.birth!, resolution }, limits: { ...held.limits!, birth_date: { corrections_left: left } } });
   for (const resolution of ['pending', 'resolved'] as const) assert.deepEqual([at.birthClosed(of(resolution, 0)), at.birthClosed(of(resolution, 1)), at.whatItTakes(of(resolution, 1)), at.whatItTakes(of(resolution, 2))], [true, false, OWN.uses_one, OWN.uses_one_of(2)]);
   for (const resolution of ['missing', 'ambiguous', 'unsupported', 'unavailable'] as const) assert.deepEqual([at.birthClosed(of(resolution, 0)), at.whatItTakes(of(resolution, 0)), at.whatItTakes(of(resolution, 1)), at.whatItTakes(of(resolution, 3))], [false, WORDS.used_check, `${WORDS.one_left} ${WORDS.free}`, `${OWN.many_left(3)} ${WORDS.free}`]);
+  assert.deepEqual([0, 1].map(left => at.heldDateLine(of('pending', left))), [OWN.date_held, OWN.date_held_change], 'step 1 names no way that is not there');
   const first = (left: number) => ({ ...of('pending', left), birth: null });
   assert.deepEqual([0, 1, 2].map(left => at.whatItTakes(first(left))), [OWN.correct_never, WORDS.correct_once, OWN.correct_many(2)]);
 });
