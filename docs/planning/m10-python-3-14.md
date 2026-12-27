@@ -122,4 +122,5 @@ It can run while AC2's brief gets its revision 3, which is Markdown alone (D-06)
 - **Revision 1** (26 December 2026, App Manager 18): from the Dev Manager's note, sections 2 to 4.
 - **Revision 2** (27 December 2026, App Manager 18): 37 lines and not 32; `container_smoke.py`; the manager workflow; and each carried entry by its words, two of them docstrings of the server. No decision changes.
 - **The implementation session** (27 December 2026, from the prompt at `1c40e86`; `claude/keen-curie-fkdvzk`): code head `c808ca0`, in three commits, runs 52045502430 and 52046688590, fourteen of fourteen jobs each. The manager verified it and merged it into its branch.
-- **The exact-head review:** [its prompt](../ephemeral/2026-12-27-m10-review-prompt.md).
+- **The exact-head review** (27 December 2026, [its prompt](../ephemeral/2026-12-27-m10-review-prompt.md)): approve with nits, seven of them, none a correction ([the record](../testing/evidence/2026-12-27-m10-python-3-14.md), "Exact-head review of M10"). One is a gap of D1: it looked at Django's support for 3.14 and not at Gunicorn's, which declares 3.13 at most.
+- **The Dev Manager's pre-merge read:** [DM-135](../ephemeral/2026-12-27-dm-135-m10-pre-merge-and-ac2-brief.md).

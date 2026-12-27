@@ -170,6 +170,9 @@ SV5 closed with PR69's merge at `23c7429`. Its four sections (from SV4, and to A
 ## Carried to the next change to the served runtime (DM-110's AW6)
 
 - **`glow_api/runtime.py`** (MN-3): It refuses `LISTEN_` names and passes `--no-control-socket`, as the composed server does since A2-C2; at the latest before stage 2 deploys it. With it, `main` passes on only the names this runtime reads and the few a process needs, in the form session B gives the composed server's (DM-111).
+- **From M10's exact-head review** (27 December 2026; its record, N1 and N2), for both served runtimes, before stage 2 deploys one:
+  - **Gunicorn and Python 3.14.** Gunicorn 26.2.0 declares Python up to 3.13, and so did its newest release on that day, 27.0.1. Read what the release of the day declares, and its notes on 3.14.
+  - **The remote-debug interface** (PEP 768), on by default since 3.14. Decide whether the servers start with it off (`PYTHON_DISABLE_REMOTE_DEBUG`). The composed server passes on named variables alone, so the name has to be added there.
 
 ## Carried to AC1's brief (DM-108, 22 December 2026)
 
@@ -496,6 +499,7 @@ From the delta review of SV2-R's correction C1 (its [record](../testing/evidence
   - **`proofs/postgres-ordering/glow_ordering_proof/starting_cases.py`** (N3, N4, N5): `sv2s.nothing_of_a_start_leaves_but_to_its_owner` reads of the commands' records the digest alone, and does not see a log record's extra fields. It reads both, or names each as a limit. Its docstring says "answers, sets and priorities", and the exchange saves answers. In the case on publications, "each would let two people … share an answer" is not so of a drop by itself;
   - **`services/api/tests/test_sign_up_offline.py`** (N5): the same words, above `test_an_answer_keeps_its_place_for_good`.
 - **`services/api/tests/test_toolchain_pins.py`** (M10's verification, 27 December 2026): no test holds `UV_VERSION` in `scripts/bootstrap-toolchain.sh` to the uv that `services/api/README.md` and the proofs' READMEs name. The script's header asks for it.
+- **`scripts/bootstrap-toolchain.sh`** (M10's exact-head review, N5; 27 December 2026): its header does not say that the links replace a `uv` that already stands in `$HOME/.local/bin`, and that `--no-link` leaves it. The local guide says it since that day. After any change to the script Nathan pastes it again.
 
 ## Carried to the next change to the Foundation workflow (DM-59)
 
@@ -512,6 +516,8 @@ From the delta review of SV2-R's correction C1 (its [record](../testing/evidence
 - **[Taken by AC1-B, `36f032e`; the CI policy said the same, and is corrected with its verification.]** **One comment** (SV3-P; DM-122): the discovery job's says that `SECRET_KEY` keys "the discovery's cursors, D7, not its tie-break, D6". Since SV3-P it keys the order of recommendations too.
 - **[Taken by M10, `1a4d606`.]** **One docstring** (SV3-P's record; the line is as at `bc9abfa`): `services/api/glow_server/settings.py` (line 26) lists what `SECRET_KEY` keys, and leaves out the order of recommendations (`glow_discovery/keys.py`).
 - **[Taken by M10, `1a4d606`.]** **One clause** (SV3-P C1's delta review, finding 2; the line is as at `b60c7a0`): `services/api/glow_discovery/keys.py` (lines 19 and 20) says "so no page is a key to another". Two sets that give the same fits do show, between them, where the fits end. It costs two changes, as SV3-P's D5 and D8 say. The clause says that cost.
+
+- **One comment** (M10's exact-head review, 27 December 2026; older than M10): the one above the migrations' step of the job `app-journey` says that a command's output is shown only once two scans of it are clean. The migrations' log passes `composed_scan` alone. The journey has not begun then, so there is nothing for the second. **AC2-A takes it.**
 
 ## Carried to the next change to the Stream proof's reversal script (from SV5 A1)
 

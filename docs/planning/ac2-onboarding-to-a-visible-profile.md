@@ -264,6 +264,7 @@ Two, and a help page: the welcome, how it works, and later the page about a birt
 | C3's delta review: the case of 200, and the standing route's comment | AC2-A |
 | C3's delta review: the workflow's three comments and a test's name | Taken by M10 (`1a4d606`) |
 | The workflow's comment on a leftover `apt-get` (SV5 C2's review) | Taken by AC1-B (`36f032e`) |
+| The comment on the two scans, above the migrations' step (M10's review) | AC2-A |
 | The Chromium install's first attempts (DM-97) | AC2-A, which changes that file: its record lists each since M10's list, which ends at run 52046688590 |
 | Area names without their ending; the day of the next change; the save of step 4; "once"; a new consent text; the number of corrections; the pages that follow a drawn one (the brand's session, 26 December 2026) | D6; D12; D11; D11; D3; D10; D15 |
 | Taking back the onboarding consent (DM-132; BS6) | D9 and D15; AC2-C, check 6 |

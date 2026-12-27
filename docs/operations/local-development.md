@@ -232,7 +232,7 @@ Glow app sessions run in one of two dedicated cloud environments, which Nathan a
 **Setup script.** The environment's Setup script is the whole of `scripts/bootstrap-toolchain.sh`, pasted unchanged.
 
 - It runs before Claude Code starts, as the session account (root in the observed containers). It installs Node 24.19.0, npm 11.9.0, CPython 3.14.11 and uv 0.12.17 from hash-verified downloads into `$HOME/.local/share/glow-app-toolchain`.
-- It links `node`, `npm`, `npx`, `python3.14` and `uv` into `$HOME/.local/bin`, which is first on `PATH`. It never replaces `python3` or `python`. The container's own `uv` there gives way to the pinned one.
+- It links `node`, `npm`, `npx`, `python3.14` and `uv` into `$HOME/.local/bin`, which is first on `PATH`. It never replaces `python3` or `python`. The container's own `uv` there gives way to the pinned one, and its `uvx` then starts the pinned one too. **On a machine of your own it replaces a `uv` that already stands in that folder, and keeps no copy:** `--no-link` leaves your links alone and prints the folders for `PATH`.
 - Trust rules, all checked before anything in a tree runs:
   - Installed files belong to the account running the script and are not writable by group or others.
   - Symlinks may not leave their tree. Each one is relative, stays inside the tree at every step and resolves to a regular file there. A tree whose root is a symlink fails the check.

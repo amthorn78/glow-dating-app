@@ -383,8 +383,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-25 | 26 Dec 2026 | completeness | DM-134 proposed four more measuring runs and a rule to judge them, and had tried neither. By chance alone the rule is met about every second time, and it asks for a quarter more time where SV2-S adds at most 4 statements to 26. Beside PF02-R56, whose rule says nothing of this | Dev Manager 10, DM-134 (BU2) |
 | AM18-26 | 27 Dec 2026 | accuracy | The manager's verification of SV2-S C2 said that no sentence of it says more than the code. Three do: the proof's README ("in each place"), a case's docstring ("answers, sets and priorities") and two comments on the four refused changes. Breaks PF02-R54, a repeat | C2's delta review, N2, N4 and N5 |
 | AM18-27 | 27 Dec 2026 | accuracy | The text sent to the scorer for M10 says about 80 files. By the owned paths they are about 60, counted after the text was sent. The same as AM18-24, a day later, with its prevention written down. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
+| AM18-28 | 27 Dec 2026 | accuracy | The manager's verification of M10 said that `requires-python` in the proofs is read by nothing; uv reads it. It also let two lines of the session's record stand, on `uvx` and on where the stricter certificate checks first matter. Breaks PF02-R54, a repeat | M10's exact-head review, N3, N4 and N6 |
+| AM18-29 | 27 Dec 2026 | completeness | M10's brief held the new version against Django's stated support alone. Gunicorn, the package that serves, declares no 3.14, and neither the brief, the prompt nor the verification says so. Breaks PF02-R14, a repeat | M10's exact-head review, N1 |
 
 ## App Manager 18
+
+### AM18-29 — One package asked, and not the one that serves (completeness)
+
+- **What happened:** the brief's D1 names Django's support as the limit on the version. Nobody asked what the other packages declare. Gunicorn's own list ends at 3.13, in the pinned release and in the newest.
+- **Caught by:** M10's exact-head review.
+- **Effect:** none on the merge so far: it works on 3.14 in every run. Nathan and the Dev Manager chose the version without this fact, so it goes to the Dev Manager with DM-135.
+- **Correction:** the record's "Limits", the brief's "Sessions" and an entry for the served runtime, before stage 2.
+- **Prevention:** PF02-R14 stands: what a package supports is read in the installed package. A brief that moves an interpreter reads that line for each package that serves.
+
+### AM18-28 — "Read by nothing", and two lines let through (accuracy)
+
+- **What happened:** the verification looked for a job or an install that reads `requires-python`, found none, and wrote "nothing". The tool that the same change brings in reads it. The same verification says that the manager read the record whole. It does not list the sentences that it had not held against anything, and two of those were wrong.
+- **Caught by:** M10's exact-head review.
+- **Effect:** none on the merge: each is a nit. The first wrong line also stood in the review's prompt, as a question.
+- **Correction:** the three lines of the record, each marked.
+- **Prevention:** PF02-R54 stands, and AM18-26's list of the sentences checked was not made here. "Nothing" and "only" are searched for in the session's own lines before a verification is written.
 
 ### AM18-27 — The same count, sent before it was made (accuracy)
 
