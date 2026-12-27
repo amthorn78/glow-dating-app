@@ -49,8 +49,8 @@ type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
  * alone, beside the session's store, and is the server's own words: the app keeps no progress. It is
  * emptied the moment the open session goes or another comes. Each request belongs to the person at the
  * press, and the sessions send it for nobody else; its answer reaches nobody who comes after them. What
- * nobody asked for goes out only while the app is in front and a screen listens, and for the waiting page
- * only while that is open. After a change whose answer did not tell what came of it, the store asks at once.
+ * nobody asked for starts only while the app is in front and a screen listens, and for the waiting page
+ * only while that is open; what has started is read to its end. After a change whose answer did not tell what came of it, the store asks at once.
  */
 export class Member {
   readonly #sessions: Sessions;
@@ -107,15 +107,16 @@ export class Member {
   opened(): Promise<void> { this.#opened = true; return this.#first(); }
   /** The app is in front. It is told at once, since the account may ask the server something first. */
   here(): void { this.#inFront = true; this.#next(); }
-  /** ... and has just come back: it asks the server anew, so a session that was ended elsewhere shows at once. */
+  /** ... and has just come back: it asks the server anew, so a session that was ended elsewhere shows at once. With no screen that listens, the next one that does has it asked. */
   async front(): Promise<void> {
-    if (!this.#inFront || !this.#opened || this.#listeners.size === 0) return;
+    if (!this.#inFront || !this.#opened) return;
+    this.#asked = false;
     this.#waiting?.stop();
-    await this.#unasked(person => this.#all(person, 'app'));
+    await this.#first();
     this.#next();
   }
   away(): void { this.#inFront = false; this.#waiting?.stop(); }
-  /** The first reading, whichever comes last: the sign-in, a screen that listens, or the app in front. */
+  /** The first reading since the sign-in, the start or the return, whichever comes last: the sign-in, a screen that listens, or the app in front. */
   async #first(): Promise<void> { if (this.#opened && !this.#asked) await this.#unasked(person => this.#all(person, 'app'), () => !this.#asked); }
   /** A question that nobody asked for. It goes out only if, at the moment when it starts, the app is in front, a screen listens, and it is wanted `still`. What is left out here is asked on the return, or for the next listener. */
   async #unasked(work: (person: object) => Promise<Reading>, still = () => true): Promise<void> {
@@ -247,7 +248,7 @@ export class Member {
       return way.length > 0 ? { kind: 'in_the_way', sets: way } : { change: text, intent: frozen(rule.intent(held, newKey(this.#clock.now()))) };
     };
     let command: Command | Outcome | undefined = this.#unanswered.get(slot);
-    if (command?.change !== text) {
+    if (command?.change !== text || rule.old?.(command.intent, this.#state.held)) {
       this.#unanswered.delete(slot);
       const lacking = rule.needs.filter(thing => this.#state.held[thing] === undefined);
       if (lacking.length > 0 && await this.#read(person, lacking, 'person') !== 'read') return { outcome: left() ? SIGNED_OUT : { kind: 'unread' } };
@@ -287,13 +288,14 @@ export class Member {
    * After an answer that does not tell what came of a change: where the change can move who sees the profile, which is
    * where it moves completion, the page says neither that others see it nor that they do not. The thing and completion
    * are read at once, and only that reading, or a later one of completion, says one of the two again (D3). So is what
-   * else it moves of what says where the person is: another birth date has the birth details fall behind, too.
+   * else it moves of what says where the person is, or of what the next such change is made from: another date at the age
+   * check has the birth details fall behind, and one among the details becomes the age state's.
    */
   async #ask(person: object, { answers, needs, moves }: Rule): Promise<void> {
     if (!moves.includes('completion')) return;
     this.#untold = true;
     this.#show({ held: this.#state.held });
-    await this.#read(person, [...(answers ? [answers] : needs), ...WHERE.filter(thing => moves.includes(thing))], 'app');
+    await this.#read(person, [...(answers ? [answers] : needs), ...moves.filter(thing => (WHERE as readonly Thing[]).includes(thing) || needs.includes(thing))], 'app');
   }
   #newText(change: Change, { catalog }: Held): boolean {
     return (change.do === 'consent' || change.do === 'sensitive_consent') && change.decision === 'accepted' && catalog?.consents[change.do === 'consent' ? 'onboarding' : 'sensitive_profile'].policy_version !== change.policy_version;
@@ -383,12 +385,17 @@ export class Member {
         if (left()) return SIGNED_OUT;
         if (read !== 'read') return { kind: 'unread' };
         const state = this.#photoState(instead);
-        return state === 'upload_pending' || state === 'rejected' ? null : state === null ? SAVED : { kind: 'arrived', asset_id: instead };
+        if (state === null) return SAVED;
+        // While its own upload is on its way, it has not failed to finish.
+        return (state === 'upload_pending' || state === 'rejected') && !this.#state.uploading.includes(instead) ? null : { kind: 'kept', asset_id: instead };
       });
       if (left()) return SIGNED_OUT;
       if (removed.kind !== 'saved') return removed;
     }
-    const { outcome, data } = await this.#send(person, { do: 'request_upload', selection: selection.selectionId });
+    const ask = () => this.#send(person, { do: 'request_upload', selection: selection.selectionId });
+    let { outcome, data } = await ask();
+    // A grant asked for again after its answer was lost is the first one, whose photo can have been removed since. Then a new one is asked for, once.
+    if (!left() && outcome.kind === 'saved' && this.#photoState((data as MediaUploadGrant).asset_id) === null) ({ outcome, data } = await ask());
     // A grant that came for somebody who has gone is used by nobody.
     if (left()) return SIGNED_OUT;
     if (outcome.kind !== 'saved') return outcome;

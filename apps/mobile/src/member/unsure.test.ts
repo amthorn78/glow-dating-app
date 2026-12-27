@@ -219,3 +219,25 @@ test('a refusal whose status and code do not agree is a fault, and the command s
   // A server's own fault carries this code at any 5xx (`glow_server/answers.py`).
   for (const status of [500, 502, 503]) { const { server, member, change } = await ready(ROWS['the area']!); server.upset('profile/area', ANSWERS.error(status, 'provider_unavailable')); assert.deepEqual(await member.save(change), { kind: 'unavailable' }); }
 });
+
+test('a birth detail asked for again never puts back a date that was changed since: the date that the person left alone is the one held now', async () => {
+  const details: Save = { do: 'birth_input', local_time: '05:06:07' };
+  for (const way of ['never', 'lost'] as const) for (const dateLost of [false, true]) {
+    const { server, glow, member, intents } = await (async () => { const world = memberWorld(); return { ...world, ...await world.visible() }; })(), account = glow.of(), at = `${way}, ${dateLost}`;
+    account.corrections = 3; await member.read('age', 'birth');
+    server.upset('api/v1/birth-input', way);
+    assert.equal((await member.save(details)).kind, 'unknown', at);
+    if (dateLost) server.upset('eligibility/adult', 'lost');
+    assert.equal((await member.save({ do: 'adult_check', birth_date: '1994-03-03' })).kind, dateLost ? 'unknown' : 'saved', at);
+    assert.deepEqual([await member.save(details), account.age.birth_date, account.corrections], [{ kind: 'saved' }, '1994-03-03', 2], at);
+    assert.equal((intents().at(-1) as { input: { birth_date: string } }).input.birth_date, '1994-03-03', at);
+  }
+});
+test('after a new date among the birth details, whose answer was lost, the next detail goes with that date', async () => {
+  const world = memberWorld(), { server, glow, visible } = world, { member } = await visible(), account = glow.of();
+  account.corrections = 3; await member.read('age', 'birth');
+  server.upset('api/v1/birth-input', 'lost');
+  assert.equal((await member.save({ do: 'birth_input', birth_date: '1994-03-03' })).kind, 'unknown');
+  assert.equal(member.getSnapshot().held.age!.birth_date, '1994-03-03');
+  assert.deepEqual([await member.save({ do: 'birth_input', place_label: 'Elsewhere' }), account.age.birth_date, account.corrections], [{ kind: 'saved' }, '1994-03-03', 2]);
+});

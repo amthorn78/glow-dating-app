@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { crc32, deflateSync } from 'node:zlib';
 import test from 'node:test';
-import { readCode, readSession, SESSION_NAMES, writeCode, writeSession, CODE_NAME } from '../src/account/vault.ts';
+import { CODE_NAME, SESSION_NAMES } from '../src/account/vault.ts';
 import type { OwnIntent } from '../src/api/glow-api.ts';
 import { GRANT_HEADER, UPLOAD_PATH, developmentUpload } from '../src/api/upload.ts';
 import { Transport } from '../src/api/transport.ts';
@@ -362,7 +362,7 @@ test('an upload that is refused or not answered is one that did not finish: the 
   await settled(romance);
   // One that has arrived is given up for no other: nothing is removed, and nothing goes up.
   const before = photos(romance).join(), last = held(romance).photos!.items.filter(({ state: each }) => each === 'approved').at(-1)!, commands = romance.phone.commands().length;
-  assert.deepEqual([await member.addPhoto(photo(), last.asset_id), photos(romance).join() === before, romance.phone.commands().length - commands], [{ kind: 'arrived', asset_id: last.asset_id }, true, 0]);
+  assert.deepEqual([await member.addPhoto(photo(), last.asset_id), photos(romance).join() === before, romance.phone.commands().length - commands], [{ kind: 'kept', asset_id: last.asset_id }, true, 0]);
   // One whose answer was lost had arrived, and the server says so.
   romance.phone.upset(UPLOAD_PATH, 'lost');
   assert.deepEqual(await member.addPhoto(photo()), SAVED);
@@ -412,11 +412,12 @@ test('an upload that comes after the grant\'s minute is refused, and the photo d
 });
 
 test('secure storage has never held anything but sign-ins: on every phone of the run, each entry is whole in the form that the app writes, with nothing beside its fields', () => {
-  const token = /^[\x21-\x7e]{16,4096}$/, whole = (name: string, value: string) => {
-    const session = readSession(value), code = readCode(value);
-    if ((SESSION_NAMES as readonly string[]).includes(name)) return !!session && writeSession(session) === value && token.test(session.refresh);
-    return name === CODE_NAME && !!code && writeCode(code) === value && token.test(code.token);
+  // The fields are named here, and not taken from `vault.ts`, so that one more there is seen.
+  const form = (value: string, fields: string[], states: string[]) => {
+    const entry = JSON.parse(value) as Record<string, unknown>, [, state, token] = Object.values(entry);
+    return Object.keys(entry).join() === fields.join() && entry.v === 1 && states.includes(state as string) && typeof token === 'string' && /^[\x21-\x7e]{16,4096}$/.test(token);
   };
+  const whole = (name: string, value: string) => (SESSION_NAMES as readonly string[]).includes(name) ? form(value, ['v', 'state', 'refresh'], ['open', 'ending']) : name === CODE_NAME && form(value, ['v', 'step', 'token'], ['verify', 'recover']);
   const written = PHONES.map(({ store }) => [...store.log.flatMap(({ name, value }): [string, string][] => value === null ? [] : [[name, value]]), ...store.entries]);
   assert.ok([romance, friendship, third].every(({ phone }) => PHONES.includes(phone)) && written.filter(entries => entries.length > 0).length >= 4);
   for (const [at, entries] of written.entries()) holds(entries.every(([name, value]) => whole(name, value)), `phone ${at + 1} of the run`);

@@ -12,7 +12,7 @@ export type Outcome =
   | Readonly<{ kind: 'saved' }>
   /** No answer: it is not known whether it was saved. The same change asked for again is the same command, with the same key. */
   | Readonly<{ kind: 'unknown' }>
-  /** `stale_version`: not saved, and what the server holds has been read again. `gone` are choices of theirs that are no longer offered. */
+  /** `stale_version`: not saved, and what the server holds has been read again. Or a repeat that the server knew, and whose thing has been changed since. `gone` are choices of theirs that are no longer offered. */
   | Readonly<{ kind: 'changed'; gone: readonly string[] }>
   /** `stale_version` at a consent whose text is new: it is shown, and accepted anew. */
   | Readonly<{ kind: 'new_text' }>
@@ -37,8 +37,8 @@ export type Outcome =
    * the photos could not be read, or since the store said that it has it and the server does not say so yet.
    */
   | Readonly<{ kind: 'unfinished' | 'not_approved' | 'removed' | 'not_known'; asset_id: string }>
-  /** Nothing was removed and nothing went up: the photo that another was to take the place of has arrived after all (D8). */
-  | Readonly<{ kind: 'arrived'; asset_id: string }>
+  /** Nothing was removed and nothing went up: the photo that another was to take the place of has arrived after all, or is still on its way (D8). */
+  | Readonly<{ kind: 'kept'; asset_id: string }>
   /** Whoever asked is no longer signed in. Nothing of the answer is kept. */
   | Readonly<{ kind: 'signed_out' }>;
 

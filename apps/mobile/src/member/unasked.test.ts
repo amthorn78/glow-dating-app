@@ -70,3 +70,10 @@ test('what the person asks for is asked all the same', async () => {
   void member.refresh(); assert.equal(await asked(0), 1);
   void member.askNow(); assert.equal(await asked(0), 1);
 });
+test('a return to the front that finds no screen listening is made up for by the next one that does, once', async () => {
+  const { account, member, asked } = await started(), leave = member.subscribe(() => undefined); assert.equal(await asked(0), 1);
+  leave(); account.away();
+  void account.front(); assert.equal(await asked(0), 0);
+  member.subscribe(() => undefined); assert.equal(await asked(0), 1);
+  member.subscribe(() => undefined); assert.equal(await asked(0), 0);
+});

@@ -160,6 +160,8 @@ export class PlayGlow {
         if (account.consent?.state !== 'accepted') return refuse(403, 'forbidden');
         if (expected_version !== (account.birth?.version ?? 0)) return stale;
         if (intent.input.local_time === null || !intent.input.place_label.trim()) return refuse(400, 'invalid_request');
+        // Another date than the age state's takes the correction and becomes it, whatever the details held (`change_limits.py`, `birth_save`).
+        if (intent.input.birth_date !== account.age.birth_date) { if (account.corrections === 0) return refuse(429, 'rate_limited'); account.corrections -= 1; account.age = { version: account.age.version + 1, birth_date: intent.input.birth_date }; }
         account.birth = { input_id: uuid(900), version: expected_version + 1, input: { ...intent.input }, resolution: 'pending' };
         break;
       case 'profile':

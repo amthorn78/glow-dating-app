@@ -38,6 +38,8 @@ export type Rule = Readonly<{
   /** Whether an answer of the right kind is about the right thing. */
   fits?: (data: CommandData[CommandName]) => boolean;
   intent: (held: Held, idempotency_key: string) => OwnIntent;
+  /** Whether a command that was sent without an answer that tells holds something that the person left alone, and that has changed since. Then the same change is another command. */
+  old?: (intent: OwnIntent, held: Held) => boolean;
   /** What the person saw of it. Null for a birth detail and a consent: those the app never sends again by itself. */
   saw: ((held: Held) => unknown) | null;
 }>;
@@ -59,6 +61,8 @@ export function ruleFor(change: Change): Rule {
         intent: ({ age }, idempotency_key) => ({ operation: 'adult_check', meta: { idempotency_key, expected_version: age?.version ?? 0 }, birth_date: change.birth_date }) };
     case 'birth_input':
       return { needs: ['age', 'birth'], answers: 'birth', moves: ['completion', 'age', 'limits', ...PROFILE], saw: null,
+        // The details' version does not move with the age state's date, so the server would take the older date, as a correction (D10).
+        old: (intent, { age }) => intent.operation === 'birth_input' && change.birth_date === undefined && !!age?.birth_date && intent.input.birth_date !== age.birth_date,
         intent: ({ age, birth }, idempotency_key) => {
           const place = oneForm(change.place_label ?? ''), local_time = change.local_time ?? birth?.input.local_time ?? null;
           return { operation: 'birth_input', meta: { idempotency_key, expected_version: birth?.version ?? 0 }, input: {
