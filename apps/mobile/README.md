@@ -1,6 +1,6 @@
 # Glow native development foundation
 
-An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** sign-up, the mailed code, sign-in, recovery and sign-out against Glow's own server ("The account journey" below). Nothing is served to anyone.
+An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** sign-up, the mailed code, sign-in, recovery and sign-out against Glow's own server ("The account journey" below). Its client goes further than its screens: every request up to a profile that shows ("A member's own way" there). Nothing is served to anyone.
 
 ## Reproduce
 
@@ -39,6 +39,7 @@ Use `http://10.0.2.2:8000` for the Android emulator's host loopback. A physical 
 - `src/chat`: P06.2 C2's conversation list, conversation and composer on an in-process chat fixture behind the `ChatTransport` interface, with the generated validators as the boundary. No network client, API URL, socket or provider package; see the P06.2 C2 walkthrough below.
 - `src/config/development.ts`: the two development modes and origin validation.
 - `src/api` and `src/account`: the client of Glow's own server, the custody of a sign-in and the six screens of `server` mode; see "The account journey" below.
+- `src/member` and `src/areas`: what the app remembers of a member on that server, the step they are at, what they ask for, and the list of home areas. No screen uses them yet; see "A member's own way" below.
 - `app.config.ts` and `src/app/_layout.tsx`: build-config and runtime development guards; the layout's predicate is `src/config/release-guard.ts`, so a unit test covers it.
 
 Recommended and broader discovery use finite queues with accessible browsing controls, explicit refresh and honest exhaustion. Each mode preserves its own progress; switching modes does not reset it. Browsing records no like or pass, and no chat action is available. Portraits are synthetic placeholders, not real people. The colours, text styles, logo and icons are the brand's, which Nathan has approved tentatively (BD-12); see "The look" below.
@@ -80,13 +81,31 @@ The font and icon packages are not dependencies. `react-native-svg` draws the lo
 
 The client imports no React Native. It is given its request function, its secure store, its clock and the news that the app is in front, so Node's test runner runs all of it (`src/api/*.test.ts`, `src/account/*.test.ts`). On the web, which is the harness alone, a stand-in in memory takes the place of secure storage (`secure-store.web.ts`), so a reload signs out.
 
+### A member's own way (AC2-A; no screen yet)
+
+`createClient` gives a third thing beside the account and the sessions: `member`, one store in memory alone. [AC2's brief](../../docs/planning/ac2-onboarding-to-a-visible-profile.md), D3 to D12, is its specification.
+
+| Module | What it does |
+|---|---|
+| `src/member/member.ts` | What the server holds of the member, and what they ask for. It is emptied the moment the open session goes or another takes its place, and an answer for whoever was there before reaches nobody. It asks the server only while a screen listens: after a sign-in, at a start, at each return to the front, and on the waiting page |
+| `src/member/where.ts` | Where the person is, by what the server holds and by nothing else: `opens` for a start or a sign-in, `open` for the first step that is open, and whether the page may say that others see the profile |
+| `src/member/change.ts` | Each thing that a person can ask for, as the contract's own command, with its key and the version that the server last gave |
+| `src/member/outcome.ts` | What became of it: one kind for each row of D5's table, and none of them a text |
+| `src/member/show-me.ts` | Which held "show me" set would have a save refused, before anything is sent |
+| `src/areas/` | The 925 home areas, generated from the server's file by `node scripts/area-list.mjs`, their names as they are shown, and the search |
+| `src/api/upload.ts` | A photo's bytes, by one grant: `sent`, `refused` or `no_answer`. Its one form is for development; the real store's adapter takes its place (P11) |
+
+- **The same change asked for again,** after no answer or `unavailable`, is the same command, with the same key and the same bytes. A changed one is another command. After a restart nothing is sent again.
+- **After `stale_version`** the app sends one new command by itself, only where nothing that the person saw has changed, and never for a birth detail or a consent.
+- **Three pages save several things with one press:** `saveAboutYou`, `savePrivateAnswers` and `saveWhomToMeet`. The first that is not saved ends it, and pressing again goes on from there.
+
 **Two runs against the real server,** the proof's `composed-serve` on a throwaway database; [local development](../../docs/operations/local-development.md) has the commands, and App journey checks runs both in CI. Neither is part of `npm test`.
 
-- **`npm run test:journey`** shows what a page cannot: a restart, 300 seconds by the app's clock, a lost answer, ten requests at once, a sign-out that finishes later, and a stop at each point of a sign-in, a refresh and a sign-out.
+- **`npm run test:journey`** shows what a page cannot, in two files that share one process, since the server counts sign-ups by the machine's address. `journey/client.test.ts`: a restart, 300 seconds by the app's clock, a lost answer, ten requests at once, a sign-out that finishes later, and a stop at each point of a sign-in, a refresh and a sign-out. `journey/member.test.ts`: two made-up members from sign-up to a profile that shows, with a new start after each step, and then each change, limit and consent, lost answers, and the photo's way in. It takes about two minutes, one of them the wait for a grant to run out.
 - **`npm run test:journey:browser`** walks the six screens in Chromium, with every other address closed, what is said after each answer, and the layout at 320 points with text at 200%. `playwright.journey.config.ts` is its configuration.
 - **`npm run test:journey:bundles`** reads the exports made in `server` mode: both phones' have the phone's secure store, and not the stand-in.
 
-**Not proven:** a phone. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's copy pass's, with a few of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) lists them.
+**Not proven:** a phone, on which nobody can choose a photo yet either. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's copy pass's, with a few of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) lists them.
 
 ## Release exclusion and verification
 
