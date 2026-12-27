@@ -101,6 +101,9 @@ export function pageOf(seen: Seen): View {
   return place(at) < place(own) ? at : own;
 }
 
+/** Whether a page of a step stands before another page. */
+export const isBefore = (view: View, other: View): view is StepView => isStep(view) && place(view) < place(other);
+
 /** The steps of this person, in their order. */
 const pathOf = (seen: Pick<Seen, 'held' | 'way'>): readonly StepView[] => ORDER.filter(view => view !== 'private_questions' || askedPrivately(seen).length > 0);
 /** The page before, or null where there is none. */
@@ -114,14 +117,18 @@ export function after(view: StepView, seen: Seen): Way['at'] {
   return next && seen.where && place(next) < place(serversPage({ ...seen, where: seen.where })) ? next : null;
 }
 
+/** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */
+const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!photos && photos.items.every(({ state }) => state === 'upload_pending') && photos.version === photos.items.reduce((sum, { version }) => sum + version, 1));
 /**
  * What the server's answers change of it, each time that something new is held. "Once" (D11): the page that says that
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
  */
 export function follow(seen: Seen): Way {
-  const { where, way } = seen;
+  const { where, way, held } = seen;
   if (!where) return way;
-  const ready = isReady(where), first = !where.signUpOver ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
+  const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;
-  return first === way.first && last === way.last ? way : { ...way, first, last };
+  // The sheet of step 5 goes with its page.
+  const now = first === way.first && last === way.last ? way : { ...way, first, last };
+  return now.check && pageOf({ ...seen, way: now }) !== 'birth' ? { ...now, check: null } : now;
 }

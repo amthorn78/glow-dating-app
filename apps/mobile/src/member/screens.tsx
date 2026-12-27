@@ -163,7 +163,7 @@ function WhomPage(props: Props) {
     <Standing testID="both-ways">{bothWays(catalog)}</Standing>
     {press.standInTheWay(seen).map(({ field, why }) => <View key={field} style={styles.group} testID={`in-the-way-${field}`}>
       <Standing kind="error">{OWN.in_the_way(field, why)}</Standing>
-      {why === 'consent' && askedPrivately(seen).length > 0 && <Button label={OWN.read_text} secondary disabled={way.pressing} onPress={() => press.readPrivateText(member)} testID="read-text" />}
+      {why === 'consent' && press.canReadAnew(seen) && <Button label={OWN.read_text} secondary disabled={way.pressing} onPress={() => press.readPrivateText(member)} testID="read-text" />}
       <Button label={OWN.back_to_everyone(field)} secondary disabled={way.pressing} onPress={() => press.putBack(member, field)} testID={`everyone-${field}`} />
     </View>)}
     {back.map(field => <Standing key={field}>{OWN.put_back(field)}</Standing>)}
@@ -280,6 +280,7 @@ function PhotoPage(props: Props) {
         </View>}
       </View>;
     })}
+    {!going && !way.said && press.aboutThePhotos(held) && <Standing kind="error" testID="about-the-photo">{press.aboutThePhotos(held)!}</Standing>}
     {!going && photos.length === 0 && (way.typed.photo ? <><Shot bytes={way.typed.photo.bytes} words={WORDS.not_finished} icon="error" wrong testID="photo-state" /><Button label={WORDS.try_again} secondary disabled={way.pressing} onPress={() => again()} testID="photo-again" /></>
       : CAN_CHOOSE && <Pressable accessibilityRole="button" accessibilityLabel={WORDS.add_photo} disabled={way.pressing} onPress={() => choose()} testID="add-photo" style={({ pressed }) => [own.shot, own.empty, pressed && styles.pressed]}><Icon name="add" tone="primary" /><Text style={styles.fieldLabel}>{WORDS.add_photo}</Text></Pressable>)}
   </StepPage>;
@@ -302,9 +303,9 @@ function WaitingPage({ member, seen, frame }: Props) {
 const ReadyPage = ({ member, frame }: Props) => <MemberPage name="ready" title={WORDS.ready} lines={[OWN.ready_text]} frame={frame} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />} />;
 /** It stands in for the member's own page until AC2-C. It says who sees the profile by `where.shown` alone. */
 function OwnPage({ member, seen, frame }: Props) {
-  const { where, way, trouble } = seen, shown = where?.shown ?? 'unsaid', words = shown === 'shown' ? WORDS.shown : shown === 'unsaid' ? OWN.unsaid : where?.visibility === 'paused' ? WORDS.paused : OWN.hidden;
+  const { where, way, trouble } = seen, shown = where?.shown ?? 'unsaid';
   return <MemberPage name="own" title={WORDS.own} frame={frame} said={way.said} buttons={(shown === 'unsaid' || trouble) && <Button label={WORDS.check_now} waiting={way.pressing ? WORDS.checking : undefined} secondary onPress={() => void press.askAgain(member)} testID="check-now" />}>
-    <Standing kind={shown === 'shown' ? 'success' : 'information'} testID="who-sees">{words}</Standing>
+    <Standing kind={shown === 'shown' ? 'success' : 'information'} testID="who-sees">{press.whoSees(where)}</Standing>
     {trouble && !way.said && <Standing testID="page-old">{OWN.old}</Standing>}
   </MemberPage>;
 }

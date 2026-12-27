@@ -114,7 +114,7 @@ test('no birth detail goes out before the three were shown together, and what go
   const world = await on('birth'), { member, sent } = world, start = sent().length;
   at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland, Oregon' });
   await at.saveBirth(member); assert.equal(sent().length, start, 'without the sheet there is nothing to save');
-  await at.pressBirth(member);
+  await at.pressBirth(member); await quiet();
   assert.deepEqual([sent().length, member.getSeen().way.check], [start, { birth_date: BIRTH.date, local_time: '06:40:00', time_precision: 'known', place_label: 'Portland, Oregon', change: { do: 'birth_input', local_time: '06:40:00', time_precision: 'known', place_label: 'Portland, Oregon' } }]);
   at.keepEditing(member); await at.saveBirth(member); assert.equal(sent().length, start, 'nor once it was closed');
   await at.pressBirth(member); await at.saveBirth(member);
@@ -153,8 +153,9 @@ test('while no age state is held no save goes out, and no request of step 5 give
 test('the number of corrections cannot be read: the form stays open and says so, and so does the page of the date', async () => {
   const { member, account } = await on('birth'), { held } = member.getSeen(), blind = { ...held, limits: undefined };
   assert.deepEqual([at.lacks('birth', blind), at.birthClosed(blind), at.whatItTakes(blind)], [false, false, OWN.corrections_unknown]);
-  account.birth = { input_id: 'x', version: 1, resolution: 'pending', input: { birth_date: BIRTH.date, local_time: '01:02:03', time_precision: 'known', place_label: 'P', timezone_name: null, timezone_provenance: null } };
-  await member.read('birth'); assert.equal(at.birthClosed({ ...member.getSeen().held, limits: undefined }), false);
+  account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: 1, resolution: 'pending', input: { birth_date: BIRTH.date, local_time: '01:02:03', time_precision: 'known', place_label: 'P', timezone_name: null, timezone_provenance: null } };
+  await member.read('birth'); const pending = member.getSeen().held; assert.equal(pending.birth!.resolution, 'pending');
+  assert.deepEqual([at.birthClosed({ ...pending, limits: undefined }), at.birthClosed({ ...pending, limits: { ...pending.limits!, birth_date: { corrections_left: 0 } } }), at.aboutTheDate({ ...pending, limits: undefined })], [false, true, OWN.corrections_unknown]);
 });
 test('with none left the form is closed while the details are `pending` or `resolved`, and open in the four other states; what a save takes is said for each', async () => {
   const { member } = await on('area'), { held } = member.getSeen(), of = (resolution: 'pending' | 'resolved' | 'missing' | 'ambiguous' | 'unsupported' | 'unavailable', left: number) => ({ ...held, birth: { ...held.birth!, resolution }, limits: { ...held.limits!, birth_date: { corrections_left: left } } });
@@ -344,6 +345,114 @@ test('with no change of gender left the answer that is held stands, and the rest
   assert.deepEqual([page(member), account.fields.gender!.value_ids, account.profile!.display_name], ['private_questions', ['woman'], 'New Name']);
 });
 
+// -- What the independent read found ------------------------------------------------------------
+
+test('a save that failed keeps the person on its page with its words, also where the server\'s own page is a later one by then; and one that is held by then needs none', async () => {
+  // Step 5: 6:40 is saved, its answer is lost and so are the readings after it. Then 7:00 meets the version that moved.
+  const five = await on('birth'), { member, server, account } = five, save = async (time: string) => { at.edit(member, { time, precision: 'known', place: 'Portland' }); await at.pressBirth(member); await at.saveBirth(member); };
+  server.upset('api/v1/birth-input', 'lost', 'never'); server.upset('profile/completion', 'never'); await save('6:40 am');
+  assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]);
+  await save('7:00 am');
+  assert.deepEqual([page(member), text(member), account.birth!.input.local_time, at.chosenBirth(member.getSeen()).time], ['birth', OWN.details_changed, '06:40:00', '7:00 am']);
+  // One correction would now be used, and the sheet says so before anything goes out.
+  await at.pressBirth(member); assert.equal(at.whatItTakes(member.getSeen().held), OWN.uses_one); await at.saveBirth(member);
+  assert.deepEqual([page(member), account.birth!.input.local_time], ['area', '07:00:00']);
+  // Step 6: the first area was saved unseen, and another one was chosen.
+  server.upset('profile/area', 'lost', 'never'); server.upset('profile/completion', 'never');
+  at.edit(member, { area: '35620' }); await at.pressArea(member, [{ id: '35620' }]); assert.equal(text(member), OWN.unknown);
+  at.edit(member, { area: '10180' }); await at.pressArea(member, [{ id: '10180' }]);
+  assert.deepEqual([page(member), account.area, text(member)], ['area', '35620', `${OWN.changed} ${OWN.now_holds('Area 35620')}`]);
+  await at.pressArea(member, [{ id: '10180' }]); assert.deepEqual([page(member), account.area], ['photo', '10180']);
+  // A lost answer whose change is held by the reading after it: the person goes on.
+  const six = await on('area'); six.server.upset('profile/area', 'lost'); at.edit(six.member, { area: '35620' }); await at.pressArea(six.member, [{ id: '35620' }]);
+  assert.deepEqual([page(six.member), text(six.member)], ['photo', null]);
+});
+test('details that were saved on another phone while the sheet stood: the person is told, and nothing of theirs goes over them unseen', async () => {
+  const { member, account, sent } = await on('birth'), start = sent().length;
+  at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' }); await at.pressBirth(member);
+  account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: 1, resolution: 'pending', input: { birth_date: BIRTH.date, local_time: '01:02:03', time_precision: 'approximate', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } };
+  await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member), account.birth.input.local_time, sent().length - start], ['birth', OWN.details_changed, '01:02:03', 1]);
+});
+test('the second of two private answers fails: the person stays, and reads what is saved already', async () => {
+  const { member, server, account } = await on('private_questions');
+  at.tickPrivate(member); at.edit(member, { orientation: ['queer'], relationship_status: ['single'] });
+  server.upset('api/v1/profile/fields', answer => answer, answer => answer, answer => answer, ANSWERS.error(409, 'policy_unresolved')); await at.pressPrivate(member);
+  if (account.fields.relationship_status) assert.fail('the case has to fail at the second answer');
+  assert.deepEqual([page(member), text(member)], ['private_questions', `${OWN.unavailable} ${OWN.saved_already(`${OWN.parts.sensitive_consent} and ${OWN.parts.orientation}`)}`]);
+  await at.pressPrivate(member); assert.deepEqual([page(member), account.fields.relationship_status!.value_ids], ['whom_to_meet', ['single']]);
+});
+test('a private consent that was held as the page stood and is taken back elsewhere is not given again without the person\'s own tick', async () => {
+  const { member, account, sent } = await on('private_questions');
+  account.sensitive = { version: 1, state: 'accepted', policy_version: 'consent.sensitive_profile.v1' }; await member.read('sensitive'); assert.ok(at.agreedPrivately(member.getSeen()));
+  at.edit(member, { orientation: ['queer'] }); account.sensitive = { ...account.sensitive, version: 2, state: 'withdrawn' }; const start = sent().length;
+  await at.pressPrivate(member);
+  assert.deepEqual([page(member), text(member), said(member)!.at, sent().length, account.sensitive.state, at.agreedPrivately(member.getSeen())], ['private_questions', OWN.consent_first, 'agree', start, 'withdrawn', false]);
+  at.tickPrivate(member); await at.pressPrivate(member); assert.deepEqual([page(member), account.fields.orientation!.value_ids], ['whom_to_meet', ['queer']]);
+});
+test('"Read the new text" clears the way: ticked beside an answer that is held it goes out alone, and step 4 is saved', async () => {
+  const { member, account, glow } = await on('private_questions');
+  at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); await at.pressPrivate(member);
+  account.sets.orientation = ['queer']; account.preferences.version += 1; glow.catalog.consents.sensitive_profile = { policy_version: 'consent.sensitive_profile.v2', text: 'New.' };
+  await member.read('catalog', 'preferences', 'sensitive'); await at.pressWhomToMeet(member);
+  assert.deepEqual([text(member), at.canReadAnew(member.getSeen())], [OWN.in_the_way('orientation', 'consent'), true]);
+  at.readPrivateText(member); assert.equal(page(member), 'private_questions');
+  at.tickPrivate(member); await at.pressPrivate(member);
+  assert.deepEqual([page(member), account.sensitive!.policy_version], ['whom_to_meet', 'consent.sensitive_profile.v2']);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.sets.orientation], ['birth', ['queer']]);
+});
+test('a mistake at "Change the date" is said there, and the page stays', async () => {
+  const { member, sent } = await on('area'), start = sent().length; at.back(member); at.open(member, 'change_date');
+  for (const [typed, words] of [['', OWN.date_missing], ['February 30, 1994', OWN.no_such_date], [sayDate(BIRTH.date), OWN.same_date]] as const) {
+    at.edit(member, { new_date: typed }); await at.pressNewDate(member);
+    assert.deepEqual([page(member), text(member), said(member)!.at, sent().length], ['change_date', words, 'date', start]);
+  }
+  at.back(member); assert.equal(page(member), 'birth');
+});
+test('a page that the person is on gives way as soon as the server opens an earlier one', async () => {
+  const { member, account } = await on('photo'); await at.addPhoto(member, PHOTO); assert.deepEqual([page(member), member.getSeen().way.at], ['photo', 'photo']);
+  account.birth!.resolution = 'ambiguous'; await member.refresh(); assert.equal(page(member), 'birth');
+});
+test('the sheet of step 5 goes with its page', async () => {
+  const { member, glow } = await on('birth'); at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' }); await at.pressBirth(member);
+  assert.notEqual(member.getSeen().way.check, null);
+  glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await member.refresh();
+  assert.deepEqual([page(member), member.getSeen().way.check], ['consent', null]);
+  at.tick(member); await at.pressConsent(member); assert.deepEqual([page(member), member.getSeen().way.check], ['birth', null]);
+});
+test('what was changed on another phone while the page stood is shown before anything is saved over it: the name, the ages and the genders', async () => {
+  const four = await on('whom_to_meet'), start = four.sent().length;
+  // Each page has read what it shows by the time that it is pressed.
+  await four.member.read(...at.SHOWS.whom_to_meet!);
+  Object.assign(four.account.preferences, { minimum_age: 30, saved: true, version: four.account.preferences.version + 1 }); four.account.sets.gender = ['man'];
+  await at.pressWhomToMeet(four.member);
+  assert.deepEqual([page(four.member), text(four.member), four.sent().length, at.chosenGenders(four.member.getSeen()), at.chosenAges(four.member.getSeen())], ['whom_to_meet', OWN.changed, start, ['man'], { from: '30', to: '' }]);
+  await at.pressWhomToMeet(four.member); assert.deepEqual([page(four.member), four.account.sets.gender, four.account.preferences.minimum_age], ['birth', ['man'], 30]);
+  const three = await on('area'); at.back(three.member); at.back(three.member); at.back(three.member); at.back(three.member); assert.equal(page(three.member), 'about_you');
+  three.account.profile!.display_name = 'From Elsewhere'; three.account.profile!.version += 1; at.edit(three.member, { name: 'Typed Here' }); await at.pressAboutYou(three.member);
+  assert.deepEqual([page(three.member), text(three.member), three.account.profile!.display_name], ['about_you', `${OWN.changed} ${OWN.now_holds('From Elsewhere')}`, 'From Elsewhere']);
+  await at.pressAboutYou(three.member); assert.equal(three.account.profile!.display_name, 'Typed Here');
+});
+test('a held choice of genders with one that Glow no longer offers is named before it is left out', async () => {
+  const { member, account, glow, sent } = await on('whom_to_meet'), start = sent().length;
+  account.sets.gender = ['man', 'non-binary']; const [last] = glow.catalog.gender.values.splice(2, 1); glow.catalog.gender.retired_values.push(last!); await member.read('catalog', 'preferences');
+  await at.pressWhomToMeet(member); assert.deepEqual([text(member), said(member)!.at, sent().length], [OWN.gone, 'genders', start]);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
+});
+test('at "Change the date" with more than one correction left, a date that was changed elsewhere is shown first, and no second press spends another', async () => {
+  const { member, account, sent } = await on('area'); account.corrections = 3; await member.refresh(); at.back(member); at.open(member, 'change_date');
+  account.age = { version: account.age.version + 1, birth_date: '1994-03-03' }; account.birth!.resolution = 'missing'; account.corrections = 2;
+  at.edit(member, { new_date: 'March 4, 1994' }); await at.pressNewDate(member); const start = sent().length;
+  assert.deepEqual([page(member), text(member), account.age.birth_date], ['birth', OWN.date_changed('March 3, 1994'), '1994-03-03']);
+  await at.pressBirth(member); assert.equal(sent().length, start); assert.equal(account.corrections, 2);
+});
+test('a first photo that did not finish before the app was closed, and is finished in the next run: the page that comes once comes then', async () => {
+  const world = await on('photo'), { server, glow } = world; server.upset('photo-upload', 'never'); await at.addPhoto(world.member, PHOTO);
+  const { member } = await world.open(); assert.deepEqual([page(member), member.getSeen().where!.signUpOver], ['photo', true]);
+  await at.addPhoto(member, { ...PHOTO, selectionId: 'again' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); await at.pressPhoto(member); glow.work(); await at.askAgain(member);
+  assert.equal(page(member), 'ready');
+});
+
 // -- Photos, the waiting page, and "once" --------------------------------------------------------
 
 test('a photo that did not finish is tried again in its own place, also as the same picture, and one that was not approved gives way to another', async () => {
@@ -354,7 +463,9 @@ test('a photo that did not finish is tried again in its own place, also as the s
   await at.pressPhoto(member); assert.equal(text(member), WORDS.did_not_finish);
   await at.addPhoto(member, PHOTO, first!.asset_id);
   assert.deepEqual([text(member), at.livePhotos(member.getSeen().held).map(({ state }) => state), account.photos.length], [null, ['quarantined'], 2]);
+  assert.equal(at.aboutThePhotos(member.getSeen().held), null);
   glow.work(undefined, 'rejected'); await at.askAgain(member);
+  assert.equal(at.aboutThePhotos(member.getSeen().held), WORDS.was_not_approved, 'said to whoever comes to the step');
   await at.pressPhoto(member); assert.deepEqual([page(member), text(member)], ['photo', WORDS.was_not_approved]);
   await at.removePhoto(member, at.livePhotos(member.getSeen().held)[0]!.asset_id);
   assert.deepEqual([page(member), at.livePhotos(member.getSeen().held), text(member)], ['photo', [], null]);
@@ -391,6 +502,15 @@ test('birth details that gave no chart lead back from the waiting page to step 5
   account.birth!.resolution = 'resolved'; glow.work(); await at.askAgain(member); assert.equal(page(member), 'ready'); at.leaveReady(member);
   assert.equal((await member.save({ do: 'visibility', action: 'pause' })).kind, 'saved');
   account.birth!.resolution = 'pending'; await member.refresh(); assert.equal(page(member), 'own');
+});
+test('who sees the profile is said only once the server has said it: neither after a pause whose answer was lost and could not be asked for', async () => {
+  const { member, server } = await on('photo'); await STEPS.photo(member);
+  const world = memberWorld(), shown = (await world.visible()).member, says = (one: Member) => at.whoSees(one.getSeen().where);
+  assert.deepEqual([says(shown), at.whoSees(null), page(member)], [WORDS.shown, OWN.unsaid, 'waiting']); server.away = false;
+  world.server.upset('profile/visibility', 'lost'); world.server.upset('profile/completion', 'never'); await shown.save({ do: 'visibility', action: 'pause' });
+  assert.deepEqual([says(shown), shown.getSeen().where!.visibility, page(shown)], [OWN.unsaid, 'visible', 'own'], 'the old word stands in `visibility`');
+  await at.askAgain(shown); assert.equal(says(shown), WORDS.paused);
+  assert.equal(at.whoSees({ ...shown.getSeen().where!, visibility: 'incomplete' }), OWN.hidden);
 });
 test('a restricted or removed account has one page, from wherever it was', async () => {
   for (const visibility of ['restricted', 'removed'] as const) {

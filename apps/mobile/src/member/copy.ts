@@ -75,7 +75,7 @@ export const OWN = {
   parts: { profile: 'your name', looking_for: 'what you are looking for', gender: 'your gender', sensitive_consent: 'your consent', orientation: 'your sexual orientation', relationship_status: 'your relationship status', filters: 'the ages', preferences: 'the genders' },
   // -- step 1, and a date anywhere
   date_hint: 'The month, the day and the year with four digits.', says_date: (date: string) => `${date}.`, date_missing: 'Your birth date is missing. Enter it to go on.', date_unclear: 'Glow cannot read that as a date. Write the month, the day and the year with four digits.', no_such_date: 'No calendar has that date. Check the day and the month.',
-  date_held: 'Glow has your birth date. Step 5 has the way to change it.', date_again: 'Glow needs your birth date again.',
+  date_held: 'Glow has your birth date. Step 5 has the way to change it.', date_again: 'Glow needs your birth date again. That uses a correction.',
   corrections_unknown: 'Glow cannot tell right now how many corrections you have left. A change may use the last one.',
   consent_given: 'You have agreed to this.',
   // -- step 2, and 3
@@ -94,7 +94,7 @@ export const OWN = {
   together: (date: string, time: string, about: boolean, place: string) => `${date}, ${about ? 'about' : 'at'} ${time}, in ${place}.`,
   many_left: (n: number) => `You have ${n} corrections left.`, correct_many: (n: number) => `Once you save them, you can correct them ${n} times yourself.`, correct_never: 'Once you save them, only Glow support can change them.', uses_one: 'This uses your one correction. After this, only Glow support can change them.', uses_one_of: (n: number) => `This uses 1 of your ${n} corrections.`,
   under_18_ends: 'A date under 18 ends the age check.', details_closed: 'You have used your correction, so these stay as they are. Glow support can help with this.',
-  same_date: 'That is the date Glow has already. Enter another one, or go back.', date_changed: (date: string) => `Your birth date was changed since you saw it. It is ${date} now, and nothing was sent. Check all three, then save again.`, details_changed: 'Your birth details were changed since you saw them. Check all three, then save again.',
+  same_date: 'That is the date Glow has already. Enter another one, or go back.', date_changed: (date: string) => `Your birth date was changed since you saw it. It is ${date} now. Check your details, then save again.`, details_changed: 'Your birth details were changed since you saw them. Check all three, then save again.',
   limit: 'That did not save, because you have used your correction. Glow support can help with this.',
   // -- step 6
   one_area_fits: '1 area fits.', first_areas: (n: number) => `The first ${n} are shown.`, area_gone: 'That area is no longer offered. Choose another one.',

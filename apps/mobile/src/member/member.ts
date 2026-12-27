@@ -355,15 +355,22 @@ export class Member {
 
   // -- What a page saves with one press ----------------------------------------------------------
 
-  /** Several changes, one after another. The first that is not saved ends it, and what was saved before it stands: `told` hears of each. */
-  async #each(person: object | null, before: readonly Thing[], changes: readonly ((held: Held) => Exclude<Change, { do: 'request_upload' }> | null)[], told?: Told): Promise<Outcome> {
+  /**
+   * Several changes, one after another. The first that is not saved ends it, and what was saved before it stands: `told` hears of each.
+   * `saw` gives each thing that the page shows beside what is asked for in its place. One that was changed elsewhere since the press,
+   * to something that is not asked for, is shown first, and nothing is sent (D5): what is read here would else be written over unseen.
+   */
+  async #each(person: object | null, before: readonly Thing[], saw: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], changes: readonly ((held: Held) => Exclude<Change, { do: 'request_upload' }> | Outcome | null)[], told?: Told): Promise<Outcome> {
+    const { held } = this.#state, was = before.every(thing => held[thing] !== undefined) ? saw(held) : null;
     const read = await this.#reading(person, before);
     if (read !== 'read' && read !== 'signed_out') return { kind: 'unread' };
+    if (this.#person === person && was && saw(this.#state.held).some(([now, asked], at) => ![was[at]![0], asked].some(each => JSON.stringify(each) === JSON.stringify(now)))) return { kind: 'changed', gone: [] };
     for (const make of changes) {
       // What is held now is somebody else's, or nobody's.
       if (this.#person !== person) return SIGNED_OUT;
       const change = make(this.#state.held);
       if (!change) continue;
+      if ('kind' in change) return change;
       const { outcome } = await this.#send(person, change);
       if (outcome.kind !== 'saved') return outcome;
       told?.(change);
@@ -373,14 +380,14 @@ export class Member {
   /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
   saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }, told?: Told): Promise<Outcome> {
     const field = (name: Field, value_ids: readonly string[]) => ({ fields }: Held): Change & { do: 'profile_field' } | null => holds(fields, name, value_ids) ? null : { do: 'profile_field', field: name, value_ids };
-    return this.#each(this.#person, ['profile', 'fields'], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)], told);
+    return this.#each(this.#person, ['profile', 'fields'], ({ profile, fields }) => [[profile?.display_name, display_name], [fields?.looking_for.value_ids, looking_for], [fields?.gender.value_ids, gender]], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)], told);
   }
-  /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). */
-  savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string; orientation?: readonly string[]; relationship_status?: readonly string[] }, told?: Told): Promise<Outcome> {
+  /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). `policy_version` is null for a page on which the person ticked nothing, since a consent was held: if that is gone by now, no other is given for them. */
+  savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string | null; orientation?: readonly string[]; relationship_status?: readonly string[] }, told?: Told): Promise<Outcome> {
     const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [{ do: 'profile_field', field, value_ids } as const] : []);
     if (answers.length === 0) return Promise.resolve(SAVED);
     // What is held already is left out. The consent is not: whoever chose an answer beside a new text has accepted that text, also when no answer is left to send.
-    return this.#each(this.#person, ['sensitive', 'catalog', 'fields'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => ({ fields }: Held) => holds(fields, answer.field, answer.value_ids) ? null : answer)], told);
+    return this.#each(this.#person, ['sensitive', 'catalog', 'fields'], ({ fields }) => answers.map(({ field, value_ids }) => [fields?.[field].value_ids, value_ids]), [held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => ({ fields }: Held) => holds(fields, answer.field, answer.value_ids) ? null : answer)], told);
   }
   /**
    * Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read
@@ -389,7 +396,7 @@ export class Member {
    * `everyone` are other sets that stood in the way, and that the person has put back at everyone.
    */
   saveWhomToMeet({ minimum_age, maximum_age, genders, everyone = [] }: { minimum_age: number; maximum_age: number | null; genders: readonly string[]; everyone?: readonly Field[] }, told?: Told): Promise<Outcome> {
-    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [() => ({ do: 'filters', minimum_age, maximum_age }), () => ({ do: 'preferences', sets: { ...Object.fromEntries(everyone.map(field => [field, [ALL]])), gender: genders } })], told);
+    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], held => [[held.filters && [held.filters.minimum_age, held.filters.maximum_age], [minimum_age, maximum_age]], [heldSets(held)?.gender, genders]], [() => ({ do: 'filters', minimum_age, maximum_age }), () => ({ do: 'preferences', sets: { ...Object.fromEntries(everyone.map(field => [field, [ALL]])), gender: genders } })], told);
   }
 
   // -- Photos ------------------------------------------------------------------------------------
