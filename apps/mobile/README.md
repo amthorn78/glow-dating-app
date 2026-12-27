@@ -1,6 +1,6 @@
 # Glow native development foundation
 
-An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** sign-up, the mailed code, sign-in, recovery and sign-out against Glow's own server ("The account journey" below). Its client goes further than its screens: every request up to a profile that shows ("A member's own way" there). Nothing is served to anyone.
+An iOS/Android Expo Router application with fixture account/onboarding, profile/preferences/visibility, private media, bounded discovery and like/pass/match/unmatch journeys. This is an isolated development preview, not a usable dating service. All people and credentials are fictional. Media and interaction commands use in-memory substitutes; no photo reaches a real provider. Interactions, messaging, provider uploads and HDE connections remain unavailable. **One journey is real, in development and test only:** the account, and from there the seven steps of sign-up to a profile that shows, against Glow's own server ("The account journey" below). On a phone it stops at the photo. Nothing is served to anyone.
 
 ## Reproduce
 
@@ -38,8 +38,8 @@ Use `http://10.0.2.2:8000` for the Android emulator's host loopback. A physical 
 - `src/interactions`: current-session fixture commands, immutable-receipt retry, committed consumption, participant-scoped matches and revocation. The Python domain remains authoritative; this presentation substitute follows shared contract cases.
 - `src/chat`: P06.2 C2's conversation list, conversation and composer on an in-process chat fixture behind the `ChatTransport` interface, with the generated validators as the boundary. No network client, API URL, socket or provider package; see the P06.2 C2 walkthrough below.
 - `src/config/development.ts`: the two development modes and origin validation.
-- `src/api` and `src/account`: the client of Glow's own server, the custody of a sign-in and the six screens of `server` mode; see "The account journey" below.
-- `src/member` and `src/areas`: what the app remembers of a member on that server, the step they are at, what they ask for, and the list of home areas. No screen uses them yet; see "A member's own way" below.
+- `src/api` and `src/account`: the client of Glow's own server, the custody of a sign-in and the screens before one in `server` mode; see "The account journey" below.
+- `src/member` and `src/areas`: what the app remembers of a member on that server, the step they are at, what they ask for, their pages, and the list of home areas; see "A member's own way" below.
 - `app.config.ts` and `src/app/_layout.tsx`: build-config and runtime development guards; the layout's predicate is `src/config/release-guard.ts`, so a unit test covers it.
 
 Recommended and broader discovery use finite queues with accessible browsing controls, explicit refresh and honest exhaustion. Each mode preserves its own progress; switching modes does not reset it. Browsing records no like or pass, and no chat action is available. Portraits are synthetic placeholders, not real people. The colours, text styles, logo and icons are the brand's, which Nathan has approved tentatively (BD-12); see "The look" below.
@@ -62,14 +62,14 @@ The file's header names the commit, the source's SHA-256 and its own body's, so 
 |---|---|---|
 | `assets/fonts/DMSans_*.ttf` (400, 600, 700) | npm `@expo-google-fonts/dm-sans` 0.4.2 | SIL Open Font License 1.1, `DMSans-OFL.txt` |
 | `assets/fonts/Nunito_800ExtraBold.ttf` | npm `@expo-google-fonts/nunito` 0.4.2 | SIL Open Font License 1.1, `Nunito-OFL.txt` |
-| Five icons in `src/components/vectors.tsx` | npm `lucide-react-native` 1.96.0, the vectors alone | ISC, and MIT for three of them, `assets/icons/LICENSE.txt` |
+| Ten icons in `src/components/vectors.tsx` | npm `lucide-react-native` 1.96.0, the vectors alone | ISC, and MIT for eight of them, `assets/icons/LICENSE.txt` |
 | The logo, `src/components/logo-shapes.ts` | `amthorn78/glow-docs` at `663db49`, `docs/brand/logo/candidates/Glow_Horizontal_Outlined_White.svg` | Glow's own; no other form of it is in this repository (OD-107) |
 
 The font and icon packages are not dependencies. `react-native-svg` draws the logo, the icons and the field behind a missing portrait. It has native code, so a phone needs a new development build. The rendered cases are in `rendered/look.spec.ts`; no phone has shown any of this yet (P09.2). Hashes and checks are in the [AC1-A record](../../docs/testing/evidence/2026-12-25-ac1-a-look.md).
 
 ## The account journey (`server` mode)
 
-`EXPO_PUBLIC_GLOW_MODE=server`, with the origin of a development server in `EXPO_PUBLIC_GLOW_API_BASE_URL`, mounts a second root (`src/account/root.tsx`): six screens, on `/`, `/account`, `/verify`, `/recovery` and `/reset-password`, and no sample back-end. One screen is open at a time, and the step the person is at says which (`src/account/routes.ts`). Every other address is closed, and a link from outside opens `/`.
+`EXPO_PUBLIC_GLOW_MODE=server`, with the origin of a development server in `EXPO_PUBLIC_GLOW_API_BASE_URL`, mounts a second root (`src/account/root.tsx`): the pages before an account and account entry on `/account`, the mailed code on `/verify`, recovery on `/recovery` and `/reset-password`, and every page of a signed-in person on `/`. There is no sample back-end. One screen is open at a time, and the step the person is at says which (`src/account/routes.ts`). Every other address is closed, and a link from outside opens `/`.
 
 | Module | What it does |
 |---|---|
@@ -77,11 +77,11 @@ The font and icon packages are not dependencies. `react-native-svg` draws the lo
 | `src/api/sign-in-answers.ts` | The closed decoder of the sign-in service's answers. Glow's own routes go by the generated validators |
 | `src/account/vault.ts`, `phone-store.ts` | Secure storage: `glow.session.1` to `.4`, each open or waiting to end, and `glow.code`. A write that fails is wanted still |
 | `src/account/sessions.ts` | One refresh at a time, stored before it is used; a sign-out that only the server's refusal of the refresh token finishes |
-| `src/account/account.ts`, `copy.ts` | Each step, and what a screen says after each answer |
+| `src/account/account.ts`, `copy.ts` | Each step, and what a screen says after each answer. The welcome and how it works open for a start with no session and no code, and once passed not again in that run |
 
 The client imports no React Native. It is given its request function, its secure store, its clock and the news that the app is in front, so Node's test runner runs all of it (`src/api/*.test.ts`, `src/account/*.test.ts`). On the web, which is the harness alone, a stand-in in memory takes the place of secure storage (`secure-store.web.ts`), so a reload signs out.
 
-### A member's own way (AC2-A; no screen yet)
+### A member's own way (AC2-A and AC2-B)
 
 `createClient` gives a third thing beside the account and the sessions: `member`, one store in memory alone. [AC2's brief](../../docs/planning/ac2-onboarding-to-a-visible-profile.md), D3 to D12, is its specification.
 
@@ -96,21 +96,36 @@ The client imports no React Native. It is given its request function, its secure
 | `src/areas/` | The 925 home areas, generated from the server's file by `node scripts/area-list.mjs`, their names as they are shown, and the search |
 | `src/api/upload.ts` | A photo's bytes, by one grant: `sent`, `refused` or `no_answer`. Its one form is for development; the real store's adapter takes its place (P11) |
 
+**The pages** (AC2-B) are the brand's drawings: `interface.md` 0.4 in `amthorn78/glow-docs`, sections 4.1 to 4.7.
+
+| Module | What it does |
+|---|---|
+| `src/member/way.ts` | Which page is open, by `where` alone, and what is remembered of one person in one run: the answer of step 2 before it is saved, a page passed over, a way back, what was typed, and whether the page that comes once has come. It is in the store (`getSeen`), and goes the moment that the session does |
+| `src/member/press.ts` | What each page needs and shows, and what each of its buttons does. One press at a time. No React Native in it, so Node's tests hold what goes out |
+| `src/member/typed.ts` | How a date, a time and an age are read as they were typed, and said back in words |
+| `src/member/copy.ts` | Every line: the brand's (`WORDS`), and those written here (`OWN`) |
+| `src/member/screens.tsx`, `parts.tsx` | The pages and their frame |
+
+- **A birth detail goes out only after the page has shown it back:** a date in words under its field, and the time and the place together with the date on a sheet. What the sheet showed is what is sent. A date is given only at the first step and at "Change the date".
+- **A person can always sign out,** on every page and while something is being saved. "Back" sends nothing.
+- **The member's own page is not built** (AC2-C). Until then a step that is open opens in its place, and with none open a plain page says whether others see the profile.
+- **On a phone the way stops at the photo,** and the page says so: only the harness's web pages can choose one (P09.2).
+
 - **The same change asked for again,** after no answer, an answer that cannot be read or `unavailable`, is the same command, with the same key and the same bytes. The same fields are the same change, in whatever order they come. A changed one is another command, and takes the place of the one before it of its kind; each chosen photo has a place of its own. Birth details that left the date alone are made anew once that date has changed. To a command that it knows the server answers with what is held now, so a repeat is `saved` only if that is what was asked for, and `changed` otherwise. After a restart nothing is sent again.
 - **After an answer that does not tell what came of a change,** for each of the eight kinds that can move who sees the profile, `where.shown` is `unsaid`, and the app reads the thing and completion at once. Only that reading, or a later one of completion, says one of the two again.
 - **Before each save of the birth details that leaves the date alone,** one that gives no date or the one that was held at the press, the store reads the age state, since no version protects the date. If the date is another one, or none was held at the press, nothing is sent: the details, the change limits and completion are read too, and the outcome is `changed`. If it cannot be read, nothing is sent either: the outcome is `unread`, or `unknown` where the same save had gone out before without an answer that tells.
 - **A change waits only for what it is made from** (DM-138). Each kind names in its rule what it can go out `without`: the change limits for a birth date, the birth details and a profile field, the private consent for a private field, and the catalog for a consent. Nothing of that is asked for before the save or holds it back, so a date under 18 ends the pass, and a consent is taken back, whatever cannot be read. It is read again afterwards, also after an answer that does not tell and after `stale_version`.
 - **After `stale_version`** the app sends one new command by itself, only where nothing that the person saw has changed, and never for a birth detail or a consent.
-- **Three pages save several things with one press:** `saveAboutYou`, `savePrivateAnswers` and `saveWhomToMeet`. The first that is not saved ends it, and what was saved before it stands. Pressing again leaves out what is held already, but for step 4, which sends the ages again, and for the private consent, which goes first whenever the accepted text is not the present one. Step 4 saves everyone only for a page that asks for everyone.
+- **Three pages save several things with one press:** `saveAboutYou`, `savePrivateAnswers` and `saveWhomToMeet`. What the page shows is read once more first. If it was changed elsewhere since the press, to something that is not asked for either, nothing is sent and the outcome is `changed`. The first that is not saved ends it, and what was saved before it stands. Pressing again leaves out what is held already, but for step 4, which sends the ages again, and for the private consent, which goes first whenever the accepted text is not the present one. Step 4 saves everyone only for a page that asks for everyone.
 - **What became of a photo** is told by the photos, read after its upload. `addPhoto(selection, instead)` removes `instead` only if it did not finish or was not approved, by a reading right before.
 
 **Two runs against the real server,** the proof's `composed-serve` on a throwaway database; [local development](../../docs/operations/local-development.md) has the commands, and App journey checks runs both in CI. Neither is part of `npm test`.
 
 - **`npm run test:journey`** shows what a page cannot, in two files that share one process, since the server counts sign-ups by the machine's address. `journey/client.test.ts`: a restart, 300 seconds by the app's clock, a lost answer, ten requests at once, a sign-out that finishes later, and a stop at each point of a sign-in, a refresh and a sign-out. `journey/member.test.ts`: two made-up members from sign-up to a profile that shows, with a new start after each step, and then each change, limit and consent, lost answers, and the photo's way in. The job fails if its summary counts a case as skipped or as not run. It takes about two minutes, one of them the wait for a grant to run out.
-- **`npm run test:journey:browser`** walks the six screens in Chromium, with every other address closed, what is said after each answer, and the layout at 320 points with text at 200%. `playwright.journey.config.ts` is its configuration.
+- **`npm run test:journey:browser`** walks the pages in Chromium, from the welcome to a profile that is ready: each step again after a sign-in, each of the four answers, a birth date that is refused or changed, what is said after each answer, every other address closed, and the layout at 320 points with text at 200%. `playwright.journey.config.ts` is its configuration.
 - **`npm run test:journey:bundles`** reads the exports made in `server` mode: both phones' have the phone's secure store, and not the stand-in.
 
-**Not proven:** a phone, on which nobody can choose a photo yet either. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's copy pass's, with a few of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) lists them.
+**Not proven:** a phone, on which nobody can choose a photo yet either. Secure storage, filling a password or a code, coming back from the background and a real network are P09.2's, as is an app that is installed again and finds an old entry. The words are the brand's, with some of the same voice that it lacks; the [AC1-B record](../../docs/testing/evidence/2026-12-25-ac1-b-account.md) and the [AC2-B record](../../docs/testing/evidence/2026-12-27-ac2-b-way-in.md) list them.
 
 ## Release exclusion and verification
 

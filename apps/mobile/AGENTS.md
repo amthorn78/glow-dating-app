@@ -1,6 +1,6 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
-Also follow the repository-root `AGENTS.md`. This app is a development-only preview, on fixtures or, for the account journey alone, against Glow's own development server; this directory's `README.md` has the walkthroughs and verified limits.
+Also follow the repository-root `AGENTS.md`. This app is a development-only preview, on fixtures or, for the account and the way in to a profile that shows, against Glow's own development server; this directory's `README.md` has the walkthroughs and verified limits.
 
 ## Expo has changed — do not trust your training data
 
@@ -24,7 +24,7 @@ EXPO_OFFLINE=1 npm run check:expo          # SDK compatibility against the insta
 EXPO_OFFLINE=1 npm run export:development  # development JS bundles in .work/native-export
 npm run test:rendered                      # fixture journeys rendered in Chromium (Playwright)
 npm run test:journey                       # the client against Glow's own server, without a browser (README, "The account journey")
-npm run test:journey:browser               # the six account screens on that server, in Chromium
+npm run test:journey:browser               # the pages on that server, from the welcome to a profile that is ready, in Chromium
 ```
 
 - `start`, `android`, `ios`, `check:expo` and `export:development` run `scripts/development.mjs`. It supplies `GLOW_APP_ENV=development` and `EXPO_PUBLIC_GLOW_MODE=fixture`, takes `EXPO_PUBLIC_GLOW_MODE=server` instead when it is set, and refuses any other value. `app.config.ts` rejects Expo CLI runs without them, so use the npm scripts rather than calling Expo directly.
@@ -58,7 +58,7 @@ No EAS project, signing identity, store submission or over-the-air update is con
 
 ## The two modes
 
-- **`fixture`** is the default: every screen, on samples inside the app. **`server`** is the account journey, on six screens, against Glow's own server. It has no sample: nothing that `src/account/root.tsx` or its screens import may reach one, and a new file in `src/app` goes into `src/account/routes.ts` as open or closed. Tests hold both.
+- **`fixture`** is the default: every screen, on samples inside the app. **`server`** runs against Glow's own server: the pages before an account, the account, the seven steps of sign-up, and the ones after them until the member's page is built. The pages of a signed-in person all stand on `/`, and the server's answer alone chooses one (`src/member/way.ts`). It has no sample: nothing that `src/account/root.tsx` or its screens import may reach one, and a new file in `src/app` goes into `src/account/routes.ts` as open or closed. Tests hold both.
 - **A sign-in is kept in the phone's secure storage and nowhere else** (AC1's brief, D7). Never log a token, a password, a code or an email address, or put one in a URL, an error or a test's output.
 
 ## Rules
