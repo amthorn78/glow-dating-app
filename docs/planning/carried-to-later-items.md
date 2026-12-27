@@ -246,6 +246,7 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 - **The page that offers the rest once,** and a choice that Glow has changed while its page was open (F13), each need a rule on the page.
 - **"Show me" pages give no set that the server refuses** (F13): none that is empty, no value twice, and "everyone" alone or not at all.
 - **For AC2-C, where a consent is taken back,** the page takes the version of its text from the consent that is held, and not from the catalog (DM-138).
+- **For AC2-C, if a page gives a birth date among the details:** `birth_input` with a date still waits for the age state, as DM-138 names only the limits. AC2-B gives a date at the age check alone ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)).
 - **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
 - **From C1** (27 December 2026; the same record, "C1"):
   - **the waiting page says when Glow cannot be reached, and offers to ask again.** After two token refreshes with no answer nothing goes out by itself until the person asks or the app comes back to the front. What D3 is to say of it goes to the Dev Manager with C1;
