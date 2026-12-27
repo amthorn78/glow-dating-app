@@ -382,8 +382,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-24 | 26 Dec 2026 | accuracy | The text sent to the scorer for C2's delta review said nine files of tests and cases. There are ten: the count was made after the text was sent. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
 | AM18-25 | 26 Dec 2026 | completeness | DM-134 proposed four more measuring runs and a rule to judge them, and had tried neither. By chance alone the rule is met about every second time, and it asks for a quarter more time where SV2-S adds at most 4 statements to 26. Beside PF02-R56, whose rule says nothing of this | Dev Manager 10, DM-134 (BU2) |
 | AM18-26 | 27 Dec 2026 | accuracy | The manager's verification of SV2-S C2 said that no sentence of it says more than the code. Three do: the proof's README ("in each place"), a case's docstring ("answers, sets and priorities") and two comments on the four refused changes. Breaks PF02-R54, a repeat | C2's delta review, N2, N4 and N5 |
+| AM18-27 | 27 Dec 2026 | accuracy | The text sent to the scorer for M10 says about 80 files. By the owned paths they are about 60, counted after the text was sent. The same as AM18-24, a day later, with its prevention written down. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
 
 ## App Manager 18
+
+### AM18-27 — The same count, sent before it was made (accuracy)
+
+- **What happened:** the manager wrote M10's text for the scorer from its notes, and counted the files by the owned paths a minute later. AM18-24's prevention says to count first.
+- **Caught by:** the manager, on writing the prompt's header.
+- **Effect:** none on the choice of a session. The reading for M10 was made with 80 for 60, stands as made, and is noted beside it.
+- **Correction:** the note in the prompt's header and in the uses row.
+- **Prevention:** PF02-R53 stands. The text for the scorer is written after the prompt and not before it, with each number copied from the output that counted it.
 
 ### AM18-26 — "No sentence was found" was not a list of the sentences read (accuracy)
 

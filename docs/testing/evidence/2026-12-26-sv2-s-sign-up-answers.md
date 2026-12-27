@@ -428,11 +428,11 @@ App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line,
 | The missing test of D4 for a set of the member's own | **Carried** to the next change to `test_sign_up_offline.py`: the code is right, no acceptance check rests on it, and it is no security boundary. The review is asked to judge that |
 | Files read in part, and commands outside the empty environment | Noted. No forbidden name was present, and no value was read |
 
-**Next:** the pull request's run and Codex; [the exact-head review](../../ephemeral/2026-12-26-sv2-s-review-prompt.md), revision 2, on this head.
+**Next:** the pull request's run and Codex; [the exact-head review](https://github.com/amthorn78/glow-dating-app/blob/e7f47545ef4b604261f1b3384f36073b9f8c30f8/docs/ephemeral/2026-12-26-sv2-s-review-prompt.md), revision 2, on this head.
 
 ## Exact-head review of SV2-S (26 December 2026)
 
-- **The review:** an independent session in Nathan's Codex environment, from [the review prompt](../../ephemeral/2026-12-26-sv2-s-review-prompt.md)'s revision 2 at `d0045b2`, of code head `f091ff7`. **Verdict: changes requested,** with one blocking finding, five that should be fixed, and nits. Start gate and classification passed.
+- **The review:** an independent session in Nathan's Codex environment, from [the review prompt](https://github.com/amthorn78/glow-dating-app/blob/e7f47545ef4b604261f1b3384f36073b9f8c30f8/docs/ephemeral/2026-12-26-sv2-s-review-prompt.md)'s revision 2 at `d0045b2`, of code head `f091ff7`. **Verdict: changes requested,** with one blocking finding, five that should be fixed, and nits. Start gate and classification passed.
 - **Where its report is:** at Nathan's word it is in the private repository `amthorn78/glow-docs`, `6ef5a5b`, branch `docs/20261226-glow-app-sv2-s-review`. It asks to stay there, so nothing is quoted from it here. Two nits on `main` are held on a private Notion page under SV2-S's row until DM-133 says whether they may be written in public.
 - **What it found right:** correction C1, against each row of DM-132's table; one step and one transaction; the owner's read; D4, in the manager's missing case too; a profile without words; both migrations, with their two looks; and the contract's change.
 - **What it ran:** the API's 1131 tests, the proof's 528, the contract's 66 and 1177 and the app's 853; the profile and discovery suites whole on PostgreSQL 17.11, 121 and 81; the composed suite twice, 55 of 56 each time (R1); fifteen changed copies, each caught, and a sixteenth, the manager's known one, that is not; 9,300 steps of made-up members against its own model of the rules; and nine more pairs of commands at once.
@@ -461,7 +461,7 @@ App Manager 18 read C1's whole change at its code head, `f091ff7`, line by line,
 | Limits | "At launch" goes into D8. A page filled in on one phone while another changes the answer is carried to AC3 |
 | Two nits on `main` | May be public (BT8). **One:** the value scans can still count a clean run, where a held date's eight digits are the first eight characters of a random identifier, one chance in 2 to the power of 32 for one date and one identifier. A stated limit, with no change. **Two:** `Preferences.policy_version` also moves with a save of the filters, and does not move when the sensitive-fields consent is taken back. The data model says so from this batch on, and the model's comment with C2 |
 
-**Next:** [correction C2](../../ephemeral/2026-12-26-sv2-s-c2-prompt.md), and its delta review.
+**Next:** [correction C2](https://github.com/amthorn78/glow-dating-app/blob/e7f47545ef4b604261f1b3384f36073b9f8c30f8/docs/ephemeral/2026-12-26-sv2-s-c2-prompt.md), and its delta review.
 
 ## C2: an answer keeps its place, and a clearing before the first answer stays (26 December 2026)
 
@@ -648,7 +648,7 @@ App Manager 18 read C2's whole change at its code head, `ebe5e74`, line by line,
 | The schema's 50 main answers, and 50 finer ones beside each, now count every answer ever named | A stated limit. No launch value is near it |
 | Files read in part, and commands outside the empty environment | Noted. No forbidden name was present, and no value was read |
 
-**Next:** the pull request's run and Codex; [the delta review](../../ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md).
+**Next:** the pull request's run and Codex; [the delta review](https://github.com/amthorn78/glow-dating-app/blob/e7f47545ef4b604261f1b3384f36073b9f8c30f8/docs/ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md).
 
 ## The ten measuring runs of the concurrency case (R1; 26 December 2026)
 
@@ -679,7 +679,7 @@ The review's own session made them in Nathan's Codex environment, by DM-133's BT
 
 ## Delta review of SV2-S C2 (27 December 2026)
 
-- **The review:** an independent session, from [the review prompt](../../ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md)'s revision 1 at `a6fd6a7`, of code head `ebe5e74`. **Verdict: approve with nits.** No finding is blocking or should be fixed, and none falls in a correction class. Start gate, classification and the count of 48 lines passed. It names no defect that is already on `main`.
+- **The review:** an independent session, from [the review prompt](https://github.com/amthorn78/glow-dating-app/blob/e7f47545ef4b604261f1b3384f36073b9f8c30f8/docs/ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md)'s revision 1 at `a6fd6a7`, of code head `ebe5e74`. **Verdict: approve with nits.** No finding is blocking or should be fixed, and none falls in a correction class. Start gate, classification and the count of 48 lines passed. It names no defect that is already on `main`.
 - **B1, S1, S2 and S3 are closed on this head,** by its own runs:
   - **the rule:** 180 random chains of publications, 2,536 versions taken and 924 refused for a place, 115,443 pairs of made-up members compared, and no fault. The same walk finds 2,420 faults without the rule, and 41 clearings given back without S2's line;
   - **two publications at once:** the second waited for the first each time, and was then judged against it;
@@ -699,3 +699,18 @@ The review's own session made them in Nathan's Codex environment, by DM-133's BT
 | N6 | With `profile.narrowing` switched off for "looking for", people with different main answers are shown to each other. That is the switch's design (OD-60), and older than C2. The guide did not say so beside the starting points | **The guide says it,** from this commit on. Carried to P07's page for the setting, and to the next consultation: whether "looking for" should keep that switch, now that it decides who meets whom |
 
 **With it DM-134's terms hold** (BU6): the review approves, and nothing but Markdown has changed since `ebe5e74`. **Next:** the merge of pull request 77.
+
+## The merge of PR77: SV2-S is closed (27 December 2026)
+
+- **PR77** merged into `main` at `e7f4754` on 27 December 2026, 02:07:29 UTC, with the expected head `bf57eb1` pinned. `main`'s tree equals that head's, whose non-Markdown paths equal the code head `ebe5e74`.
+- **Its terms held** (DM-134, BU6; the manager workflow, step 7):
+  - C2's delta review approved, with nits, none in a correction class, and nothing but Markdown came after `ebe5e74`;
+  - after `a6fd6a7`, the Dev Manager's read, came only its report and words, their dispositions, the review's record, two sentences in guides, and the mistakes log with its places in PF02;
+  - PR run 52040617491 on `bf57eb1`, first attempt: fourteen of fourteen jobs, "Application checks passed". The concurrency run: 862 writes, no statement ended;
+  - **Codex** read the final head once the draft was marked ready: its code review completed on `bf57eb1` at 02:04:28 UTC with no findings;
+  - the merge pinned the head.
+- **`main`'s push run** 52042229691 on `e7f4754`, first attempt: success, fourteen of fourteen jobs, "Application checks passed" (02:17:06 UTC).
+- **The branch cleanup** (run 52042229720) deleted exactly the three merged session branches: `claude/great-volta-0zkdsu` (`5d8b29a`), `claude/gallant-albattani-nspfmz` (`e58db96`) and `claude/bold-pasteur-4545cx` (`8df2a31`). It kept `main`, the four branches on `KEEP` and the unmerged `revert-62-…`.
+- **Pruned,** their links pinned at `e7f4754`: the five prompts of SV2-S, its two corrections and their reviews, and the consultations DM-131 to DM-134.
+- **What SV2-S leaves,** each with its home in the carried-items file: the screens (AC2, AC3); the console's page for the starting points, and what it says of narrowing (P07); why the concurrency run waits for locks (M11); and the nits of the reviews (the next change to each file).
+- **Next:** M10, the app's move to Python 3.14 (OD-118), and beside it AC2's brief, revision 3.
