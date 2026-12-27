@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; M10 is merged, and the setup script's paste is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; AC2-A's prompt is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,15 +19,14 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan | The new setup script, pasted into `Glow app` and `Glow App - No Stream` | AC2-A's prompt waits. If he says to go on, its session builds the toolchain itself |
+| App Manager 18 | Nathan, then its session | [AC2-A](../ephemeral/2026-12-27-ac2-a-prompt.md), the client | Nothing until his words |
 
 ## Next actions
 
-1. **Nathan pastes [the setup script](../../scripts/bootstrap-toolchain.sh)** (SHA-256 `7202aa6…`) into both app environments, and his Codex environment if he uses it for the app. Then the manager puts the date into the [environment inventory](../operations/environment-inventory.md), in the commit that AC2-A's prompt names as its start.
-2. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **Next: AC2-A,** the client: [its prompt](../ephemeral/2026-12-27-ac2-a-prompt.md), to give once the paste is done. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **Now: AC2-A,** the client: [its prompt](../ephemeral/2026-12-27-ac2-a-prompt.md), in `Glow App - No Stream` or Nathan's Codex environment. **Then:** the manager's verification, a draft pull request, an exact-head review with a threat model, the Dev Manager's read, the merge; then AC2-B. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
-   - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md).
-3. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
+   - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
+2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
