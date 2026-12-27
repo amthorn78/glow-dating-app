@@ -134,9 +134,10 @@ function readOwn<Data extends { kind: string }>(answer: Answer | null, kind: str
       return data.kind === kind ? { kind: 'data', data: data as { kind: string } as Data } : { kind: 'fault' };
     }
     const { code, retryable } = parseApiError(answer.body);
-    // The one refusal that the app acts on by itself: status and code have to agree on it.
-    if ((answer.status === 401) !== (code === 'unauthenticated')) return { kind: 'fault' };
-    return code === 'unauthenticated' ? { kind: 'unauthenticated' } : answer.status >= 400 ? { kind: 'refused', code, retryable } : { kind: 'fault' };
+    // The app acts on a refusal by itself, so its status and its code have to agree: 401 is `unauthenticated` alone, a 5xx
+    // is `provider_unavailable` alone, and every other code comes with another 4xx (`tx.py`, `STATUS`; `glow_server/answers.py`).
+    if ((answer.status === 401) !== (code === 'unauthenticated') || Math.trunc(answer.status / 100) !== (code === 'provider_unavailable' ? 5 : 4)) return { kind: 'fault' };
+    return code === 'unauthenticated' ? { kind: 'unauthenticated' } : { kind: 'refused', code, retryable };
   } catch {
     return { kind: 'fault' };
   }

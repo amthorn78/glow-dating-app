@@ -290,11 +290,14 @@ test('`idempotency_conflict`, `unsupported_contract` and an answer that is not o
   // One field more than the contract has.
   const { server, visible } = memberWorld(), { member } = await visible(), { held } = member.getSnapshot();
   server.upset('profile/visibility', answer => ({ status: 200, body: { ...answer.body as object, data: { ...(answer.body as { data: object }).data, extra: 1 } } }));
-  assert.deepEqual([await member.save(PAUSE), member.getSnapshot().held], [{ kind: 'fault' }, held]);
+  // Nothing of that answer is adopted. The app asks what came of the pause, and it had been done (D3).
+  const paused = { ...held, profile: { ...held.profile!, version: held.profile!.version + 1, visibility: 'paused' }, completion: { ...held.completion!, visibility: 'paused' } };
+  assert.deepEqual([await member.save(PAUSE), member.getSnapshot().held], [{ kind: 'fault' }, paused]);
   // An answer about another photo.
   const photo = held.photos!.items[0]!;
   server.upset('api/v1/media', answer => ({ status: 200, body: { ...answer.body as object, data: { ...photo, asset_id: '00000000-0000-4000-8000-000000000777' } } }));
-  assert.deepEqual([await member.save({ do: 'remove', asset_id: photo.asset_id }), member.getSnapshot().held], [{ kind: 'fault' }, held]);
+  const gone = { ...paused, photos: { ...held.photos!, version: held.photos!.version + 1, items: [{ ...photo, version: photo.version + 1, state: 'removal_pending', approved_delivery_ref: null }] }, completion: { ...paused.completion, missing: ['photo'] } };
+  assert.deepEqual([await member.save({ do: 'remove', asset_id: photo.asset_id }), member.getSnapshot().held], [{ kind: 'fault' }, gone]);
 });
 
 test('a second 401 signs the person out, and nothing of them is left', async () => {

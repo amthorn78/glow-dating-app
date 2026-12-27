@@ -28,7 +28,7 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
  */
 export const newKey = (now: number, random: () => number = Math.random): string => `k${Math.trunc(now).toString(36)}-${Array.from({ length: 24 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('')}`;
 
-type Rule = Readonly<{
+export type Rule = Readonly<{
   /** What has to be held before it can be sent, and is read again after `stale_version`. */
   needs: readonly Thing[];
   /** What the answer is. A grant is nothing that is kept. */
@@ -114,24 +114,28 @@ export function ruleFor(change: Change): Rule {
   }
 }
 const alike = (one: readonly string[], two: readonly string[]) => [...one].sort().join('\n') === [...two].sort().join('\n');
-/** Whether an answer still holds what its command asked for. */
+/** Whether an answer still holds what its command asked for, as the server means it. */
 export function stands(intent: OwnIntent, data: CommandData[CommandName]): boolean {
   switch (intent.operation) {
     case 'consent': case 'sensitive_consent': return 'state' in data && data.state === intent.decision && (intent.decision === 'withdrawn' || ('policy_version' in data && data.policy_version === intent.policy_version));
     case 'adult_check': return data.kind === 'own_age_state' && data.birth_date === intent.birth_date;
-    case 'birth_input': return data.kind === 'birth_input' && (Object.keys(intent.input) as (keyof typeof intent.input)[]).every(name => data.input[name] === intent.input[name]);
+    case 'birth_input': return data.kind === 'birth_input' && data.resolution !== 'missing' && (Object.keys(intent.input) as (keyof typeof intent.input)[]).every(name => data.input[name] === intent.input[name]);
     case 'profile': return data.kind === 'own_profile' && data.display_name === intent.display_name && data.summary === intent.summary;
-    case 'profile_field': return data.kind === 'own_profile_fields' && alike(data[intent.field].value_ids, intent.value_ids) && data[intent.field].own_words === intent.own_words && data[intent.field].shown === intent.shown;
+    // The first answer to "looking for" starts the member's priorities (`operations.py`, `_start_preferences`), so their order is part of it.
+    case 'profile_field': return data.kind === 'own_profile_fields' && (intent.field === 'looking_for' ? data.looking_for.value_ids.join('\n') === intent.value_ids.join('\n') : alike(data[intent.field].value_ids, intent.value_ids)) && data[intent.field].own_words === intent.own_words && data[intent.field].shown === intent.shown;
     case 'preferences': return data.kind === 'own_preferences' && intent.selections.every(({ dimension, accepted_option_ids }) => alike(accepted_option_ids, data.selections.find(held => held.dimension === dimension)?.accepted_option_ids ?? []));
     case 'filters': return data.kind === 'own_filters' && data.minimum_age === intent.minimum_age && data.maximum_age === intent.maximum_age && data.distance_choice === intent.distance_choice;
     case 'area': return data.kind === 'own_area' && data.area_id === intent.area_id;
     case 'visibility': return data.kind === 'own_profile' && data.visibility === (intent.action === 'pause' ? 'paused' : 'visible');
     case 'media':
       if (data.kind === 'media') return data.state === 'removal_pending' || data.state === 'removed';
-      return data.kind !== 'media_collection' || data.items.map(({ asset_id }) => asset_id).filter(asset => intent.ordered_asset_ids.includes(asset)).join() === intent.ordered_asset_ids.join();
+      // The server takes an order of exactly the approved photos, and of no other.
+      return data.kind !== 'media_collection' || data.items.filter(({ state }) => state === 'approved').map(({ asset_id }) => asset_id).join() === intent.ordered_asset_ids.join();
   }
 }
 /** One place has one form always: another one is another text to the server, and would take the one correction (D10). */
 const oneForm = (place: string) => place.normalize('NFC').trim();
-/** Which of a member's commands a new one takes the place of. */
-export const slotOf = (change: Change): string => change.do === 'profile_field' ? change.field : change.do;
+/** Which of a member's commands a new one takes the place of. Each chosen photo has a place of its own: another one is no other word on the first. */
+export const slotOf = (change: Change): string => change.do === 'profile_field' ? change.field : change.do === 'request_upload' ? `${change.do} ${change.selection}` : change.do;
+/** What makes two changes the same one: the same fields, in whatever order they come. The order inside a list counts. */
+export const textOf = (change: Change): string => JSON.stringify(change, (_, value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([one], [two]) => one < two ? -1 : 1)) : value);

@@ -2,9 +2,9 @@ import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
 import type { Clock } from '../api/transport.ts';
 import type { Upload } from '../api/upload.ts';
 import type { Sessions } from '../account/sessions.ts';
-import type { MediaUploadGrant } from '../contracts/generated/gapp-api-v1.ts';
+import type { MediaUploadGrant, OwnProfile } from '../contracts/generated/gapp-api-v1.ts';
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
-import { newKey, ruleFor, slotOf, stands, type Change } from './change.ts';
+import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from './change.ts';
 import { ALL, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
 import { heldSets, inTheWay } from './show-me.ts';
@@ -61,6 +61,8 @@ export class Member {
    * No answer of the server's names its account, so whose answer one is rests on this and on the server.
    */
   #person: object | null = null;
+  /** The answer to a change that can move who sees the profile did not tell what came of it, and completion was not read since (D3). */
+  #untold = false;
   /** The server has said that the session is good. */
   #opened = false;
   #asked = false;
@@ -79,8 +81,8 @@ export class Member {
   getSnapshot = () => this.#state;
   subscribe = (listener: () => void) => { this.#listeners.add(listener); void this.#first(); return () => { this.#listeners.delete(listener); }; };
   #show(changed: Partial<MemberState>): void {
-    const held = changed.held ?? this.#state.held;
-    this.#state = { ...this.#state, ...changed, ...(changed.held && { where: whereIs(held) }) };
+    const where = changed.held && whereIs(changed.held);
+    this.#state = { ...this.#state, ...changed, ...(where !== undefined && { where: where && this.#untold ? { ...where, shown: 'unsaid' } : where }) };
     // A listener that throws must not keep a sign-out from emptying the rest: its error is raised by itself.
     for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
   }
@@ -90,7 +92,7 @@ export class Member {
   /** Told by the sessions, before anything is stored or sent, that the open one has gone or that another has come: everything of the earlier one goes. */
   meet(person: object | null): void {
     this.#person = person;
-    this.#opened = this.#asked = false;
+    this.#opened = this.#asked = this.#untold = false;
     this.#turn = Promise.resolve();
     this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
     this.#waiting?.stop(); this.#waiting = null;
@@ -143,7 +145,7 @@ export class Member {
     let worst: Reading = 'read';
     await Promise.all([...new Set(things)].map(async thing => {
       const answer = await this.#sessions.ask(thing, by, person);
-      if (answer.kind === 'data') read[thing] = answer.data;
+      if (answer.kind === 'data' && !this.#another(thing, answer.data)) read[thing] = answer.data;
       else if (answer.kind === 'refused' && answer.code === 'not_found' && mayBeNothing(thing)) read[thing] = null;
       else {
         if (moved) gone.add(thing);
@@ -151,12 +153,15 @@ export class Member {
       }
     }));
     if (this.#person !== person) return 'signed_out';
+    if (read.completion) this.#untold = false;
     const held = Object.fromEntries(Object.entries({ ...this.#state.held, ...read }).filter(([thing]) => !gone.has(thing as Thing))) as Held;
     const { photos } = held, { pictures } = this.#state;
     this.#show({ held, ...(moved && worst !== 'read' && { trouble: worst }), pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
     // Each time that something is shown, a listener may have let somebody else in.
     return this.#person === person ? worst : 'signed_out';
   }
+  /** A profile has one ID for good, so one with another ID is an answer that fits in its form and not in fact. A lower version is none: at worst the next change meets `stale_version`. */
+  #another(thing: Thing | null, data: unknown): boolean { const { profile } = this.#state.held; return thing === 'profile' && !!profile && (data as OwnProfile).profile_id !== profile.profile_id; }
   #inTurn<Result>(person: object | null, work: (person: object) => Promise<Result>, left: Result): Promise<Result> {
     if (!person || this.#person !== person) return Promise.resolve(left);
     const run = this.#turn.then(() => this.#person === person ? work(person) : left);
@@ -199,7 +204,7 @@ export class Member {
 
   #send(person: object | null, change: Change): Promise<Done> {
     if (this.#person !== person) return Promise.resolve({ outcome: SIGNED_OUT });
-    const text = JSON.stringify(change), slot = slotOf(change), last = this.#last.get(slot);
+    const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot);
     if (last?.change === text) return last.run;
     this.#show({ saving: [...this.#state.saving, change.do] });
     const run = this.#inTurn<Done>(person, each => this.#saving(each, change, text), { outcome: SIGNED_OUT }).finally(() => {
@@ -233,10 +238,13 @@ export class Member {
       this.#unanswered.set(slot, command);
       const answer = await this.#sessions.command(command.intent, 'person', person);
       if (left() || answer.kind === 'signed_out') return { outcome: SIGNED_OUT };
-      if (answer.kind === 'no_answer') return { outcome: { kind: 'unknown' } };
       // What came of it is not known, so the same command stays the one to send.
-      if (answer.kind === 'fault' || answer.kind === 'unauthenticated' || (answer.kind === 'data' && rule.fits?.(answer.data) === false)) return { outcome: { kind: 'fault' } };
-      if (answer.kind === 'refused' && (answer.code === 'policy_unresolved' || answer.code === 'provider_unavailable')) return { outcome: { kind: 'unavailable' } };
+      if ((answer.kind === 'data' && (rule.fits?.(answer.data) === false || this.#another(rule.answers, answer.data))) || (answer.kind !== 'data' && (answer.kind !== 'refused' || answer.code === 'provider_unavailable'))) {
+        await this.#ask(person, rule);
+        return { outcome: left() ? SIGNED_OUT : { kind: answer.kind === 'no_answer' ? 'unknown' : answer.kind === 'refused' ? 'unavailable' : 'fault' } };
+      }
+      // This one tells: nothing of it was done. Asked for again, it is the same command too.
+      if (answer.kind === 'refused' && answer.code === 'policy_unresolved') return { outcome: { kind: 'unavailable' } };
       this.#unanswered.delete(slot);
       if (answer.kind === 'data') {
         await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
@@ -254,6 +262,17 @@ export class Member {
       if (again || !rule.saw || JSON.stringify(rule.saw(held)) !== before) return { outcome: this.#newText(change, held) ? { kind: 'new_text' } : { kind: 'changed', gone: choicesGone(change, held) } };
       command = made();
     }
+  }
+  /**
+   * After an answer that does not tell what came of a change: where the change can move who sees the profile, which is
+   * where it moves completion, the page says neither that others see it nor that they do not. The thing and completion
+   * are read at once, and only that reading, or a later one of completion, says one of the two again (D3).
+   */
+  async #ask(person: object, { answers, needs, moves }: Rule): Promise<void> {
+    if (!moves.includes('completion')) return;
+    this.#untold = true;
+    this.#show({ held: this.#state.held });
+    await this.#read(person, [...(answers ? [answers] : needs), 'completion'], 'app');
   }
   #newText(change: Change, { catalog }: Held): boolean {
     return (change.do === 'consent' || change.do === 'sensitive_consent') && change.decision === 'accepted' && catalog?.consents[change.do === 'consent' ? 'onboarding' : 'sensitive_profile'].policy_version !== change.policy_version;
@@ -300,14 +319,15 @@ export class Member {
   }
   /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
   saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }): Promise<Outcome> {
-    const field = (name: Field, value_ids: readonly string[]) => ({ fields }: Held): Change & { do: 'profile_field' } | null => JSON.stringify(fields?.[name].value_ids) === JSON.stringify(value_ids) ? null : { do: 'profile_field', field: name, value_ids };
+    const field = (name: Field, value_ids: readonly string[]) => ({ fields }: Held): Change & { do: 'profile_field' } | null => holds(fields, name, value_ids) ? null : { do: 'profile_field', field: name, value_ids };
     return this.#each(this.#person, ['profile', 'fields'], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)]);
   }
   /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). */
   savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string; orientation?: readonly string[]; relationship_status?: readonly string[] }): Promise<Outcome> {
     const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [{ do: 'profile_field', field, value_ids } as const] : []);
     if (answers.length === 0) return Promise.resolve(SAVED);
-    return this.#each(this.#person, ['sensitive', 'catalog'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => () => answer)]);
+    // What is held already is left out. The consent is not: whoever chose an answer beside a new text has accepted that text, also when no answer is left to send.
+    return this.#each(this.#person, ['sensitive', 'catalog', 'fields'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => ({ fields }: Held) => holds(fields, answer.field, answer.value_ids) ? null : answer)]);
   }
   /** Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read just before, and go back as they are (D11). */
   saveWhomToMeet({ minimum_age, maximum_age, genders }: { minimum_age: number; maximum_age: number | null; genders: readonly string[] }): Promise<Outcome> {
@@ -350,6 +370,7 @@ export class Member {
   }
 }
 
+const holds = (fields: Held['fields'], field: Field, value_ids: readonly string[]): boolean => JSON.stringify(fields?.[field].value_ids) === JSON.stringify(value_ids);
 /** A command never changes once it is made, so that a repeat is the same bytes. */
 function frozen<Value>(value: Value): Value {
   if (typeof value === 'object' && value !== null) { Object.freeze(value); Object.values(value).forEach(frozen); }
