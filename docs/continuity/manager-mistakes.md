@@ -380,8 +380,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-22 | 26 Dec 2026 | accuracy | The manager's verification of SV2-S let two claims stand unchecked and did not say so: a line of the record on other people's open pages, and a case that says "each event" and reads one row's. Breaks PF02-R54, a repeat | SV2-S's exact-head review, S3 and S4 |
 | AM18-23 | 26 Dec 2026 | accuracy | SV2-S's record, DM-133's text and M11's entry said that a request's wait for a lock ends after 5 seconds. It ends after 4: 5 is the worker's. The review had named no figure, and the manager wrote one without reading `connections.py`. Breaks PF02-R53, a repeat | App Manager 18, on reading the ten runs' report, whose longest waits stop at 4.0 |
 | AM18-24 | 26 Dec 2026 | accuracy | The text sent to the scorer for C2's delta review said nine files of tests and cases. There are ten: the count was made after the text was sent. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
+| AM18-25 | 26 Dec 2026 | completeness | DM-134 proposed four more measuring runs and a rule to judge them, and had tried neither. By chance alone the rule is met about every second time, and it asks for a quarter more time where SV2-S adds at most 4 statements to 26. Beside PF02-R56, whose rule says nothing of this | Dev Manager 10, DM-134 (BU2) |
 
 ## App Manager 18
+
+### AM18-25 — A rule for measuring that chance alone would meet (completeness)
+
+- **What happened:** the manager set out how four more runs would be judged: many commands, two figures for each, two pairs of runs. It gave thresholds that looked strict, and did not ask how often runs with no difference would pass them, or whether a difference of the size that it had just read in the code could be seen.
+- **Caught by:** Dev Manager 10, by simulating the rule.
+- **Effect:** none: nothing was run. As proposed, it would have cost an hour, and most likely a correction that nobody could name.
+- **Correction:** DM-134: SV2-S merges, and M11 begins with a measuring on one side alone.
+- **Prevention:** a rule that judges runs by a count is tried on made-up results with no difference before it is proposed. The sentence for PF02-R56 goes to the Dev Manager with the next consultation.
 
 ### AM18-23 and AM18-24 — Two figures written before they were counted (accuracy)
 

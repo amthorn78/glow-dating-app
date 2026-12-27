@@ -95,6 +95,8 @@ From the Dev Manager's trial. The prompt has the whole list, by PF02-R25's sweep
 
 The manager's verification; one exact-head review; the Dev Manager's read before the merge (D-07). The review's points: where each download and digest comes from; the lock comparison and the parsed code, done again by the reviewer; and **what 3.13 and 3.14 changed that a passing test may not show**, read against the code: warnings that are new, what is removed, how threads and processes start and stop in the worker, and the stricter certificate checks since 3.13, which the calls to outside services meet only at integration.
 
+**The reviewer is told,** until M11 closes (DM-134, BU3): if `storm.every_writer_at_once_and_no_deadlock` fails outside CI by a wait that met its time limit, say so in one line, with the count, and make no finding of it. Any other failure of that case is a finding.
+
 **Back to the Dev Manager first,** if a package has to move or a database suite fails on 3.14.
 
 ## Classification expectation

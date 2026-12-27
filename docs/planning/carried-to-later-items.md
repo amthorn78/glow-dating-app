@@ -60,12 +60,14 @@ The [store, legal and safety requirements matrix](store-legal-safety-requirement
 
 ## Carried to M11 (why the concurrency run waits for locks on a slow machine; OD-21, DM-133)
 
-An item of its own, after M10 and before stage 2, since stage 2 brings the first server that people reach. PF01 places it at its next revision.
+An item of its own, after M10 and before the next item that adds a command to the server (DM-134): by today's order P07.2, or AC3 if its brief takes a new command. M10 and AC2 add none. Stage 2, which brings the first server that people reach, is the last date for it and not the aim. PF01 places it at its next revision.
 
 - **What is known:** `storm.every_writer_at_once_and_no_deadlock` (the composed suite) met the time limit of a wait for an account's row, 4 seconds for a request, in the reviews of SV5 C2, SV2-L and SV2-S, each in Nathan's Codex environment, and never in CI or in the sessions' containers (DM-133, BT5). The answer is then a 503 that can be tried again; no deadlock was found.
-- **It starts** by telling the run's own weight from the app's locks: this case has eight servers, eight clients and the worker in one process, which no deployed server has.
+- **It starts by measuring,** in the environment where the failure shows, on `main` as it then is and on no other side: this case alone, five times, with one thing added to the proof's helper in a scratch copy. For each transaction that locks an account's row it notes the command, the lock's mode, how long it waited, how long it then held the row, how many statements it sent while it held it, and how that time divides: waiting for another row, in the database, and between two statements. The last is mostly the run's own weight, since this case has eight servers, eight clients and the worker in one process, which no deployed server has. For each wait over two seconds it follows the chain to its first holder.
+- **Where it looks first** (DM-134, by reading): the settings. A command reads each one with two statements, one after the other, while it holds the row: 24 of the 41 that a save of the gender sends then, and 18 of the 30 of a save of the "show me" sets. One statement can lock all their pointers in name order (D19), and one can read their versions. That is a lead and no finding: nothing changes before the measuring.
 - **It says** who holds an account's row, for how long and why, and whether many short shared locks can keep a writer waiting.
-- **Until then:** if CI ever meets the limit, that is diagnosed then, and not run again (DM-120). The ten measuring runs beside SV2-S's C2 are in [SV2-S's record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md): `main` failed once in five, SV2-S four times. DM-134 says what comes before SV2-S's merge, and what of it is this item's first step.
+- **Until then:** if CI ever meets the limit, that is diagnosed then, and not run again (DM-120). The ten measuring runs beside SV2-S's C2 are in [SV2-S's record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md): `main` failed once in five, SV2-S four times. SV2-S merges without a further measuring (DM-134).
+- **Each review that runs the composed suite outside CI is told, until this item closes:** if this case fails by a wait that met its time limit, say so in one line, with the count, and make no finding of it. Any other failure of the case is a finding.
 
 ## Carried to P08 (privacy lifecycle and conditional monetization)
 

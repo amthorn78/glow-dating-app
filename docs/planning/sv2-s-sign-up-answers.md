@@ -205,4 +205,5 @@ Full scope: code, two migrations and the contract.
 - **Revision 4** (26 December 2026, App Manager 18): its six pairs for this file, by script, each old passage found once (D1, D2, D8, checks 1, 9 and 12).
 - **C2** (26 December 2026): [its prompt](../ephemeral/2026-12-26-sv2-s-c2-prompt.md), one session. Code head `ebe5e74`, run 52017514380, fourteen of fourteen jobs; 48 lines of the 60. Verified and merged into the manager branch.
 - **The ten measuring runs of R1** (26 December 2026): SV2-S's side was clearly worse, by the rule set beforehand. To the Dev Manager before the merge, as DM-134.
+- **DM-134** (26 December 2026, `da23b97`): SV2-S merges without a further measuring, once C2's delta review has approved it, and M11 finds the cause. It is the pre-merge read too, at `a6fd6a7`.
 - **C2's delta review:** [its prompt](../ephemeral/2026-12-26-sv2-s-c2-delta-review-prompt.md).
