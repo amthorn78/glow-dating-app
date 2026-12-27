@@ -3,7 +3,8 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import test, { after } from 'node:test';
 import { settle, TestClock } from '../account/testing.ts';
-import { ANSWER_LIMIT_MS, Transport, type Fetch } from './transport.ts';
+import { ANSWER_LIMIT_MS, Transport, UPLOAD_LIMIT_MS, type Fetch } from './transport.ts';
+import { developmentUpload } from './upload.ts';
 
 const clock = new TestClock();
 const json = (body: string, type = 'application/json') => new Response(body, { headers: { 'Content-Type': type } });
@@ -71,4 +72,27 @@ test('each request that was answered is told of, whatever it said, and none that
   const transport = new Transport('https://glow.example.test', async () => answers.shift()!(), clock);
   transport.onAnswered = () => { told += 1; };
   for (const expected of [1, 2, 2]) { await transport.send({ method: 'GET', path: '/a' }); await settle(); assert.equal(told, expected); }
+});
+
+const GRANT = { kind: 'media_upload_grant', asset_id: '00000000-0000-4000-8000-000000000001', grant_ref: 'a-reference-of-the-test', expires_at: '2026-12-27T00:01:00Z' } as const, BYTES = Uint8Array.from([137, 80, 78, 71]);
+test('a photo goes up by one PUT to the one origin, with its grant in a header of its own, and with no token, no cookie and no redirect', async () => {
+  const sent: [string, RequestInit][] = [];
+  let told = 0;
+  const transport = new Transport('https://glow.example.test', async (input, init) => { sent.push([input, init]); return new Response(null, { status: 200 }); }, clock);
+  transport.onAnswered = () => { told += 1; };
+  assert.equal(await developmentUpload(transport)(GRANT, BYTES), 'sent');
+  const [[address, { signal, ...init }]] = sent as [[string, RequestInit]];
+  assert.deepEqual([address, init], ['https://glow.example.test/photo-upload', { method: 'PUT', credentials: 'omit', redirect: 'error', headers: { 'Content-Type': 'image/png', 'X-Glow-Upload-Grant': GRANT.grant_ref }, body: BYTES }]);
+  assert.ok(signal && !address.includes(GRANT.grant_ref));
+  assert.equal(told, 0, 'the store is not Glow\'s server, and says nothing about a sign-out');
+});
+test('an upload is sent, refused or not answered, with no error of the platform\'s and no reason', async () => {
+  const other = await listening(() => ({ status: 200 })), own = await listening(() => ({ status: 307, headers: { Location: `${other.origin}/taken` } }));
+  assert.equal(await developmentUpload(new Transport(own.origin, fetch, clock))(GRANT, BYTES), 'no_answer');
+  assert.deepEqual([own.seen.length, other.seen.length], [1, 0]);
+  for (const [status, said] of [[200, 'sent'], [204, 'sent'], [400, 'refused'], [403, 'refused'], [404, 'refused'], [500, 'no_answer'], [503, 'no_answer']] as const) assert.equal(await developmentUpload(new Transport('https://glow.example.test', async () => new Response(null, { status }), clock))(GRANT, BYTES), said);
+  let signal: AbortSignal | null | undefined;
+  const never = developmentUpload(new Transport('https://glow.example.test', (_, init) => { signal = init.signal; return new Promise(() => undefined); }, clock))(GRANT, BYTES);
+  clock.move(UPLOAD_LIMIT_MS - 1); await settle(); assert.equal(signal?.aborted, false);
+  clock.move(1); assert.deepEqual([await never, signal?.aborted], ['no_answer', true]);
 });
