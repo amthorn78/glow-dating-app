@@ -1375,7 +1375,7 @@ class ReciprocalWriterTests(unittest.TestCase):
     def test_every_writer_at_a1s_base_is_unchanged_but_a1s(self) -> None:
         try:
             present = git("cat-file", "-e", f"{A1_BASE}^{{commit}}").returncode == 0
-        except (FileNotFoundError, subprocess.TimeoutExpired):
+        except FileNotFoundError, subprocess.TimeoutExpired:
             present = False
         if not present:
             self.skipTest(
@@ -1500,7 +1500,7 @@ class ReciprocalWriterTests(unittest.TestCase):
     def test_block_differs_from_a1s_base_by_d3s_statement_and_d4s_value(self) -> None:
         try:
             present = git("cat-file", "-e", f"{A1_BASE}^{{commit}}").returncode == 0
-        except (FileNotFoundError, subprocess.TimeoutExpired):
+        except FileNotFoundError, subprocess.TimeoutExpired:
             present = False
         if not present:
             self.skipTest(

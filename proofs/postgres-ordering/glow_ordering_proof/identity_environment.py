@@ -55,7 +55,7 @@ def _read_private_file(environ: Mapping[str, str], name: str) -> str:
         raise RefusedSecret(f"{name} names a file of the wrong size")
     try:
         return Path(path).read_text(encoding="ascii")
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         raise RefusedSecret(f"{name} does not name a readable ASCII file") from None
 
 
@@ -80,7 +80,7 @@ def jwt_private_key(environ: Mapping[str, str]) -> str:
     pem = _read_private_file(environ, JWT_KEY_FILE)
     try:
         key = serialization.load_pem_private_key(pem.encode("ascii"), password=None)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise RefusedSecret(
             f"{JWT_KEY_FILE} does not hold an unencrypted PEM private key"
         ) from None

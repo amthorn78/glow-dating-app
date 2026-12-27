@@ -63,7 +63,7 @@ def main() -> None:
         if len(sys.argv) != 1:
             raise RuntimeConfigurationError("Entrypoint arguments are unsupported.")
         command = runtime_command(os.environ)
-    except (ConfigurationError, RuntimeConfigurationError):
+    except ConfigurationError, RuntimeConfigurationError:
         # Do not print config values, exception traces, argv or inherited env.
         print(json.dumps({"event": "runtime_refused", "code": "configuration_invalid"}), flush=True)
         raise SystemExit(78) from None

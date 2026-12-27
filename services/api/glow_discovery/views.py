@@ -58,7 +58,7 @@ class PageView(APIView):  # type: ignore[misc]
             raise _BadRequest()
         try:
             intent = contract.parse_page_request(request._request.body)
-        except (Invalid, RequestDataTooBig):
+        except Invalid, RequestDataTooBig:
             raise _BadRequest() from None
         result = pages.page(actor.account_id, intent)
         request_id = new_request_id()
