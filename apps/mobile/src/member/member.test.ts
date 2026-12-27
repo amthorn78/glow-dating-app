@@ -95,6 +95,20 @@ test('the waiting page asks after 2, 4, 8 and 16 seconds and then every 30, whil
   await asked(0); assert.equal(await asked(600), 0);
 });
 
+test('a question that was on its way as the app left the front is the last one until it is back', async () => {
+  const { server, clock, signedIn } = memberWorld(), { member, account } = await signedIn(), held = gate();
+  await walk(member); member.wait();
+  const count = () => server.asked.filter(({ path }) => path.endsWith('profile/completion')).length;
+  server.upset('profile/completion', held.hold);
+  clock.move(2_000); await quiet();
+  const before = count();
+  account.away(); held.go(); await quiet();
+  clock.move(60_000); await quiet();
+  assert.equal(count(), before);
+  await account.front(); clock.move(4_000); await quiet();
+  assert.equal(count(), before + 2);
+});
+
 // -- D5's table ----------------------------------------------------------------------------------
 
 test('no answer: it is not known, and the same thing asked for again is the same command, byte for byte, and takes effect once', async () => {
@@ -404,7 +418,9 @@ test('photos are put in an order by the collection\'s version, and removed by th
   const [one, two] = account.photos.map(({ asset_id }) => asset_id) as [string, string];
   assert.equal((await member.save({ do: 'reorder', ordered_asset_ids: [two, one] })).kind, 'saved');
   assert.deepEqual(member.getSnapshot().held.photos!.items.map(({ asset_id }) => asset_id), [two, one]);
+  assert.deepEqual([...member.getSnapshot().pictures.keys()].sort(), [one, two].sort());
   assert.equal((await member.save({ do: 'remove', asset_id: one })).kind, 'saved');
+  assert.deepEqual([...member.getSnapshot().pictures.keys()], [two], 'its picture goes with it');
   assert.deepEqual(versions(intents().slice(-2)), [account.moves - 1, 4]);
 });
 

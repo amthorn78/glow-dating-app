@@ -145,7 +145,7 @@ export class Member {
     if (this.#person !== person) return 'signed_out';
     const held = Object.fromEntries(Object.entries({ ...this.#state.held, ...read }).filter(([thing]) => !gone.has(thing as Thing))) as Held;
     const { photos } = held, { pictures } = this.#state;
-    this.#show({ held, ...(moved && worst !== 'read' && { trouble: worst }), pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id }) => asset_id === asset))) : pictures });
+    this.#show({ held, ...(moved && worst !== 'read' && { trouble: worst }), pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
     return worst;
   }
   #inTurn<Result>(work: (person: object) => Promise<Result>, left: Result): Promise<Result> {
