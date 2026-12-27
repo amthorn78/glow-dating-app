@@ -442,9 +442,9 @@ test('a photo\'s bytes are read and checked before a grant is asked for; it goes
   assert.equal(intents().length, before);
   const held = gate(); server.upset('photo-upload', held.hold);
   const chosen = { ...syntheticSelection(), selectionId: 'second' }, adding = member.addPhoto(chosen); await quiet();
-  const { uploading, held: { photos }, pictures } = member.getSnapshot();
+  const { uploading: [uploading], held: { photos }, pictures } = member.getSnapshot();
   assert.deepEqual([uploading, photos!.items.at(-1)!.state, [...pictures.get(uploading!)!]], [photos!.items.at(-1)!.asset_id, 'upload_pending', chosen.bytes]);
-  held.go(); assert.deepEqual([await adding, member.getSnapshot().uploading, member.getSnapshot().held.photos!.items.at(-1)!.state], [{ kind: 'saved' }, null, 'quarantined']);
+  held.go(); assert.deepEqual([await adding, member.getSnapshot().uploading, member.getSnapshot().held.photos!.items.at(-1)!.state], [{ kind: 'saved' }, [], 'quarantined']);
   const { path, headers, init } = server.asked.filter(({ method }) => method === 'PUT').at(-1)!;
   assert.deepEqual([path, headers, init.redirect, init.credentials], ['/photo-upload', { 'Content-Type': 'image/png', 'X-Glow-Upload-Grant': `grant-reference-${uploading}` }, 'error', 'omit']);
 });
@@ -502,7 +502,7 @@ test('a sign-out, a session\'s end and another sign-in each empty the store at o
     // The store is empty before anything is written or sent.
     const write = store.write.bind(store); store.write = async (name, value) => { seen.push(JSON.stringify(member.getSnapshot().held)); await write(name, value); };
     let leaving: Promise<unknown>;
-    if (way === 'a sign-out') { leaving = account.signOut(); assert.deepEqual(member.getSnapshot(), { held: {}, where: null, reading: false, trouble: null, saving: [], uploading: null, pictures: new Map(), long: false }); }
+    if (way === 'a sign-out') { leaving = account.signOut(); assert.deepEqual(member.getSnapshot(), { held: {}, where: null, reading: false, trouble: null, saving: [], uploading: [], pictures: new Map(), long: false }); }
     else if (way === 'an end') { server.end(server.sessions[0]!); leaving = sessions.ask('access'); await quiet(); }
     else { leaving = account.signIn('another@example.invalid', 'another password'); await quiet(); }
     await leaving; held.go(); const outcomes = await Promise.all([waiting, queued]); await quiet(30);
@@ -510,7 +510,7 @@ test('a sign-out, a session\'s end and another sign-in each empty the store at o
     assert.ok(seen.every(each => each === '{}'), `${way}, ${on}: ${seen.length} writes`); if (way !== 'an end') assert.ok(store.log.length > writes);
     assert.equal(intents().length, commands, 'nothing of theirs is sent by whoever comes next');
     const { held: now, pictures, uploading, saving } = member.getSnapshot();
-    assert.deepEqual([now.profile ?? null, now.birth ?? null, now.age?.birth_date ?? null, pictures.size, uploading, saving], [null, null, null, 0, null, []], `${way}, ${on}`);
+    assert.deepEqual([now.profile ?? null, now.birth ?? null, now.age?.birth_date ?? null, pictures.size, uploading, saving], [null, null, null, 0, [], []], `${way}, ${on}`);
     // The grant came too late for the bytes to go anywhere.
     assert.equal(server.count('photo-upload', 'PUT'), on === 'an upload' ? 2 : 1);
     if (way === 'another sign-in') assert.equal(member.getSnapshot().where!.opens, 'age_and_consent');

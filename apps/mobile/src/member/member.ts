@@ -2,7 +2,7 @@ import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
 import type { Clock } from '../api/transport.ts';
 import type { Upload } from '../api/upload.ts';
 import type { Sessions } from '../account/sessions.ts';
-import type { MediaUploadGrant, OwnProfile } from '../contracts/generated/gapp-api-v1.ts';
+import type { MediaLifecycle, MediaUploadGrant, OwnProfile } from '../contracts/generated/gapp-api-v1.ts';
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
 import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from './change.ts';
 import { FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
@@ -22,14 +22,14 @@ export type MemberState = Readonly<{
   trouble: Trouble | null;
   /** What is being saved now, each by its kind: a screen waits for its own. */
   saving: readonly Change['do'][];
-  /** The photo that is going up. Until it has, the server calls it unfinished. */
-  uploading: string | null;
+  /** The photos that are going up, each until its own upload has ended. Until then, the server calls it unfinished. */
+  uploading: readonly string[];
   /** The chosen photos of this run, by the server's own name for each. The server gives none back yet (D8). */
   pictures: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
   /** The waiting page has been open for two minutes: this takes longer than usual (D3). */
   long: boolean;
 }>;
-const EMPTY: MemberState = { held: {}, where: null, reading: false, trouble: null, saving: [], uploading: null, pictures: new Map(), long: false };
+const EMPTY: MemberState = { held: {}, where: null, reading: false, trouble: null, saving: [], uploading: [], pictures: new Map(), long: false };
 const SAVED: Outcome = { kind: 'saved' }, SIGNED_OUT: Outcome = { kind: 'signed_out' };
 
 /** What says where a person is. Then, what the page that opens there shows. */
@@ -172,7 +172,7 @@ export class Member {
     for (const [thing, why] of failed) { this.#unread.delete(thing); this.#unread.set(thing, why); }
     const held = Object.fromEntries(Object.entries(now()).filter(([thing]) => !(moved && things.includes(thing as Thing) && failed.has(thing as Thing) && !(thing in read)))) as Held;
     const { photos } = held, { pictures } = this.#state;
-    this.#show({ held, trouble: [...this.#unread.values()].at(-1) ?? null, pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
+    this.#show({ held, trouble: [...this.#unread.values()].at(-1) ?? null, pictures: photos ? new Map([...pictures].filter(([asset]) => photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
     // Each time that something is shown, a listener may have let somebody else in.
     return this.#person === person ? [...failed.values()].at(-1) ?? 'read' : 'signed_out';
   }
@@ -219,18 +219,19 @@ export class Member {
   /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. */
   async save(change: Exclude<Change, { do: 'request_upload' }>): Promise<Outcome> { return (await this.#send(this.#person, change)).outcome; }
 
-  #send(person: object | null, change: Change): Promise<Done> {
+  /** `first` runs in the same turn, right before the change, and can end it with an outcome of its own. Nothing else is joined to such a one. */
+  #send(person: object | null, change: Change, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
     if (this.#person !== person) return Promise.resolve({ outcome: SIGNED_OUT });
     const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot);
-    if (last?.change === text) return last.run;
+    if (last?.change === text && !first) return last.run;
     this.#show({ saving: [...this.#state.saving, change.do] });
-    const run = this.#inTurn<Done>(person, each => this.#saving(each, change, text), { outcome: SIGNED_OUT }).finally(() => {
+    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text); }, { outcome: SIGNED_OUT }).finally(() => {
       if (this.#person !== person) return;
       if (this.#last.get(slot)?.run === run) this.#last.delete(slot);
       const { saving } = this.#state, at = saving.indexOf(change.do);
       this.#show({ saving: saving.filter((_, index) => index !== at) });
     });
-    if (this.#person === person) this.#last.set(slot, { change: text, run });
+    if (this.#person === person && !first) this.#last.set(slot, { change: text, run });
     return run;
   }
 
@@ -359,7 +360,7 @@ export class Member {
 
   /**
    * One chosen photo. Its bytes are read and checked before a grant is asked for, since that lasts a minute.
-   * `instead` is one that did not finish, and is removed first (D8). While it is on its way, a second press is the same photo.
+   * `instead` is one that did not finish or was not approved, and is removed first (D8). While it is on its way, a second press is the same photo.
    */
   addPhoto(selection: MediaSelection, instead?: string): Promise<Outcome> {
     const { selectionId } = selection, same = this.#adding.get(selectionId);
@@ -372,22 +373,44 @@ export class Member {
     let bytes: Uint8Array<ArrayBuffer>;
     try { inspectSelection(selection); bytes = Uint8Array.from(selection.bytes); } catch { return { kind: 'invalid', why: 'photo' }; }
     const left = () => this.#person !== person;
-    if (instead !== undefined) { const { outcome: removed } = await this.#send(person, { do: 'remove', asset_id: instead }); if (left()) return SIGNED_OUT; if (removed.kind !== 'saved') return removed; }
+    if (instead !== undefined) {
+      // In one turn, so that nothing comes between: the removal goes by the version of the photo that was just seen not to have arrived.
+      const { outcome: removed } = await this.#send(person, { do: 'remove', asset_id: instead }, async each => {
+        const read = await this.#read(each, ['photos'], 'person');
+        if (left()) return SIGNED_OUT;
+        if (read !== 'read') return { kind: 'unread' };
+        const state = this.#photoState(instead);
+        return state === 'upload_pending' || state === 'rejected' ? null : state === null ? SAVED : { kind: 'arrived', asset_id: instead };
+      });
+      if (left()) return SIGNED_OUT;
+      if (removed.kind !== 'saved') return removed;
+    }
     const { outcome, data } = await this.#send(person, { do: 'request_upload', selection: selection.selectionId });
     // A grant that came for somebody who has gone is used by nobody.
     if (left()) return SIGNED_OUT;
     if (outcome.kind !== 'saved') return outcome;
     const grant = data as MediaUploadGrant, { asset_id } = grant;
-    this.#show({ uploading: asset_id, pictures: new Map([...this.#state.pictures, [asset_id, bytes]]) });
+    this.#show({ uploading: [...this.#state.uploading, asset_id], pictures: new Map([...this.#state.pictures, [asset_id, bytes]]) });
     if (left()) return SIGNED_OUT;
     const sent = await this.#upload(grant, bytes);
     if (left()) return SIGNED_OUT;
-    const read = await this.#inTurn(person, each => this.#read(each, ['photos', 'completion'], 'person', { moved: true }), 'signed_out');
+    // Whatever the store said, the server's own word decides: a photo may have arrived all the same, or be gone.
+    const state = await this.#inTurn(person, async each => { await this.#read(each, ['photos', 'completion'], 'person', { moved: true }); return this.#photoState(asset_id); }, undefined);
     if (left()) return SIGNED_OUT;
-    if (this.#state.uploading === asset_id) this.#show({ uploading: null });
-    const photo = this.#state.held.photos?.items.find(item => item.asset_id === asset_id);
-    // Refused or not answered, the server's own word decides: it may have arrived all the same.
-    return sent === 'sent' || (read === 'read' && photo && photo.state !== 'upload_pending') ? SAVED : { kind: 'unfinished', asset_id };
+    this.#show({ uploading: this.#state.uploading.filter(asset => asset !== asset_id) });
+    switch (state) {
+      case undefined: return { kind: 'not_known', asset_id };
+      case null: return { kind: 'removed', asset_id };
+      // The store has it, and the server was not told yet: only the real store can bring this (P11).
+      case 'upload_pending': return { kind: sent === 'sent' ? 'not_known' : 'unfinished', asset_id };
+      case 'rejected': return { kind: 'not_approved', asset_id };
+      default: return SAVED;
+    }
+  }
+  /** What the photos that are held say of one: null for one that is gone or being removed, and undefined where they were not read. */
+  #photoState(asset: string): Exclude<MediaLifecycle['state'], 'removal_pending' | 'removed'> | null | undefined {
+    const { photos } = this.#state.held, state = photos?.items.find(({ asset_id }) => asset_id === asset)?.state;
+    return photos && (state === undefined || state === 'removal_pending' || state === 'removed' ? null : state);
   }
 }
 

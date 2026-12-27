@@ -26,12 +26,19 @@ export type Outcome =
   | Readonly<{ kind: 'conflict' }>
   /** A fault: nothing is adopted. */
   | Readonly<{ kind: 'fault' }>
-  /** Nothing was sent: these "show me" sets stand in the way (D12). */
+  /** This change was not sent: these "show me" sets stand in the way (D12). */
   | Readonly<{ kind: 'in_the_way'; sets: readonly InTheWay[] }>
   /** Not saved, and what the server holds could not be read. */
   | Readonly<{ kind: 'unread' }>
-  /** The photo did not go up. It counts against the four until it is removed (D8). */
-  | Readonly<{ kind: 'unfinished'; asset_id: string }>
+  /**
+   * What became of a photo is told by the photos, read after its upload (D8). `saved` is one that arrived, and the photos
+   * that are held say whether it is being checked or approved. These are the others: it did not go up, and counts against
+   * the four until it is removed; it arrived and was not approved; it was removed meanwhile; and it is not known, since
+   * the photos could not be read, or since the store said that it has it and the server does not say so yet.
+   */
+  | Readonly<{ kind: 'unfinished' | 'not_approved' | 'removed' | 'not_known'; asset_id: string }>
+  /** Nothing was removed and nothing went up: the photo that another was to take the place of has arrived after all (D8). */
+  | Readonly<{ kind: 'arrived'; asset_id: string }>
   /** Whoever asked is no longer signed in. Nothing of the answer is kept. */
   | Readonly<{ kind: 'signed_out' }>;
 

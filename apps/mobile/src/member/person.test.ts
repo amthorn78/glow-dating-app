@@ -71,7 +71,7 @@ test('a listener that lets the second person in as a reading, a save or an uploa
     const second = profile ? glow.settled(SECOND) : glow.of(SECOND), was = JSON.stringify(second);
     server.sessions.push({ address: SECOND, refresh: refresh.refresh, access: new Set([refresh.access]), alive: true });
     let begun: Promise<void> | null = null;
-    member.subscribe(() => { const state = member.getSnapshot(); if (!begun && (what === 'reading' ? state.reading : what === 'saving' ? state.saving.length > 0 : state.uploading?.length)) begun = sessions.begin(refresh, 0); });
+    member.subscribe(() => { const state = member.getSnapshot(); if (!begun && (what === 'reading' ? state.reading : what === 'saving' ? state.saving.length > 0 : state.uploading.length > 0)) begun = sessions.begin(refresh, 0); });
     const before = sent().length, asked = server.asked.length, puts = server.count('photo-upload', 'PUT');
     const outcome: string | { kind: string } = await (what === 'reading' ? member.refresh() : what === 'saving' ? member.save(NAME) : member.addPhoto({ ...syntheticSelection(), selectionId: 'second' }));
     assert.ok(begun, shown[what]); await begun; await quiet();
