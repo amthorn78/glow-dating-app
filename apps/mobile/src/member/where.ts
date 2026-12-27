@@ -41,7 +41,8 @@ export function whereIs(held: Held): Where | null {
   const open = page && { page, number: STEPS[page], ...(page === 'birth' && { why: chart as Why }), ...(page === 'photo' && { why: photo as Why }) };
   // The version of the photos' collection is 1 until the first upload is asked for, and never again.
   const signUpOver = photos.version > 1, waits = missing.length > 0 && glows.length === missing.length;
-  return { opens: !signUpOver && page ? page : waits ? 'waiting' : 'own', open, signUpOver, missing, glows, visibility, shown: seenByOthers(held, visibility, lacks('consent')) };
+  // The waiting page says that the profile then shows by itself, and a paused one does not (D3).
+  return { opens: !signUpOver && page ? page : waits && visibility !== 'paused' ? 'waiting' : 'own', open, signUpOver, missing, glows, visibility, shown: seenByOthers(held, visibility, lacks('consent')) };
 }
 
 /** The steps from 2 to 4: the page that is open, null for none, and undefined where something was not read. */
@@ -63,7 +64,8 @@ function theChart(birth: Held['birth']): 'glows' | Why | undefined {
 }
 function thePhoto(photos: Held['photos']): 'glows' | Why | undefined {
   if (!photos) return undefined;
-  if (photos.items.some(({ state }) => state === 'quarantined' || state === 'review_pending')) return 'glows';
+  // One that is approved, beside a completion that says there is none, is an answer from another moment, as a resolved chart is above (D3).
+  if (photos.items.some(({ state }) => state === 'quarantined' || state === 'review_pending' || state === 'approved')) return 'glows';
   const last = photos.items.filter(({ state }) => state === 'upload_pending' || state === 'rejected').pop();
   return last ? last.state === 'rejected' ? 'rejected' : 'unfinished' : 'none';
 }

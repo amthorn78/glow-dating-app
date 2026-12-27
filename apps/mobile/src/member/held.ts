@@ -21,3 +21,23 @@ export const ROMANCE = 'romantic-relationship';
 
 /** Whether the sensitive-fields consent holds for the text that stands now. An older text is no consent (DM-55). */
 export const privateConsentHolds = ({ sensitive, catalog }: Held): boolean => sensitive?.state === 'accepted' && sensitive.policy_version === catalog?.consents.sensitive_profile.policy_version;
+/** Whether the onboarding consent holds by what the app holds. The server's own word is completion's. */
+const consentHolds = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
+
+/** What an answer can show to be old, and what is then read once more. `held` is with the answers, `was` without them. */
+export type Finding = Readonly<{ found: (held: Held, was: Held, read: (thing: Thing) => boolean) => boolean; again: (held: Held) => readonly Thing[] }>;
+/**
+ * The answers of one reading can come from two moments, and one of them can show that something held before is old
+ * (DM-136, BW5). In the first two, one answer says that the photo or the chart is missing and the other shows it there,
+ * or the other way round: on the server each is missing exactly while no photo is approved, or no chart resolved
+ * (`requirements.py`). With no birth details there is nothing that the worker could have finished. If the two differ
+ * after that as well, `whereIs` takes it for Glow's own work.
+ */
+export const FINDINGS: readonly Finding[] = [
+  { found: ({ completion, photos }, _, read) => (read('completion') || read('photos')) && !!completion && !!photos && completion.missing.includes('photo') === photos.items.some(({ state }) => state === 'approved'), again: () => ['completion', 'photos'] },
+  { found: ({ completion, birth }, _, read) => (read('completion') || read('birth')) && !!completion && !!birth && completion.missing.includes('chart') === (birth.resolution === 'resolved'), again: () => ['completion', 'birth'] },
+  // The onboarding consent is missing, and what is held does not say why: its text is a new one, or it was taken back elsewhere.
+  { found: (held, _, read) => read('completion') && !!held.completion?.missing.includes('consent') && (!held.consent || !held.catalog || consentHolds(held)), again: () => ['consent', 'catalog'] },
+  // Taking the private consent back removes answers and "show me" sets, and moves their versions.
+  { found: ({ sensitive }, was, read) => read('sensitive') && !!was.sensitive && (sensitive?.version !== was.sensitive.version || sensitive.state !== was.sensitive.state), again: held => (['fields', 'limits', 'preferences', 'filters', 'start'] as const).filter(thing => held[thing] !== undefined) },
+];

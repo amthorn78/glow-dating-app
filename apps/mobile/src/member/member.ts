@@ -5,12 +5,12 @@ import type { Sessions } from '../account/sessions.ts';
 import type { MediaUploadGrant, OwnProfile } from '../contracts/generated/gapp-api-v1.ts';
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
 import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from './change.ts';
-import { ALL, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
+import { FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
 import { heldSets, inTheWay } from './show-me.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
-/** Why the last reading did not end well: nobody answered, Glow cannot say now, or an answer was not one. */
+/** Why something could not be read: nobody answered, Glow cannot say now, or an answer was not one. */
 export type Trouble = 'no_answer' | 'unavailable' | 'fault';
 type Reading = 'read' | Trouble | 'signed_out';
 export type MemberState = Readonly<{
@@ -18,6 +18,7 @@ export type MemberState = Readonly<{
   /** Where the person is, or null until enough has been read. */
   where: Where | null;
   reading: boolean;
+  /** Something could not be read, and has not been since. A reading of something else leaves it. */
   trouble: Trouble | null;
   /** What is being saved now, each by its kind: a screen waits for its own. */
   saving: readonly Change['do'][];
@@ -61,6 +62,8 @@ export class Member {
    * No answer of the server's names its account, so whose answer one is rests on this and on the server.
    */
   #person: object | null = null;
+  /** What could not be read, each with why, until it has been read. */
+  readonly #unread = new Map<Thing, Trouble>();
   /** The answer to a change that can move who sees the profile did not tell what came of it, and completion was not read since (D3). */
   #untold = false;
   /** The server has said that the session is good. */
@@ -94,7 +97,7 @@ export class Member {
     this.#person = person;
     this.#opened = this.#asked = this.#untold = false;
     this.#turn = Promise.resolve();
-    this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
+    this.#unread.clear(); this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
     this.#waiting?.stop(); this.#waiting = null;
     this.#show(EMPTY);
   }
@@ -129,36 +132,46 @@ export class Member {
       if (read !== 'read' || !where) return read;
       // The waiting page's question is a short one. Once it is over, all of it is read.
       if (first !== WHERE && where.opens !== 'waiting') return this.#whole(person, WHERE, by);
-      // The step that is open is read with the page that opens: in the same run the one leads to the other.
-      return this.#read(person, [...SHOWS[where.opens], ...(first === WHERE && where.open ? SHOWS[where.open.page] : [])], by);
+      // The step that is open is read with the page that opens: in the same run the one leads to the other. So is what could not be read before.
+      return this.#read(person, [...SHOWS[where.opens], ...(first === WHERE && where.open ? SHOWS[where.open.page] : []), ...this.#unread.keys()], by);
     });
   }
   async #told(person: object, work: () => Promise<Reading>): Promise<Reading> {
     this.#show({ reading: true });
     const read = await work();
-    if (this.#person === person) this.#show({ reading: false, trouble: read === 'read' || read === 'signed_out' ? null : read });
+    if (this.#person === person) this.#show({ reading: false });
     return read;
   }
-  /** Reads each once and keeps them together. One that could not be read stays as it was, unless something `moved` it: then it goes. `also` is an answer that comes with them. */
+  /**
+   * Reads each once and keeps them together, and once more what their answers show to be old (`FINDINGS`). One that could
+   * not be read stays as it was, unless something `moved` it: then it goes. `also` is an answer that comes with them.
+   */
   async #read(person: object, things: readonly Thing[], by: 'app' | 'person', { moved = false, also = {} }: { moved?: boolean; also?: Held } = {}): Promise<Reading> {
-    const read: Record<string, unknown> = { ...also }, gone = new Set<Thing>();
-    let worst: Reading = 'read';
-    await Promise.all([...new Set(things)].map(async thing => {
+    const was = this.#state.held, read: Record<string, unknown> = { ...also }, failed = new Map<Thing, Trouble>(), now = (): Held => ({ ...was, ...read });
+    const ask = (these: readonly Thing[]) => Promise.all([...new Set(these)].map(async thing => {
       const answer = await this.#sessions.ask(thing, by, person);
+      failed.delete(thing);
       if (answer.kind === 'data' && !this.#another(thing, answer.data)) read[thing] = answer.data;
       else if (answer.kind === 'refused' && answer.code === 'not_found' && mayBeNothing(thing)) read[thing] = null;
-      else {
-        if (moved) gone.add(thing);
-        if (answer.kind !== 'signed_out') worst = answer.kind === 'refused' ? answer.code === 'provider_unavailable' || answer.code === 'policy_unresolved' ? 'unavailable' : 'fault' : answer.kind === 'no_answer' ? 'no_answer' : 'fault';
-      }
+      else if (answer.kind !== 'signed_out') failed.set(thing, answer.kind === 'refused' ? answer.code === 'provider_unavailable' || answer.code === 'policy_unresolved' ? 'unavailable' : 'fault' : answer.kind === 'no_answer' ? 'no_answer' : 'fault');
     }));
+    await ask(things);
+    // Each finding has it read once more, and not again and again.
+    for (let left = FINDINGS; this.#person === person;) {
+      const found = left.filter(each => each.found(now(), was, thing => thing in read && !(thing in also)));
+      if (found.length === 0) break;
+      left = left.filter(each => !found.includes(each));
+      await ask(found.flatMap(each => each.again(now())));
+    }
     if (this.#person !== person) return 'signed_out';
     if (read.completion) this.#untold = false;
-    const held = Object.fromEntries(Object.entries({ ...this.#state.held, ...read }).filter(([thing]) => !gone.has(thing as Thing))) as Held;
+    for (const thing of Object.keys(read) as Thing[]) this.#unread.delete(thing);
+    for (const [thing, why] of failed) { this.#unread.delete(thing); this.#unread.set(thing, why); }
+    const held = Object.fromEntries(Object.entries(now()).filter(([thing]) => !(moved && things.includes(thing as Thing) && failed.has(thing as Thing) && !(thing in read)))) as Held;
     const { photos } = held, { pictures } = this.#state;
-    this.#show({ held, ...(moved && worst !== 'read' && { trouble: worst }), pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
+    this.#show({ held, trouble: [...this.#unread.values()].at(-1) ?? null, pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
     // Each time that something is shown, a listener may have let somebody else in.
-    return this.#person === person ? worst : 'signed_out';
+    return this.#person === person ? [...failed.values()].at(-1) ?? 'read' : 'signed_out';
   }
   /** A profile has one ID for good, so one with another ID is an answer that fits in its form and not in fact. A lower version is none: at worst the next change meets `stale_version`. */
   #another(thing: Thing | null, data: unknown): boolean { const { profile } = this.#state.held; return thing === 'profile' && !!profile && (data as OwnProfile).profile_id !== profile.profile_id; }
@@ -288,8 +301,8 @@ export class Member {
           await again('limits');
           return { kind: 'limit', next: change.do === 'profile_field' && change.field !== 'looking_for' ? this.#state.held.limits?.[change.field].next_change_at ?? null : null };
         case 'forbidden':
-          // A date under 18 has also taken the pass, and made the birth details and the profile fall behind.
-          await again('age', 'consent', 'sensitive', 'completion', 'birth', 'limits', 'profile', 'area');
+          // A date under 18 has also taken the pass, and made the birth details and the profile fall behind. A consent's present text stands in the catalog, whose version does not move with it.
+          await again('age', 'consent', 'sensitive', 'catalog', 'completion', 'birth', 'limits', 'profile', 'area');
           return { kind: 'not_allowed', why: whyNotAllowed(change, was, this.#state.held, this.#clock.now()) };
         case 'state_conflict': case 'not_found':
           await again(...ruleFor(change).needs, 'completion');
@@ -329,9 +342,13 @@ export class Member {
     // What is held already is left out. The consent is not: whoever chose an answer beside a new text has accepted that text, also when no answer is left to send.
     return this.#each(this.#person, ['sensitive', 'catalog', 'fields'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => ({ fields }: Held) => holds(fields, answer.field, answer.value_ids) ? null : answer)]);
   }
-  /** Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read just before, and go back as they are (D11). */
+  /**
+   * Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read
+   * just before, and go back as they are (D11). It saves everyone only for a page that asks for everyone, as the one that
+   * shows the ages alone does, while gender may not be narrowed. A narrower choice then stands in the way, as in any other save (D12).
+   */
   saveWhomToMeet({ minimum_age, maximum_age, genders }: { minimum_age: number; maximum_age: number | null; genders: readonly string[] }): Promise<Outcome> {
-    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters', 'start'], [() => ({ do: 'filters', minimum_age, maximum_age }), ({ catalog }) => ({ do: 'preferences', sets: { gender: catalog?.gender.narrowable === false ? [ALL] : genders } })]);
+    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters', 'start'], [() => ({ do: 'filters', minimum_age, maximum_age }), () => ({ do: 'preferences', sets: { gender: genders } })]);
   }
 
   // -- Photos ------------------------------------------------------------------------------------

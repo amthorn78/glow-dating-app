@@ -383,8 +383,8 @@ test('a held set that stands in the way is named before anything is sent, also w
   glow.catalog.gender.narrowable = false; glow.catalog.policy_version = 'catalog-2';
   assert.deepEqual(await member.save({ do: 'preferences', sets: { orientation: [ALL] } }), { kind: 'in_the_way', sets: [{ field: 'gender', why: 'not_narrowable', values: ['man'] }] });
   assert.equal(intents().length, before + 2);
-  // Step 4 then saves everyone.
-  assert.deepEqual([await member.saveWhomToMeet({ minimum_age: 20, maximum_age: null, genders: ['man'] }), account.sets.gender], [{ kind: 'saved' }, [ALL]]);
+  // Step 4 then shows the ages alone, and asks for everyone.
+  assert.deepEqual([await member.saveWhomToMeet({ minimum_age: 20, maximum_age: null, genders: [ALL] }), account.sets.gender], [{ kind: 'saved' }, [ALL]]);
 });
 
 // -- What one press saves ------------------------------------------------------------------------
