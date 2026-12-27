@@ -3648,7 +3648,7 @@ def serve_one_origin(ctx: ComposedContext) -> str:
                 try:
                     connection.request(method, "/", body=body)
                     connection.getresponse()
-                except (http.client.HTTPException, ConnectionError):
+                except http.client.HTTPException, ConnectionError:
                     pass
                 else:
                     raise CaseFailed("the code's port answered a page's request")

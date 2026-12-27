@@ -358,7 +358,7 @@ def parse(definition: str, body: bytes) -> dict[str, Any]:
         value = json.loads(
             body.decode("utf-8"), parse_constant=_reject_constant, parse_float=_number
         )
-    except (UnicodeDecodeError, ValueError, RecursionError):
+    except UnicodeDecodeError, ValueError, RecursionError:
         # A body the parser cannot hold (nesting deeper than it allows, or an integer longer
         # than Python's digit limit) is an invalid body like any other: 400, nothing echoed.
         raise Invalid(definition) from None

@@ -83,7 +83,7 @@ def job_values(directory: Path) -> list[str]:
         for name in KEY_FILES:
             pem = (directory / name).read_text(encoding="ascii")
             values += [line for line in pem.splitlines() if line and not line.startswith("-----")]
-    except (OSError, UnicodeDecodeError, IndexError):
+    except OSError, UnicodeDecodeError, IndexError:
         raise ScanError("a secret file of the job's directory could not be read") from None
     return [value for value in values if value]
 

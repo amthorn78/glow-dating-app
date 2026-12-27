@@ -27,7 +27,7 @@ Onboarding, profiles/preferences, media, eligibility, discovery, likes/matches a
 
 Use the [local setup guide](docs/operations/local-development.md) and [verified environment inventory](docs/operations/environment-inventory.md). The Claude initiation prompt is [here](docs/planning/claude-code-initiation.md).
 
-Use Python 3.12.14, Node 24.19.0 and npm 11.9.0. Install the API's hash-locked development dependencies as described in [API setup](services/api/README.md), and use `npm ci --ignore-scripts` in `apps/mobile/` as described in [mobile setup](apps/mobile/README.md).
+Use Python 3.14.11, Node 24.19.0 and npm 11.9.0. Install the API's hash-locked development dependencies as described in [API setup](services/api/README.md), and use `npm ci --ignore-scripts` in `apps/mobile/` as described in [mobile setup](apps/mobile/README.md).
 
 From the repository root, `GLOW_SMOKE_PYTHON="$PWD/services/api/.venv/bin/python" node scripts/smoke.mjs` starts a temporary loopback Django process and tests the actual mobile TypeScript HTTP client against it. No database, account, provider, real Human Design result or production endpoint is involved. API liveness is 200; readiness deliberately remains 503. `npm run export:development` in the mobile directory produces iOS/Android development JavaScript bundles only.
 

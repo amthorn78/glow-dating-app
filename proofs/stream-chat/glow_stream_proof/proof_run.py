@@ -1280,7 +1280,7 @@ class ProofRun:
             return
         try:
             self._reconnect_check()
-        except (GuardrailStop, RunStopped):
+        except GuardrailStop, RunStopped:
             raise
         except Exception as exc:  # recorded as it happened
             self._check(

@@ -57,7 +57,7 @@ def main():
         # live provider, database, broker, external proxy or shared volume exists.
         probe = r'''
 import json, os, socket, sys, time, urllib.request, urllib.error
-assert sys.version_info[:3] == (3, 12, 14)
+assert sys.version_info[:3] == (3, 14, 11)
 assert os.getuid() == 10001
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 deadline = time.monotonic() + 10

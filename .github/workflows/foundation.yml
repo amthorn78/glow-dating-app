@@ -65,7 +65,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -73,7 +73,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Test candidate scope and branch cleanup policies after trusted classification
         working-directory: ${{ github.workspace }}
         run: |
@@ -179,7 +179,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -187,7 +187,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24.19.0'
@@ -234,7 +234,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -242,7 +242,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24.19.0'
@@ -276,7 +276,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -284,7 +284,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
@@ -531,7 +531,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -539,7 +539,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
@@ -855,7 +855,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -863,7 +863,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
@@ -1177,7 +1177,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -1185,7 +1185,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
@@ -1500,7 +1500,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -1508,7 +1508,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
@@ -1821,7 +1821,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -1829,7 +1829,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       # The offline tests need no database. They run in a clean environment and show the
@@ -2211,7 +2211,7 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         continue-on-error: true
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - name: Wait 60 s before the one retry of the Python install (DM-41)
         if: steps.python.outcome == 'failure'
         run: echo "::warning::actions/setup-python failed on its first attempt; retrying once after 60 s" && sleep 60
@@ -2219,7 +2219,7 @@ jobs:
         if: steps.python.outcome == 'failure'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.14.11'
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pip check
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -2344,7 +2344,9 @@ jobs:
       # What a command of this job prints goes to a file first. It is shown only once two scans of
       # that file are clean: composed_scan for the job's own values, and the journey's own for each
       # token, password, code and address that the run used, from the ledger that it wrote into the
-      # job's protected directory. Otherwise only counts are said. Nothing is uploaded.
+      # job's protected directory. Otherwise only counts are said. After a run of the journey that
+      # failed, each place in the suite's own file that its output names is shown too, whatever the
+      # scans say. Nothing is uploaded.
       - name: "AC1: apply the reviewed migrations from zero, then start the composed server on one address"
         id: server
         shell: bash
@@ -2392,7 +2394,9 @@ jobs:
             && (cd ../../proofs/postgres-ordering && python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/journey-client.log")
           scan=$?
           set -e
-          # Where a failed case failed, also when the rest is withheld: the suite's file and a line, and nothing else.
+          # Each place in the suite's own file that a failed run's output names, also when the rest is withheld: the file
+          # and a line, and nothing else. It can be where a case failed, a helper's line, or a case that passed and raised
+          # an error after its end.
           if [ "$status" -ne 0 ]; then
             { grep -avE '^ *(✔|﹣) ' "$DIR/journey-client.log" | grep -aoE 'client\.test\.ts:[0-9]+' | sort -u; } || true
           fi
@@ -2451,7 +2455,8 @@ jobs:
           # A failed case leaves a page's text behind. Nothing of it is kept.
           rm -rf .work/journey-results
           set -e
-          # Where a failed case failed, also when the rest is withheld: the suite's file and a line, and nothing else.
+          # Each place in the suite's own file that a failed run's output names, also when the rest is withheld: the file
+          # and a line, and nothing else. It can be where a case failed, or a helper's line.
           if [ "$status" -ne 0 ]; then
             { grep -avE '^ *(✓|-) +[0-9]+ ' "$DIR/journey-browser.log" | grep -aoE 'browser\.spec\.ts:[0-9]+' | sort -u; } || true
           fi

@@ -35,7 +35,7 @@ class Command(BaseCommand):  # type: ignore[misc]
             raise CommandError("identity_mismatch") from None
         except ProviderUnavailable as refused:
             raise CommandError(str(refused)) from None
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             # Its text can name the server and the role.
             raise CommandError("database_unavailable") from None
         counts = ", ".join(f"{name} {value}" for name, value in asdict(report).items())

@@ -296,7 +296,7 @@ def run_retention(*, stopping: Callable[[], bool] | None = None) -> RetentionRep
         try:
             usable_connection()
             counts.update(step())
-        except (DatabaseError, InterfaceError, Refused):
+        except DatabaseError, InterfaceError, Refused:
             diagnostics.warning("step_failed", lane=name)
             unknown += 1
     if counts.get("events_unlisted"):

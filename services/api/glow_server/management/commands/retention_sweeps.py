@@ -38,7 +38,7 @@ class Command(BaseCommand):  # type: ignore[misc]
                 report: RetentionReport = run_retention()
         except ForeignDatabase:
             raise CommandError("identity_mismatch") from None
-        except (DatabaseError, InterfaceError):
+        except DatabaseError, InterfaceError:
             # Its text can name the server and the role.
             raise CommandError(UNAVAILABLE) from None
         counts = ", ".join(f"{name} {value}" for name, value in asdict(report).items())

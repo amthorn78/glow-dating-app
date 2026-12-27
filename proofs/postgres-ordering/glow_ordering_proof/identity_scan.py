@@ -53,7 +53,7 @@ def job_values(directory: Path) -> list[str]:
             if line.strip():
                 values.append(line.rsplit(":", 1)[1])
         pem = (directory / JWT_KEY_FILE).read_text(encoding="ascii")
-    except (OSError, UnicodeDecodeError, IndexError):
+    except OSError, UnicodeDecodeError, IndexError:
         raise ScanError("a secret file of the job's directory could not be read") from None
     values += [line for line in pem.splitlines() if line and not line.startswith("-----")]
     return [value for value in values if value]

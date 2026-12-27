@@ -102,7 +102,7 @@ class _Route(APIView):  # type: ignore[misc]
         assert self.definition is not None
         try:
             intent = contract.parse(self.definition, request._request.body)
-        except (Invalid, RequestDataTooBig):
+        except Invalid, RequestDataTooBig:
             raise _BadRequest() from None
         command = type(self).command
         assert command is not None

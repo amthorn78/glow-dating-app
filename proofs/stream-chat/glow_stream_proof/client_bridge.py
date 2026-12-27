@@ -414,7 +414,7 @@ class ClientSession:
                 self._proc.stdin.flush()
                 self._proc.wait(timeout=15)
                 exited = True
-            except (OSError, subprocess.TimeoutExpired):
+            except OSError, subprocess.TimeoutExpired:
                 self._proc.kill()
                 self._proc.wait(timeout=5)
         if self._ended is None:

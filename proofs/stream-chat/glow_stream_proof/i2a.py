@@ -299,7 +299,7 @@ def outage(run: pr.ProofRun, case: matrix.Case, _arg: str) -> pr.CaseResult:
     escaped: str | None = None
     try:
         outcome = AppSendService(run.state, sender, T).send(run.ctx["A"], run.ctx["AB"], text)
-    except (GuardrailStop, RunStopped):
+    except GuardrailStop, RunStopped:
         raise
     except Exception as exc:  # the path raised instead of refusing
         outcome = None
@@ -1077,7 +1077,7 @@ def oracle(run: pr.ProofRun, case: matrix.Case, kind: str) -> pr.CaseResult:
         observe()
         try:
             control_user = run._server_user(existing)
-        except (GuardrailStop, RunStopped):
+        except GuardrailStop, RunStopped:
             raise
         except Exception:  # Stream did not answer the listing with 2xx
             control_user = None

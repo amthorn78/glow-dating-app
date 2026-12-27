@@ -114,7 +114,7 @@ class _NotificationRoute(APIView):  # type: ignore[misc]
             raise _BadRequest()
         try:
             return contract.parse(request._request.body)
-        except (Invalid, RequestDataTooBig):
+        except Invalid, RequestDataTooBig:
             raise _BadRequest() from None
 
     @staticmethod

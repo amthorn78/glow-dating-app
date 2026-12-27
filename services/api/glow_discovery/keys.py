@@ -17,7 +17,8 @@ priorities has one order for a day:
 - asking again shows nothing, where a new draw for each batch would show which people never change
   places, and so where one fit ends and the next begins;
 - another set has another order, even where every fit is the same, and so has ``ranking`` off, so no
-  page is a key to another;
+  page alone is a key to another. Two sets that give the same fits do show, between them, where the
+  fits end, and that costs two changes of the ten, which are counted;
 - another day has another, so nobody is last for good, and so has another viewer.
 
 It is worked out here, in Python, after the selection. Neither the key nor a digest made with it

@@ -30,7 +30,7 @@ You are **App Manager <N>**, the Claude implementation manager for Nathan Amthor
 1. **Environment check (names only; never print values).**
    - None of `DATABASE_URL`, `HD_API_KEY`, `GEO_API_KEY` may be set.
    - `STREAM_APP_ID`, `STREAM_API_KEY` and `STREAM_API_SECRET` should be absent: a manager starts in `Glow App - No Stream`, which holds none, and never calls Stream (OD-36). If any is present, your session started in `Glow app`: tell Nathan, and never read, print or use their values (AM3-17).
-   - `command -v node npm python3.12` must resolve to `$HOME/.local/bin`, with v24.19.0, 11.9.0 and Python 3.12.14. Run the app's and the proof harness's commands in clean processes (`env -i`, with `$HOME/.local/bin` first on `PATH`), as `docs/operations/local-development.md` shows.
+   - `command -v node npm python3.14` must resolve to `$HOME/.local/bin`, with v24.19.0, 11.9.0 and Python 3.14.11. Run the app's and the proof harness's commands in clean processes (`env -i`, with `$HOME/.local/bin` first on `PATH`), as `docs/operations/local-development.md` shows.
    - Setup-script ownership check: `find "$HOME/.local/share/glow-app-toolchain" ! -user 0 | wc -l` must print 0. Background: the M02 evidence record, "Setup script verification".
    - `amthorn78/glow-docs` belongs beside this repository, read only (OD-74). A session that a predecessor created may start without it: attach it when you first need it. It is private, so nothing new from it is quoted in this repository.
    - If anything is wrong, tell Nathan exactly which environment setting to fix before continuing.
