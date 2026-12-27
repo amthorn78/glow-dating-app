@@ -388,8 +388,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-30 | 27 Dec 2026 | accuracy | AC2's brief, revision 3, and before it the carried-items file, said that a new consent text hides nobody until the member's next save. Discovery reads the consent itself, and hides the member at once. The manager had read the writer and not the other reader. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV6) |
 | AM18-31 | 27 Dec 2026 | completeness | The same brief had two rules for where the app opens, and one state meets both: a member whose only photo was refused. It did not say when sign-up is over. And it took the one page with a sign-out away without a way out in sign-up. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV7) |
 | AM18-32 | 27 Dec 2026 | accuracy | The text sent to the scorer for AC2-A's prompt says that a table has ten kinds of answer. It has nine rows, counted after the text was sent. The third time in two days, after AM18-24 and AM18-27. Breaks PF02-R53, a repeat | App Manager 18, on counting it a minute later |
+| AM18-33 | 27 Dec 2026 | accuracy | The manager's verification of AC2-A said that the change does what the brief asks, but for one thing. The exact-head review found three blocking faults and more. The verification also let a sentence of the session's stand that says more than the code does. Breaks PF02-R54, a repeat | AC2-A's exact-head review |
 
 ## App Manager 18
+
+### AM18-33 — "But for one thing" was a sum nobody had made (accuracy)
+
+- **What happened:** the manager read the code, ran the tests and made 17 reversals, all caught, and wrote that the change does what the brief asks but for one thing. A reversal shows that a test holds what it names. It does not show what no test names: no answer had been taken away from a pause, nobody else had changed anything before a repeat, and no two answers had come from two moments.
+- **Caught by:** AC2-A's exact-head review, by probes of exactly those three kinds.
+- **Effect:** none on anybody: nothing is served, and the review stands before the merge for this. The Dev Manager would have read a wrong sentence.
+- **Correction:** the record says so in its last section. The probes are made again by the manager, and agree with the review.
+- **Prevention:** a verification gives no sum. It lists what was tried and what was not. For a client that sends commands, the manager's own probes include, for each kind of command, a lost answer, a change by somebody else before the repeat, and two answers from two moments. Proposed as a sentence of PF02-R54 (DM-136).
 
 ### AM18-32 — The same count, a third time (accuracy)
 

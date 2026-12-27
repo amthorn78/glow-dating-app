@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; AC2-A is verified, its review is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; AC2-A's review asks for changes, DM-136 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,20 +13,20 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.26): stage 1: AC2, AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10.
-- **Owner directions:** OD-01 to OD-118. **Review log:** DM-01 to DM-135. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Owner directions:** OD-01 to OD-118. **Review log:** DM-01 to DM-136. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
 ## Waiting checkpoint (27 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then its session | [AC2-A's exact-head review](../ephemeral/2026-12-27-ac2-a-review-prompt.md) | Nothing until his words |
+| App Manager 18 | Nathan, then Dev Manager 10 | [DM-136](../ephemeral/2026-12-27-dm-136-ac2-a-review.md) | Nothing until his words |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built and verified ([its record](../testing/evidence/2026-12-27-ac2-a-client.md); code head `a925668`). **Now:** [its exact-head review](../ephemeral/2026-12-27-ac2-a-review-prompt.md), with a threat model. **Then:** the Dev Manager (its pre-merge read, and where a paused member opens), one small correction that is known (M1), the merge; then AC2-B. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is built ([its record](../testing/evidence/2026-12-27-ac2-a-client.md); code head `a925668`). Its exact-head review asks for changes, with three blocking findings, one on a private page under AC2's row. **Now:** [DM-136](../ephemeral/2026-12-27-dm-136-ac2-a-review.md). **Then:** one correction, C1, in a new session; its own exact-head review; the merge; then AC2-B. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
    - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
-2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
+2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion; and AC2-A's P1 to P8, under AC2's.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 

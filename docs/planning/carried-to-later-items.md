@@ -234,6 +234,19 @@ SV2-L2 closed with PR72's merge at `ff444fc`. The section as it stood is [at tha
     - **pages that follow a drawn one and have no drawing of their own:** relationship status, name, the words about oneself, the home area and the preferences on the member's page; and the lines for a missing thing other than a photo or a new consent;
     - the distance row shows only once the server offers more than one choice, and the photos' page has six places while the development policy allows four.
 
+## Carried to AC2-B's and AC2-C's prompts (AC2-A's exact-head review, 27 December 2026)
+
+From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last section: what the review says that the pages need.
+
+- `context.tsx` hands out the account alone, so AC2-B adds the member.
+- **Each page reads what it shows,** before it shows it.
+- **The answer of step 2, a page passed over and a way back** are remembered for this person and this run of the app alone, and go with the person.
+- **A step that could not be worked out, and a profile that is neither shown nor hidden,** each have something to say.
+- **The waiting page's registration (`wait()`) ends with the page.**
+- **The page that offers the rest once,** and a choice that Glow has changed while its page was open (F13), each need a rule on the page.
+- **"Show me" pages give no set that the server refuses** (F13): none that is empty, no value twice, and "everyone" alone or not at all.
+- **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
+
 ## Carried to SV2-S's brief (sign-up's server part; OD-114, 26 December 2026)
 
 **Taken up by [its brief](sv2-s-sign-up-answers.md),** approved in DM-131, which says where each point went.
