@@ -55,8 +55,12 @@ export class Member {
   readonly #upload: Upload;
   readonly #listeners = new Set<() => void>();
   #state = EMPTY;
-  /** Whoever is signed in: another object after each sign-out and each sign-in. */
-  #person = {};
+  /**
+   * Whoever is signed in, as the sessions gave them: another object after each sign-in, and null for nobody. It is taken
+   * once, at the press, and handed on to all that follows from it. Nothing later asks who is there: it only compares.
+   * No answer of the server's names its account, so whose answer one is rests on this and on the server.
+   */
+  #person: object | null = null;
   /** The server has said that the session is good. */
   #opened = false;
   #asked = false;
@@ -83,9 +87,9 @@ export class Member {
 
   // -- Whoever is there, and whoever comes next --------------------------------------------------
 
-  /** Told by the sessions, before anything is stored or sent, that the open one has gone or that another has come. */
-  empty(): void {
-    this.#person = {};
+  /** Told by the sessions, before anything is stored or sent, that the open one has gone or that another has come: everything of the earlier one goes. */
+  meet(person: object | null): void {
+    this.#person = person;
     this.#opened = this.#asked = false;
     this.#turn = Promise.resolve();
     this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
@@ -111,10 +115,11 @@ export class Member {
   /** Reads where the person is, and what the page there shows. */
   refresh(by: 'app' | 'person' = 'person'): Promise<Reading> {
     this.#asked = true;
-    return this.#inTurn(person => this.#whole(person, WHERE, by), 'signed_out');
+    return this.#inTurn(this.#person, person => this.#whole(person, WHERE, by), 'signed_out');
   }
   /** Reads what a page shows beside that. */
-  read(...things: Thing[]): Promise<Reading> { return this.#inTurn(person => this.#told(person, () => this.#read(person, things, 'person')), 'signed_out'); }
+  read(...things: Thing[]): Promise<Reading> { return this.#reading(this.#person, things); }
+  #reading(from: object | null, things: readonly Thing[]): Promise<Reading> { return this.#inTurn(from, person => this.#told(person, () => this.#read(person, things, 'person')), 'signed_out'); }
 
   async #whole(person: object, first: readonly Thing[], by: 'app' | 'person'): Promise<Reading> {
     return this.#told(person, async () => {
@@ -137,7 +142,7 @@ export class Member {
     const read: Record<string, unknown> = { ...also }, gone = new Set<Thing>();
     let worst: Reading = 'read';
     await Promise.all([...new Set(things)].map(async thing => {
-      const answer = await this.#sessions.ask(thing, by);
+      const answer = await this.#sessions.ask(thing, by, person);
       if (answer.kind === 'data') read[thing] = answer.data;
       else if (answer.kind === 'refused' && answer.code === 'not_found' && mayBeNothing(thing)) read[thing] = null;
       else {
@@ -149,10 +154,12 @@ export class Member {
     const held = Object.fromEntries(Object.entries({ ...this.#state.held, ...read }).filter(([thing]) => !gone.has(thing as Thing))) as Held;
     const { photos } = held, { pictures } = this.#state;
     this.#show({ held, ...(moved && worst !== 'read' && { trouble: worst }), pictures: photos ? new Map([...pictures].filter(([asset]) => asset === this.#state.uploading || photos.items.some(({ asset_id, state }) => asset_id === asset && state !== 'removal_pending'))) : pictures });
-    return worst;
+    // Each time that something is shown, a listener may have let somebody else in.
+    return this.#person === person ? worst : 'signed_out';
   }
-  #inTurn<Result>(work: (person: object) => Promise<Result>, left: Result): Promise<Result> {
-    const person = this.#person, run = this.#turn.then(() => this.#person === person ? work(person) : left);
+  #inTurn<Result>(person: object | null, work: (person: object) => Promise<Result>, left: Result): Promise<Result> {
+    if (!person || this.#person !== person) return Promise.resolve(left);
+    const run = this.#turn.then(() => this.#person === person ? work(person) : left);
     this.#turn = run.catch(() => undefined);
     return run;
   }
@@ -181,33 +188,35 @@ export class Member {
     if (!this.#inFront) return;
     mine.stop = this.#clock.after(WAITS_MS[mine.turn] ?? EVERY_MS, () => {
       mine.turn += 1;
-      void this.#inTurn(person => this.#whole(person, ['completion', 'photos', 'birth'], 'app'), 'signed_out').then(() => { if (this.#waiting === mine) this.#next(); });
+      void this.#inTurn(this.#person, person => this.#whole(person, ['completion', 'photos', 'birth'], 'app'), 'signed_out').then(() => { if (this.#waiting === mine) this.#next(); });
     });
   }
 
   // -- Saving ------------------------------------------------------------------------------------
 
   /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. */
-  async save(change: Exclude<Change, { do: 'request_upload' }>): Promise<Outcome> { return (await this.#send(change)).outcome; }
+  async save(change: Exclude<Change, { do: 'request_upload' }>): Promise<Outcome> { return (await this.#send(this.#person, change)).outcome; }
 
-  #send(change: Change): Promise<Done> {
+  #send(person: object | null, change: Change): Promise<Done> {
+    if (this.#person !== person) return Promise.resolve({ outcome: SIGNED_OUT });
     const text = JSON.stringify(change), slot = slotOf(change), last = this.#last.get(slot);
     if (last?.change === text) return last.run;
-    const person = this.#person;
     this.#show({ saving: [...this.#state.saving, change.do] });
-    const run = this.#inTurn(() => this.#saving(person, change, text), { outcome: SIGNED_OUT }).finally(() => {
+    const run = this.#inTurn<Done>(person, each => this.#saving(each, change, text), { outcome: SIGNED_OUT }).finally(() => {
       if (this.#person !== person) return;
       if (this.#last.get(slot)?.run === run) this.#last.delete(slot);
       const { saving } = this.#state, at = saving.indexOf(change.do);
       this.#show({ saving: saving.filter((_, index) => index !== at) });
     });
-    this.#last.set(slot, { change: text, run });
+    if (this.#person === person) this.#last.set(slot, { change: text, run });
     return run;
   }
 
   async #saving(person: object, change: Change, text: string): Promise<Done> {
     const rule = ruleFor(change), slot = slotOf(change), left = () => this.#person !== person;
+    // Made and sent in one step with this comparison, so that what is held is still that person's.
     const made = (): Command | Outcome => {
+      if (left()) return SIGNED_OUT;
       const { held } = this.#state, sets = change.do === 'preferences' ? heldSets(held) : null;
       const way = change.do === 'preferences' && sets ? inTheWay({ ...sets, ...change.sets }, held) : [];
       return way.length > 0 ? { kind: 'in_the_way', sets: way } : { change: text, intent: frozen(rule.intent(held, newKey(this.#clock.now()))) };
@@ -222,7 +231,7 @@ export class Member {
     for (let again = false; ; again = true) {
       if ('kind' in command) return { outcome: command };
       this.#unanswered.set(slot, command);
-      const answer = await this.#sessions.command(command.intent, 'person');
+      const answer = await this.#sessions.command(command.intent, 'person', person);
       if (left() || answer.kind === 'signed_out') return { outcome: SIGNED_OUT };
       if (answer.kind === 'no_answer') return { outcome: { kind: 'unknown' } };
       // What came of it is not known, so the same command stays the one to send.
@@ -238,7 +247,8 @@ export class Member {
       if (answer.code !== 'stale_version') return { outcome: await this.#refused(person, change, answer.code) };
       const before = rule.saw && JSON.stringify(rule.saw(this.#state.held));
       const read = await this.#read(person, [...rule.needs, 'catalog', 'completion'], 'person', { moved: true });
-      if (read !== 'read') return { outcome: left() ? SIGNED_OUT : { kind: 'unread' } };
+      if (left()) return { outcome: SIGNED_OUT };
+      if (read !== 'read') return { outcome: { kind: 'unread' } };
       const { held } = this.#state;
       // Once by itself, with the version just read and a new key, and only where nothing that the person saw has changed.
       if (again || !rule.saw || JSON.stringify(rule.saw(held)) !== before) return { outcome: this.#newText(change, held) ? { kind: 'new_text' } : { kind: 'changed', gone: choicesGone(change, held) } };
@@ -275,33 +285,33 @@ export class Member {
   // -- What a page saves with one press ----------------------------------------------------------
 
   /** Several changes, one after another. The first that is not saved ends it, and what was saved before it stands. */
-  async #each(before: readonly Thing[], changes: readonly ((held: Held) => Exclude<Change, { do: 'request_upload' }> | null)[]): Promise<Outcome> {
-    const person = this.#person, read = before.length > 0 ? await this.read(...before) : 'read';
-    if (this.#person !== person || read === 'signed_out') return SIGNED_OUT;
-    if (read !== 'read') return { kind: 'unread' };
+  async #each(person: object | null, before: readonly Thing[], changes: readonly ((held: Held) => Exclude<Change, { do: 'request_upload' }> | null)[]): Promise<Outcome> {
+    const read = await this.#reading(person, before);
+    if (read !== 'read' && read !== 'signed_out') return { kind: 'unread' };
     for (const make of changes) {
+      // What is held now is somebody else's, or nobody's.
+      if (this.#person !== person) return SIGNED_OUT;
       const change = make(this.#state.held);
       if (!change) continue;
-      const outcome = await this.save(change);
+      const { outcome } = await this.#send(person, change);
       if (outcome.kind !== 'saved') return outcome;
-      if (this.#person !== person) return SIGNED_OUT;
     }
-    return SAVED;
+    return this.#person === person ? SAVED : SIGNED_OUT;
   }
   /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
   saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }): Promise<Outcome> {
     const field = (name: Field, value_ids: readonly string[]) => ({ fields }: Held): Change & { do: 'profile_field' } | null => JSON.stringify(fields?.[name].value_ids) === JSON.stringify(value_ids) ? null : { do: 'profile_field', field: name, value_ids };
-    return this.#each(['profile', 'fields'], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)]);
+    return this.#each(this.#person, ['profile', 'fields'], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)]);
   }
   /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). */
   savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string; orientation?: readonly string[]; relationship_status?: readonly string[] }): Promise<Outcome> {
     const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [{ do: 'profile_field', field, value_ids } as const] : []);
     if (answers.length === 0) return Promise.resolve(SAVED);
-    return this.#each(['sensitive', 'catalog'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => () => answer)]);
+    return this.#each(this.#person, ['sensitive', 'catalog'], [held => privateConsentHolds(held) ? null : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => () => answer)]);
   }
   /** Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read just before, and go back as they are (D11). */
   saveWhomToMeet({ minimum_age, maximum_age, genders }: { minimum_age: number; maximum_age: number | null; genders: readonly string[] }): Promise<Outcome> {
-    return this.#each(['catalog', 'fields', 'sensitive', 'preferences', 'filters', 'start'], [() => ({ do: 'filters', minimum_age, maximum_age }), ({ catalog }) => ({ do: 'preferences', sets: { gender: catalog?.gender.narrowable === false ? [ALL] : genders } })]);
+    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters', 'start'], [() => ({ do: 'filters', minimum_age, maximum_age }), ({ catalog }) => ({ do: 'preferences', sets: { gender: catalog?.gender.narrowable === false ? [ALL] : genders } })]);
   }
 
   // -- Photos ------------------------------------------------------------------------------------
@@ -313,24 +323,25 @@ export class Member {
   addPhoto(selection: MediaSelection, instead?: string): Promise<Outcome> {
     const { selectionId } = selection, same = this.#adding.get(selectionId);
     if (same) return same;
-    const run = this.#photo(selection, instead).finally(() => { if (this.#adding.get(selectionId) === run) this.#adding.delete(selectionId); });
-    this.#adding.set(selectionId, run);
+    const person = this.#person, run = this.#photo(person, selection, instead).finally(() => { if (this.#adding.get(selectionId) === run) this.#adding.delete(selectionId); });
+    if (this.#person === person) this.#adding.set(selectionId, run);
     return run;
   }
-  async #photo(selection: MediaSelection, instead: string | undefined): Promise<Outcome> {
+  async #photo(person: object | null, selection: MediaSelection, instead: string | undefined): Promise<Outcome> {
     let bytes: Uint8Array<ArrayBuffer>;
     try { inspectSelection(selection); bytes = Uint8Array.from(selection.bytes); } catch { return { kind: 'invalid', why: 'photo' }; }
-    const person = this.#person, left = () => this.#person !== person;
-    if (instead !== undefined) { const removed = await this.save({ do: 'remove', asset_id: instead }); if (left()) return SIGNED_OUT; if (removed.kind !== 'saved') return removed; }
-    const { outcome, data } = await this.#send({ do: 'request_upload', selection: selection.selectionId });
+    const left = () => this.#person !== person;
+    if (instead !== undefined) { const { outcome: removed } = await this.#send(person, { do: 'remove', asset_id: instead }); if (left()) return SIGNED_OUT; if (removed.kind !== 'saved') return removed; }
+    const { outcome, data } = await this.#send(person, { do: 'request_upload', selection: selection.selectionId });
     // A grant that came for somebody who has gone is used by nobody.
     if (left()) return SIGNED_OUT;
     if (outcome.kind !== 'saved') return outcome;
     const grant = data as MediaUploadGrant, { asset_id } = grant;
     this.#show({ uploading: asset_id, pictures: new Map([...this.#state.pictures, [asset_id, bytes]]) });
+    if (left()) return SIGNED_OUT;
     const sent = await this.#upload(grant, bytes);
     if (left()) return SIGNED_OUT;
-    const read = await this.#inTurn(each => this.#read(each, ['photos', 'completion'], 'person', { moved: true }), 'signed_out');
+    const read = await this.#inTurn(person, each => this.#read(each, ['photos', 'completion'], 'person', { moved: true }), 'signed_out');
     if (left()) return SIGNED_OUT;
     if (this.#state.uploading === asset_id) this.#show({ uploading: null });
     const photo = this.#state.held.photos?.items.find(item => item.asset_id === asset_id);

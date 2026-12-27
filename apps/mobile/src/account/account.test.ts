@@ -252,3 +252,22 @@ test('no line of the service\'s own is ever said, and each line of Glow\'s is pl
     assert.match(line, /^[A-Z].*\.$/, line);
   }
 });
+
+test('a listener that throws stops neither a sign-out nor the end that the server gives a session: it is closed, its entry is marked, and nothing of the member is left', async () => {
+  const raised: unknown[] = [], catching = (error: unknown) => { raised.push(error); }, others = process.listeners('uncaughtException');
+  process.removeAllListeners('uncaughtException'); process.on('uncaughtException', catching);
+  try {
+    for (const way of ['a sign-out', 'a second refusal'] as const) {
+      const { server, store, signedIn, entries } = world(), { account, sessions, member } = await signedIn();
+      member.subscribe(() => undefined); await settle(); await settle();
+      const leave = account.subscribe(() => { throw new Error('a screen'); });
+      // The server ends nothing yet, so the entry shows whether it was marked.
+      server.upset('auth/session', 'never');
+      if (way === 'a sign-out') await account.signOut();
+      else { server.upset('account/access', ANSWERS.error(401, 'unauthenticated'), ANSWERS.error(401, 'unauthenticated')); assert.deepEqual(await sessions.ask('access'), { kind: 'signed_out' }); for (let turn = 0; turn < 12; turn++) await settle(); }
+      assert.deepEqual([sessions.open, account.getSnapshot().step, store.log.at(-1)?.value?.includes('"state":"ending"'), entries()['glow.session.1']?.state, member.getSnapshot().held, member.getSnapshot().where], [false, 'signed_out', true, 'ending', {}, null], way);
+      leave(); await settle();
+      assert.ok(raised.length > 0, 'its error is raised by itself'); raised.length = 0;
+    }
+  } finally { process.removeListener('uncaughtException', catching); for (const each of others) process.on('uncaughtException', each); }
+});

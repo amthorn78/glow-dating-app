@@ -64,6 +64,19 @@ export class PlayGlow {
   readonly today = '2026-12-27';
   #made = 0;
   of(address = 'someone@example.invalid'): Account { const found = this.accounts.get(address) ?? new Account(); this.accounts.set(address, found); return found; }
+  /** Another member, who signed up elsewhere, and whose profile shows. */
+  settled(address: string, display_name = 'Somebody Else'): Account {
+    const account = this.of(address), value = (...value_ids: string[]) => ({ version: 1, value_ids, own_words: null, shown: true, choose_again: false });
+    account.consent = { version: 1, state: 'accepted', policy_version: this.catalog.consents.onboarding.policy_version };
+    account.age = { version: 2, birth_date: '1988-08-08' };
+    account.birth = { input_id: uuid(901), version: 1, resolution: 'resolved', input: { birth_date: '1988-08-08', local_time: '01:02:03', time_precision: 'known', place_label: 'Their Place', timezone_name: null, timezone_provenance: null } };
+    account.fields = { gender: value('man'), looking_for: value('friendship') }; account.area = '10100';
+    account.photos = [{ kind: 'media', asset_id: uuid(++this.#made), version: 4, state: 'approved', approved_delivery_ref: 'delivery-theirs' }]; account.moves = 4;
+    account.preferences.version = 3; account.preferences.saved = true;
+    account.profile = { kind: 'own_profile', profile_id: uuid(801), version: 7, display_name, summary: 'Their words.', visibility: 'incomplete' };
+    account.recompute(this.catalog);
+    return account;
+  }
   /** What the worker does by itself: the chart, and each photo that is there. */
   work(address?: string, photo: 'approved' | 'rejected' = 'approved') {
     const account = this.of(address);

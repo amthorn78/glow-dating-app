@@ -62,7 +62,8 @@ export class Account {
 
   #show({ notice, ...changed }: Partial<Omit<AccountState, 'notice'>> & { notice?: NoticeKey | null }): void {
     this.#state = { ...this.#state, ...changed, ...(notice !== undefined && { notice: notice && { key: notice, id: ++this.#notices } }), leaving: this.#sessions.leaving, kept: this.#sessions.kept };
-    for (const listener of this.#listeners) listener();
+    // As in the member's store: one that throws stops neither a sign-out nor the listeners after it. Its error is raised by itself.
+    for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
   }
   /** One thing at a time: a second press while one runs does nothing. */
   async #run(doing: Doing, work: () => Promise<void>): Promise<void> {

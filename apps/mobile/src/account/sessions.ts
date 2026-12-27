@@ -48,8 +48,12 @@ export class Sessions {
   #again = false;
   #finishing: Promise<void> | null = null;
   #asked = false;
-  /** Told the moment the open session goes or another takes its place, before anything is stored or sent (AC2's brief, D4). It must not throw. */
-  onPerson: () => void = () => undefined;
+  /**
+   * Told the moment the open session goes or another takes its place, before anything is stored or sent (AC2's brief,
+   * D4). It must not throw. It is given the session itself, or null: whoever holds that object can ask for that one
+   * person and for nobody else, and has no other use for it.
+   */
+  onPerson: (person: object | null) => void = () => undefined;
   /** Told when the server has ended the open session, and when anything that `leaving` says may have changed. */
   onEnded: () => void = () => undefined;
   onChanged: () => void = () => undefined;
@@ -65,7 +69,7 @@ export class Sessions {
     return this.#ending.some(session => session.tried) ? 'waiting' : null;
   }
   /** The one place where the open session changes. */
-  #open(session: Session | null): void { this.#current = session; this.onPerson(); }
+  #open(session: Session | null): void { this.#current = session; this.onPerson(session); }
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
 
   /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. One asked for while another is under way starts after that one, and both end with it. False while one is still unread. */
@@ -117,19 +121,21 @@ export class Sessions {
    * A request to one of Glow's own routes. The server refuses one that is `unauthenticated` before it
    * does any of it, so that one is sent once more, after one refresh. A second such answer signs the
    * person out. `by` says who asks: a refresh that had no answer twice is sent again for a person
-   * alone, when the app comes to the front and when it starts.
+   * alone, when the app comes to the front and when it starts. `person` is whose request it is, as `onPerson` gave
+   * them: if another one is open by now, or none, nothing is sent (DM-136, P1). Left out, it is whoever is there.
    */
-  ask<Route extends OwnRoute>(route: Route, by: 'app' | 'person' = 'app'): Promise<OwnAnswer<Route> | { kind: 'signed_out' }> {
-    return this.#send(token => this.#api.own(route, token), by);
+  ask<Route extends OwnRoute>(route: Route, by: 'app' | 'person' = 'app', person: object | null = this.#current): Promise<OwnAnswer<Route> | { kind: 'signed_out' }> {
+    return this.#send(token => this.#api.own(route, token), by, person);
   }
   /** A command goes the same way: sent once more after a refresh, it is the same intent, with the same key. */
-  command(intent: OwnIntent, by: 'app' | 'person' = 'app'): Promise<CommandAnswer | { kind: 'signed_out' }> {
-    return this.#send(token => this.#api.command(intent, token), by);
+  command(intent: OwnIntent, by: 'app' | 'person' = 'app', person: object | null = this.#current): Promise<CommandAnswer | { kind: 'signed_out' }> {
+    return this.#send(token => this.#api.command(intent, token), by, person);
   }
-  async #send<Data>(send: (token: string) => Promise<Answered<Data>>, by: 'app' | 'person'): Promise<Answered<Data> | { kind: 'signed_out' }> {
+  async #send<Data>(send: (token: string) => Promise<Answered<Data>>, by: 'app' | 'person', person: object | null): Promise<Answered<Data> | { kind: 'signed_out' }> {
     const session = this.#current;
-    if (session && by === 'person') session.quiet = null;
-    for (let refused: string | null = null; session && this.#current === session;) {
+    if (!session || session !== person) return { kind: 'signed_out' };
+    if (by === 'person') session.quiet = null;
+    for (let refused: string | null = null; this.#current === session;) {
       const token = await this.#token(session, refused);
       if (this.#current !== session) break;
       if (typeof token !== 'string') return { kind: token.failed };

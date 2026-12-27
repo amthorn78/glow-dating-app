@@ -14,6 +14,6 @@ export function createClient({ origin, fetch, store, clock }: { origin: string; 
   const transport = new Transport(origin, fetch, clock), api = new GlowApi(transport), vault = new Vault(store);
   const sessions = new Sessions(api, vault, clock), member = new Member({ sessions, clock, upload: developmentUpload(transport) });
   transport.onAnswered = () => sessions.answered();
-  sessions.onPerson = () => member.empty();
+  sessions.onPerson = person => member.meet(person);
   return { account: new Account({ api, sessions, vault, clock, member }), sessions, member };
 }
