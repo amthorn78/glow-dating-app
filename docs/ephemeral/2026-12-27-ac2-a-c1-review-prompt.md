@@ -1,7 +1,7 @@
 # AC2-A C1 exact-head review prompt — the correction, by somebody new
 
 - **Owner:** App Manager 18. Nathan starts this session manually, and relays its report.
-- **Revision 1, 27 December 2026.**
+- **Revision 2, 27 December 2026.** Revision 1 (`c7f4f05`) was given to nobody: two of its sentences were wrong (AM18-35).
 - **What it reviews:** AC2-A's correction C1, code head `fd03ea1a`, in pull request 79; [the record](../testing/evidence/2026-12-27-ac2-a-client.md), "C1" and "Manager verification of C1".
 - **Where the result goes:** that record, a new section "Exact-head review of C1"; the report Nathan relays.
 - **Model and reasoning setting** (OD-10, OD-30, OD-33, OD-34, OD-42, OD-90). The reading is the recommendation; it gates nothing, and Nathan picks. **The words of the reading ask for nothing:** a mode that they name is not switched on by standing here.
@@ -15,7 +15,7 @@
 
 ---
 
-You are the **exact-head review of AC2-A C1,** for the Glow app, repository `amthorn78/glow-dating-app` (public for now; OD-51): a code and security review of one exact head, with a written threat model. Nathan Amthor, its owner, started you manually. This prompt is `docs/ephemeral/2026-12-27-ac2-a-c1-review-prompt.md`, revision 1, from commit `<PROMPT_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
+You are the **exact-head review of AC2-A C1,** for the Glow app, repository `amthorn78/glow-dating-app` (public for now; OD-51): a code and security review of one exact head, with a written threat model. Nathan Amthor, its owner, started you manually. This prompt is `docs/ephemeral/2026-12-27-ac2-a-c1-review-prompt.md`, revision 2, from commit `<PROMPT_SHA>` of the manager branch `claude/practical-maxwell-nw906f`.
 
 **You have to be somebody new.** If this session built any of AC2-A or C1, or has reviewed AC2-A before, stop and say so.
 
@@ -28,7 +28,7 @@ Nothing is deployed or served to anyone, a photo reaches no real store, and no p
 
 **Why it matters.** This store will hold a member's birth date, time and place, their orientation and their relationship status. The first review found three blocking faults after the manager had seen one small one, and the Dev Manager then found that F4 reached further than the review had said. So read C1 as new code, and not as a list of points that are closed.
 
-**What came before.** The Dev Manager settled C1's forms (DM-136, BW1 to BW8). The session that built it had a subagent read the store, and put six of its eight points right, five of them in the last code commit. **Nobody but that session, and the manager, has read that commit.** The manager verified C1 with probes for each of the thirteen kinds of command; the record says what was tried and what was not.
+**What came before.** The Dev Manager settled C1's forms (DM-136, BW1 to BW8). The session that built it had a subagent read the store, and put six of its eight points right, five of them in the last code commit. **Nobody but that session, and the manager, has read that commit.** The manager verified C1 with probes for twelve of the thirteen kinds of command, on the stand-in alone; the record says what was tried and what was not.
 
 **The code head under review is `fd03ea1a2a1a98814ce9047d05e841b6e03e8de5`.** You work at `<PROMPT_SHA>`, whose non-Markdown paths are identical to it (the start gate checks this).
 
@@ -47,7 +47,7 @@ Nothing is deployed or served to anyone, a photo reaches no real store, and no p
 - **F15, P5 and P8's second part were not taken,** by DM-136. **A sign-out does not stop an upload that has begun,** and a live grant works for whoever holds its reference.
 - **The pull request's run 52104418060 failed** on `f01efd0a`, before C1: a case of the journey met F6 on the real server. The record has the diagnosis.
 
-**The threat model.** Write it in your report, short, for the code as it now stands. For each threat give the code that stops it and the test or run that proves it, or say plainly that nothing does. The first review gave the first, second and sixth "fails" or "partial":
+**The threat model.** Write it in your report, short, for the code as it now stands. For each threat give the code that stops it and the test or run that proves it, or say plainly that nothing does. The first review gave the first and the last "fails", and the second, the third and the fourth "partial" or "limited":
 - **A second person on the same phone** while a request, a queue of changes, an upload or a reading of the first one's is on its way; and after a sign-out, a session that the server ended, and a sign-in without a sign-out before it.
 - **A command** sent twice, late, after a restart, or by the app itself; and one whose answer is lost, changed or held back.
 - **An answer** that belongs to another account, thing, version or moment, or that is well formed and wrong.

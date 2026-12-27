@@ -390,8 +390,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-32 | 27 Dec 2026 | accuracy | The text sent to the scorer for AC2-A's prompt says that a table has ten kinds of answer. It has nine rows, counted after the text was sent. The third time in two days, after AM18-24 and AM18-27. Breaks PF02-R53, a repeat | App Manager 18, on counting it a minute later |
 | AM18-33 | 27 Dec 2026 | accuracy | The manager's verification of AC2-A said that the change does what the brief asks, but for one thing. The exact-head review found three blocking faults and more. The verification also let a sentence of the session's stand that says more than the code does. Breaks PF02-R54, a repeat | AC2-A's exact-head review |
 | AM18-34 | 27 Dec 2026 | notion | M10's row in the Work Register went on saying that Nathan has yet to paste the setup script, after he had. The syncs since then read Implementation Control and AC2's row, and not the row of the item that had changed. In the same way the handoff kept `claude/dev-manager` at the commit before DM-136's answer. Breaks PF02-R11, a repeat | Dev Manager 10, DM-136 (section 9); the handoff's line by App Manager 18 |
+| AM18-35 | 27 Dec 2026 | accuracy | The prompt for C1's exact-head review said that the manager had probed each of the thirteen kinds of command. It was twelve, as the record of the same commit says. And it summed up the first review's verdicts on the threats from memory: two were left out. Breaks PF02-R53, a repeat | App Manager 18, on reading the filled prompt before giving it |
 
 ## App Manager 18
+
+### AM18-35 — Thirteen for twelve, in a prompt (accuracy)
+
+- **What happened:** the prompt's text was written before the record's table of what was tried, and was not read against it afterwards.
+- **Caught by:** the manager, reading the filled prompt whole.
+- **Effect:** none: nobody had it. One more commit, and the pull request's run began anew.
+- **Correction:** revision 2.
+- **Prevention:** a prompt's sentences on what the manager did are written last, from the record, and checked against it by the same reading that checks the placeholders.
 
 ### AM18-34 — The row of the item that had changed was not read (notion)
 
