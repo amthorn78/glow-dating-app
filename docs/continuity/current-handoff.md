@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (27 December 2026; M10's review approves, DM-135 is with Nathan)
+# Current handoff — App Manager 18 (27 December 2026; DM-135 lets M10 merge and approves AC2's brief)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 18,** `session_01Q789u3Y88ieJYjzdoxvDR7`, created by App Manager 17 (OD-109). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
-- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BV.
+- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BW.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `e7f4754` (PR77: SV2-S, OD-111 to OD-118, PF01 1.26); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then Dev Manager 10 | [DM-135](../ephemeral/2026-12-27-dm-135-m10-pre-merge-and-ac2-brief.md) | PR78 stays open, and AC2-A gets no prompt |
+| App Manager 18 | CI and Codex, on PR78's last head | M10's merge (DM-135, BV11) | The manager reads both itself |
 
 ## Next actions
 
-1. **M10, the app moves to Python 3.14** (OD-118): [its brief](../planning/m10-python-3-14.md), revision 2. Built and verified ([its record](../testing/evidence/2026-12-27-m10-python-3-14.md); code head `c808ca0`). Its exact-head review approves with nits. **Now:** the Dev Manager's pre-merge read (DM-135). **Then:** the merge; Nathan pastes the setup script into both app environments.
-   - **Beside it (D-06), the manager's own: AC2's brief, revision 3,** is written ([the brief](../planning/ac2-onboarding-to-a-visible-profile.md)) and goes with DM-135. AC2-A's prompt waits for that read and for M10. Before AC2-C's prompt, the brand is asked for two things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **M10, the app moves to Python 3.14** (OD-118): [its brief](../planning/m10-python-3-14.md), revision 2. Built and verified ([its record](../testing/evidence/2026-12-27-m10-python-3-14.md); code head `c808ca0`). Its exact-head review approves with nits. The Dev Manager lets it merge (DM-135). **Now:** the merge. **Then:** Nathan pastes the setup script into both app environments.
+   - **Beside it (D-06), the manager's own: AC2's brief, revision 3,** is approved ([the brief](../planning/ac2-onboarding-to-a-visible-profile.md); DM-135). AC2-A's prompt waits for M10's merge and the paste. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes after M10 and before the next item that adds a server command (DM-134).
    - **SV2-S is closed:** [its record](../testing/evidence/2026-12-26-sv2-s-sign-up-answers.md).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.

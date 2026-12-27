@@ -385,8 +385,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-27 | 27 Dec 2026 | accuracy | The text sent to the scorer for M10 says about 80 files. By the owned paths they are about 60, counted after the text was sent. The same as AM18-24, a day later, with its prevention written down. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
 | AM18-28 | 27 Dec 2026 | accuracy | The manager's verification of M10 said that `requires-python` in the proofs is read by nothing; uv reads it. It also let two lines of the session's record stand, on `uvx` and on where the stricter certificate checks first matter. Breaks PF02-R54, a repeat | M10's exact-head review, N3, N4 and N6 |
 | AM18-29 | 27 Dec 2026 | completeness | M10's brief held the new version against Django's stated support alone. Gunicorn, the package that serves, declares no 3.14, and neither the brief, the prompt nor the verification says so. Breaks PF02-R14, a repeat | M10's exact-head review, N1 |
+| AM18-30 | 27 Dec 2026 | accuracy | AC2's brief, revision 3, and before it the carried-items file, said that a new consent text hides nobody until the member's next save. Discovery reads the consent itself, and hides the member at once. The manager had read the writer and not the other reader. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV6) |
+| AM18-31 | 27 Dec 2026 | completeness | The same brief had two rules for where the app opens, and one state meets both: a member whose only photo was refused. It did not say when sign-up is over. And it took the one page with a sign-out away without a way out in sign-up. Breaks PF02-R14, a repeat | Dev Manager 10, DM-135 (BV7) |
 
 ## App Manager 18
+
+### AM18-31 — Two rules for one state, and no way out (completeness)
+
+- **What happened:** D3 of AC2's brief opens the first open step, and also says that something which lapses later brings the member's own page. The brief did not walk a member of a year through a refused photo, who meets both rules. Nor did it ask what happens to the sign-out on the page that sign-up's pages replace.
+- **Caught by:** Dev Manager 10.
+- **Effect:** none: AC2-A has no prompt yet. As written, that member would have landed on the last step of sign-up, with no way to their own page, and nobody could have signed out while signing up.
+- **Correction:** the Dev Manager's words in D3, D11, D15 and two checks.
+- **Prevention:** PF02-R14 stands ("the whole route, from each entry to each answer"). A rule for where the app opens is walked with a new person and with an old member through each thing that can go missing.
+
+### AM18-30 — "Hides nobody", from one of the two places that decide it (accuracy)
+
+- **What happened:** the sentence was drawn from SV2's brief and the recompute, which leave the profile's state as it is. Discovery has a check of the consent of its own, and a case of the proof holds it.
+- **Caught by:** Dev Manager 10. It had stood in the carried-items file since 26 December, through DM-132.
+- **Effect:** none on what the page shows, since it claims neither. AC3 could have been built on it.
+- **Correction:** D3, the carried-items file, and a line for AC3.
+- **Prevention:** PF02-R14 stands: every reader of the row is searched for. A sentence that says who sees a member reads `glow_discovery/predicates.py` first.
 
 ### AM18-29 — One package asked, and not the one that serves (completeness)
 
