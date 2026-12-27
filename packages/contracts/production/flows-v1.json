@@ -511,7 +511,8 @@
         "ProfileCatalog",
         "OwnCompletion",
         "OwnChangeLimits",
-        "OwnPriorities"
+        "OwnPriorities",
+        "OwnStartingPoint"
       ],
       "private_projection": "Own fields/preferences; no other private preferences",
       "public_projection": "CandidateProfile allowlist only",
@@ -579,15 +580,6 @@
           "policies": [
             "A05"
           ],
-          "active_match": false
-        },
-        {
-          "event": "edit",
-          "from": "visible",
-          "to": "incomplete",
-          "role": "owner",
-          "eligible": false,
-          "policies": [],
           "active_match": false
         },
         {
@@ -699,6 +691,9 @@
           "owner"
         ],
         "OwnPriorities": [
+          "owner"
+        ],
+        "OwnStartingPoint": [
           "owner"
         ]
       }

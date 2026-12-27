@@ -14,8 +14,10 @@ mail's codes, and Django's test client. Then:
   their whole text (``add_bytes``; ``ObservedObjects``; ``ProfileContext.hold_media``; SV2-R's
   correction C1, the carried entry N-c); and, since SV2-L, each digest of a value a member left
   (``ProfileContext.hold_digests``); and, since SV3-P, what a member's priorities, a band and a
-  number one look like where code prints them (``ProfileContext.hold_priorities``). It holds them
-  only to show that none is ever logged, printed or written; it never prints one.
+  number one look like where code prints them (``ProfileContext.hold_priorities``); and, since
+  SV2-S, the same of each main answer's starting points, and the forms of an answer to "looking for"
+  and of a set that holds it (``ProfileContext.hold_answers``). It holds them only to show that none
+  is ever logged, printed or written; it never prints one.
 - ``ProfileContext``: the member routes, each served body checked against its DTO with the
   contract's own schema (``schema_check.check_body``), so an extra field fails; and helpers that
   drive a member to each state through the routes.
@@ -70,6 +72,7 @@ NEAREST = "/api/v1/profile/area/nearest"
 CATALOG = "/api/v1/profile/catalog"
 LIMITS = "/api/v1/profile/change-limits"
 PRIORITIES = "/api/v1/profile/priorities"
+STARTING_POINT = "/api/v1/profile/starting-point"
 CONSENT = "/api/v1/consent"
 SENSITIVE = "/api/v1/consent/sensitive"
 ADULT = "/api/v1/eligibility/adult"
@@ -77,8 +80,9 @@ BIRTH = "/api/v1/birth-input"
 MEDIA = "/api/v1/media"
 
 STAFF = "staff:profile-proof"
-# Synthetic test values the suite publishes into the lists (no launch value is changed): OD-60
-# names no orientation list, so the suite publishes fixture values to exercise the field.
+# Synthetic test values the suite publishes into the lists (no launch value is changed), to exercise
+# the sensitive fields. They stand beside orientation's own nine since SV2-S (OD-114), and are the
+# ones used, since the value scans hold them and a real value's name is ordinary text.
 ORIENTATION_VALUES = ("fixture-orientation-a", "fixture-orientation-b", "fixture-orientation-c")
 RELATIONSHIP_VALUE = "fixture-relationship-z"
 NEW_YORK = "35620"
@@ -97,6 +101,18 @@ CATEGORIES = (
     "balance",
 )
 Set = dict[str, dict[str, int | None]]
+# SV2-S (OD-114): the main answers to "looking for", and what each starts a member with: the number
+# one, at 100, and three more at 75, each at the level 100; the other six at 50, with no level. The
+# brief's table (its D1), written here again and read from no code of the app's.
+ROMANCE, FRIENDSHIP = "romantic-relationship", "friendship"
+WORK, CREATIVE = "professional-connection", "creative-collaboration"
+FINER = ("long-term", "short-term", "casual", "figuring-it-out")
+STARTS: dict[str, tuple[str, tuple[str, str, str]]] = {
+    ROMANCE: ("harmony", ("heat", "comfort", "communication")),
+    FRIENDSHIP: ("comfort", ("harmony", "communication", "expansion")),
+    WORK: ("alignment", ("drive", "consistency", "communication")),
+    CREATIVE: ("creativity", ("expansion", "communication", "drive")),
+}
 
 
 def a_set(**given: tuple[int, int | None]) -> Set:
@@ -104,6 +120,12 @@ def a_set(**given: tuple[int, int | None]) -> Set:
     its importance and its level."""
     held = {category: given.get(category, (50, None)) for category in CATEGORIES}
     return {name: {"importance": own[0], "level": own[1]} for name, own in held.items()}
+
+
+def starting_set(answer: str) -> Set:
+    """The ten that a main answer starts a member with (SV2-S), as the contract writes them."""
+    first, raised = STARTS[answer]
+    return a_set(**{first: (100, 100)}, **{category: (75, 100) for category in raised})
 
 
 __all__ = ["CaseFailed", "expect"]
@@ -180,6 +202,12 @@ EXPIRES = re.compile(
     r" ([0-9]{2}:[0-9]{2}:[0-9]{2}) GMT$",
     re.MULTILINE,
 )
+# A date's eight bare digits count only where no hexadecimal digit stands beside them (DM-125;
+# OD-21): a digest's or an identifier's own digits can spell a held date by chance. So guarded, they
+# fit nowhere in a digest, and in one place of an identifier, its first eight. A date that code
+# prints so, between quotes, spaces or signs, still counts.
+BARE_DATE = re.compile(r"[0-9]{8}")
+NOT_BESIDE_HEX = (r"(?<![0-9A-Fa-f])", r"(?![0-9A-Fa-f])")
 # T4: the timings PostgreSQL writes into an ``EXPLAIN (ANALYZE)`` plan. Only the discovery suite's
 # value scan, whose results JSON carries the plans, leaves a match inside one uncounted.
 PLAN_TIMING = re.compile(
@@ -207,7 +235,8 @@ def kind(value: str) -> str:
 @dataclass(frozen=True)
 class Matcher:
     """Every form of one value (``forms``), and where each counts by its kind's rule (DM-64 T2,
-    T3): a zero-width search at every position, so that overlapping occurrences are all seen."""
+    T3; a date's bare digits, ``NOT_BESIDE_HEX``): a zero-width search at every position, so that
+    overlapping occurrences are all seen."""
 
     kind: str
     forms: tuple[str, ...]
@@ -216,8 +245,13 @@ class Matcher:
     @classmethod
     def of(cls, value: str) -> Matcher:
         found = forms(value)
-        alternatives = "|".join(re.escape(f) for f in sorted(found, key=len, reverse=True))
         held = kind(value)
+        alternatives = "|".join(
+            re.escape(form).join(NOT_BESIDE_HEX)
+            if held == "date" and BARE_DATE.fullmatch(form)
+            else re.escape(form)
+            for form in sorted(found, key=len, reverse=True)
+        )
         before, after = "", ""
         if held == "decimal":
             before = COORDINATE_BEFORE
@@ -439,6 +473,10 @@ class ProfileContext:
         """What the member has left of each change limit (SV2-L's D4)."""
         return self.get(member, LIMITS, "own_change_limits")
 
+    def starting_point(self, member: Member) -> dict[str, Any]:
+        """What is still as Glow set it when the member first answered (SV2-S's D3)."""
+        return self.get(member, STARTING_POINT, "own_starting_point")
+
     def own_priorities(self, member: Member) -> dict[str, Any]:
         """The member's own discovery priorities (SV3-P's D7)."""
         return self.get(member, PRIORITIES, "own_priorities")
@@ -597,6 +635,8 @@ class ProfileContext:
             policy_version = self.catalog(member)["policy_version"]
         if own_words is not None:
             self.values.add(own_words)
+        if name == "looking_for":
+            self.hold_answers(values)
         return self.command(
             member,
             FIELDS,
@@ -612,6 +652,9 @@ class ProfileContext:
         )
 
     def sets(self, member: Member, sets: dict[str, list[str]]) -> Reply:
+        chosen = sets.get("looking_for", ["all"])
+        if chosen != ["all"]:
+            self.hold_answers(chosen)
         current = self.get(member, PREFERENCES, "own_preferences")
         return self.command(
             member,
@@ -649,7 +692,25 @@ class ProfileContext:
         """A member with every requirement but the seeded ones and the completing edit: onboarding
         consent, the adult check, a birth input, a profile, a gender, "looking for", an area and
         (SV2 Stage B, D9) an approved photo, through Stage B's own path, unless ``photo`` is
-        false."""
+        false.
+
+        They look for romance, and for something lasting beside it. **They hold no priorities:** the
+        ones that the answer gave them (SV2-S) are cleared, by the command, which uses no change. So
+        they are the member "with nothing set" that the cases before SV2-S speak of.
+        ``started_member`` keeps them."""
+        member = self.started_member((ROMANCE, "long-term"), birth_date=birth_date, photo=photo)
+        self.data(self.prioritize(member, None), "own_priorities", "the priorities cleared")
+        return member
+
+    def started_member(
+        self,
+        answers: tuple[str, ...] = (ROMANCE,),
+        *,
+        birth_date: str | None = None,
+        photo: bool = True,
+    ) -> Member:
+        """SV2-S: ``ready_member`` as sign-up leaves one, with the priorities and the "looking for"
+        set that their first answer gave them."""
         member = self.member()
         born = birth_date or self.adult_date()
         self.accept_onboarding(member)
@@ -658,7 +719,7 @@ class ProfileContext:
         self.data(self.profile(member), "own_profile", "the profile")
         self.data(self.field(member, "gender", ["woman"]), "own_profile_fields", "gender")
         self.data(
-            self.field(member, "looking_for", ["long-term"]), "own_profile_fields", "looking for"
+            self.field(member, "looking_for", list(answers)), "own_profile_fields", "looking for"
         )
         self.data(self.area(member, NEW_YORK), "own_area", "the area")
         if photo:
@@ -673,6 +734,24 @@ class ProfileContext:
         done = self.data(self.profile(member), "own_profile", "the completing edit")
         expect(done["visibility"] == "visible", "the completing edit makes the profile visible")
         return member
+
+    def shown_member(self, *answers: str) -> Member:
+        """SV2-S: a ``visible`` member as sign-up leaves one (``started_member``)."""
+        member = self.started_member(answers or (ROMANCE,))
+        seed_chart(member.account_id)
+        done = self.data(self.profile(member), "own_profile", "the completing edit")
+        expect(done["visibility"] == "visible", "the completing edit makes the profile visible")
+        return member
+
+    def remove_photos(self, member: Member) -> None:
+        """Take a visible profile out of sight by its owner's own hand: every photo removed. (Until
+        SV2-S the cases cleared the words, which no longer hides anybody.) ``approved_photo`` brings
+        it back."""
+        for photo in self.media(member)["items"]:
+            if photo["state"] == "approved":
+                intent = self.media_intent(member, "remove", asset_id=photo["asset_id"])
+                reply = self.command(member, MEDIA, intent)
+                expect(reply.status == 200, "a photo removed")
 
     def missing(self, member: Member) -> list[str]:
         return list(self.get(member, COMPLETION, "own_completion")["missing"])
@@ -746,6 +825,28 @@ class ProfileContext:
                 repr({category: row}),
             ):
                 self.values.add(text[1:-1])
+
+    def hold_answers(self, answers: list[str]) -> None:
+        """SV2-S: each form the code could print an answer to "looking for", or a set for it that a
+        member chose (``sets``), in that ordinary text cannot hold: the list of values, as JSON and
+        as Python prints it; each value beside the names the rows and the read give it, as JSON with
+        a space and without; the starting answer's column; and each main answer's ten, as
+        ``hold_priorities`` holds a set. A single value's bare name cannot be told from other text:
+        the settings, the catalog and these cases' own words have it; and nor can "all"."""
+        for text in (
+            json.dumps(answers),
+            json.dumps(answers, separators=(",", ":")),
+            repr(answers),
+        ):
+            self.values.add(text)
+        for value in answers:
+            for name in ("value_id", "starting_answer", "priorities_from"):
+                self.values.add(json.dumps({name: value})[1:-1])
+                self.values.add(json.dumps({name: value}, separators=(",", ":"))[1:-1])
+                self.values.add(repr({name: value})[1:-1])
+                self.values.add(f"{name}={value!r}")
+            if value in STARTS:
+                self.hold_priorities(STARTS[value][0], starting_set(value))
 
     def priorities_body(
         self,

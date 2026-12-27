@@ -99,7 +99,7 @@ def _calls_of(writer: ast.FunctionDef, helpers: dict[str, ast.FunctionDef]) -> l
 # C3 (finding 1 (c)): the one write of a profile's state, and every other state write in
 # ``glow_profiles`` and the age port, named by its file, line, function and model. Each is a write
 # of another model's state; ``_binds`` checks that the variable written holds that model.
-RECOMPUTE_WRITE = ("glow_profiles/recompute.py", 154, "recompute", "profile.state = after")
+RECOMPUTE_WRITE = ("glow_profiles/recompute.py", 145, "recompute", "profile.state = after")
 NOT_A_PROFILES_STATE = {
     (
         "glow_profiles/identity_verification.py",
@@ -116,16 +116,17 @@ NOT_A_PROFILES_STATE = {
     # SV2 Stage B moved these two lines (operations.py gained D19's pointer reads and the owner's
     # approved photos), so their numbers move with them (the carried-items file, "Carried to SV2").
     # SV5 B-C1's lines in ``_chat_checked`` moved them again, SV2-L's change limits twice more, and
-    # SV3-P's discovery priorities once.
+    # SV3-P's discovery priorities, SV2-S's starting points and its corrections C1 and C2 once
+    # each.
     (
         "glow_profiles/operations.py",
-        1130,
+        1245,
         "_invalidate_birth_input",
         "current.state = 'missing'",
     ): "BirthInput",
     (
         "glow_profiles/operations.py",
-        1150,
+        1265,
         "_mapping_to_pending",
         "mapping.state = 'pending'",
     ): "EngineIdentity",
@@ -462,23 +463,12 @@ entries = {
     for w in r.WRITERS
     for b, a in (("incomplete", "visible"), ("visible", "incomplete"), ("paused", "paused"))
 }
-cleared = {
-    f"{b}|{a}": r.entry(r.PROFILE_EDIT, b, a, clears_summary=True)
-    for b, a in (("incomplete", "visible"), ("visible", "incomplete"), ("paused", "paused"))
-}
 rides = {
     f"{w}|{c}": r.rides_on_the_edit(w, c)
     for w in r.WRITERS
     for c in ("complete", "edit", "requirement_removed", "requirements_met")
 }
-others = []
-for w in (r.F04_OWNER, r.OTHER_FLOW):
-    try:
-        r.entry(w, "visible", "incomplete", clears_summary=True)
-    except ValueError:
-        others.append(w)
-print(json.dumps({"rule": rule, "entries": entries, "cleared": cleared, "rides": rides,
-                  "others": others}))
+print(json.dumps({"rule": rule, "entries": entries, "rides": rides}))
 """
             )
         )
@@ -501,7 +491,7 @@ print(json.dumps({"rule": rule, "entries": entries, "cleared": cleared, "rides":
             seen["entries"],
             {
                 "profile_edit|incomplete|visible": "complete",
-                # C2 (DM-55, section 6): a lapse the edit finds but did not cause.
+                # A lapse the edit finds (DM-55, section 6). It causes none itself: SV2-S's D5.
                 "profile_edit|visible|incomplete": "requirement_removed",
                 "profile_edit|paused|paused": None,
                 "f04_owner|incomplete|visible": "complete",
@@ -512,18 +502,11 @@ print(json.dumps({"rule": rule, "entries": entries, "cleared": cleared, "rides":
                 "other_flow|paused|paused": None,
             },
         )
-        # The edit that clears the summary itself is the owner's edit, whatever else is missing.
+        # Only the profile edit's complete rides on the edit's own write; every other change is a
+        # transition of its own, with its bumps and event.
         self.assertEqual(
-            seen["cleared"],
-            {"incomplete|visible": "complete", "visible|incomplete": "edit", "paused|paused": None},
+            {key for key, rides in seen["rides"].items() if rides}, {"profile_edit|complete"}
         )
-        # Only the profile edit's complete and its owner edit ride on the edit's own write; every
-        # other change is a transition of its own, with its bumps and event.
-        self.assertEqual(
-            {key for key, rides in seen["rides"].items() if rides},
-            {"profile_edit|complete", "profile_edit|edit"},
-        )
-        self.assertEqual(seen["others"], ["f04_owner", "other_flow"])
 
     def test_every_entry_the_recompute_names_is_in_the_registry(self) -> None:
         flows = json.loads(FLOWS.read_text(encoding="utf-8"))["flows"]
@@ -532,7 +515,6 @@ print(json.dumps({"rule": rule, "entries": entries, "cleared": cleared, "rides":
         for event, before, after, role in (
             ("complete", "incomplete", "visible", "owner"),
             ("requirements_met", "incomplete", "visible", "system"),
-            ("edit", "visible", "incomplete", "owner"),
             ("requirement_removed", "visible", "incomplete", "system"),
         ):
             with self.subTest(event=event):
@@ -621,7 +603,7 @@ class CallSiteTests(unittest.TestCase):
                 for call in [n for n in ast.walk(function) if isinstance(n, ast.Call)]:
                     given = {k.arg: ast.unparse(k.value) for k in call.keywords}
                     if ast.unparse(call.func) == "recompute.recompute" and (
-                        set(given) - {"writer", "clears_summary"}
+                        set(given) - {"writer"}
                     ):
                         found.append((name, function.name, given))
         self.assertEqual(

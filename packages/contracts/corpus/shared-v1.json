@@ -2609,7 +2609,7 @@
       "valid": true
     },
     {
-      "name": "invalid-empty-visible-bio",
+      "name": "valid-empty-visible-bio",
       "scope": "production",
       "definition": "OwnProfile",
       "value": {
@@ -2621,7 +2621,7 @@
         "visibility": "visible",
         "media_ids": []
       },
-      "valid": false
+      "valid": true
     },
     {
       "name": "valid-draft-profile-intent",
@@ -13189,7 +13189,106 @@
             "policy_version": "consent.sensitive_profile.v1",
             "text": "Development text."
           }
-        }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
       },
       "valid": true
     },
@@ -13277,7 +13376,106 @@
             "text": "Development text."
           }
         },
-        "birth_secret": "x"
+        "birth_secret": "x",
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
       },
       "valid": false
     },
@@ -13365,7 +13563,106 @@
             "policy_version": "consent.sensitive_profile.v1",
             "text": "Development text."
           }
-        }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
       },
       "valid": false
     },
@@ -13452,7 +13749,106 @@
             "policy_version": "consent.sensitive_profile.v1",
             "text": "Development text."
           }
-        }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
       },
       "valid": false
     },
@@ -14139,7 +14535,106 @@
               "policy_version": "consent.sensitive_profile.v1",
               "text": "Development text."
             }
-          }
+          },
+          "looking_for_answers": [
+            {
+              "id": "romantic-relationship",
+              "finer_ids": [
+                "long-term",
+                "casual"
+              ],
+              "number_one": "harmony",
+              "priorities": {
+                "harmony": {
+                  "importance": 100,
+                  "level": 100
+                },
+                "heat": {
+                  "importance": 75,
+                  "level": 100
+                },
+                "communication": {
+                  "importance": 75,
+                  "level": 100
+                },
+                "alignment": {
+                  "importance": 50,
+                  "level": null
+                },
+                "comfort": {
+                  "importance": 75,
+                  "level": 100
+                },
+                "consistency": {
+                  "importance": 50,
+                  "level": null
+                },
+                "expansion": {
+                  "importance": 50,
+                  "level": null
+                },
+                "creativity": {
+                  "importance": 50,
+                  "level": null
+                },
+                "drive": {
+                  "importance": 50,
+                  "level": null
+                },
+                "balance": {
+                  "importance": 50,
+                  "level": null
+                }
+              }
+            },
+            {
+              "id": "friendship",
+              "finer_ids": [],
+              "number_one": "comfort",
+              "priorities": {
+                "harmony": {
+                  "importance": 75,
+                  "level": 100
+                },
+                "heat": {
+                  "importance": 50,
+                  "level": null
+                },
+                "communication": {
+                  "importance": 75,
+                  "level": 100
+                },
+                "alignment": {
+                  "importance": 50,
+                  "level": null
+                },
+                "comfort": {
+                  "importance": 100,
+                  "level": 100
+                },
+                "consistency": {
+                  "importance": 50,
+                  "level": null
+                },
+                "expansion": {
+                  "importance": 75,
+                  "level": 100
+                },
+                "creativity": {
+                  "importance": 50,
+                  "level": null
+                },
+                "drive": {
+                  "importance": 50,
+                  "level": null
+                },
+                "balance": {
+                  "importance": 50,
+                  "level": null
+                }
+              }
+            }
+          ]
         }
       },
       "valid": true
@@ -30908,6 +31403,6319 @@
             "level": null
           }
         }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-blank-visible-bio",
+      "scope": "production",
+      "definition": "OwnProfile",
+      "value": {
+        "kind": "own_profile",
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "version": 1,
+        "display_name": "test",
+        "summary": " \u00a0\ufeff",
+        "visibility": "visible",
+        "media_ids": []
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-blank-incomplete-bio",
+      "scope": "production",
+      "definition": "OwnProfile",
+      "value": {
+        "kind": "own_profile",
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "version": 1,
+        "display_name": "test",
+        "summary": " \u00a0\ufeff",
+        "visibility": "incomplete",
+        "media_ids": []
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-visible-bio",
+      "scope": "production",
+      "definition": "OwnProfile",
+      "value": {
+        "kind": "own_profile",
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "version": 1,
+        "display_name": "test",
+        "summary": null,
+        "visibility": "visible",
+        "media_ids": []
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-AppResponse-OwnProfile-visible-no-bio",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_profile",
+          "profile_id": "11111111-1111-4111-8111-111111111111",
+          "version": 1,
+          "display_name": "test",
+          "summary": "",
+          "visibility": "visible",
+          "media_ids": []
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-empty-summary-CandidateProfile",
+      "scope": "production",
+      "definition": "CandidateProfile",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "display_name": "Synthetic Member",
+        "age": 30,
+        "summary": "",
+        "media_delivery_refs": [
+          "delivery-0123456789abcdef0123456789abcdef"
+        ],
+        "compatibility": {
+          "status": "pending"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-longest-summary-CandidateProfile",
+      "scope": "production",
+      "definition": "CandidateProfile",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "display_name": "Synthetic Member",
+        "age": 30,
+        "summary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "media_delivery_refs": [
+          "delivery-0123456789abcdef0123456789abcdef"
+        ],
+        "compatibility": {
+          "status": "pending"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-blank-summary-CandidateProfile",
+      "scope": "production",
+      "definition": "CandidateProfile",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "display_name": "Synthetic Member",
+        "age": 30,
+        "summary": " \u00a0\ufeff",
+        "media_delivery_refs": [
+          "delivery-0123456789abcdef0123456789abcdef"
+        ],
+        "compatibility": {
+          "status": "pending"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-too-long-summary-CandidateProfile",
+      "scope": "production",
+      "definition": "CandidateProfile",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "display_name": "Synthetic Member",
+        "age": 30,
+        "summary": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "media_delivery_refs": [
+          "delivery-0123456789abcdef0123456789abcdef"
+        ],
+        "compatibility": {
+          "status": "pending"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-summary-CandidateProfile",
+      "scope": "production",
+      "definition": "CandidateProfile",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "display_name": "Synthetic Member",
+        "age": 30,
+        "summary": null,
+        "media_delivery_refs": [
+          "delivery-0123456789abcdef0123456789abcdef"
+        ],
+        "compatibility": {
+          "status": "pending"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-summary-CandidateProfile",
+      "scope": "production",
+      "definition": "CandidateProfile",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "display_name": "Synthetic Member",
+        "age": 30,
+        "media_delivery_refs": [
+          "delivery-0123456789abcdef0123456789abcdef"
+        ],
+        "compatibility": {
+          "status": "pending"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-empty-summary-CandidateCard",
+      "scope": "production",
+      "definition": "CandidateCard",
+      "value": {
+        "profile_id": "11111111-1111-4111-8111-111111111111",
+        "profile": {
+          "profile_id": "11111111-1111-4111-8111-111111111111",
+          "display_name": "Synthetic Member",
+          "age": 30,
+          "summary": "",
+          "media_delivery_refs": [
+            "delivery-0123456789abcdef0123456789abcdef"
+          ],
+          "compatibility": {
+            "status": "pending"
+          }
+        },
+        "details": {
+          "looking_for": [
+            "long-term"
+          ],
+          "gender": {
+            "value_ids": [
+              "woman"
+            ],
+            "own_words": null
+          },
+          "orientation": null,
+          "relationship_status": null,
+          "area_name": "New York-Newark-Jersey City, NY-NJ Metro Area"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-no-main-answer-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": []
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-missing-looking-for-answers-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-looking-for-answers-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": null
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-missing-id-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-null-id-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": null,
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-missing-finer_ids-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-null-finer_ids-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": null,
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-missing-number_one-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-null-number_one-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": null,
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-missing-priorities-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony"
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-null-priorities-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": null
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-with-a-label-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            },
+            "label": "A romantic relationship"
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-retired-flag-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            },
+            "retired": false
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-id-with-a-space-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "a romantic relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-finer-twice-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "casual",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-number-one-unknown-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "resonance",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-missing-category-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-answer-importance-over-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 101,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-fifty-one-answers-ProfileCatalog",
+      "scope": "production",
+      "definition": "ProfileCatalog",
+      "value": {
+        "kind": "profile_catalog",
+        "policy_version": "catalog.1.1.1.1.1.1.1",
+        "gender": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "orientation": {
+          "values": [],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "looking_for": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": null,
+          "narrowable": true
+        },
+        "relationship_status": {
+          "values": [
+            {
+              "id": "woman",
+              "label": "Woman"
+            },
+            {
+              "id": "man",
+              "label": "Man"
+            }
+          ],
+          "retired_values": [],
+          "pick_limit": 1,
+          "narrowable": true
+        },
+        "age_range": {
+          "default_minimum": 18,
+          "default_maximum": null,
+          "direction": "both_ways"
+        },
+        "location": {
+          "chosen_area": true,
+          "approximate_location": true,
+          "distance_choices": [
+            {
+              "id": "anywhere",
+              "label": "Anywhere"
+            }
+          ],
+          "default_distance": "anywhere"
+        },
+        "consents": {
+          "onboarding": {
+            "policy_version": "consent.onboarding.v1",
+            "text": "Development text."
+          },
+          "sensitive_profile": {
+            "policy_version": "consent.sensitive_profile.v1",
+            "text": "Development text."
+          }
+        },
+        "looking_for_answers": [
+          {
+            "id": "romantic-relationship",
+            "finer_ids": [
+              "long-term",
+              "casual"
+            ],
+            "number_one": "harmony",
+            "priorities": {
+              "harmony": {
+                "importance": 100,
+                "level": 100
+              },
+              "heat": {
+                "importance": 75,
+                "level": 100
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 75,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 50,
+                "level": null
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "friendship",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-0",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-1",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-2",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-3",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-4",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-5",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-6",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-7",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-8",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-9",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-10",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-11",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-12",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-13",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-14",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-15",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-16",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-17",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-18",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-19",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-20",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-21",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-22",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-23",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-24",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-25",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-26",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-27",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-28",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-29",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-30",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-31",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-32",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-33",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-34",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-35",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-36",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-37",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-38",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-39",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-40",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-41",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-42",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-43",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-44",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-45",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-46",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-47",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          },
+          {
+            "id": "answer-48",
+            "finer_ids": [],
+            "number_one": "comfort",
+            "priorities": {
+              "harmony": {
+                "importance": 75,
+                "level": 100
+              },
+              "heat": {
+                "importance": 50,
+                "level": null
+              },
+              "communication": {
+                "importance": 75,
+                "level": 100
+              },
+              "alignment": {
+                "importance": 50,
+                "level": null
+              },
+              "comfort": {
+                "importance": 100,
+                "level": 100
+              },
+              "consistency": {
+                "importance": 50,
+                "level": null
+              },
+              "expansion": {
+                "importance": 75,
+                "level": 100
+              },
+              "creativity": {
+                "importance": 50,
+                "level": null
+              },
+              "drive": {
+                "importance": 50,
+                "level": null
+              },
+              "balance": {
+                "importance": 50,
+                "level": null
+              }
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-as-glow-set-it-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-before-an-answer-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 1,
+        "show_me_saved": false,
+        "looking_for_follows": false,
+        "priorities_from": null
+      },
+      "valid": true
+    },
+    {
+      "name": "valid-the-members-own-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": true,
+        "looking_for_follows": false,
+        "priorities_from": null
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-missing-kind-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-version-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-show_me_saved-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-looking_for_follows-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-missing-priorities_from-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-kind-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": null,
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-version-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": null,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-show_me_saved-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": null,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-null-looking_for_follows-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": null,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-kind-own_preferences-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_preferences",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-version-zero-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 0,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-version-fraction-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 1.5,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-version-string-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": "3",
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-version-over-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 9007199254740992,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-show_me_saved-string-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": "true",
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-show_me_saved-number-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": 1,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-looking_for_follows-string-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": "true",
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-looking_for_follows-number-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": 1,
+        "priorities_from": "romantic-relationship"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-priorities_from-empty-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": ""
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-priorities_from-list-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": [
+          "friendship"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-priorities_from-boolean-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-priorities_from-with-a-newline-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "friendship\n"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-account_id-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "account_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-profile_id-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "profile_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-policy_version-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "policy_version": "catalog.1"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-selections-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "selections": []
+      },
+      "valid": false
+    },
+    {
+      "name": "private-looking_for-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "looking_for": [
+          "friendship"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "private-answers-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "answers": [
+          "friendship"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "private-number_one-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "number_one": "comfort"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-priorities-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "priorities": {
+          "harmony": {
+            "importance": 50,
+            "level": null
+          },
+          "heat": {
+            "importance": 50,
+            "level": null
+          },
+          "communication": {
+            "importance": 50,
+            "level": null
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 100
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 50,
+            "level": null
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-changes-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "private-setting_version-OwnStartingPoint",
+      "scope": "production",
+      "definition": "OwnStartingPoint",
+      "value": {
+        "kind": "own_starting_point",
+        "version": 3,
+        "show_me_saved": false,
+        "looking_for_follows": true,
+        "priorities_from": "romantic-relationship",
+        "setting_version": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "valid-AppResponse-OwnStartingPoint",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_starting_point",
+          "version": 3,
+          "show_me_saved": false,
+          "looking_for_follows": true,
+          "priorities_from": "romantic-relationship"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "invalid-AppResponse-OwnStartingPoint-priorities",
+      "scope": "production",
+      "definition": "AppResponse",
+      "value": {
+        "contract_version": "gapp-api-v1",
+        "request_id": "44444444-4444-4444-8444-444444444444",
+        "data": {
+          "kind": "own_starting_point",
+          "version": 3,
+          "show_me_saved": false,
+          "looking_for_follows": true,
+          "priorities_from": "romantic-relationship",
+          "priorities": {
+            "harmony": {
+              "importance": 50,
+              "level": null
+            },
+            "heat": {
+              "importance": 50,
+              "level": null
+            },
+            "communication": {
+              "importance": 50,
+              "level": null
+            },
+            "alignment": {
+              "importance": 50,
+              "level": null
+            },
+            "comfort": {
+              "importance": 100,
+              "level": 100
+            },
+            "consistency": {
+              "importance": 50,
+              "level": null
+            },
+            "expansion": {
+              "importance": 50,
+              "level": null
+            },
+            "creativity": {
+              "importance": 50,
+              "level": null
+            },
+            "drive": {
+              "importance": 50,
+              "level": null
+            },
+            "balance": {
+              "importance": 50,
+              "level": null
+            }
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-OwnPreferences-show_me_saved",
+      "scope": "production",
+      "definition": "OwnPreferences",
+      "value": {
+        "kind": "own_preferences",
+        "version": 1,
+        "policy_version": "test",
+        "selections": [],
+        "show_me_saved": true
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-OwnPriorities-priorities_from",
+      "scope": "production",
+      "definition": "OwnPriorities",
+      "value": {
+        "kind": "own_priorities",
+        "version": 4,
+        "number_one": "heat",
+        "priorities": {
+          "harmony": {
+            "importance": 0,
+            "level": null
+          },
+          "heat": {
+            "importance": 100,
+            "level": 91
+          },
+          "communication": {
+            "importance": 80,
+            "level": 66
+          },
+          "alignment": {
+            "importance": 50,
+            "level": null
+          },
+          "comfort": {
+            "importance": 100,
+            "level": 1
+          },
+          "consistency": {
+            "importance": 50,
+            "level": null
+          },
+          "expansion": {
+            "importance": 50,
+            "level": null
+          },
+          "creativity": {
+            "importance": 50,
+            "level": null
+          },
+          "drive": {
+            "importance": 0,
+            "level": 100
+          },
+          "balance": {
+            "importance": 50,
+            "level": null
+          }
+        },
+        "changes": {
+          "changes_left": 9,
+          "next_change_at": null
+        },
+        "ranking": true,
+        "zero_rule": true,
+        "priorities_from": null
       },
       "valid": false
     }

@@ -362,8 +362,124 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-04 | 26 Dec 2026 | process | DM-129's text asked for the Dev Manager's read to stand as AC1-B C3's independent review. The charter says that a Dev Manager's approval is not an exact-head review, and the last repair of a failure by chance had a review session. Breaks PF02-R31, a repeat | App Manager 18, on reading the charter for the relay message, after the push and before anything went to Nathan |
 | AM18-05 | 26 Dec 2026 | accuracy | Three sentences on AC1-B C3 said more than was shown: ten passing repeats were taken as evidence that a failure seen once in 67 is gone, in a session's record that the manager passed and in DM-129; "the app is not at fault", an inference, was written as a fact; and the CI policy's new sentence, "each failed case", was looser than the line it describes. Breaks PF02-R51, a repeat | C3's delta review |
 | AM18-06 | 26 Dec 2026 | follow-through | AM18-05's correction was made in the record and in DM-129, and its entry named the brief too, where the claim still stood twice; the manager's own search had printed both lines. Implementation Control had it as well. The CI policy's corrected sentence was still not exact. And the Dev Manager page had named App Manager 17 as the manager since OD-109. Breaks PF02-R02 and R11, repeats | Dev Manager 10, DM-129 |
+| AM18-07 | 26 Dec 2026 | accuracy | AC2's brief, revision 1, said what the server does in five places without reading the code to its end: `policy_unresolved` mended by reading the catalog again, `stale_version` only after somebody's change, four answers left out, a birth form closed for good while the details could still be saved, and "nobody is worse off" for being asked late whom they want to see. The last two would have left a member stuck, or shown to people they did not want. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-130, BQ2 to BQ4) |
+| AM18-08 | 26 Dec 2026 | completeness | SV2-S's brief, revision 1, changed the card's type so that a profile can show without words, and did not name the same rule in `OwnProfile`, the member's own read: the manager had printed that definition with its end cut off. As written, the end of sign-up would have been an error for everybody. Its list of earlier tests, made by reading, left out the discovery suite's cases and six files of offline tests, and its check 3 said other than its D2. Breaks PF02-R14, a repeat | Dev Manager 10 (DM-131, BR1, BR3 and BR4) |
+| AM18-09 | 26 Dec 2026 | completeness | The same brief named no carried entry that falls due with the files it changes, and said "nothing new". Nine do, or may, and two of them are failures by chance that a run can meet. The rule's own search, by each owned file's name, was not run. Breaks PF02-R30, a repeat | Dev Manager 10 (DM-131, BR2) |
+| AM18-10 | 26 Dec 2026 | process | The brand's first request told that session not to merge its pull request, and did not say who does. So its report asked Nathan to merge it. He should never be left a step on GitHub. Breaks PF02-R45, a repeat | App Manager 18, on reading the report; the pull request was merged by then |
+| AM18-11 | 26 Dec 2026 | execution | A stray `rm -f /dev/null` at the end of a check deleted the container's null device, and the next redirect made a plain file in its place. It was seen in the same command's output and put back with `mknod` within a minute. Nothing of the repository was touched | App Manager 18, by the command's own last line |
+| AM18-12 | 26 Dec 2026 | accuracy | DM-132, as first pushed (`89d1137`), gave a rule as words that Nathan approved: "What a member chose is never overwritten". They are the Dev Manager's own, in PF01 1.25 and the carried-items file. He approved the four recommendations, and this is none of them. The question to the Dev Manager rested on it. Breaks PF02-R59, a repeat | App Manager 18, on checking the words against the note of what he approved, before the message went to Nathan |
+| AM18-13 | 26 Dec 2026 | process | Asked Nathan whether it may close pull request 76, a stray one whose commits the manager branch already had. Closing it is housekeeping on GitHub, which is the manager's (OD-58), and it can be undone. Breaks PF02-R45's purpose, a repeat | Nathan (OD-117) |
+| AM18-14 | 26 Dec 2026 | accuracy | Wrote 16:57 UTC in Notion as the time the branches were listed, before the clock was read. It said 16:56. Breaks PF02-R01, a repeat | App Manager 18, by the clock in the same step's output; corrected at once |
+| AM18-15 | 26 Dec 2026 | accuracy | A standing line of Implementation Control still said that the register's copy holds OD-01 to OD-110, after the syncs that added OD-111 to OD-116. Their read-backs did not search for the old last direction. Breaks PF02-R11, a repeat | App Manager 18, on searching for "OD-01 to" for OD-117's sync; corrected in it |
+| AM18-16 | 26 Dec 2026 | completeness | DM-132 recommended the weaker of two ways, and said that a page could hardly explain the other. A page that Nathan had approved that day already explains it. The manager noted that drawing's findings in the same batch, and did not search its words for the question. Breaks PF02-R59, a repeat | Dev Manager 10, DM-132 (BS1) |
+| AM18-17 | 26 Dec 2026 | process | Logged AM18-10 and AM18-13, which reached Nathan, without the section that this log asks for. Breaks PF02-R69, a repeat | Dev Manager 10, DM-132 (BS5) |
+| AM18-18 | 26 Dec 2026 | follow-through | The review log's row for Dev Manager 10 still gave BQ as the next label after DM-130, DM-131 and DM-132 were recorded, each in its own row. Breaks PF02-R02, a repeat | App Manager 18, on finding the same old line in Notion and searching the repository for it |
+| AM18-19 | 26 Dec 2026 | follow-through | Implementation Control's "Phase" and "Next items" bullets still said that SV2-S's prompt was with Nathan, through five syncs in which SV2-S was built, corrected and sent to review. The read-backs searched for commits, ranges and labels, and not for the item's old state, which PF02-R11 names. Breaks PF02-R11, a repeat | App Manager 18, on reading both bullets for M10's sync |
+| AM18-20 | 26 Dec 2026 | completeness | SV2-S's brief gave a new setting the power to say what an answer is, and no rule that a new version keeps what the old one said. The brief itself names the lists' rule of that kind. So a publication could let two people with different main answers match. Breaks PF02-R14, a repeat | SV2-S's exact-head review, B1 |
+| AM18-21 | 26 Dec 2026 | accuracy | SV2-S's prompt gave a member's cleared priorities back at their first answer, marked "(this prompt)", on the day that the Dev Manager had approved the brief because "clearing is the member's own word". Breaks PF02-R59, a repeat | SV2-S's exact-head review, S2 |
+| AM18-22 | 26 Dec 2026 | accuracy | The manager's verification of SV2-S let two claims stand unchecked and did not say so: a line of the record on other people's open pages, and a case that says "each event" and reads one row's. Breaks PF02-R54, a repeat | SV2-S's exact-head review, S3 and S4 |
+| AM18-23 | 26 Dec 2026 | accuracy | SV2-S's record, DM-133's text and M11's entry said that a request's wait for a lock ends after 5 seconds. It ends after 4: 5 is the worker's. The review had named no figure, and the manager wrote one without reading `connections.py`. Breaks PF02-R53, a repeat | App Manager 18, on reading the ten runs' report, whose longest waits stop at 4.0 |
+| AM18-24 | 26 Dec 2026 | accuracy | The text sent to the scorer for C2's delta review said nine files of tests and cases. There are ten: the count was made after the text was sent. Breaks PF02-R53, a repeat | App Manager 18, on counting them for the prompt |
+| AM18-25 | 26 Dec 2026 | completeness | DM-134 proposed four more measuring runs and a rule to judge them, and had tried neither. By chance alone the rule is met about every second time, and it asks for a quarter more time where SV2-S adds at most 4 statements to 26. Beside PF02-R56, whose rule says nothing of this | Dev Manager 10, DM-134 (BU2) |
+| AM18-26 | 27 Dec 2026 | accuracy | The manager's verification of SV2-S C2 said that no sentence of it says more than the code. Three do: the proof's README ("in each place"), a case's docstring ("answers, sets and priorities") and two comments on the four refused changes. Breaks PF02-R54, a repeat | C2's delta review, N2, N4 and N5 |
 
 ## App Manager 18
+
+### AM18-26 — "No sentence was found" was not a list of the sentences read (accuracy)
+
+- **What happened:** the verification held four claims of C2's record against the code, and then wrote one sentence about all the others. It did not say which ones it had not checked, as PF02-R54 asks.
+- **Caught by:** C2's delta review.
+- **Effect:** none on the merge: each is a nit.
+- **Correction:** a note in the sentence itself; the README's words; the rest carried.
+- **Prevention:** PF02-R54 stands. The verification lists the sentences it checked, one by one, and writes nothing about the rest but that they are unchecked.
+
+### AM18-25 — A rule for measuring that chance alone would meet (completeness)
+
+- **What happened:** the manager set out how four more runs would be judged: many commands, two figures for each, two pairs of runs. It gave thresholds that looked strict, and did not ask how often runs with no difference would pass them, or whether a difference of the size that it had just read in the code could be seen.
+- **Caught by:** Dev Manager 10, by simulating the rule.
+- **Effect:** none: nothing was run. As proposed, it would have cost an hour, and most likely a correction that nobody could name.
+- **Correction:** DM-134: SV2-S merges, and M11 begins with a measuring on one side alone.
+- **Prevention:** a rule that judges runs by a count is tried on made-up results with no difference before it is proposed. The sentence for PF02-R56 goes to the Dev Manager with the next consultation.
+
+### AM18-23 and AM18-24 — Two figures written before they were counted (accuracy)
+
+- **What happened:** the manager turned a review's "account-lock timeouts" into "their 5 seconds" from memory of the worker's setting, and carried it into a consultation and a later item's entry. And it wrote the number of files into the scorer's text from the list in the session's report, which it had not counted.
+- **Caught by:** the manager, by a measured time that did not fit, and by the count for the prompt.
+- **Effect:** none on a decision. DM-133's answer names no figure of its own. The reading for the delta review was made with nine for ten, and stands as made.
+- **Correction:** the record, with a note in the line itself; M11's entry; DM-134's section 1. DM-133's text stays as it was sent.
+- **Prevention:** PF02-R53 stands: a limit is read in the code that sets it, at the head, for the connection that met it; and the command that counts runs before the scorer's text is written.
+
+### AM18-20 to AM18-22 — What SV2-S's review found in the manager's own work (completeness, accuracy)
+
+- **What happened:** the brief moved the meaning of an answer into a setting that staff can publish, and asked what a publication does to a member's rows, not what it does to two members who meet afterwards. The prompt settled a case that the brief had left open, against the rule beside it. And the verification named the cases it had run, but not the record's sentences and the case's own claim that it had not held against the code.
+- **Caught by:** the exact-head review.
+- **Effect:** none on anybody: nothing is served. One more correction and a second review.
+- **Correction:** DM-133, then correction C2.
+- **Prevention:** PF02-R14, R59 and R54 stand. For a setting that says what stored values mean: walk two members through a publication, one who answered before it and one after. For each "(this prompt)": name the rule beside it, and ask whether they agree.
+
+### AM18-19 — Two bullets that no sync read (follow-through)
+
+- **What happened:** the page's lead and its list of next steps were kept right, and the two bullets below them that say the same were not opened. The search for old values left out the item's own state, though PF02-R11's check lists it.
+- **Caught by:** App Manager 18, when the Dev Manager's edit of "Next items" made it read the line.
+- **Effect:** for about four hours the page said two things about SV2-S. Nathan's messages and the handoff were right.
+- **Correction:** both bullets, in the same sync.
+- **Prevention:** PF02-R11 stands. The read-back prints the end of "Phase" and the current item's words in "Next items" each time, and they are read, not searched.
+
+### AM18-18 — The next label, left behind in one of its homes (follow-through)
+
+- **What happened:** three batches recorded the Dev Manager's answers and moved the next label in the handoff. The session's own row in the review log says it too, and stayed at BQ.
+- **Caught by:** App Manager 18, two batches later.
+- **Effect:** none: each relay message named the right label.
+- **Correction:** the row.
+- **Prevention:** PF02-R02 stands. The search for a consultation's records includes "labels start at".
+
+### AM18-16 — A question about a page, asked without reading the page (completeness)
+
+- **What happened:** the manager put two ways to the Dev Manager for a set that a member chose, and recommended the one that lets a later answer move it, since "a page can hardly explain" the other. The brand's copy for that very page, approved by Nathan the same day, says in one line that the member's own choice stays. The manager had read the brand's report and carried its open points, and did not look in the drafts for what the page says.
+- **Caught by:** Dev Manager 10, in DM-132.
+- **Effect:** none on the code. Followed, it would have made an approved line untrue.
+- **Correction:** DM-132's words, and correction C1.
+- **Prevention:** PF02-R59 stands. Before a consultation says what a page can or cannot tell a member, search the brand's approved drafts for that page and name the line, or say that there is none.
+
+### AM18-14 and AM18-15 — Two lines in Notion that no check read (accuracy)
+
+- **What happened:** the listing's time was typed a minute ahead of the clock. And the line that gives the register copy's range was left at OD-110 by the syncs that added six directions.
+- **Caught by:** App Manager 18, both.
+- **Effect:** a wrong time for under a minute; a wrong range from the first of those syncs until OD-117's.
+- **Correction:** both lines, in Notion.
+- **Prevention:** PF02-R01 and R11 stand. R11's search for old values starts with "OD-01 to", "AM18-01 to" and "Labels".
+
+### AM18-13 — A question to Nathan that was the manager's own (process)
+
+- **What happened:** a stray pull request stood open and could be merged with one click. The manager saw that nobody needed it, and asked Nathan whether it may close it.
+- **Caught by:** Nathan: *"that is up to you, you are the process manager"* (OD-117).
+- **Effect:** one more thing for him to answer, and two minutes in which the pull request stayed open.
+- **Correction:** closed; OD-117 recorded.
+- **Prevention:** PF02-R45 stands, and OD-117 widens what it is for: what can be undone and touches only how the work is run is done, and then reported in one line.
+
+### AM18-10 — A merge that nobody was named for (process)
+
+- **What happened:** the brand's first request told its session not to merge its pull request in the private documents repository, and did not say who does. The session's report then asked Nathan to merge it.
+- **Caught by:** App Manager 18, on reading the report.
+- **Effect:** a step on GitHub reached Nathan, against OD-58. The pull request was merged by then.
+- **Correction:** the second request told its session to merge its own pull request once Nathan had approved, and it did.
+- **Prevention:** PF02-R45 stands. A prompt that ends in a pull request says who merges it, and never leaves it open.
+
+### AM18-08 and AM18-09 — A brief that skipped its own rules' searches (completeness)
+
+- **What happened:** the manager wrote SV2-S's brief in the same turn as it applied 89 pairs of words, and ran neither search that its rules ask for. For the contract it printed each definition with its first 1,500 characters: `OwnProfile`'s rule on a visible profile stood after them. For the carried entries it read the section made for this item alone. For the earlier tests it searched for the old answers, and not for who makes the suites' members.
+- **Caught by:** Dev Manager 10, in DM-131, by a trial on a copy and by the rule's own search.
+- **Effect:** none on the code. The prompt was not written yet.
+- **Correction:** DM-131's words, in the brief's revision 2. For the prompt the manager ran both searches.
+- **Prevention:** PF02-R14 and R30 stand. A definition that a design relies on is read to its end, and never through a cut. The two searches are run before a brief is sent, and the brief says what they found.
+
+### AM18-07 — A brief that told the server's answers from their names (accuracy)
+
+- **What happened:** for AC2's table of answers the manager read the writers that give each code, and not what brings a code about: `settings_store.py` for `policy_unresolved`, and the recompute, which moves a profile's version by itself. For the birth form it read that a date under 18 marks the details `missing`, and that none is left after one correction, each in its own place, and never put the two together. It weighed the late question on whom a person wants to see by the viewer's side alone, though the rule works both ways.
+- **Caught by:** Dev Manager 10, in DM-130, before any prompt.
+- **Effect:** none on the code. Built as written, a mistyped birth date could have ended a sign-up for good.
+- **Correction:** DM-130's words, in the brief's revision 2.
+- **Prevention:** PF02-R14 stands. For a table of answers: for each code, the search for every place that raises it, and one line on what brings it about. For a form that closes: the walk from each state that closes it back to a state that opens it.
 
 ### AM18-06 — A correction that its own entry said was complete (follow-through)
 

@@ -325,9 +325,11 @@ for name, previous in (('0006_area_table', '0005_profiles_settings'),
 # F12's devices and settings, follows 0013 (test_sv4_b1_migration_follows_0013), and SV2-L's 0015
 # and 0016, the counted changes and their limits' seed, follow 0014
 # (test_sv2l_migrations_follow_0014), and SV3-P's 0017 and 0018, the discovery priorities and their
-# setting's seed, follow 0016 (test_sv3p_migrations_follow_0016), each pinned as written.
+# setting's seed, follow 0016 (test_sv3p_migrations_follow_0016), and SV2-S's 0019 and 0020, the
+# preferences' three columns and sign-up's answers, follow 0018 (test_sv2s_migrations_follow_0018),
+# each pinned as written.
 leaves = loader.graph.leaf_nodes('glow_persistence')
-assert leaves == [('glow_persistence', '0018_priorities_seed')], leaves
+assert leaves == [('glow_persistence', '0020_sign_up_seed')], leaves
 migrations = Path.cwd() / 'glow_persistence' / 'migrations'
 for name in ('0005_profiles_settings', '0006_area_table', '0007_settings_launch_defaults'):
     source = (migrations / f'{name}.py').read_text()
@@ -342,11 +344,11 @@ spec = importlib.util.spec_from_file_location(
 seed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed)
 # Stage B seeds the media policy in 0009, SV2-R the photo check's toggle in 0012, SV2-L the change
-# limits in 0016 and SV3-P the discovery priorities in 0018, so 0007 holds every setting but those
-# four.
+# limits in 0016, SV3-P the discovery priorities in 0018 and SV2-S the starting points in 0020, so
+# 0007 holds every setting but those five.
 assert seed.SEED == {name: ps.LAUNCH_DEFAULTS[name] for name in ps.SEEDED_BY_0007}
 assert set(seed.SEED) == set(ps.ALL_SETTINGS) - {
-    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS, ps.PRIORITIES}
+    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS, ps.PRIORITIES, ps.STARTING_POINTS}
 """)
 
     def test_sv2_stage_b_migrations_follow_0007(self):
@@ -925,6 +927,207 @@ assert {row['object_id'] for row in tables['StaffAudit']} == {f'{other}.1', f'{o
 # The first look finds nothing; the publication commits while the pointer's delete waits for it.
 raised, _, _, deleted = reverse((1,), published_while_waiting=True)
 assert raised and deleted == ['StaffAudit', 'PolicyRevision'], (raised, deleted)
+""")
+
+    def test_sv2s_migrations_follow_0018(self):
+        # SV2-S (its brief's D3 and D6; OD-114): 0019 adds the preferences row's three columns, and
+        # 0020 seeds version 2 of two lists and version 1 of the starting points with the reason
+        # OD-114, and nothing else; 0001 to 0018 are unchanged (above). Each is pinned as written.
+        import hashlib
+
+        migrations = API_ROOT / "glow_persistence" / "migrations"
+        pinned = {
+            "0019_starting_points.py": (
+                "0088189b27103e4bad0b6a4ae986254225377a373a33ebdcacc234bf347437f1"
+            ),
+            "0020_sign_up_seed.py": (
+                "d66d1cdc067c08486c24a224327f2c34a7e8d7194dcddff891205db2ac667c8b"
+            ),
+        }
+        for name, digest in pinned.items():
+            with self.subTest(migration=name):
+                content = (migrations / name).read_bytes()
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
+        self.check_script("""
+from django.db.migrations.operations.special import RunPython
+loader = MigrationLoader(None)
+schema = loader.disk_migrations[('glow_persistence', '0019_starting_points')]
+assert schema.dependencies == [('glow_persistence', '0018_priorities_seed')]
+assert [(type(op).__name__, op.model_name, op.name) for op in schema.operations] == [
+    ('AddField', 'preferences', 'show_me_saved'),
+    ('AddField', 'preferences', 'looking_for_follows'),
+    ('AddField', 'preferences', 'starting_answer')]
+data = loader.disk_migrations[('glow_persistence', '0020_sign_up_seed')]
+assert data.dependencies == [('glow_persistence', '0019_starting_points')]
+assert [type(op) for op in data.operations] == [RunPython]
+# Either way it is whole or nothing only inside the migration's own transaction.
+assert data.operations[0].reversible and data.atomic is True
+migrations = Path.cwd() / 'glow_persistence' / 'migrations'
+for name in ('0019_starting_points', '0020_sign_up_seed'):
+    source = (migrations / f'{name}.py').read_text()
+    assert 'RunSQL' not in source and 'OutboxEvent' not in source, name
+import importlib.util
+from glow_domain import profile_settings as ps
+spec = importlib.util.spec_from_file_location('seed_0020', migrations / '0020_sign_up_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+assert seed.SEED == ps.SIGN_UP_SEED
+assert list(seed.SEED) == sorted(ps.SIGN_UP_SEED), 'in name order, as the pointers are taken'
+assert list(seed.LISTS) == sorted(seed.LISTS)
+assert seed.LISTS == {name: field for field, name in ps.LIST_SETTINGS.items() if name in seed.SEED}
+assert seed.STARTING_POINTS == ps.STARTING_POINTS
+assert seed.NUMBERS == {ps.LOOKING_FOR_LIST: 2, ps.ORIENTATION_LIST: 2, ps.STARTING_POINTS: 1}
+assert seed.REASON == ps.LAUNCH_REASONS[ps.STARTING_POINTS] == 'OD-114'
+assert seed.LAUNCH_SUBJECT == ps.LAUNCH_SUBJECT
+own = m.Preferences._meta
+assert own.get_field('show_me_saved').default is False
+assert own.get_field('looking_for_follows').default is False
+assert not [c.name for c in own.constraints if 'looking_for' in str(c.deconstruct())]
+assert own.get_field('starting_answer').null and own.get_field('starting_answer').default is (
+    models.fields.NOT_PROVIDED)
+""")
+
+    def test_sv2s_the_seed_refuses_a_list_that_moved_on_and_its_reversal_looks_twice(self):
+        # SV2-S (its brief's D6; DM-121, BH1), on tables in memory: what each direction refuses,
+        # that it refuses before it writes, and that the reversal looks again after its pointers'
+        # writes have waited. On a real database it is the profile suite's.
+        self.check_script("""
+import copy, importlib.util
+from contextlib import nullcontext
+from types import SimpleNamespace
+from django.db.migrations.exceptions import IrreversibleError
+spec = importlib.util.spec_from_file_location('seed_0020',
+    Path.cwd() / 'glow_persistence' / 'migrations' / '0020_sign_up_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+LISTS, POINTS = tuple(seed.LISTS), seed.STARTING_POINTS
+FIRST = {LISTS[0]: ['long-term', 'new-friends'], LISTS[1]: []}
+class Tables(dict): pass
+def start():
+    held = Tables({name: [] for name in ('SettingVersion', 'PolicyRevision', 'StaffAudit',
+                                         'ProfileFieldChoice', 'PreferenceSetEntry')})
+    held.writes, held.waiting = [], None
+    for name in LISTS:
+        row = SimpleNamespace(id=f'{name}.1', name=name, number=1,
+            content={'values': [{'id': i} for i in FIRST[name]]})
+        held['SettingVersion'].append(row)
+        held['PolicyRevision'].append(SimpleNamespace(name=name, policy_version=f'{name}.v1',
+            artifact_ref=row.id, version=1, save=lambda update_fields: held.writes.append('move')))
+        held['StaffAudit'].append(SimpleNamespace(object_id=row.id, action='seed_launch_default',
+            before_version=None, after_version=1, reason_code='OD-60'))
+    return held
+class Rows:
+    def __init__(self, held, table, keep=lambda row: True):
+        self.held, self.table, self.keep = held, table, keep
+    def using(self, alias): return self
+    def select_for_update(self): return self
+    def order_by(self, *names): return self
+    def _fits(self, where):
+        tests = {'gt': lambda h, a: h > a, 'gte': lambda h, a: h >= a, 'in': lambda h, a: h in a,
+                 '': lambda h, a: h == a}
+        return lambda row: all(tests[k.partition('__')[2]](getattr(row, k.partition('__')[0]), v)
+                               for k, v in where.items())
+    def filter(self, **where):
+        fits = self._fits(where)
+        return Rows(self.held, self.table, lambda row: self.keep(row) and fits(row))
+    def exclude(self, **where):
+        fits = self._fits(where)
+        return Rows(self.held, self.table, lambda row: self.keep(row) and not fits(row))
+    def __iter__(self): return iter([row for row in self.held[self.table] if self.keep(row)])
+    def exists(self): return bool(list(self))
+    def get(self, **where):
+        (row,) = self.filter(**where)
+        return row
+    def create(self, **given):
+        self.held.writes.append('create')
+        row = SimpleNamespace(**{'id': given.get('name', '') + f".{given.get('number')}",
+                                 'version': 1, **given})
+        self.held[self.table].append(row)
+        return row
+    def waited(self):
+        self.held.writes.append(self.table)
+        if self.held.waiting and self.table == 'PolicyRevision':
+            commits, self.held.waiting = self.held.waiting, None
+            commits(self.held)
+    def update(self, **given):
+        self.waited()
+        for row in self:
+            for name, value in given.items():
+                if name == 'version':
+                    assert (value.lhs.name, value.connector, value.rhs.value) == ('version', '-', 1)
+                    value = row.version - 1
+                setattr(row, name, value)
+    def delete(self):
+        self.waited()
+        gone = list(self)
+        self.held[self.table] = [row for row in self.held[self.table] if row not in gone]
+cursor = SimpleNamespace(execute=lambda statement: None, fetchone=lambda: ['now'])
+editor = SimpleNamespace(connection=SimpleNamespace(alias='default',
+                                                    cursor=lambda: nullcontext(cursor)))
+def run(direction, held):
+    held.writes.clear()
+    apps = SimpleNamespace(
+        get_model=lambda app, name: SimpleNamespace(objects=Rows(held, name)))
+    direction(apps, editor)
+    return list(held.writes)
+def refused(direction, held, error):
+    try:
+        run(direction, held)
+    except error:
+        return list(held.writes)
+    raise AssertionError('not refused')
+def pointers(held):
+    return {row.name: (row.policy_version, row.artifact_ref, row.version)
+            for row in held['PolicyRevision']}
+# The seed: each list to version 2 beside its version 1, the new setting at 1, an audit row each.
+held = start()
+before = pointers(held)
+run(seed.seed_sign_up, held)
+assert pointers(held) == {
+    **{name: (f'{name}.v2', f'{name}.2', 2) for name in LISTS},
+    POINTS: (f'{POINTS}.v1', f'{POINTS}.1', 1)}
+made = [row for row in held['StaffAudit'] if row.reason_code == 'OD-114']
+assert [(row.object_id, row.before_version, row.after_version) for row in made] == [
+    *((f'{name}.2', 1, 2) for name in LISTS), (f'{POINTS}.1', None, 1)]
+assert {row.staff_subject for row in made} == {'system:launch-default'}
+# It refuses, with nothing written, where either list has moved on or has no pointer.
+for name in LISTS:
+    for change in (lambda row: setattr(row, 'policy_version', f'{name}.v2'),
+                   lambda row: setattr(row, 'name', 'another')):
+        moved = start()
+        change(next(row for row in moved['PolicyRevision'] if row.name == name))
+        assert refused(seed.seed_sign_up, moved, RuntimeError) == [], name
+# The reversal gives back version 1 of both.
+run(seed.remove_sign_up, held)
+assert pointers(held) == before
+assert [row.id for row in held['SettingVersion']] == [f'{name}.1' for name in LISTS]
+assert [row.object_id for row in held['StaffAudit']] == [f'{name}.1' for name in LISTS]
+# What it refuses: seen at the first look, with nothing written; or let commit by the wait for a
+# pointer, and seen at the second, before a version goes.
+def later(name): return lambda held: held['SettingVersion'].append(SimpleNamespace(
+    id='later', name=name, number=seed.NUMBERS[name] + 1, content={}))
+def answered(field, number=2): return lambda held: held['ProfileFieldChoice'].append(
+    SimpleNamespace(field=field, setting_version=number))
+def narrowed(field, value): return lambda held: held['PreferenceSetEntry'].append(
+    SimpleNamespace(field=field, value_id=value))
+for name, change in {
+    **{f'a later version of {name}': later(name) for name in seed.SEED},
+    'an answer': answered('looking_for'), 'an orientation': answered('orientation'),
+    'a set of the answer': narrowed('looking_for', 'friendship'),
+    'a set of an orientation nobody answered': narrowed('orientation', 'queer'),
+}.items():
+    held = start(); run(seed.seed_sign_up, held); change(held)
+    assert refused(seed.remove_sign_up, held, IrreversibleError) == [], name
+    held = start(); run(seed.seed_sign_up, held); held.waiting = change
+    assert refused(seed.remove_sign_up, held, IrreversibleError) == ['PolicyRevision'] * 3, name
+# What version 1 could hold does not keep it: its own answers and sets, everyone, and other fields.
+held = start(); run(seed.seed_sign_up, held)
+for change in (answered('looking_for', 1), answered('gender', 7), narrowed('looking_for', 'all'),
+               narrowed('looking_for', 'long-term'), narrowed('orientation', 'all'),
+               narrowed('relationship_status', 'single')):
+    change(held)
+run(seed.remove_sign_up, held)
+assert pointers(held) == before
 """)
 
     def test_sv3p_the_priorities_hold_only_what_d1_and_d7_name(self):

@@ -44,9 +44,15 @@ from uuid import UUID, uuid4
 from glow_ordering_proof.identity_support import CaseFailed, Member, Reply, expect
 from glow_ordering_proof.profile_support import (
     CATEGORIES,
+    CREATIVE,
+    FRIENDSHIP,
+    ROMANCE,
+    STARTS,
+    WORK,
     ProfileContext,
     ValueLedger,
     db_today,
+    starting_set,
 )
 
 PAGE = "/api/v1/discovery/page"
@@ -165,6 +171,15 @@ class DiscoveryContext:
             self.expect_visible(member)
         self.hold_area(area)
         self.areas[str(member.account_id)] = area
+        return member
+
+    def started(self, *answers: str) -> Member:
+        """A ``visible`` member as sign-up leaves one (SV2-S; ``ProfileContext.shown_member``): with
+        the priorities and the "looking for" set that their first answer gave them. ``visible``
+        gives one who holds no priorities."""
+        member = self.profiles.shown_member(*answers)
+        self.hold_area(NEW_YORK)
+        self.areas[str(member.account_id)] = NEW_YORK
         return member
 
     def expect_visible(self, member: Member) -> None:
@@ -446,10 +461,15 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
     """``count`` visible members written directly in setup, each with every row SV2's completion
     reads (onboarding consent at the current version, the adult age state with its date, a profile
     with a summary and an area, gender and "looking for", an approved photo, a resolved chart and an
-    identity verification), every "show me" set at all and the launch filters. Two in three also
-    hold a whole set of discovery priorities, one in ten of them for each number one, each with two
-    other categories at 0 (SV3-P), so that the plans meet the zero rule over a filled table. Their
-    emails are synthetic (``@example.invalid``) and their passwords unusable; none signs in."""
+    identity verification), and the launch filters. **They look for each of the four main answers**
+    (SV2-S), about two in five for romance, about half of those with a finer answer beside it, and
+    about one in seven for a second main one too; and their "looking for" set is what Glow writes,
+    their own answers, with its mark (``looking_for_follows``) and the other three at all. About one
+    in three hold the priorities that their first main answer started them with, but about one in
+    thirty none. The others hold a whole set of their own, about one in ten of them for each number
+    one, each with two other categories at 0 (SV3-P), so that the plans meet the zero rule over a
+    filled table. Their emails are synthetic (``@example.invalid``) and their passwords unusable;
+    none signs in."""
     from django.contrib.auth import get_user_model
     from django.utils import timezone
     from glow_persistence.models import (
@@ -528,17 +548,52 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
             for i, a in enumerate(ids)
         ]
     )
+
+    def answers(i: int) -> list[str]:
+        mains = (ROMANCE, FRIENDSHIP, WORK, CREATIVE, ROMANCE)
+        found = [mains[i % 5]]
+        if i % 7 == 0:
+            found.append(mains[(i + 1) % 4 if found[0] == ROMANCE else 0])
+        if ROMANCE in found and i % 2:
+            found.append("long-term")
+        return list(dict.fromkeys(found))
+
+    def started(i: int) -> bool:
+        return i % 3 == 0 and i % 30 != 0
+
     Preferences.objects.bulk_create(
         [
-            Preferences(account_id=a, minimum_age=18, maximum_age=None, distance_choice="anywhere")
-            for a in ids
+            Preferences(
+                account_id=a,
+                minimum_age=18,
+                maximum_age=None,
+                distance_choice="anywhere",
+                looking_for_follows=True,
+                starting_answer=answers(i)[0] if started(i) else None,
+            )
+            for i, a in enumerate(ids)
         ]
     )
     PreferenceSetEntry.objects.bulk_create(
         [
-            PreferenceSetEntry(account_id=a, field=f, value_id="all")
-            for a in ids
+            PreferenceSetEntry(account_id=a, field=f, value_id=value, position=place)
+            for i, a in enumerate(ids)
             for f in ("gender", "orientation", "looking_for", "relationship_status")
+            for place, value in enumerate(answers(i) if f == "looking_for" else ["all"])
+        ]
+    )
+    DiscoveryPriority.objects.bulk_create(
+        [
+            DiscoveryPriority(
+                account_id=a,
+                category=category,
+                importance=own["importance"],
+                level=own["level"],
+                number_one=category == STARTS[answers(i)[0]][0],
+            )
+            for i, a in enumerate(ids)
+            if started(i)
+            for category, own in starting_set(answers(i)[0]).items()
         ]
     )
     DiscoveryPriority.objects.bulk_create(
@@ -571,8 +626,8 @@ def seed_population(count: int, areas: tuple[str, ...], consent_label: str) -> l
                 ProfileFieldChoice(
                     account_id=a,
                     field="looking_for",
-                    value_ids=["long-term"],
-                    setting_version=1,
+                    value_ids=answers(i),
+                    setting_version=2,
                     shown=True,
                 ),
             )

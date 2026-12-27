@@ -13,7 +13,8 @@ Each command is one transaction (``tx.run``) that:
    the account's counters, emits its outbox events and stores its keyed idempotency record (D17).
    A change of gender, orientation, relationship status or the birth details is held to its limit
    between the checks and the first write (``change_limits``; OD-64, OD-103), and so is a new set
-   of discovery priorities (``set_priorities``; SV3-P's D7).
+   of discovery priorities (``set_priorities``; SV3-P's D7). What an answer to "looking for" gives a
+   member to start with is no change of theirs, and is held to none (``set_field``; SV2-S's D2).
 
 ``glow_chat``'s reviewed writers (onboarding consent's accept and withdraw; pause and resume) nest
 inside as savepoints; any result of theirs but ``applied`` or ``no_change`` rolls the whole
@@ -31,6 +32,7 @@ logs a value (a coordinate, a date or time, own words or a field's value).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -185,6 +187,25 @@ def _expected(intent: dict[str, Any]) -> int:
     return int(intent["meta"]["expected_version"])
 
 
+def _step_preferences(
+    tx: Tx, account_id: UUID, preferences: Any, now: datetime, columns: list[str]
+) -> None:
+    """One step of the preferences, for whatever of them one save changed: their version, the
+    account's ``preferences_version`` and ``preferences_changed``. ``columns`` names what else of
+    the row it changed."""
+    preferences.version += 1
+    preferences.save(update_fields=[*columns, "version", "updated_at"])
+    _bump_preferences(account_id)
+    events.emit(
+        tx,
+        events.PREFERENCES_CHANGED,
+        aggregate_id=preferences.id,
+        aggregate_version=int(preferences.version),
+        payload_ref=preferences.id,
+        now=now,
+    )
+
+
 # -- reads ------------------------------------------------------------------------------------
 
 
@@ -201,6 +222,12 @@ def _sets(account_id: UUID) -> dict[str, list[str]]:
     ):
         found.setdefault(field, []).append(value_id)
     return found
+
+
+def _answers(account_id: UUID) -> list[str]:
+    """What the member is looking for, in the order they gave it, or nothing before they said."""
+    row = ProfileFieldChoice.objects.filter(account_id=account_id, field=pf.LOOKING_FOR).first()
+    return [] if row is None else list(row.value_ids)
 
 
 def _fields_projection(account_id: UUID, catalog: catalogs.Catalog) -> dict[str, Any]:
@@ -223,7 +250,10 @@ def _onboarding_projection(account_id: UUID, profile: Any, current_label: str) -
 def _limits_projection(
     account_id: UUID, catalog: catalogs.Catalog, limits: dict[str, Any], now: datetime
 ) -> dict[str, Any]:
-    """What the writers would allow the member now, by the function they ask (SV2-L's D4)."""
+    """How many changes that count the writers would allow the member now, by the function they ask
+    (SV2-L's D4). A save that is no such change passes with 0 left: a set of values that was forced
+    on them to replace, the same values again, and birth details for which nothing was worked out
+    (``change_limits.ON_THE_DATE_HELD``)."""
     rows = _field_rows(account_id)
     left = {
         field: change_limits.field_left(
@@ -307,7 +337,7 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
                 raise Refused(NOT_FOUND, "profile_missing")
             return Result("read", data=_fields_projection(account_id, catalog))
         if what == "catalog":
-            # D19: the seven profile.* pointers and both consents, in one call, in name order.
+            # D19: the eight profile.* pointers and both consents, in one call, in name order.
             consents = settings_store.read_shared(
                 tx, [*ps.CATALOG_SETTINGS, ps.ONBOARDING_CONSENT, ps.SENSITIVE_CONSENT]
             )
@@ -329,6 +359,7 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
                             consents[ps.SENSITIVE_CONSENT].content["text"],
                         ),
                     },
+                    catalogs.offered(catalog),
                 ),
             )
         if what == "change_limits":
@@ -354,6 +385,13 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
             return Result(
                 "read", data=_priorities_projection(account_id, preferences, setting, clock(tx))
             )
+        if what == "starting_point":
+            # SV2-S's D3: it takes no pointer. It says what the member's own rows hold, and no
+            # setting changes that.
+            preferences = Preferences.objects.filter(account_id=account_id).first()
+            if profile is None or preferences is None:
+                raise Refused(NOT_FOUND, "profile_missing")
+            return Result("read", data=contract.own_starting_point(preferences))
         if what == "area":
             if profile is None:
                 raise Refused(NOT_FOUND, "profile_missing")
@@ -391,7 +429,7 @@ def read(account_id: UUID, what: str, object_id: UUID | None = None) -> Result:
     return run(body)
 
 
-# -- the profile (ProfileIntent): edit, completion and the cleared summary (D9) ---------------
+# -- the profile (ProfileIntent): edit and completion (D9) --------------------------------------
 
 
 def _create_preferences(account_id: UUID, catalog: catalogs.Catalog) -> None:
@@ -405,7 +443,8 @@ def _create_preferences(account_id: UUID, catalog: catalogs.Catalog) -> None:
         maximum_age=age_range["default_maximum"],
         distance_choice=location["default_distance"],
     )
-    # D3: every "show me" set starts at all, the marker's own row.
+    # D3: every "show me" set starts at all, the marker's own row. The first answer to "looking for"
+    # then moves that field's (``set_field``).
     PreferenceSetEntry.objects.bulk_create(
         [
             PreferenceSetEntry(account_id=account_id, field=field, value_id=pf.ALL)
@@ -421,9 +460,10 @@ def save_profile(
     """F04's owner ``edit``: the display name and the summary. It ends with D9's recompute
     (``recompute``): with every requirement met, an ``incomplete`` profile becomes ``visible``
     (P04's reviewed table: "Remains incomplete unless all current requirements permit
-    completion"); a cleared summary moves a ``visible`` profile to ``incomplete`` as the owner's
-    ``edit``, and a lapse the edit finds but did not cause as ``requirement_removed`` (DM-55); a
-    ``paused`` profile stays paused."""
+    completion"); a lapse that the edit finds moves a ``visible`` profile to ``incomplete`` as
+    ``requirement_removed`` (DM-55); a ``paused`` profile stays paused. The edit takes no profile
+    out of sight by itself: a summary can be empty, and clearing it changes nothing but the words
+    (SV2-S's D5; OD-114)."""
     operation = "profile"
     digest = idempotency.digest(operation, intent)
 
@@ -441,8 +481,6 @@ def save_profile(
             return Result("replayed", data=_own_profile(profile))
         if _expected(intent) != (0 if profile is None else int(profile.version)):
             raise Refused(STALE_VERSION, "stale_version")
-        # D9 (DM-55, section 6): the edit's own removal of a requirement is the cleared summary.
-        clears_summary = profile is not None and profile.bio != "" and intent["summary"] == ""
         if profile is None:
             profile = Profile.objects.create(
                 account_id=account_id,
@@ -468,11 +506,8 @@ def save_profile(
             now=now,
         )
         # D9: the shared recompute, on rows read after the account row lock. A completion here is
-        # F04's owner ``complete``; a demotion is the owner's ``edit`` only when this edit clears
-        # the summary, and any other is ``requirement_removed``, a transition of its own (DM-55).
-        profile = recompute.recompute(
-            tx, account_id, now, writer=recompute.PROFILE_EDIT, clears_summary=clears_summary
-        ).profile
+        # F04's owner ``complete``; a demotion is ``requirement_removed``, a transition of its own.
+        profile = recompute.recompute(tx, account_id, now, writer=recompute.PROFILE_EDIT).profile
         idempotency.store(
             account_id,
             operation,
@@ -498,7 +533,13 @@ def set_field(
     sensitive-fields consent accepted at its current version (D6; DM-55). Gender and "looking for"
     are replaced, never cleared. Another set of values in gender, orientation or relationship status
     is a change, and is refused ``rate_limited`` with none left, after every other check and with
-    nothing written (SV2-L; OD-64)."""
+    nothing written (SV2-L; OD-64).
+
+    **"Looking for" also starts the member's preferences** (SV2-S's D1 and D2; OD-114). Its answer
+    names at least one main answer of the catalog's starting points, and a finer one only beside its
+    own (``pf.answer_refusal``). In the same transaction, before the recompute that can show the
+    profile, their "show me" set for it and their priorities go with the answer, each until the
+    member makes it their own (``_start_preferences``)."""
     field = str(intent["field"])
     operation = f"profile_field.{field}"
     digest = idempotency.digest(operation, intent)
@@ -516,12 +557,14 @@ def set_field(
             .filter(account_id=account_id, field=field)
             .first()
         )
+        starts = field == pf.LOOKING_FOR
+        preferences = _preferences(account_id) if starts else None
         signal(tx.probe, "after_locks")
         now = clock(tx)
         record = idempotency.decide(account_id, operation, _key(intent), digest, now)
         if record is not idempotency.NEW:
             return Result("replayed", data=_fields_projection(account_id, catalog))
-        if profile is None:
+        if profile is None or (starts and preferences is None):
             raise Refused(NOT_FOUND, "profile_missing")
         if profile.state not in EDITABLE:
             raise Refused(STATE_CONFLICT, "profile_not_editable")
@@ -535,6 +578,7 @@ def set_field(
             pf.own_value_refusal(field, values, catalog.lists[field])
             or pf.own_words_refusal(field, own_words)
             or pf.shown_refusal(field, shown)
+            or (pf.answer_refusal(values, catalog.finer) if starts else None)
         )
         if refusal:
             raise Refused(INVALID_REQUEST, f"field:{refusal}")
@@ -542,10 +586,11 @@ def set_field(
             account_id, sensitive_version
         ):
             raise Refused(FORBIDDEN, "sensitive_consent_required")
+        held = None if row is None else list(row.value_ids)
         change_limits.count_change(
             account_id,
             field,
-            None if row is None else list(row.value_ids),
+            held,
             values,
             catalog.lists[field],
             found[ps.CHANGE_LIMITS].content,
@@ -569,6 +614,8 @@ def set_field(
             payload_ref=row.id,
             now=now,
         )
+        if starts:
+            _start_preferences(tx, account_id, preferences, catalog, held, values, now)
         # D9: the shared recompute; a completion here is F04's owner ``complete``.
         recompute.recompute(tx, account_id, now, writer=recompute.F04_OWNER)
         idempotency.store(
@@ -585,7 +632,71 @@ def set_field(
     return run(body, probe)
 
 
+def _start_preferences(
+    tx: Tx,
+    account_id: UUID,
+    preferences: Any,
+    catalog: catalogs.Catalog,
+    held: list[str] | None,
+    values: list[str],
+    now: datetime,
+) -> None:
+    """What a saved answer to "looking for" does to the member's preferences (SV2-S's D2): each of
+    the two by its own rule, and one step for both, or none where neither moved. ``held`` is the
+    answer until now, or nothing at their first.
+
+    - **The "show me" set** becomes their own answers at the first, unless they have saved their
+      sets themselves. Later it moves while it goes with the answers, which its mark alone says
+      (``looking_for_follows``). A set of their own stays, also once an answer makes the two the
+      same (DM-132).
+    - **The priorities** become their first main answer's starting points: at the first answer,
+      unless they have given a set themselves, cleared since or not, as ``priority_day`` says
+      (DM-133); and later while they still stand as another main answer's, which
+      ``starting_answer`` alone says. A new version of the setting moves nobody's.
+
+    **What a member made their own is never overwritten,** and nothing here is one of the day's
+    changes of the priorities. The caller holds the preferences' row."""
+    first = pf.main_answers(values, catalog.finer)[0]
+    if held is None:
+        set_moves = not preferences.show_me_saved
+        ten_move = preferences.priority_day is None
+    else:
+        set_moves = preferences.looking_for_follows
+        ten_move = preferences.starting_answer not in (None, first)
+    # The same answers in another order leave the set as it is, with no step.
+    if set_moves and not pf.same_values(_sets(account_id).get(pf.LOOKING_FOR, []), values):
+        _write_sets(account_id, {pf.LOOKING_FOR: values})
+        preferences.policy_version = catalog.version
+        preferences.looking_for_follows = True
+    else:
+        set_moves = False
+    if ten_move:
+        _write_priorities(account_id, preferences, catalog.starts[first].priorities, first)
+    if set_moves or ten_move:
+        columns = ["policy_version", "looking_for_follows", "starting_answer"]
+        _step_preferences(tx, account_id, preferences, now, columns)
+
+
 # -- "show me" sets (D3) and the filters (D4, D5) ---------------------------------------------
+
+
+def _preferences(account_id: UUID) -> Any:
+    return Preferences.objects.select_for_update().filter(account_id=account_id).first()
+
+
+def _write_sets(account_id: UUID, sets: dict[str, list[str]]) -> None:
+    """The one text that writes a member's "show me" sets: each field's whole set in place of the
+    one held."""
+    PreferenceSetEntry.objects.filter(account_id=account_id, field__in=list(sets)).delete()
+    PreferenceSetEntry.objects.bulk_create(
+        [
+            PreferenceSetEntry(
+                account_id=account_id, field=field, value_id=value, position=position
+            )
+            for field, values in sets.items()
+            for position, value in enumerate(values)
+        ]
+    )
 
 
 def set_preferences(
@@ -595,7 +706,16 @@ def set_preferences(
     narrowing orientation or relationship status needs the sensitive-fields consent accepted at
     its current version (D6; DM-55). ``PreferencesIntent`` carries all four sets, so a set
     narrowed under an older version blocks every save until the member accepts the current one or
-    puts it back to all (DM-55, section 5: the rule, not a defect)."""
+    puts it back to all (DM-55, section 5: the rule, not a defect).
+
+    **A "looking for" set that holds exactly the member's own answers, in any order, is always
+    taken** (SV2-S's D4), whoever chose it: a save about another field sends it back. That field may
+    then not be narrowable, or an answer retired. From here on the sets are saved
+    (``show_me_saved``), everyone included.
+
+    **Whose the "looking for" set is** (``looking_for_follows``; SV2-S's D3; DM-132): one that
+    differs from the set held goes with the answers if it is exactly them, and is the member's own
+    if not. The set held, sent back in any order, stays whose it was."""
     operation = "preferences"
     digest = idempotency.digest(operation, intent)
 
@@ -620,7 +740,11 @@ def set_preferences(
         if set(selections) != set(pf.FIELDS):
             # F04: an unknown or missing dimension is refused.
             raise Refused(INVALID_REQUEST, "dimensions")
+        looking_for = selections[pf.LOOKING_FOR]
+        are_their_answers = pf.follows(looking_for, _answers(account_id))
         for field in pf.FIELDS:
+            if field == pf.LOOKING_FOR and are_their_answers:
+                continue
             refusal = pf.show_me_refusal(field, selections[field], catalog.lists[field])
             if refusal:
                 raise Refused(INVALID_REQUEST, f"set:{refusal}")
@@ -628,28 +752,14 @@ def set_preferences(
             account_id, sensitive_version
         ):
             raise Refused(FORBIDDEN, "sensitive_consent_required")
-        PreferenceSetEntry.objects.filter(account_id=account_id).delete()
-        PreferenceSetEntry.objects.bulk_create(
-            [
-                PreferenceSetEntry(
-                    account_id=account_id, field=field, value_id=value, position=position
-                )
-                for field in pf.FIELDS
-                for position, value in enumerate(selections[field])
-            ]
-        )
+        # Compared with the set held before the new one takes its place.
+        if not pf.same_values(looking_for, _sets(account_id).get(pf.LOOKING_FOR, [])):
+            preferences.looking_for_follows = are_their_answers
+        _write_sets(account_id, {field: selections[field] for field in pf.FIELDS})
         preferences.policy_version = catalog.version
-        preferences.version += 1
-        preferences.save(update_fields=["policy_version", "version", "updated_at"])
-        _bump_preferences(account_id)
-        events.emit(
-            tx,
-            events.PREFERENCES_CHANGED,
-            aggregate_id=preferences.id,
-            aggregate_version=int(preferences.version),
-            payload_ref=preferences.id,
-            now=now,
-        )
+        preferences.show_me_saved = True
+        columns = ["policy_version", "show_me_saved", "looking_for_follows"]
+        _step_preferences(tx, account_id, preferences, now, columns)
         idempotency.store(
             account_id,
             operation,
@@ -739,11 +849,36 @@ def set_filters(
 PRIORITIES_LIMIT = "change_limit:priorities"
 
 
+def _write_priorities(
+    account_id: UUID,
+    preferences: Any,
+    chosen: Mapping[str, priorities.Priority],
+    starting_answer: str | None,
+) -> None:
+    """The one text that writes a member's ten rows: all ten in place of the ones held, or none
+    (SV3-P's D1). ``starting_answer`` is the main answer whose starting points they are, or none
+    where they are the member's own (SV2-S's D3). The caller stores that column."""
+    DiscoveryPriority.objects.filter(account_id=account_id).delete()
+    DiscoveryPriority.objects.bulk_create(
+        [
+            DiscoveryPriority(
+                account_id=account_id,
+                category=category,
+                importance=own.importance,
+                level=own.level,
+                number_one=own.number_one,
+            )
+            for category, own in chosen.items()
+        ]
+    )
+    preferences.starting_answer = starting_answer
+
+
 def set_priorities(
     account_id: UUID, intent: dict[str, Any], *, probe: TransactionProbe | None = None
 ) -> Result:
     """What each of the ten categories matters to the member, and their number one, as one whole
-    set; or null for both, which clears it, so that the member is again one who has set nothing.
+    set; or null for both, which clears it, so that the member holds none again.
 
     **The checks, in this order** (D7): a repeat of the key; the version, which is the preferences'
     own, shared with the "show me" sets and the filters; the set's own rules
@@ -752,7 +887,10 @@ def set_priorities(
 
     **The limit** counts, on the preferences row and by the database's UTC day, each save that gives
     a set, first or changed. Clearing is no such save: it uses no change, is never refused for the
-    limit, and leaves the count as it is, so clearing and setting again gives no change back."""
+    limit, and leaves the count as it is, so clearing and setting again gives no change back.
+
+    **A set given here is the member's own, and so is having none** (SV2-S's D3): no later answer to
+    "looking for" moves it. The same set again leaves it as it was, Glow's where it was Glow's."""
     operation = "priorities"
     digest = idempotency.digest(operation, intent)
 
@@ -788,32 +926,9 @@ def set_priorities(
                     raise Refused(RATE_LIMITED, PRIORITIES_LIMIT)
                 preferences.priority_changes = _changes_today(preferences, now) + 1
                 preferences.priority_day = utc_date(now)
-            DiscoveryPriority.objects.filter(account_id=account_id).delete()
-            DiscoveryPriority.objects.bulk_create(
-                [
-                    DiscoveryPriority(
-                        account_id=account_id,
-                        category=category,
-                        importance=own.importance,
-                        level=own.level,
-                        number_one=own.number_one,
-                    )
-                    for category, own in chosen.items()
-                ]
-            )
-            preferences.version += 1
-            preferences.save(
-                update_fields=["priority_day", "priority_changes", "version", "updated_at"]
-            )
-            _bump_preferences(account_id)
-            events.emit(
-                tx,
-                events.PREFERENCES_CHANGED,
-                aggregate_id=preferences.id,
-                aggregate_version=int(preferences.version),
-                payload_ref=preferences.id,
-                now=now,
-            )
+            _write_priorities(account_id, preferences, chosen, None)
+            columns = ["priority_day", "priority_changes", "starting_answer"]
+            _step_preferences(tx, account_id, preferences, now, columns)
         idempotency.store(
             account_id,
             operation,

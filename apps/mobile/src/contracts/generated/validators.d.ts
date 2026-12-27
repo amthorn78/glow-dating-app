@@ -111,3 +111,4 @@ export function validateCategoryPriority(value: unknown): boolean;
 export function validateCategoryPriorities(value: unknown): boolean;
 export function validatePrioritiesIntent(value: unknown): boolean;
 export function validateOwnPriorities(value: unknown): boolean;
+export function validateOwnStartingPoint(value: unknown): boolean;

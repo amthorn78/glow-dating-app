@@ -1,6 +1,6 @@
-# Glow dating application
+# Glow application
 
-Private monorepo for the Glow iOS/Android dating app: Expo/React Native mobile and Django/DRF API. Nathan Amthor owns the project. **P01–P05 are complete at their recorded preparation/fixture scope. New features are paused while implementation moves to Claude Code.** P06–P12 remain open.
+Monorepo for the Glow iOS and Android app, a connection system and not only a dating app (OD-115): Expo/React Native mobile and Django/DRF API. Nathan Amthor owns the project. The [current handoff](docs/continuity/current-handoff.md) says what is done and what comes next.
 
 Start with the [documentation map](docs/README.md), [current handoff](docs/continuity/current-handoff.md), [Claude manager brief](docs/continuity/claude-code-handoff.md), [PF canon](docs/pf-canon/GAPP-PF00-Canon-Index-and-Authority.md) and [governing plan](docs/pf-canon/GAPP-PF01-A-to-Z-Implementation-Plan.md). All implementation documentation lives here as Markdown; Notion coordinates status. No Google Drive access is required.
 

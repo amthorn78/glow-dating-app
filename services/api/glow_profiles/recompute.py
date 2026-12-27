@@ -21,16 +21,14 @@ demotes at the member's next requirement write. Nothing else in SV2 moves a prof
 - a completion in an F04 owner command (the profile edit, the fields, the area): ``complete``
   (``owner``); one that follows a write in another flow (the consent, the adult check, the birth
   input, staff's approval): ``requirements_met`` (``system``);
-- a demotion in the profile edit that clears the summary itself: the owner's ``edit`` from
-  ``visible`` to ``incomplete`` (the contract's "Compound actions"), whatever else is missing,
-  carried by the edit's own ``profile_edited``; any other demotion, the profile edit's included
-  (a lapse it finds but did not cause, such as a new onboarding consent version):
-  ``requirement_removed`` (``system``), with ``profile_demoted`` (DM-55, section 6).
+- a demotion, whoever finds it: ``requirement_removed`` (``system``), with ``profile_demoted``. The
+  profile edit takes no profile out of sight by itself (SV2-S's D5: a name cannot be cleared, and
+  the words are no requirement), so what it demotes for is a lapse that it finds, such as a new
+  onboarding consent version.
 
 Every completion emits ``profile_completed``. A change bumps the profile's version and the
 account's ``eligibility_version``, as a transition of its own; only the profile edit's ``complete``
-and its owner ``edit`` ride on the edit's own write, which already bumps both. Events carry
-references, never values.
+rides on the edit's own write, which already bumps both. Events carry references, never values.
 """
 
 from __future__ import annotations
@@ -58,7 +56,6 @@ WRITERS = (PROFILE_EDIT, F04_OWNER, OTHER_FLOW)
 # F04's registry entries a change is one of.
 COMPLETE = "complete"
 REQUIREMENTS_MET = "requirements_met"
-EDIT = "edit"
 REQUIREMENT_REMOVED = "requirement_removed"
 
 INCOMPLETE = "incomplete"
@@ -75,29 +72,25 @@ def next_state(state: str, missing: list[str] | tuple[str, ...]) -> str:
     return state
 
 
-def entry(writer: str, before: str, after: str, *, clears_summary: bool = False) -> str | None:
-    """The F04 registry entry of a change from ``before`` to ``after`` made by ``writer``. A
-    demotion is the owner's ``edit`` only when the profile edit itself clears the summary
-    (``clears_summary``), whatever else is missing; every other demotion is
-    ``requirement_removed`` (DM-55, section 6). The display name cannot be cleared (D9)."""
+def entry(writer: str, before: str, after: str) -> str | None:
+    """The F04 registry entry of a change from ``before`` to ``after`` made by ``writer``. Every
+    demotion is ``requirement_removed``, the profile edit's too (SV2-S's D5)."""
     if writer not in WRITERS:
         raise ValueError("not a requirement writer")
-    if clears_summary and writer != PROFILE_EDIT:
-        raise ValueError("only the profile edit clears the summary")
     if before == after:
         return None
     if (before, after) == (INCOMPLETE, VISIBLE):
         return REQUIREMENTS_MET if writer == OTHER_FLOW else COMPLETE
     if (before, after) == (VISIBLE, INCOMPLETE):
-        return EDIT if clears_summary else REQUIREMENT_REMOVED
+        return REQUIREMENT_REMOVED
     raise ValueError("not a recompute change")
 
 
 def rides_on_the_edit(writer: str, change: str | None) -> bool:
     """Whether a change rides on the profile edit's own write (its version bump and
-    ``profile_edited``): its ``complete`` and its owner ``edit`` only. Every other change is a
-    transition of its own, with its own bumps and event."""
-    return writer == PROFILE_EDIT and change in (COMPLETE, EDIT)
+    ``profile_edited``): its ``complete`` only. Every other change is a transition of its own, with
+    its own bumps and event."""
+    return writer == PROFILE_EDIT and change == COMPLETE
 
 
 @dataclass(frozen=True)
@@ -119,16 +112,14 @@ def recompute(
     now: datetime,
     *,
     writer: str,
-    clears_summary: bool = False,
     adult_check_reset: bool = False,
 ) -> Recomputed:
     """D9's recompute, the last state change of a requirement writer's transaction. The caller
     has taken the account row lock first (DM-13 4.1); this reads the onboarding consent policy's
     pointer ``FOR SHARE`` and the profile ``FOR UPDATE``, then every requirement on the current
-    rows. ``clears_summary`` is the profile edit's: the edit itself cleared the summary.
-    ``adult_check_reset`` is the reset's alone (``operations._reset_failing_date``; DM-120): it has
-    just taken the adult pass away, so the adult check is missing whatever the consent's setting
-    says. It then reads no setting, and ``missing`` names that requirement alone."""
+    rows. ``adult_check_reset`` is the reset's alone (``operations._reset_failing_date``; DM-120):
+    it has just taken the adult pass away, so the adult check is missing whatever the consent's
+    setting says. It then reads no setting, and ``missing`` names that requirement alone."""
     if writer not in WRITERS:
         raise ValueError("not a requirement writer")
     if not connection.in_atomic_block:
@@ -147,7 +138,7 @@ def recompute(
         return Recomputed(None, None, None, None, missing)
     before = str(profile.state)
     after = next_state(before, missing)
-    change = entry(writer, before, after, clears_summary=clears_summary)
+    change = entry(writer, before, after)
     if change is None:
         return Recomputed(profile, before, after, None, missing)
     rides = rides_on_the_edit(writer, change)
@@ -161,20 +152,12 @@ def recompute(
             version=F("version") + 1,
             updated_at=Now(),
         )
-    event = (
-        events.PROFILE_COMPLETED
-        if after == VISIBLE
-        else events.PROFILE_DEMOTED
-        if change == REQUIREMENT_REMOVED
-        else None
+    events.emit(
+        tx,
+        events.PROFILE_COMPLETED if after == VISIBLE else events.PROFILE_DEMOTED,
+        aggregate_id=profile.id,
+        aggregate_version=int(profile.version),
+        payload_ref=profile.id,
+        now=now,
     )
-    if event is not None:
-        events.emit(
-            tx,
-            event,
-            aggregate_id=profile.id,
-            aggregate_version=int(profile.version),
-            payload_ref=profile.id,
-            now=now,
-        )
     return Recomputed(profile, before, after, change, missing)

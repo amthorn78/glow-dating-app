@@ -36,6 +36,8 @@ def runtime() -> Any:
     return module
 
 
+# SV2-S (OD-114): what each main answer to "looking for" starts, as the seed has it.
+STARTS = ps.starting_points(ps.SIGN_UP_SEED[ps.STARTING_POINTS])
 CORPUS = json.loads((REPO_ROOT / "packages/contracts/corpus/shared-v1.json").read_text())["cases"]
 
 # Values a field might be given instead of its own: each type, the bounds the DTOs use, blank and
@@ -313,6 +315,7 @@ class ProjectionTests(unittest.TestCase):
                 ps.LAUNCH_DEFAULTS[ps.AGE_RANGE],
                 ps.LAUNCH_DEFAULTS[ps.LOCATION],
                 consents,
+                [(start, start.finer_ids) for start in STARTS.values()],
             ),
         )
         self.valid("OwnCompletion", contract.own_completion(profile, ["chart"]))
@@ -444,7 +447,7 @@ class ProjectionTests(unittest.TestCase):
             for field, name in ps.LIST_SETTINGS.items()
         }
         data = contract.profile_catalog(
-            "catalog.1.1.1.1.1.1.1",
+            "catalog.1.1.1.1.1.1.1.1",
             catalog,
             ps.LAUNCH_DEFAULTS[ps.AGE_RANGE],
             location,
@@ -452,6 +455,7 @@ class ProjectionTests(unittest.TestCase):
                 "onboarding": ("consent.onboarding.v1", "x"),
                 "sensitive_profile": ("consent.sensitive_profile.v1", "x"),
             },
+            [(start, start.finer_ids) for start in STARTS.values()],
         )
         text = json.dumps(data)
         for word in ("miles", "25", "latitude", "longitude", "store_coordinates", "show_distance"):

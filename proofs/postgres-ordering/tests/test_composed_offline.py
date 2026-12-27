@@ -771,7 +771,7 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 55)
+        self.assertEqual(len(plan), 56)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -782,7 +782,9 @@ class CommandTests(ComposedCase):
             # SV3-P's own check, its brief's 11: the journey and the concurrency run.
             | {"SV3-P 11"}
             # SV2-L2's own check, its brief's 11: the worker's step, with the port's calls counted.
-            | {"SV2-L2 11"},
+            | {"SV2-L2 11"}
+            # SV2-S's own, its brief's 12 and 13: two sign-ups, each with their own start.
+            | {"SV2-S 12", "SV2-S 13"},
         )
         for case_id in (
             "routes.every_route_of_the_slices_answers",

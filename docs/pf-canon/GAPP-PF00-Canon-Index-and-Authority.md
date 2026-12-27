@@ -1,7 +1,7 @@
 # Glow Dating App — Canon Index and Authority
 
-**Identity:** GAPP-PF00 · **Revision:** 1.12 · **Recorded:** 16 November 2026
-**Scope:** the separate Glow dating application. This index does not govern or modify the Glow HD engine's PF canon.
+**Identity:** GAPP-PF00 · **Revision:** 1.13 · **Recorded:** 26 December 2026
+**Scope:** the separate Glow application, a connection system and not only a dating app (PF01, D11). This index does not govern or modify the Glow HD engine's PF canon.
 
 ## Start here
 
@@ -76,3 +76,5 @@ Use stable titles and document IDs for durable references. Record the concrete s
 1.11 — the authority map records that Notion's Implementation Control carries a summary of the operational guidance with links into the repository at a named commit, not a full copy (OD-53, S5; 26 October 2026). The repository still wins on any difference. No other change to authority.
 
 1.12 — GAPP-PF02, Manager Practice Rules, is created for the managers' standing practice rules (M08; OD-66; 16 November 2026), a specific concept that needs its own canonical home: the rules lived only as dated preventions in the mistakes log. The registry and the authority map gain its rows; the mistakes log stays the dated record (OD-11), and where PF02 and a governing home differ, the home wins. Verified by M08's record (every one of the log's 167 entries at `553d9ed` accounted for: 162 as rule sources, 3 retired, 2 events with no standing rule) and the Dev Manager's read (DM-76, of `9a90bd8`). No other change to authority.
+
+1.13 — the scope line says what Glow is: a connection system, and not only a dating app (OD-115; GAPP-PF01 1.25, D11; the Dev Manager's read, DM-131; 26 December 2026). No change to authority.

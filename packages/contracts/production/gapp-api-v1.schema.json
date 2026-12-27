@@ -524,34 +524,7 @@
           },
           "uniqueItems": true
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "visibility": {
-                "const": "visible"
-              }
-            },
-            "required": [
-              "visibility"
-            ]
-          },
-          "then": {
-            "properties": {
-              "summary": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 500,
-                "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
-                "not": {
-                  "pattern": "[\\ud800-\\udfff]"
-                }
-              }
-            }
-          }
-        }
-      ]
+      }
     },
     "PreferenceSelection": {
       "type": "object",
@@ -799,13 +772,20 @@
           "maximum": 150
         },
         "summary": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 500,
-          "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
-          "not": {
-            "pattern": "[\\ud800-\\udfff]"
-          }
+          "anyOf": [
+            {
+              "const": ""
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+              "not": {
+                "pattern": "[\\ud800-\\udfff]"
+              }
+            }
+          ]
         },
         "media_delivery_refs": {
           "type": "array",
@@ -3275,6 +3255,9 @@
             },
             {
               "$ref": "#/$defs/OwnPriorities"
+            },
+            {
+              "$ref": "#/$defs/OwnStartingPoint"
             }
           ]
         }
@@ -4056,7 +4039,8 @@
         "relationship_status",
         "age_range",
         "location",
-        "consents"
+        "consents",
+        "looking_for_answers"
       ],
       "properties": {
         "kind": {
@@ -4171,9 +4155,54 @@
               "$ref": "#/$defs/ConsentPolicy"
             }
           }
+        },
+        "looking_for_answers": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "finer_ids",
+              "number_one",
+              "priorities"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])",
+                "not": {
+                  "pattern": "[\\ud800-\\udfff]"
+                }
+              },
+              "finer_ids": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])",
+                  "not": {
+                    "pattern": "[\\ud800-\\udfff]"
+                  }
+                },
+                "uniqueItems": true
+              },
+              "number_one": {
+                "$ref": "#/$defs/DiscoveryCategory"
+              },
+              "priorities": {
+                "$ref": "#/$defs/CategoryPriorities"
+              }
+            }
+          }
         }
       },
-      "description": "The member's current catalog, read-only (SV2, D2, D11): the lists, which may be narrowed, the defaults, the ways of locating and the distance choices (labels only), and the consent policies' current versions. policy_version is the catalog's version, which ProfileFieldIntent, PreferencesIntent and FiltersIntent carry. In PreferenceSelection.accepted_option_ids, a set that keeps all is exactly [\"all\"], which includes values the console adds later and \"not stated\"; a narrowed set lists live values only and never holds \"all\" or \"not-stated\"."
+      "description": "The member's current catalog, read-only (SV2, D2, D11): the lists, which may be narrowed, the defaults, the ways of locating and the distance choices (labels only), and the consent policies' current versions. policy_version is the catalog's version, which ProfileFieldIntent, PreferencesIntent and FiltersIntent carry. In PreferenceSelection.accepted_option_ids, a set that keeps all is exactly [\"all\"], which includes values the console adds later and \"not stated\"; a narrowed set lists live values only and never holds \"all\" or \"not-stated\". A \"looking for\" set that holds exactly the member's own answers, in any order, is always taken, with a retired one among them too (SV2-S, D4). looking_for_answers (SV2-S, D1) has the main answers to \"looking for\", in that list's order, each with the finer ones that can be given beside it alone, and with the number one and the ten priorities that a member who gives it first starts with; of both kinds, the live ones alone."
     },
     "OwnCompletion": {
       "type": "object",
@@ -5348,6 +5377,50 @@
         }
       },
       "description": "The owner's own discovery priorities (SV3-P, D7), never returned to anyone else. A member who has set nothing, or cleared what they set, has no number one, and each category reads at its starting importance with no level. \"changes\" says how many changes are left in this UTC day and, only with none, when the next is possible. \"ranking\" and \"zero_rule\" say whether the order and the hiding are on, so that a client never says what the server does not do. It carries no band, no fit and nothing about another person. Additive: every existing DTO is unchanged, and this discriminator joins AppResponse as earlier additions did."
+    },
+    "OwnStartingPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "version",
+        "show_me_saved",
+        "looking_for_follows",
+        "priorities_from"
+      ],
+      "properties": {
+        "kind": {
+          "const": "own_starting_point"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "show_me_saved": {
+          "type": "boolean"
+        },
+        "looking_for_follows": {
+          "type": "boolean"
+        },
+        "priorities_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])",
+              "not": {
+                "pattern": "[\\ud800-\\udfff]"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "What is still as Glow set it when the member first said what they are looking for (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their \"show me\" sets, everyone included. looking_for_follows says whether the \"looking for\" set goes with their answers when they change: from Glow's own write, or from a save that made it exactly them, until they save another one. A set of their own can hold the same and stay, so a client goes by this and never compares. It is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority."
     }
   }
 }
