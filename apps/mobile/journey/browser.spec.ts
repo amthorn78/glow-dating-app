@@ -39,7 +39,9 @@ const test = base.extend<{ kept: void }>({
     page.on('pageerror', error => { shown.push(error.message); unanswered.push('an error in the page'); });
     page.on('framenavigated', frame => { shown.push(frame.url()); });
     // It matches nothing. Without it, a one-time route that is used up leaves none: Playwright then switches
-    // its interception off in the background, and wipes a route that is added in that moment.
+    // its interception off in the background, and wipes a route that is added in that moment. With any route in
+    // place the browser's own HTTP cache is off, and Playwright itself answers the question that a browser asks
+    // before a request to another origin (DM-129): neither is shown here. Playwright 1.65.0 ended the race itself.
     await page.route('**/no-such-address-of-the-run', route => route.continue());
     await use();
     await Promise.all(work);
@@ -244,7 +246,8 @@ test('a request that a case upsets on purpose is upset every time, 200 times one
   let answered = 0;
   for (let turn = 0; turn < 200; turn++) {
     await page.route(`**${address}`, route => route.abort('connectionfailed'), { times: 1 });
-    if (await page.evaluate(path => fetch(path).then(() => true, () => false), address)) { answered += 1; await page.unroute(`**${address}`); }
+    // The answer's body is read, or the end of the case would wait a minute for it and name a second place.
+    if (await page.evaluate(path => fetch(path).then(response => response.text()).then(() => true, () => false), address)) { answered += 1; await page.unroute(`**${address}`); }
   }
   expect(answered, 'requests that the server answered').toBe(0);
 });

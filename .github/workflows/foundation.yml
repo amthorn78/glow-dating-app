@@ -2196,7 +2196,7 @@ jobs:
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
     name: App journey checks
     runs-on: ubuntu-24.04
-    # On a usual run about 6 minutes. With a Chromium install that is stopped, the pause and the retry, 17 more.
+    # On a usual run about 7 minutes. With a Chromium install that is stopped, the pause and the retry, 17 more.
     timeout-minutes: 30
     env:
       EXPO_OFFLINE: '1'
@@ -2341,12 +2341,14 @@ jobs:
           rm -f "$DIR/create-role.sql"
           echo "role glow_proof (NOSUPERUSER) and database glow_composed_proof created, with the app's identity as its comment"
           echo "decoy database glow_proof (AG1) created for the same role, with another identity as its comment"
-      # What a command of this job prints goes to a file first. It is shown only once two scans of
-      # that file are clean: composed_scan for the job's own values, and the journey's own for each
-      # token, password, code and address that the run used, from the ledger that it wrote into the
-      # job's protected directory. Otherwise only counts are said. After a run of the journey that
-      # failed, each place in the suite's own file that its output names is shown too, whatever the
-      # scans say. Nothing is uploaded.
+      # What a command of this job prints goes to a file first. The migrations' output is shown only
+      # once composed_scan has found none of the job's own values in it: the journey has not begun,
+      # so there is nothing else to look for. A run of the journey is shown only once two scans of
+      # its output are clean: composed_scan, and the journey's own for each token, password, code and
+      # address that the run used, and for what its made-up members said of themselves, from the
+      # ledger that it wrote into the job's protected directory. Otherwise only counts are said.
+      # After a run of the journey that failed, each place in the suite's own files that its output
+      # names is shown too, whatever the scans say. Nothing is uploaded.
       - name: "AC1: apply the reviewed migrations from zero, then start the composed server on one address"
         id: server
         shell: bash
@@ -2390,15 +2392,16 @@ jobs:
             GLOW_JOURNEY_LEDGER="$DIR/client-ledger" \
             npm run test:journey > "$DIR/journey-client.log" 2>&1
           status=$?
-          node journey/scan.ts "$DIR/client-ledger" 5 "$DIR/journey-client.log" \
+          # At least five values of each kind that a sign-in has, and one of each that a member's own way has.
+          node journey/scan.ts "$DIR/client-ledger" 5,1 "$DIR/journey-client.log" \
             && (cd ../../proofs/postgres-ordering && python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/journey-client.log")
           scan=$?
           set -e
-          # Each place in the suite's own file that a failed run's output names, also when the rest is withheld: the file
+          # Each place in the suite's two files that a failed run's output names, also when the rest is withheld: the file
           # and a line, and nothing else. It can be where a case failed, a helper's line, or a case that passed and raised
           # an error after its end.
           if [ "$status" -ne 0 ]; then
-            { grep -avE '^ *(✔|﹣) ' "$DIR/journey-client.log" | grep -aoE 'client\.test\.ts:[0-9]+' | sort -u; } || true
+            { grep -avE '^ *(✔|﹣) ' "$DIR/journey-client.log" | grep -aoE '(client|member)\.test\.ts:[0-9]+' | sort -u; } || true
           fi
           if [ "$scan" -eq 0 ]; then
             cat "$DIR/journey-client.log"
@@ -2477,7 +2480,7 @@ jobs:
           for _ in $(seq 60); do kill -0 "$(cat "$DIR/serving.pid")" 2>/dev/null || break; sleep 1; done
           if kill -0 "$(cat "$DIR/serving.pid")" 2>/dev/null; then echo "FAIL: the server did not stop"; exit 1; fi
           cat "$DIR/client-ledger" "$DIR/browser-ledger" > "$DIR/ledger"
-          node journey/scan.ts "$DIR/ledger" 10 "$DIR/serving.log" "$DIR/serving.out"
+          node journey/scan.ts "$DIR/ledger" 10,1 "$DIR/serving.log" "$DIR/serving.out"
           cd ../../proofs/postgres-ordering
           python -m glow_ordering_proof.composed_scan --output "$DIR" "$DIR/serving.log"
           # One declared event a line, and nothing else: a refusal of the command's own would be a line on its output.
