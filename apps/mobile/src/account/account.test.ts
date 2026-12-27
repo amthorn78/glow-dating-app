@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Account, Step } from './account.ts';
+import { createClient } from './client.ts';
 import { DOING, LEAVING, NOT_KEPT, NOTICES, noticeForCodes, type NoticeKey } from './copy.ts';
-import { ANSWERS, settle, world } from './testing.ts';
+import { ANSWERS, ORIGIN, settle, world } from './testing.ts';
 
 const EMAIL = 'someone@example.invalid', PASSWORD = 'a long password', CODE = 'ABCD-EFGH';
 const said = (account: Account): [Step, NoticeKey | undefined] => { const { step, notice, doing } = account.getSnapshot(); assert.equal(doing, null); return [step, notice?.key]; };
@@ -195,6 +196,28 @@ test('one thing runs at a time, and a sign-out does not wait for it', async () =
   assert.deepEqual(said(waiting), ['signed_out', 'signed_out']);
   await waiting.signIn('another@example.invalid', PASSWORD);
   assert.equal(waiting.getSnapshot().step, 'signed_in');
+});
+
+for (const next of ['nobody', 'another person'] as const) for (const says of ['yes', 'nothing'] as const) test(`a sign-out right after the server said ${says} at a start leaves no step of a session that is gone, at whatever distance, and ${next} is signed in after it`, async () => {
+  for (let distance = 0; distance <= 40; distance++) {
+    const { server, store, clock, signedIn } = world(); await signedIn();
+    let go = () => undefined as void; const until = new Promise<void>(resolve => { go = resolve; });
+    server.upset('account/access', async answer => { await until; if (says === 'nothing') throw new TypeError('the connection closed'); return answer; });
+    const { account, sessions, member } = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock }), starting = account.start(); await settle(); await settle();
+    assert.deepEqual([account.getSnapshot().doing, sessions.open], ['reaching', true]);
+    go(); for (let turn = 0; turn < distance; turn++) await Promise.resolve();
+    const leaving = account.signOut(), wrong: string[] = [];
+    assert.deepEqual([account.getSnapshot().step, sessions.open], ['signed_out', false]);
+    account.subscribe(() => { const { step } = account.getSnapshot(); if ((step === 'signed_in' || step === 'unreachable') && !sessions.open) wrong.push(step); });
+    if (next === 'another person') await account.signIn('another@example.invalid', PASSWORD);
+    await starting; await leaving; await sessions.finish(); for (let turn = 0; turn < 4; turn++) await settle();
+    assert.deepEqual(wrong, [], `${distance}`);
+    assert.deepEqual([...said(account), sessions.open, server.sessions.map(({ alive }) => alive)], next === 'another person' ? ['signed_in', undefined, true, [false, true]] : ['signed_out', 'signed_out', false, [false]], `${distance}`);
+    assert.deepEqual(member.getSnapshot().held, {});
+    // A press does what it says.
+    await account.signOut(); assert.equal(account.getSnapshot().step, 'signed_out');
+    await account.signIn(EMAIL, PASSWORD); assert.equal(account.getSnapshot().step, 'signed_in');
+  }
 });
 
 test('from an entry that cannot be read the person can sign in anew, and the old one is ended once it can', async () => {

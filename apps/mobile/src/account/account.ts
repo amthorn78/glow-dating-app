@@ -127,8 +127,9 @@ export class Account {
 
   /** Only the server's own answer about the account opens the signed-in screen. */
   async #check(by: 'app' | 'person'): Promise<void> {
-    const answer = await this.#sessions.ask('access', by);
-    if (answer.kind === 'signed_out') return; // a sign-out or the server's refusal has already said so
+    const run = this.#running, answer = await this.#sessions.ask('access', by);
+    // A sign-out or the server's refusal has already said so. A sign-out can also come after the answer, so it is asked once more whether that session is still there.
+    if (answer.kind === 'signed_out' || this.#running !== run || !this.#sessions.open) return;
     if (answer.kind === 'data' && answer.data.state === 'active' && answer.data.session_state === 'valid') { this.#show({ step: 'signed_in', notice: null }); void this.#member.opened(); }
     else this.#show({ step: 'unreachable', notice: answer.kind === 'no_answer' ? 'cannot_reach' : 'cannot_open' });
   }
