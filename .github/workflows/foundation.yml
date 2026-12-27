@@ -2410,6 +2410,10 @@ jobs:
             echo "FAIL: the scan did not pass"; exit 1
           fi
           test "$status" -eq 0
+          # A run that left a case out passes all the same, so its own summary is asked.
+          if grep -aqE '^ℹ (skipped|cancelled|todo) [1-9]' "$DIR/journey-client.log"; then
+            echo "FAIL: the run's own summary counts a case as skipped or as not run"; exit 1
+          fi
           date +%s > "$DIR/client-finished"
       # Mobile checks' own install, with its limits and its one retry; its comment says why each part is so.
       - name: Install Chromium for the journey in a browser
@@ -2470,6 +2474,10 @@ jobs:
             echo "FAIL: the scan did not pass"; exit 1
           fi
           test "$status" -eq 0
+          # As in the client's run: Playwright too passes with a case left out.
+          if grep -aqE '^ *[1-9][0-9]* (skipped|did not run)' "$DIR/journey-browser.log"; then
+            echo "FAIL: the run's own summary counts a case as skipped or as not run"; exit 1
+          fi
       - name: "AC1: stop the server, and show that its own log holds nothing of the run"
         shell: bash
         working-directory: apps/mobile

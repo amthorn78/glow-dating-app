@@ -6,6 +6,8 @@ import { counted, recordAnswer, recordRequest, SERVER } from './harness.ts';
 /** What becomes of a request to the real server, or of its answer. A `Promise` holds the request back until it is kept. */
 export type Upset = 'never' | 'lost' | 'token refused' | Promise<unknown> | ((response: Response) => Promise<Response>);
 
+/** Every phone of the run, of both files: they share one process. */
+export const PHONES: Phone[] = [];
 /** A phone: its secure storage, its clock and its connection, which outlive the app that is opened on it. */
 export class Phone {
   readonly store = new LastingStore();
@@ -14,6 +16,7 @@ export class Phone {
   #ahead = 0;
   away = false;
   readonly clock: Clock = { now: () => Date.now() + this.#ahead, after: (milliseconds, then) => { const timer = setTimeout(then, milliseconds); timer.unref(); return () => { clearTimeout(timer); }; } };
+  constructor() { PHONES.push(this); }
   move(milliseconds: number) { this.#ahead += milliseconds; }
   /** Of the next requests to a route; one that names its method, as in `POST /api/v1/profile`, waits for that one. */
   upset(route: string, ...upsets: Upset[]) { for (const upset of upsets) this.#upsets.push({ route, upset }); }

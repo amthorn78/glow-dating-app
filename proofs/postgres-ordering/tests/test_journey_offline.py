@@ -52,9 +52,26 @@ case "$*" in
     echo '✔ a member at journey/member.test.ts:12:1'
     echo '✖ another member at journey/member.test.ts:77:1' ;;
 esac
+printf '%s' '{summary}'
 echo "{value}" >&2
 exit {run}
 """
+# How each runner ends its output: Node's counts each kind on a line of its own, also none, and
+# Playwright's names a kind only when it counts one.
+NODE_SUMMARY = "ℹ tests 31\nℹ pass 31\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n"
+SUMMARIES = {CLIENT: NODE_SUMMARY, BROWSER: "\n  9 passed (1.4m)\n"}
+LEFT_OUT = {
+    CLIENT: [
+        NODE_SUMMARY.replace(f"ℹ {kind} 0", f"ℹ {kind} {count}")
+        for kind in ("skipped", "cancelled", "todo")
+        for count in (1, 12)
+    ],
+    BROWSER: [
+        f"\n{line}  8 passed (1.4m)\n"
+        for line in ("  1 skipped\n", "  1 did not run\n", "  12 skipped\n  2 did not run\n")
+    ],
+}
+COUNTED = "FAIL: the run's own summary counts a case as skipped or as not run\n"
 # The journey's own scan. It names the file it was given, so that a scan of another file is seen.
 NODE = """#!/bin/bash
 echo "journey scan of ${{@: -1}}" >> "{calls}"
@@ -95,6 +112,7 @@ class ShownOutputTests(unittest.TestCase):
         job_scan: int = 0,
         event: str = "composed_serving",
         named: bool = True,
+        summary: str = "",
     ) -> tuple[int, str]:
         """The step's whole script, and the log that it leaves."""
         self.calls.write_text("", encoding="utf-8")
@@ -116,6 +134,7 @@ class ShownOutputTests(unittest.TestCase):
                     run=run,
                     scan=scan,
                     job_scan=job_scan,
+                    summary=summary,
                 ),
                 encoding="utf-8",
             )
@@ -207,6 +226,32 @@ class ShownOutputTests(unittest.TestCase):
                 passed = f"the full output is withheld: {len(PLACES[name])} cases passed"
                 self.assertTrue(shown.startswith(passed), shown)
                 self.assertTrue(shown.endswith("FAIL: the scan did not pass\n"), shown)
+
+    def test_a_run_whose_summary_counts_a_case_that_was_left_out_fails_whatever_else_passed(
+        self,
+    ) -> None:
+        for name, summaries in LEFT_OUT.items():
+            finished = self.dir / "client-finished"
+            with self.subTest(step=name, left_out=False):
+                status, shown = self.ran(name, summary=SUMMARIES[name])
+                self.assertEqual((status, shown.count(VALUE)), (0, 2), shown)
+                self.assertNotIn(COUNTED, shown)
+                self.assertIn(SUMMARIES[name], shown)
+                self.assertEqual(finished.read_text(encoding="ascii") == "0\n", name != CLIENT)
+            for summary in summaries:
+                with self.subTest(step=name, summary=summary):
+                    status, shown = self.ran(name, summary=summary)
+                    # Its output is shown first, since both scans of it are clean.
+                    self.assertEqual((status, shown.count(VALUE)), (1, 2), shown)
+                    self.assertIn(summary, shown)
+                    self.assertTrue(shown.endswith(COUNTED), shown)
+                    # The next step does not take the run for one that has finished.
+                    self.assertEqual(finished.read_text(encoding="ascii"), "0\n")
+                with self.subTest(step=name, summary=summary, scan=3):
+                    status, shown = self.ran(name, summary=summary, scan=3)
+                    self.assertEqual(status, 1)
+                    self.assertTrue(shown.startswith("the full output is withheld: "), shown)
+                    self.assertTrue(shown.endswith("FAIL: the scan did not pass\n"), shown)
 
     def test_each_scan_asks_for_every_kind_that_its_ledger_should_hold(self) -> None:
         for name, least in MINIMA.items():

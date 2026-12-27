@@ -3,6 +3,7 @@
  * and the server each take a random number of turns. Reads, writes and deletions are refused at times. Two cases are let
  * through, the stated limits: the older entry was asked for in the same load, a moment before, or in the same return to
  * the front or sign-in whose own write had been refused, and did not answer; or its own mark or deletion was refused.
+ * Each lets an entry through only until secure storage has taken a write or a deletion of that entry again.
  * `N` and `SEED` change the runs, and `ONLY=<run>` prints one of them step by step.
  */
 import test from 'node:test';
@@ -42,7 +43,7 @@ test('no two entries say open, whatever overlaps', async () => {
         fetch: async (url, init) => { await wait(lag); print(`-> ${init.method} ${url.split('/').slice(-2).join('/')}`); const answer = await server.fetch(url, init); await wait(lag); return answer; },
         store: {
           read: async name => { asked.set(name, { at: ++moment, failed: false }); await wait(slow); try { const value = await store.read(name); print(`read ${name} ${value?.slice(6, 62) ?? 'nothing'}`); return value; } catch (error) { asked.set(name, { at: ++moment, failed: true }); print(`read ${name} refused`); throw error; } },
-          remove: async name => { await wait(slow); await store.remove(name); print(`remove ${name}`); await wait(1); },
+          remove: async name => { await wait(slow); await store.remove(name); refused.delete(name); print(`remove ${name}`); await wait(1); },
           write: async (name, value) => {
             const inLoad = loads > 0, since = began;
             await wait(slow);
@@ -53,6 +54,8 @@ test('no two entries say open, whatever overlaps', async () => {
               if (refused.has(other) || (refused.has(name) && asked.get(other)?.failed && [...spans].some(from => asked.get(other)!.at > from))) continue;
               if (!(inLoad && last?.failed && last.at > since)) fault(!last ? 'two open: the older was never asked for' : last.failed ? 'two open: the older was not asked for again' : 'two open: the older was being read, or had been');
             }
+            // After the look at it, since this can be the write that was refused and goes again.
+            refused.delete(name);
             await wait(1);
           } } });
       // Where a load begins: an entry that did not answer in it was asked for a moment ago.

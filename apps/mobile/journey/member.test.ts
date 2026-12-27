@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { crc32, deflateSync } from 'node:zlib';
 import test from 'node:test';
+import { readCode, readSession, SESSION_NAMES, writeCode, writeSession, CODE_NAME } from '../src/account/vault.ts';
+import type { OwnIntent } from '../src/api/glow-api.ts';
 import { GRANT_HEADER, UPLOAD_PATH, developmentUpload } from '../src/api/upload.ts';
 import { Transport } from '../src/api/transport.ts';
 import { AREAS } from '../src/areas/list.ts';
@@ -8,15 +10,16 @@ import { findAreas } from '../src/areas/names.ts';
 import type { MediaUploadGrant } from '../src/contracts/generated/gapp-api-v1.ts';
 import type { MediaSelection } from '../src/media/policy.ts';
 import { newKey, type Change } from '../src/member/change.ts';
-import { ALL, NOT_STATED, ROMANCE, type Field } from '../src/member/held.ts';
+import { ALL, NOT_STATED, ROMANCE, type Field, type Thing } from '../src/member/held.ts';
 import { mailedCode, newAddress, newAnswers, newPassword, room, SERVER } from './harness.ts';
-import { Phone } from './phone.ts';
+import { Phone, PHONES } from './phone.ts';
 
 /**
  * A member's whole way on Glow's real server, by the app's own client (AC2's brief, D16): from sign-up to
  * a profile that shows, with the worker running and nothing seeded, and then each change, limit and
- * consent. Each case goes on with the member that the one before it left. A value of theirs is never
- * compared where a failure would print it: `holds` says true or false.
+ * consent. Each case goes on with the member that the one before it left. What is typed or generated for
+ * them is never compared where a failure would print it: `holds` says true or false. A choice from a list,
+ * such as a gender or an orientation, is compared as it is: it stands in this file itself.
  */
 type Client = Awaited<ReturnType<Phone['open']>>;
 type Person = { phone: Phone; address: string; password: string; answers: ReturnType<typeof newAnswers>; client: Client };
@@ -61,13 +64,26 @@ function photo(): MediaSelection {
   return { selectionId: `photo-${made}`, name: 'A photo', declaredMime: 'image/png', bytes: [...bytes] };
 }
 const photos = (person: Person) => held(person).photos!.items.map(({ state: each }) => each);
-/** A grant by itself, without the upload that the app sends with it. */
-async function grantFor(person: Person): Promise<MediaUploadGrant> {
-  await person.client.member.read('photos');
-  const answer = await person.client.sessions.command({ operation: 'media', meta: { idempotency_key: newKey(Date.now()), expected_version: held(person).photos!.version }, asset_id: null, action: 'request_upload', ordered_asset_ids: [] });
-  assert.equal(answer.kind, 'data');
-  return (answer as { data: MediaUploadGrant }).data;
+/**
+ * A command of the test's own, past the store. The worker can move a version between the reading and the command, twice for
+ * one photo, and then the server rightly says `stale_version`: it is read and asked again, five times at most. Any other
+ * answer but data is named by its code.
+ */
+async function bySelf(person: Person, thing: Thing, intent: () => OwnIntent) {
+  let said = '';
+  for (let times = 0; times < 5; times++) {
+    await person.client.member.read(thing);
+    const answer = await person.client.sessions.command(intent());
+    if (answer.kind === 'data') return answer.data;
+    said = answer.kind === 'refused' ? answer.code : answer.kind;
+    if (said !== 'stale_version') break;
+  }
+  throw new Error(`the server said ${said}`);
 }
+/** A grant by itself, without the upload that the app sends with it. */
+const grantFor = async (person: Person) => await bySelf(person, 'photos', () => ({ operation: 'media', meta: { idempotency_key: newKey(Date.now()), expected_version: held(person).photos!.version }, asset_id: null, action: 'request_upload', ordered_asset_ids: [] })) as MediaUploadGrant;
+/** The worker has nothing left to check, so no photo's version moves by itself. One that is being removed stays so: no store of the run's confirms a deletion. */
+const settled = (person: Person) => until(person, () => !photos(person).some(each => ['quarantined', 'review_pending'].includes(each)), 'an end to the photos\' checks');
 const upload = (person: Person, grant: MediaUploadGrant, bytes = Uint8Array.from(photo().bytes)) => developmentUpload(new Transport(SERVER, person.phone.fetch, person.phone.clock))(grant, bytes);
 
 let romance: Person, friendship: Person, third: Person;
@@ -226,9 +242,10 @@ test('what the server refuses is said, and not taken for saved: a date, an area,
   assert.deepEqual(await save(romance, { do: 'area', area_id: '00001' }), { kind: 'invalid', why: 'area_gone' });
   assert.deepEqual(await save(romance, { do: 'visibility', action: 'resume' }), { kind: 'conflict' });
   assert.deepEqual(await save(romance, { do: 'remove', asset_id: '00000000-0000-4000-8000-000000000000' }), { kind: 'conflict' });
-  const key = newKey(Date.now()), area = (area_id: string) => sessions.command({ operation: 'area', meta: { idempotency_key: key, expected_version: held(romance).area!.version }, area_id });
-  assert.equal((await area(NEW_YORK)).kind, 'data');
-  assert.deepEqual(await area('10180'), { kind: 'refused', code: 'idempotency_conflict', retryable: false });
+  // A refusal leaves no record of its key, so the same one goes again after `stale_version`.
+  const key = newKey(Date.now()), area = (area_id: string): OwnIntent => ({ operation: 'area', meta: { idempotency_key: key, expected_version: held(romance).area!.version }, area_id });
+  assert.equal((await bySelf(romance, 'area', () => area(NEW_YORK))).kind, 'own_area');
+  assert.deepEqual(await sessions.command(area('10180')), { kind: 'refused', code: 'idempotency_conflict', retryable: false });
   await member.refresh();
   for (const gender of ['man', 'woman']) assert.deepEqual(await save(romance, { do: 'profile_field', field: 'gender', value_ids: [gender] }), SAVED);
   const refused = await save(romance, { do: 'profile_field', field: 'gender', value_ids: ['non-binary'] });
@@ -308,12 +325,14 @@ test('photos: a second one, their order, a removal, and the only one removed: a 
 
 test('the photo\'s way in takes one upload for one grant, in time and within the limit, and nothing else', async () => {
   const mine = await grantFor(romance), pending = async (person: Person) => { await person.client.member.read('photos'); return photos(person).filter(each => each === 'upload_pending').length; };
-  // The server closes without reading a body that it refuses for its length, and then its answer can be cut off.
-  const raw = async (init: RequestInit, address = UPLOAD_PATH as string) => { const { status, headers } = await fetch(`${SERVER}${address}`, { redirect: 'error', ...init }).catch(() => ({ status: 403, headers: new Headers({ 'content-length': '0' }) })); return [status, headers.get('content-length')]; };
-  const REFUSED = [403, '0'], bytes = Uint8Array.from(photo().bytes), named = { [GRANT_HEADER]: mine.grant_ref };
-  // Another method; a grant in the address, unknown or left out; the member's token beside it; too many bytes; none.
+  const raw = async (init: RequestInit, address = UPLOAD_PATH as string) => { const response = await fetch(`${SERVER}${address}`, { redirect: 'error', ...init }); return [response.status, response.headers.get('content-length'), await response.text()]; };
+  const REFUSED = [403, '0', ''], bytes = Uint8Array.from(photo().bytes), named = { [GRANT_HEADER]: mine.grant_ref };
+  // Another method; a grant in the address, unknown or left out; the member's token beside it; no bytes.
   for (const init of [{ method: 'GET', headers: named }, { method: 'POST', headers: named, body: bytes }, { method: 'DELETE', headers: named }, { method: 'PUT', body: bytes }, { method: 'PUT', headers: { [GRANT_HEADER]: 'a-reference-that-is-none' }, body: bytes },
-    { method: 'PUT', headers: { ...named, Authorization: 'Bearer made-up' }, body: bytes }, { method: 'PUT', headers: named, body: new Uint8Array(1_048_577) }, { method: 'PUT', headers: named }]) assert.deepEqual(await raw(init), REFUSED);
+    { method: 'PUT', headers: { ...named, Authorization: 'Bearer made-up' }, body: bytes }, { method: 'PUT', headers: named }]) assert.deepEqual(await raw(init), REFUSED);
+  // The server closes without reading a body that it refuses for its length, and then its answer can be cut off. That is so of this one alone.
+  const large = await raw({ method: 'PUT', headers: named, body: new Uint8Array(1_048_577) }).catch((error: unknown) => { if (!(error instanceof TypeError)) throw error; return REFUSED; });
+  assert.deepEqual([large, await pending(romance)], [REFUSED, 1]);
   assert.deepEqual(await raw({ method: 'PUT', body: bytes }, `${UPLOAD_PATH}?grant=${mine.grant_ref}`), REFUSED);
   // One that somebody else has used already, and one's own after it was used.
   const theirs = await grantFor(friendship);
@@ -335,15 +354,34 @@ test('the photo\'s way in takes one upload for one grant, in time and within the
 
 test('an upload that is refused or not answered is one that did not finish: the app says so, and trying again removes it first', async () => {
   const { member } = romance.client;
+  await settled(romance);
   romance.phone.upset(UPLOAD_PATH, 'never');
   const outcome = await member.addPhoto(photo());
   assert.equal(outcome.kind, 'unfinished');
   assert.deepEqual(await member.addPhoto(photo(), (outcome as { asset_id: string }).asset_id), SAVED);
+  await settled(romance);
+  // One that has arrived is given up for no other: nothing is removed, and nothing goes up.
+  const before = photos(romance).join(), last = held(romance).photos!.items.filter(({ state: each }) => each === 'approved').at(-1)!, commands = romance.phone.commands().length;
+  assert.deepEqual([await member.addPhoto(photo(), last.asset_id), photos(romance).join() === before, romance.phone.commands().length - commands], [{ kind: 'arrived', asset_id: last.asset_id }, true, 0]);
   // One whose answer was lost had arrived, and the server says so.
   romance.phone.upset(UPLOAD_PATH, 'lost');
-  await until(romance, () => !photos(romance).some(each => ['upload_pending', 'quarantined', 'review_pending'].includes(each)), 'the photos');
-  const last = held(romance).photos!.items.filter(item => item.state === 'approved').at(-1)!.asset_id;
-  assert.deepEqual(await member.addPhoto(photo(), last), SAVED);
+  assert.deepEqual(await member.addPhoto(photo()), SAVED);
+  assert.ok(!photos(romance).includes('upload_pending'));
+});
+
+test('a pause, a resume, and the consent taken back and given again, each with its answer lost: the app asks at once, and says what is so; asked for again, each is the same command', async () => {
+  await settled(romance); await romance.client.member.refresh();
+  assert.deepEqual([at(romance), state(romance).where!.shown], [['own', null], 'shown']);
+  const { policy_version } = held(romance).catalog!.consents.onboarding, before = romance.phone.commands().length;
+  const changes: [Save, string, string, string][] = [[{ do: 'visibility', action: 'pause' }, '/api/v1/profile/visibility', 'not_shown', 'paused'], [{ do: 'visibility', action: 'resume' }, '/api/v1/profile/visibility', 'shown', 'visible'],
+    [{ do: 'consent', decision: 'withdrawn', policy_version }, '/api/v1/consent', 'not_shown', 'incomplete'], [{ do: 'consent', decision: 'accepted', policy_version }, '/api/v1/consent', 'shown', 'visible']];
+  for (const [change, route, shown, visibility] of changes) {
+    romance.phone.upset(`POST ${route}`, 'lost');
+    assert.deepEqual([await save(romance, change), state(romance).where!.shown, state(romance).where!.visibility], [{ kind: 'unknown' }, shown, visibility], change.do);
+    assert.deepEqual([await save(romance, change), state(romance).where!.shown], [SAVED, shown], change.do);
+  }
+  const sent = romance.phone.commands().slice(before);
+  holds(sent.length === 8 && [0, 2, 4, 6].every(each => sent[each] === sent[each + 1]), 'four commands, each sent twice, byte for byte');
 });
 
 test('somebody else signs in on the phone while a request of the first is on its way: nothing of the first is left, then or later', async () => {
@@ -363,7 +401,6 @@ test('somebody else signs in on the phone while a request of the first is on its
   await member.refresh();
   holds(JSON.stringify(state(romance).held) === theirs && !Object.values(romance.answers).some(value => theirs.includes(value)), 'the second person\'s own answers, and nothing of the first');
   assert.equal(at(romance)![0], 'own', 'whose first upload was asked for');
-  holds([...romance.phone.store.log.map(({ value }) => value ?? ''), ...romance.phone.store.entries.values()].every(value => /^(?:$|\{"v":1,"(?:state|step)":)/.test(value)), 'secure storage has never held anything but sign-ins');
   await account.signOut();
 });
 
@@ -372,4 +409,15 @@ test('an upload that comes after the grant\'s minute is refused, and the photo d
   assert.equal(await upload(third, late.grant), 'refused');
   assert.deepEqual([await again(third), photos(third)], [['own', 1], ['upload_pending']]);
   assert.deepEqual([await save(third, { do: 'remove', asset_id: late.grant.asset_id }), photos(third).includes('upload_pending')], [SAVED, false]);
+});
+
+test('secure storage has never held anything but sign-ins: on every phone of the run, each entry is whole in the form that the app writes, with nothing beside its fields', () => {
+  const token = /^[\x21-\x7e]{16,4096}$/, whole = (name: string, value: string) => {
+    const session = readSession(value), code = readCode(value);
+    if ((SESSION_NAMES as readonly string[]).includes(name)) return !!session && writeSession(session) === value && token.test(session.refresh);
+    return name === CODE_NAME && !!code && writeCode(code) === value && token.test(code.token);
+  };
+  const written = PHONES.map(({ store }) => [...store.log.flatMap(({ name, value }): [string, string][] => value === null ? [] : [[name, value]]), ...store.entries]);
+  assert.ok([romance, friendship, third].every(({ phone }) => PHONES.includes(phone)) && written.filter(entries => entries.length > 0).length >= 4);
+  for (const [at, entries] of written.entries()) holds(entries.every(([name, value]) => whole(name, value)), `phone ${at + 1} of the run`);
 });
