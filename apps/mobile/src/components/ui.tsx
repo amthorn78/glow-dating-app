@@ -225,8 +225,8 @@ export const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   waiting: { flexDirection: 'row', gap: space[2] },
   // The stronger edge takes its point from the padding, so that nothing moves as the choice does.
-  edged: { gap: space[2], padding: space[3] - border.width, backgroundColor: color.bg.surface },
-  edgedOn: { padding: space[3] - border.focus, borderWidth: border.focus, borderColor: color.text.primary, backgroundColor: color.bg.raised },
+  edged: { gap: space[2], padding: space[3] - border.width, paddingRight: space[2] - border.width, backgroundColor: color.bg.surface },
+  edgedOn: { padding: space[3] - border.focus, paddingRight: space[2] - border.focus, borderWidth: border.focus, borderColor: color.text.primary, backgroundColor: color.bg.raised },
   // A word that is wider than the choice breaks inside it, and does not leave it.
   edgedText: { ...type.label, color: color.text.primary, flex: 1, minWidth: 0 },
   behind: { flex: 1, justifyContent: 'flex-end' },
