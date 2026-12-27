@@ -1,7 +1,8 @@
 /**
  * The order of the writes when steps overlap (DM-128, BO1). Each step is started and not waited for, and secure storage
- * and the server each take a random number of turns. Reads are refused at times; no write and no deletion is. One case
- * is let through, the stated limit: the older entry was asked for in the same load, a moment before, and did not answer.
+ * and the server each take a random number of turns. Reads, writes and deletions are refused at times. Two cases are let
+ * through, the stated limits: the older entry was asked for in the same load, a moment before, or in the same return to
+ * the front or sign-in whose own write had been refused, and did not answer; or its own mark or deletion was refused.
  * `N` and `SEED` change the runs, and `ONLY=<run>` prints one of them step by step.
  */
 import test from 'node:test';
@@ -27,15 +28,16 @@ test('no two entries say open, whatever overlaps', async () => {
       store.entries.set(names[i]!, JSON.stringify({ v: 1, state: i === 0 && signedIn ? 'open' : 'ending', refresh: meta.refresh_token }));
     }
     const slow = pick([0, 1, 2, 4, 12]), lag = pick([0, 1, 3]);
-    let deaf = new Set<string>(r() < 0.5 ? SESSION_NAMES : []), moment = 0, alive = { is: true }, client!: ReturnType<typeof createClient>;
+    let deaf = new Set<string>(r() < 0.5 ? SESSION_NAMES : []), mute = new Set<string>(), refused = new Set<string>(), moment = 0, alive = { is: true }, client!: ReturnType<typeof createClient>;
     const holds = (state: 'open' | 'ending') => SESSION_NAMES.filter(name => says(store.entries.get(name), state));
-    store.refuses = (act, name) => act === 'read' && deaf.has(name);
+    store.refuses = (act, name) => act === 'read' ? deaf.has(name) : mute.has(name) && Boolean(refused.add(name));
     /** Starts the app. Nothing that an earlier life asked for comes back or takes effect. */
     const start = () => {
-      alive.is = false;
+      alive.is = false; refused = new Set();
       const mine = alive = { is: true }, asked = new Map<string, { at: number; failed: boolean }>();
       const wait = async (most: number) => { await turns(most); if (!mine.is) await new Promise(() => undefined); };
       let loads = 0, began = 0;
+      const spans = new Set<number>();
       client = createClient({ origin: ORIGIN, clock,
         fetch: async (url, init) => { await wait(lag); print(`-> ${init.method} ${url.split('/').slice(-2).join('/')}`); const answer = await server.fetch(url, init); await wait(lag); return answer; },
         store: {
@@ -48,6 +50,7 @@ test('no two entries say open, whatever overlaps', async () => {
             await store.write(name, value); print(`write ${name} ${value.slice(6, 62)}`);
             if (says(value, 'open') && !says(before, 'open')) for (const other of holds('open')) if (other !== name) {
               const last = asked.get(other);
+              if (refused.has(other) || (refused.has(name) && asked.get(other)?.failed && [...spans].some(from => asked.get(other)!.at > from))) continue;
               if (!(inLoad && last?.failed && last.at > since)) fault(!last ? 'two open: the older was never asked for' : last.failed ? 'two open: the older was not asked for again' : 'two open: the older was being read, or had been');
             }
             await wait(1);
@@ -55,6 +58,9 @@ test('no two entries say open, whatever overlaps', async () => {
       // Where a load begins: an entry that did not answer in it was asked for a moment ago.
       const load = client.sessions.load.bind(client.sessions);
       client.sessions.load = () => { if (loads === 0) began = ++moment; loads += 1; return load().finally(() => { loads -= 1; }); };
+      // A return to the front and a sign-in each ask for every entry first. A write of theirs that was refused goes again after that.
+      const spanned = <Arguments extends unknown[]>(act: (...all: Arguments) => Promise<void>) => (...all: Arguments) => { const from = ++moment; spans.add(from); return act(...all).finally(() => { spans.delete(from); }); };
+      client.sessions.wake = spanned(client.sessions.wake.bind(client.sessions)); client.sessions.begin = spanned(client.sessions.begin.bind(client.sessions));
       void client.account.start();
     };
     const signIn = (who: string) => {
@@ -64,7 +70,7 @@ test('no two entries say open, whatever overlaps', async () => {
     };
     start();
     for (let i = 6 + Math.floor(r() * 10); i > 0; i--) {
-      const act = pick(['sign in', 'sign in', 'sign out', 'swap', 'front', 'front', 'back later', 'back later', 'try', 'deaf', 'deaf to one', 'hears', 'away', 'near', 'dies']), { account, sessions } = client, { step } = account.getSnapshot();
+      const act = pick(['sign in', 'sign in', 'sign out', 'swap', 'front', 'front', 'back later', 'back later', 'try', 'deaf', 'deaf to one', 'hears', 'mute', 'mute one', 'speaks', 'speaks', 'away', 'near', 'dies']), { account, sessions } = client, { step } = account.getSnapshot();
       trail.push(act); print(`${act} (${step})`);
       const button = step === 'signed_in' || step === 'unreachable';
       if (act === 'sign in') signIn(`p${i}@example.invalid`);
@@ -75,12 +81,13 @@ test('no two entries say open, whatever overlaps', async () => {
       // Five minutes later the phone is unlocked, the app is in front, and the screen or the person asks at once.
       if (act === 'back later') { deaf = new Set(r() < 0.3 ? [pick(SESSION_NAMES)] : []); clock.move(300_000); void account.front(); await turns(4); if (account.getSnapshot().step === 'signed_in') void sessions.ask('access'); else void account.tryAgain(); }
       if (act === 'deaf') deaf = new Set(SESSION_NAMES); if (act === 'deaf to one') deaf = new Set([pick(SESSION_NAMES)]); if (act === 'hears') deaf = new Set();
+      if (act === 'mute') mute = new Set(SESSION_NAMES); if (act === 'mute one') mute = new Set([pick(SESSION_NAMES)]); if (act === 'speaks') mute = new Set();
       if (act === 'away') server.away = true; if (act === 'near') server.away = false;
       if (act === 'dies') start();
       await turns(6);
     }
     // Everything answers again, and the person comes back to the app.
-    server.away = false; deaf = new Set();
+    server.away = false; deaf = new Set(); mute = new Set();
     for (let i = 0; i < 4; i++) { for (let j = 0; j < 40; j++) await settle(); await client.account.front(); await client.account.tryAgain(); }
     for (let j = 0; j < 40; j++) await settle();
     const { step, doing, kept, leaving } = client.account.getSnapshot(), open = holds('open').length, ending = holds('ending').length;

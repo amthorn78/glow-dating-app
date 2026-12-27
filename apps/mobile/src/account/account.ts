@@ -48,7 +48,7 @@ export class Account {
   #notices = 0;
   #running: object | null = null;
   #started = false;
-  /** Whoever signs in past an unread entry, or leaves recovery, has shown that they have an account. */
+  /** Whether account entry opens on "Sign in": after an unread entry that was passed, or recovery that was left, somebody has most likely an account. Leaving a sign-up sets it back. */
   known = false;
 
   constructor({ api, sessions, vault, clock, member }: { api: GlowApi; sessions: Sessions; vault: Vault; clock: Clock; member: Member }) {

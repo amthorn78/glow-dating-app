@@ -11,7 +11,7 @@ const END_ROUNDS = 3;
 type Failure = 'fault' | 'no_answer';
 type Renewal = 'renewed' | 'refused' | Failure;
 type Session = {
-  /** Its entry in secure storage, or null while every name is taken: it then lives until the app closes. */
+  /** Its entry in secure storage. Null until a load has ended that could read every entry before it, and while every name is taken: a later load can still give it one, and until then it lives as long as the app does. */
   name: SessionName | null;
   state: 'open' | 'ending';
   refresh: string;
@@ -69,7 +69,14 @@ export class Sessions {
   #stored(session: Session): boolean { return session.name !== null && this.#vault.settled(session.name); }
 
   /** Reads each entry that the store has not answered for, once: two copies of one would each send its token. One asked for while another is under way starts after that one, and both end with it. False while one is still unread. */
-  load(): Promise<boolean> { this.#again = true; return this.#loading ??= this.#load().then(all => { this.#loading = null; return this.#again ? this.load() : all; }); }
+  load(): Promise<boolean> {
+    this.#again = true;
+    // One that throws, as it does when a listener throws, ends itself and no other: the next one starts anew.
+    return this.#loading ??= this.#load().then(
+      all => { this.#loading = null; return this.#again ? this.load() : all; },
+      (error: unknown) => { this.#loading = null; if (this.#again) return this.load(); throw error; },
+    );
+  }
   async #load(): Promise<boolean> {
     this.#again = false;
     let all = true;
@@ -159,12 +166,16 @@ export class Sessions {
   /** After any request that the server answered, its own requests aside. */
   answered(): void { if (!this.#finishing) void this.finish(); }
 
-  /** The app is in front again, or starts: what secure storage refused is tried again, and so may a refresh be. */
+  /**
+   * The app is in front again, or starts: what secure storage refused is tried again, and so may a refresh be. An
+   * entry that has not answered is asked for first, and marked if it says `open`: a sign-in's own write that was
+   * refused comes after it, so the two never both say `open`.
+   */
   async wake(): Promise<void> {
     if (this.#current) this.#current.quiet = null;
-    await this.#vault.retry();
     // One without a name has no write to try again: the entries are read, at whatever step the person is.
     if (this.#begun) await this.load();
+    await this.#vault.retry();
     this.onChanged();
   }
 
