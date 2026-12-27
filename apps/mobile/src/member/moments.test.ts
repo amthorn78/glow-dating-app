@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ANSWERS, type Reply } from '../account/testing.ts';
-import { ALL, NOT_STATED, ROMANCE, type Held, type Thing } from './held.ts';
-import { memberWorld, quiet, walk } from './testing.ts';
+import { createClient } from '../account/client.ts';
+import { ANSWERS, LastingStore, ORIGIN, type Reply } from '../account/testing.ts';
+import { ALL, FINDINGS, NOT_STATED, type Held, type Thing } from './held.ts';
+import { OWN_ROUTES } from '../api/glow-api.ts';
+import { memberWorld, quiet, walk, type Account } from './testing.ts';
 
 /** What is held when answers come from two moments, or show that something held is old (DM-136, BW5; M1, F5, F6). */
 const PRIVATE = 'consent.sensitive_profile.v1', V2 = { policy_version: 'consent.onboarding.v2', text: 'A new text.' };
@@ -35,6 +37,24 @@ for (const [what, paths] of Object.entries(BRINGS)) for (const order of ['comple
     assert.deepEqual([where!.opens, where!.open, where!.shown, where!.missing, held.photos!.items[0]!.state, held.birth!.resolution], ['own', null, 'shown', [], 'approved', 'resolved'], when);
     assert.ok(steps.every(open => open === null), when);
   }
+});
+
+/** What becomes of the onboarding consent between two answers of one reading, and how it stood before. */
+const CONSENT = {
+  'taken back': { before: 'accepted', then: 'withdrawn', text: false }, 'given again': { before: 'withdrawn', then: 'accepted', text: false }, 'without its present text': { before: 'accepted', then: 'accepted', text: true },
+} as const;
+for (const [what, { before, then, text }] of Object.entries(CONSENT)) for (const order of ['completion first', 'completion last'] as const) test(`the onboarding consent is ${what} between two answers of one reading, ${order}: what is held is of one moment, as a new start would have it`, async () => {
+  const world = memberWorld(), late = later(world), { glow, visible, open } = world, { member } = await visible(), account = glow.of();
+  const consent = (state: 'accepted' | 'withdrawn') => { account.consent = { ...account.consent!, version: account.consent!.version + 1, state }; account.recompute(glow.catalog); };
+  if (before === 'withdrawn') consent(before);
+  await member.refresh();
+  const reads = count(world, 'profile/completion');
+  late.paths = order === 'completion last' ? ['profile/completion'] : ['api/v1/consent', 'profile/catalog']; late.then = () => { if (text) glow.catalog.consents.onboarding = V2; else consent(then); };
+  await member.refresh(); late.paths = [];
+  const now = member.getSnapshot(), asked = count(world, 'profile/completion') - reads, start = (await open()).member.getSnapshot();
+  assert.deepEqual([now.where, now.held.completion, now.held.consent, now.held.catalog!.consents], [start.where, start.held.completion, start.held.consent, start.held.catalog!.consents]);
+  assert.deepEqual([now.where!.missing, now.where!.open?.page ?? null, now.where!.shown], what === 'given again' ? [[], null, 'shown'] : [['consent'], 'age_and_consent', text ? 'unsaid' : 'not_shown']);
+  assert.equal(asked, 2, 'completion is among what is read again, once');
 });
 
 test('answers that still differ once they were read again count as Glow\'s own work: no step opens, and the waiting page asks again by itself', async () => {
@@ -149,11 +169,40 @@ test('nothing is saved as everyone by itself: with gender\'s switch off a narrow
   assert.deepEqual([await member.saveWhomToMeet({ ...ages, genders: [ALL] }), account.sets.gender], [{ kind: 'saved' }, [ALL]]);
 });
 
+/** For each finding: what was read before, what then happens, the one that is read, and what the finding has read again. */
+const AGAIN: Record<string, { before: Thing[]; then: (account: Account) => void; read: Thing; again: Thing[] }> = {
+  'the photo': { before: ['completion', 'photos'], then: ({ photos }) => { Object.assign(photos[0]!, { state: 'rejected', approved_delivery_ref: null }); }, read: 'photos', again: ['completion', 'photos'] },
+  'the chart': { before: ['completion', 'birth'], then: ({ birth }) => { birth!.resolution = 'pending'; }, read: 'birth', again: ['completion', 'birth'] },
+  'the onboarding consent': { before: ['completion'], then: ({ consent }) => { consent!.state = 'withdrawn'; }, read: 'completion', again: ['completion', 'consent', 'catalog'] },
+  'the private consent, with one thing of it read': { before: ['sensitive', 'limits'], then: account => { account.sensitive = { version: 1, state: 'accepted', policy_version: PRIVATE }; }, read: 'sensitive', again: ['limits'] },
+  'the private consent, with all of it read': { before: ['sensitive', 'fields', 'limits', 'preferences', 'filters', 'start'], then: account => { account.sensitive = { version: 1, state: 'accepted', policy_version: PRIVATE }; }, read: 'sensitive', again: ['fields', 'limits', 'preferences', 'filters', 'start'] },
+};
 test('what each finding reads again is no more than what was read before, or what the finding is about', async () => {
-  const world = memberWorld(), { glow, signedIn } = world, { member } = await signedIn(), things = (): Thing[] => Object.keys(member.getSnapshot().held) as Thing[];
-  await walk(member, [ROMANCE]); await member.read('sensitive');
-  const before = things();
-  glow.of().sensitive = { version: 1, state: 'accepted', policy_version: PRIVATE };
-  await member.read('sensitive');
-  assert.deepEqual(things().sort(), before.sort());
+  const met = new Set<number>();
+  for (const [name, { before, then, read, again }] of Object.entries(AGAIN)) {
+    const { server, glow, clock, visible } = memberWorld(); await visible();
+    // On a phone where no screen listens, so that nothing is read but what is asked for here.
+    const { account, member } = createClient({ origin: ORIGIN, fetch: server.fetch, store: new LastingStore(), clock }); await account.start(); await account.signIn('someone@example.invalid', 'a long password');
+    await member.read(...before); assert.deepEqual(Object.keys(member.getSnapshot().held).sort(), [...before].sort(), name);
+    const was = member.getSnapshot().held, from = server.asked.length;
+    then(glow.of()); glow.of().recompute(glow.catalog); assert.equal(await member.read(read), 'read');
+    const { held } = member.getSnapshot(), paths = ([read, ...again] as const).map(thing => OWN_ROUTES[thing].path as string);
+    assert.deepEqual([server.asked.slice(from).map(({ path }) => path), Object.keys(held).sort()], [paths, [...new Set([...before, ...again])].sort()], name);
+    FINDINGS.forEach((each, at) => { if (each.found({ ...was, [read]: read === 'photos' ? { ...was.photos!, items: held.photos!.items } : held[read] }, was, thing => thing === read)) met.add(at); });
+  }
+  assert.equal(met.size, FINDINGS.length, 'each finding is tried');
+});
+
+test('what the first reading brought stays if the second one, of a finding, cannot be read', async () => {
+  for (const by of ['a reading', 'a saved change'] as const) {
+    const { server, glow, visible } = memberWorld(), { member } = await visible(), account = glow.of();
+    account.birth!.resolution = 'pending'; account.recompute(glow.catalog); await member.refresh(); await member.read('fields', 'limits');
+    assert.deepEqual(member.getSnapshot().where!.missing, ['chart']);
+    // Completion is read with the chart there, and the details that are held still say that it is being worked on.
+    glow.work(); server.upset('profile/completion', answer => answer, 'never'); server.upset('api/v1/birth-input', 'never');
+    if (by === 'a reading') assert.equal(await member.read('completion'), 'no_answer'); else assert.deepEqual(await member.save({ do: 'profile_field', field: 'looking_for', value_ids: ['friendship'] }), { kind: 'saved' });
+    const { held, where, trouble } = member.getSnapshot();
+    assert.deepEqual([held.completion, held.birth!.resolution, where!.missing, where!.shown, trouble], [{ kind: 'own_completion', visibility: 'visible', missing: [] }, 'pending', [], 'shown', 'no_answer'], by);
+    await member.refresh(); assert.deepEqual([member.getSnapshot().held.birth!.resolution, member.getSnapshot().trouble], ['resolved', null], by);
+  }
 });

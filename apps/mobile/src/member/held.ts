@@ -36,8 +36,8 @@ export type Finding = Readonly<{ found: (held: Held, was: Held, read: (thing: Th
 export const FINDINGS: readonly Finding[] = [
   { found: ({ completion, photos }, _, read) => (read('completion') || read('photos')) && !!completion && !!photos && completion.missing.includes('photo') === photos.items.some(({ state }) => state === 'approved'), again: () => ['completion', 'photos'] },
   { found: ({ completion, birth }, _, read) => (read('completion') || read('birth')) && !!completion && !!birth && completion.missing.includes('chart') === (birth.resolution === 'resolved'), again: () => ['completion', 'birth'] },
-  // The onboarding consent is missing, and what is held does not say why: its text is a new one, or it was taken back elsewhere.
-  { found: (held, _, read) => read('completion') && !!held.completion?.missing.includes('consent') && (!held.consent || !held.catalog || consentHolds(held)), again: () => ['consent', 'catalog'] },
+  // The onboarding consent, in both directions too: its text is a new one, or it was taken back or given again elsewhere. While it is missing, what says why is read as well.
+  { found: (held, _, read) => (['completion', 'consent', 'catalog'] as const).some(read) && !!held.completion && held.completion.missing.includes('consent') === (!held.consent || !held.catalog || consentHolds(held)), again: () => ['completion', 'consent', 'catalog'] },
   // Taking the private consent back removes answers and "show me" sets, and moves their versions.
   { found: ({ sensitive }, was, read) => read('sensitive') && !!was.sensitive && (sensitive?.version !== was.sensitive.version || sensitive.state !== was.sensitive.state), again: held => (['fields', 'limits', 'preferences', 'filters', 'start'] as const).filter(thing => held[thing] !== undefined) },
 ];
