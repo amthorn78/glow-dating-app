@@ -201,7 +201,7 @@ the WSGI case uses an OS-assigned loopback port. Full publication and exact
 candidate evidence belongs to the enclosing P03 checkpoint.
 
 Sources inspected for framework behavior: [Django 5.2 logging](https://docs.djangoproject.com/en/5.2/ref/logging/)
-and [Python 3.12 WSGI reference](https://docs.python.org/3.12/library/wsgiref.html).
+and [Python 3.14 WSGI reference](https://docs.python.org/3.14/library/wsgiref.html).
 Default framework request/exception capture and WSGI traceback output are the
 reason the output sinks are replaced rather than only redacting selected fields
 inside application calls.

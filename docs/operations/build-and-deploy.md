@@ -19,8 +19,8 @@ network connections app-owned.
 | Input | Committed selection and scope |
 |---|---|
 | Build | Repository-root `Dockerfile`, context `.`, allowlisted `.dockerignore` |
-| Python base | `python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e` |
-| Linux amd64 member | Docker Hub reported `sha256:1aaa65a85fda306ffb8b910824d4e93bdce61e212c7e87168123ea3073b41a1a`; hosted build selects `linux/amd64` |
+| Python base | `python:3.14.11-slim-bookworm@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85` |
+| Linux amd64 member | Docker Hub reported `sha256:e08165d28f0b838b25aba0a791cbea74e5d7e1136c20b45652d70ce0e0663e2a`; hosted build selects `linux/amd64` |
 | Runtime packages | `services/api/requirements.lock`, hash-required binary installation; no unconstrained upgrade or compiler/build dependency resolution |
 | WSGI server | Gunicorn 26.2.0, Python 3.10+; MIT wheel metadata recorded in the API dependency inventory |
 | Start | Image entrypoint `python -m glow_api.runtime`, working directory `/opt/glow/api`, UID/GID `10001:10001` |
@@ -31,8 +31,8 @@ network connections app-owned.
 | Mobile | Existing Node 24.19.0/npm 11.9.0 pins and development guards preserved; native signing/distribution remains deferred |
 
 The base digest was retrieved from the official
-[Docker Hub tag API](https://hub.docker.com/v2/repositories/library/python/tags/3.12.14-slim-bookworm)
-on 23 September 2026. This records an input digest, not an app-image build result.
+[Docker Hub tag API](https://hub.docker.com/v2/repositories/library/python/tags/3.14.11-slim-bookworm)
+on 27 December 2026 (M10). This records an input digest, not an app-image build result.
 Gunicorn's [release notes](https://gunicorn.org/news/) describe 26.2.2, but this
 session's direct PyPI `gunicorn/26.2.2/json` request returned 404 and the available
 [26.2.0 metadata](https://pypi.org/pypi/gunicorn/26.2.0/json) supplied the verified

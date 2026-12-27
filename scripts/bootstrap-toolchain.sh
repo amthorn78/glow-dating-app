@@ -1,10 +1,11 @@
 #!/bin/bash
-# Glow app pinned toolchain for Claude Code cloud environments (work item M02).
+# Glow app pinned toolchain for Claude Code cloud environments (work items M02
+# and M10).
 #
-# Installs Node 24.19.0 with npm 11.9.0 and CPython 3.12.14 from hash-verified
-# downloads into $HOME/.local/share/glow-app-toolchain, then links node, npm,
-# npx and python3.12 into $HOME/.local/bin (first on PATH in Claude Code cloud
-# sessions). It never replaces python3 or python.
+# Installs Node 24.19.0 with npm 11.9.0, CPython 3.14.11 and uv 0.12.17 from
+# hash-verified downloads into $HOME/.local/share/glow-app-toolchain, then links
+# node, npm, npx, python3.14 and uv into $HOME/.local/bin (first on PATH in
+# Claude Code cloud sessions). It never replaces python3 or python.
 #
 #   Cloud environment Setup script: paste this whole file unchanged.
 #   Manual run inside a session:    bash scripts/bootstrap-toolchain.sh
@@ -12,11 +13,13 @@
 #            --no-link     install only and print PATH guidance
 #
 # Linux x86_64 only; other machines follow docs/operations/local-development.md.
-# The pins below must equal services/api/.python-version, the engines in both
-# package.json files, .github/workflows/foundation.yml and the Dockerfile tag.
+# The pins below must equal services/api/.python-version, the engines in the
+# three package.json files, .github/workflows/foundation.yml and the Dockerfile
+# tag; uv's must equal the version that services/api/README.md names.
 # Change them only in a reviewed PR, then paste the new file into the
 # environment's Setup script. Hash provenance:
-# docs/testing/evidence/2026-09-24-m02-claude-setup.md.
+# docs/testing/evidence/2026-09-24-m02-claude-setup.md (Node and npm) and
+# docs/testing/evidence/2026-12-27-m10-python-3-14.md (Python and uv).
 # The script reads no application, provider or database configuration and
 # prints no environment values. The first run takes about two minutes, mostly
 # building Python.
@@ -43,9 +46,12 @@ readonly NODE_VERSION=24.19.0
 readonly NODE_SHA256=14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647
 readonly NPM_VERSION=11.9.0
 readonly NPM_INTEGRITY=sha512-BBZoU926FCypj4b7V7ElinxsWcy4Kss88UG3ejFYmKyq7Uc5XnT34Me2nEhgCOaL5qY4HvGu5aI92C4OYd7NaA==
-readonly PYTHON_VERSION=3.12.14
-readonly PYTHON_SHA256=6c6df908d2c3fd24e6d76869e92542abd0f33aec9dfc18df8875f89660286d43
+readonly PYTHON_VERSION=3.14.11
+readonly PYTHON_SHA256=f5ef0f2eee3292c1f4bc08318f5325fa1fbb050d1f1182ec44f261492281a1c4
 readonly PYTHON_MODULES='import bz2, ctypes, lzma, sqlite3, ssl, zlib'
+readonly UV_VERSION=0.12.17
+readonly UV_SHA256=9e25bb39e1674799c408345a6397ebc2c7c719d498be0ce9d935466d36ceacf5
+readonly UV_WHEEL=https://files.pythonhosted.org/packages/0d/8d/e45565a046bd2592b75cb96fded9a7ab0cd6d470152fec713c82ee83ddbb/uv-0.12.17-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
 
 log() { printf 'glow-toolchain: %s\n' "$*"; }
 die() { printf 'glow-toolchain: ERROR: %s\n' "$*" >&2; exit 1; }
@@ -153,6 +159,7 @@ if [ "$link" = true ]; then
 fi
 node_dir="$prefix/node-v$NODE_VERSION-linux-x64"
 python_dir="$prefix/python-$PYTHON_VERSION"
+uv_dir="$prefix/uv-$UV_VERSION"
 work=$(mktemp -d)
 case "$work" in /*) ;; *) work="$PWD/$work" ;; esac  # a relative TMPDIR
 
@@ -238,9 +245,9 @@ install_python() {
   # PYTHONPATH, the working directory and user site-packages out of the check.
   if { [ -e "$python_dir" ] || [ -L "$python_dir" ]; } && ! trusted_tree "$python_dir"; then
     log "replacing $python_dir: it breaks the ownership, permission or symlink rules"
-  elif [ -x "$python_dir/bin/python3.12" ] &&
-    [ "$("$python_dir/bin/python3.12" --version)" = "Python $PYTHON_VERSION" ] &&
-    "$python_dir/bin/python3.12" -I -c "$PYTHON_MODULES" 2>/dev/null; then
+  elif [ -x "$python_dir/bin/python3.14" ] &&
+    [ "$("$python_dir/bin/python3.14" --version)" = "Python $PYTHON_VERSION" ] &&
+    "$python_dir/bin/python3.14" -I -c "$PYTHON_MODULES" 2>/dev/null; then
     log "Python $PYTHON_VERSION already installed"
     return
   fi
@@ -261,29 +268,54 @@ install_python() {
       die "Python $step failed"
     }
   done
-  "$python_dir/bin/python3.12" -I -c "$PYTHON_MODULES" \
+  "$python_dir/bin/python3.14" -I -c "$PYTHON_MODULES" \
     || die "Python is missing a required standard-library module"
+}
+
+uv_version() {  # the number alone; uv also prints its build
+  "$uv_dir/bin/uv" --version | cut -d ' ' -f 2
+}
+
+install_uv() {  # after install_python, which reads the wheel (a zip archive)
+  if { [ -e "$uv_dir" ] || [ -L "$uv_dir" ]; } && ! trusted_tree "$uv_dir"; then
+    log "replacing $uv_dir: it breaks the ownership, permission or symlink rules"
+  elif [ -x "$uv_dir/bin/uv" ] && [ "$(uv_version)" = "$UV_VERSION" ]; then
+    log "uv $UV_VERSION already installed"
+    return
+  fi
+  log "installing uv $UV_VERSION"
+  download "$UV_WHEEL" "$work/uv.whl"
+  verify_sha256 "$work/uv.whl" "$UV_SHA256" "uv wheel"
+  run "$work" - "$python_dir/bin/python3.14" -I -m zipfile -e "$work/uv.whl" "$work/uv"
+  rm -rf -- "$uv_dir"
+  mkdir -p -- "$uv_dir/bin"
+  # Renamed last: an interrupted copy never has the name of an installed uv.
+  install -m 755 -- "$work/uv/uv-$UV_VERSION.data/scripts/uv" "$uv_dir/bin/uv.partial"
+  mv -- "$uv_dir/bin/uv.partial" "$uv_dir/bin/uv"
 }
 
 install_node
 install_python
+install_uv
 
-trusted_tree "$node_dir" && trusted_tree "$python_dir" \
+trusted_tree "$node_dir" && trusted_tree "$python_dir" && trusted_tree "$uv_dir" \
   || die "installed toolchain breaks the ownership, permission or symlink rules"
 node_version=$("$node_dir/bin/node" --version)
 npm_version=$(node_npm --version)
-python_version=$("$python_dir/bin/python3.12" --version)
+python_version=$("$python_dir/bin/python3.14" --version)
 [ "$node_version" = "v$NODE_VERSION" ] || die "unexpected Node version"
 [ "$npm_version" = "$NPM_VERSION" ] || die "unexpected npm version"
 [ "$python_version" = "Python $PYTHON_VERSION" ] || die "unexpected Python version"
+[ "$(uv_version)" = "$UV_VERSION" ] || die "unexpected uv version"
 
 if [ "$link" = true ]; then
   for tool in node npm npx; do
     ln -sfn "$node_dir/bin/$tool" "$link_dir/$tool"
   done
-  ln -sfn "$python_dir/bin/python3.12" "$link_dir/python3.12"
-  log "linked node, npm, npx and python3.12 into $link_dir"
+  ln -sfn "$python_dir/bin/python3.14" "$link_dir/python3.14"
+  ln -sfn "$uv_dir/bin/uv" "$link_dir/uv"
+  log "linked node, npm, npx, python3.14 and uv into $link_dir"
 else
-  log "add to PATH: $node_dir/bin:$python_dir/bin"
+  log "add to PATH: $node_dir/bin:$python_dir/bin:$uv_dir/bin"
 fi
-log "ready: node $node_version, npm $npm_version, $python_version"
+log "ready: node $node_version, npm $npm_version, $python_version, uv $UV_VERSION"

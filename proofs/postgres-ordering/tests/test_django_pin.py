@@ -79,7 +79,7 @@ class DjangoPinTests(unittest.TestCase):
         server = API / "requirements-server.lock"
         proof = (PROOF / "requirements.lock").read_text(encoding="utf-8")
         names = re.findall(r"^([a-z0-9-]+)==", server.read_text(encoding="utf-8"), re.MULTILINE)
-        self.assertEqual(len(names), 13)
+        self.assertEqual(len(names), 12)
         for package in ("psycopg", "psycopg-binary", "django", "django-allauth", "pyjwt"):
             self.assertIn(package, names)
         shared = [name for name in names if re.search(rf"^{re.escape(name)}==", proof, re.M)]

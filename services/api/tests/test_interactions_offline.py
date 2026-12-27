@@ -1192,8 +1192,9 @@ def git(*args: str) -> subprocess.CompletedProcess[str]:
 A1_BASE = "499ccbbec758ed4ef34a93ad19fa8df454fb095c"
 
 
-# D10 (a): the sha256 of ``ast.dump`` (Python 3.12, the pinned toolchain) of every function and
-# method in ``glow_chat/contact.py`` at main's 947576d (PR46's merge, Stage B's base), so the
+# D10 (a): the sha256 of ``ast.dump`` (with ``show_empty=True``: the digests were taken on Python
+# 3.12, which printed empty fields, and since 3.13 it leaves them out by default) of every function
+# and method in ``glow_chat/contact.py`` at main's 947576d (PR46's merge, Stage B's base), so the
 # digest test needs no history and runs in CI's shallow clone; the history tests read A1's base
 # (``A1_BASE``) wherever that commit is in the checkout. SV4 A1 changes the module (its
 # docstring and one import), so its whole-module pin is A1's (``A1_MODULE_DIGEST``, below).
@@ -1437,7 +1438,7 @@ class ReciprocalWriterTests(unittest.TestCase):
         self.assertEqual(len(MAIN_DEFINITION_DIGESTS), 32)
 
         def digest(node: ast.AST) -> str:
-            return hashlib.sha256(ast.dump(node).encode()).hexdigest()
+            return hashlib.sha256(ast.dump(node, show_empty=True).encode()).hexdigest()
 
         for name, pinned in MAIN_DEFINITION_DIGESTS.items():
             with self.subTest(definition=name):

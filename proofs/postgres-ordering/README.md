@@ -120,24 +120,24 @@ The sign-in creates the `AccountSession` with a random stand-in `auth_session_re
 
 ## Install
 
-From this directory, with the pinned toolchain (Python 3.12.14):
+From this directory, with the pinned toolchain (Python 3.14.11):
 
 ```bash
-python3.12 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements-dev.lock
 .venv/bin/python -m pip check
 ```
 
 In a Claude Code cloud session pip needs the proxy and CA variables, passed by reference and never printed (`HTTPS_PROXY="$HTTPS_PROXY" PIP_CERT="$PIP_CERT" ...`).
 
-The locks were generated with uv 0.8.17, and SV1 regenerated them with uv 0.11.32:
+The locks are compiled with uv 0.12.17 for Python 3.14 (M10; no package changed its version or its hashes):
 
 ```bash
-uv pip compile requirements.in --python-version 3.12 --generate-hashes --output-file requirements.lock --no-header
-uv pip compile requirements-dev.in --python-version 3.12 --generate-hashes --output-file requirements-dev.lock --no-header
+uv pip compile requirements.in --python-version 3.14 --generate-hashes --output-file requirements.lock --no-header --constraint ../../services/api/requirements-dev.lock
+uv pip compile requirements-dev.in --python-version 3.14 --generate-hashes --output-file requirements-dev.lock --no-header
 ```
 
-Django is pinned to 5.2.17 as `services/api` pins it, with the same wheel hashes; `tests/test_django_pin.py` fails if they differ. The driver is `psycopg[binary]` 3 (D2). Since SV1 the lock also holds `django-allauth[headless]` 65.21.1 with `pyjwt` 2.15.0, `cryptography`, `cffi` and `pycparser`, and `djangorestframework` 3.18.1, each at `services/api`'s version and hashes (the same test); the runtime lock was compiled with `services/api/requirements-dev.lock` as a constraint (`uv pip compile requirements.in ... --constraint ../../services/api/requirements-dev.lock`), and the development lock with the runtime lock, through its input's `-c requirements.lock`.
+Django is pinned to 5.2.17 as `services/api` pins it, with the same wheel hashes; `tests/test_django_pin.py` fails if they differ. The driver is `psycopg[binary]` 3 (D2). Since SV1 the lock also holds `django-allauth[headless]` 65.21.1 with `pyjwt` 2.15.0, `cryptography`, `cffi` and `pycparser`, and `djangorestframework` 3.18.1, each at `services/api`'s version and hashes (the same test); the runtime lock is compiled with `services/api/requirements-dev.lock` as a constraint, as above, and the development lock with the runtime lock, through its input's `-c requirements.lock`.
 
 ## Checks (offline)
 
@@ -310,7 +310,7 @@ Only the Foundation run on the code commit supplies evidence.
 A different recipe, because it runs the composed server itself (`services/api/glow_server`) through the server's own loader: no `PROOF_DB_*` name, no passfile and no marker. The database, `glow_composed_proof`, carries **the app's identity** as its comment (`COMMENT ON DATABASE glow_composed_proof IS 'glow-app:<32 random hex digits>'`), which the server's own database backend reads on every new connection; and the server's three secrets are one file each, named as its slot, in a directory only you can read. A second environment holds the server's lock alone, and the suite starts the real server with its interpreter:
 
 ```bash
-python3.12 -m venv /path/to/server-env
+python3.14 -m venv /path/to/server-env
 /path/to/server-env/bin/python -m pip install --require-hashes --only-binary=:all: -r ../../services/api/requirements-server.lock
 composed() {
   env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 \

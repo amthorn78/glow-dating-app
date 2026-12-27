@@ -4,7 +4,7 @@ Use a real clone of `amthorn78/glow-dating-app`, not a reconstructed snapshot's 
 
 ## Pinned tools and installs
 
-Use Python **3.12.14**, Node **24.19.0** and npm **11.9.0**. The pins live in:
+Use Python **3.14.11**, Node **24.19.0** and npm **11.9.0**. The pins live in:
 
 - `services/api/.python-version`;
 - the `engines` and `packageManager` fields of `apps/mobile/package.json`, `packages/contracts/package.json` and `proofs/stream-chat/package.json` [Corrected by M05, finding 13: this line named only the first two files; `proofs/stream-chat/package.json` carries the same pins];
@@ -13,7 +13,7 @@ Use Python **3.12.14**, Node **24.19.0** and npm **11.9.0**. The pins live in:
 
 There is no `.node-version` file. `scripts/bootstrap-toolchain.sh` carries the same pins, and `services/api/tests/test_toolchain_pins.py` fails, naming the diverging file, when any of them disagree, except `proofs/stream-chat/package.json`, which it does not read [Corrected by M05, finding 13: this said the test covers every pin; a changed Node and npm pin in that file passed the test in M05's scratch reversal]. Do not upgrade pins during this migration.
 
-Install the tools with your environment's normal trusted tool manager. On Linux x86_64 you can instead run `bash scripts/bootstrap-toolchain.sh`, which installs all three from hash-verified downloads (see [Claude Code cloud sessions](#claude-code-cloud-sessions)).
+Install the tools with your environment's normal trusted tool manager. On Linux x86_64 you can instead run `bash scripts/bootstrap-toolchain.sh`, which installs all three, and uv, from hash-verified downloads (see [Claude Code cloud sessions](#claude-code-cloud-sessions)).
 
 **npm must be exactly 11.9.0.** Node 24.19.0 bundles npm 11.17.0. `apps/mobile/.npmrc` sets `engine-strict`, so `npm ci` for the mobile app fails with `EBADENGINE` (Required `{"node":"24.19.0","npm":"11.9.0"}`) until the pinned npm is installed; `packages/contracts` only warns. Install it into your Node installation first, as CI does (the bootstrap script already does this from a verified tarball):
 
@@ -21,13 +21,13 @@ Install the tools with your environment's normal trusted tool manager. On Linux 
 npm install --global npm@11.9.0
 ```
 
-From repository root, in a clean shell without inherited database/provider configuration, check the versions, then create the API virtual environment with `python3.12`. `python3` may be a different version; the Claude cloud container's `/usr/bin/python3` was 3.13.17 on 26 October 2026 [Corrected by M05, finding 35: this said 3.11; `python3 --version` in the M05 session, in `Glow App - No Stream`, printed 3.13.17].
+From repository root, in a clean shell without inherited database/provider configuration, check the versions, then create the API virtual environment with `python3.14`. `python3` may be a different version; the Claude cloud container's `/usr/bin/python3` was 3.13.17 on 26 October 2026 [Corrected by M05, finding 35: this said 3.11; `python3 --version` in the M05 session, in `Glow App - No Stream`, printed 3.13.17].
 
 ```bash
-python3.12 --version   # Python 3.12.14
+python3.14 --version   # Python 3.14.11
 node --version         # v24.19.0
 npm --version          # 11.9.0
-python3.12 -m venv services/api/.venv
+python3.14 -m venv services/api/.venv
 services/api/.venv/bin/python -m pip install --require-hashes -r services/api/requirements-dev.lock
 services/api/.venv/bin/python -m pip check
 npm ci --ignore-scripts --prefix apps/mobile
@@ -59,7 +59,7 @@ needs a PostgreSQL database of its own, so it is for a session whose assignment 
 local database (P06.DB's D4: a throwaway PostgreSQL from the pinned image, on loopback,
 with generated values, removed afterwards); the fixture server above needs none.
 
-1. **An environment of its own lock:** `python3.12 -m venv <dir>` and
+1. **An environment of its own lock:** `python3.14 -m venv <dir>` and
    `<dir>/bin/python -m pip install --require-hashes --only-binary=:all: -r services/api/requirements-server.lock`.
 2. **A database that names itself.** Create a role and a database it owns, and set the
    database's comment to an identity made for it: `COMMENT ON DATABASE <name> IS
@@ -193,7 +193,7 @@ The development wrapper defaults to `GLOW_APP_ENV=development` and `EXPO_PUBLIC_
 From repository root:
 
 ```bash
-python3.12 -I -m unittest discover -s scripts -p 'test_change_scope.py' -v
+python3.14 -I -m unittest discover -s scripts -p 'test_change_scope.py' -v
 npm run check --prefix packages/contracts
 npm run check --prefix apps/mobile
 GLOW_SMOKE_PYTHON="$PWD/services/api/.venv/bin/python" node scripts/smoke.mjs
@@ -231,8 +231,8 @@ Glow app sessions run in one of two dedicated cloud environments, which Nathan a
 
 **Setup script.** The environment's Setup script is the whole of `scripts/bootstrap-toolchain.sh`, pasted unchanged.
 
-- It runs before Claude Code starts, as the session account (root in the observed containers). It installs Node 24.19.0, npm 11.9.0 and CPython 3.12.14 from hash-verified downloads into `$HOME/.local/share/glow-app-toolchain`.
-- It links `node`, `npm`, `npx` and `python3.12` into `$HOME/.local/bin`, which is first on `PATH`. It never replaces `python3` or `python`.
+- It runs before Claude Code starts, as the session account (root in the observed containers). It installs Node 24.19.0, npm 11.9.0, CPython 3.14.11 and uv 0.12.17 from hash-verified downloads into `$HOME/.local/share/glow-app-toolchain`.
+- It links `node`, `npm`, `npx`, `python3.14` and `uv` into `$HOME/.local/bin`, which is first on `PATH`. It never replaces `python3` or `python`. The container's own `uv` there gives way to the pinned one.
 - Trust rules, all checked before anything in a tree runs:
   - Installed files belong to the account running the script and are not writable by group or others.
   - Symlinks may not leave their tree. Each one is relative, stays inside the tree at every step and resolves to a regular file there. A tree whose root is a symlink fails the check.
@@ -245,8 +245,9 @@ Glow app sessions run in one of two dedicated cloud environments, which Nathan a
 
 ```bash
 for n in DATABASE_URL HD_API_KEY GEO_API_KEY; do [ -n "${!n+x}" ] && echo "$n present"; done
-command -v node npm npx python3.12                     # each in $HOME/.local/bin
-node --version; npm --version; python3.12 --version    # v24.19.0, 11.9.0, Python 3.12.14
+command -v node npm npx python3.14 uv                  # each in $HOME/.local/bin
+node --version; npm --version; python3.14 --version    # v24.19.0, 11.9.0, Python 3.14.11
+uv --version                                           # uv 0.12.17
 ```
 
 If a tool is missing or has the wrong version, the Setup script did not produce the toolchain. Tell Nathan, then run `bash scripts/bootstrap-toolchain.sh` in the session.

@@ -5,7 +5,8 @@ The conformance run executes the Stream adapter on the harness's installed SDK, 
 development lock must resolve every package it shares with the harness's ``requirements.lock``
 to the same version with the same set of hashes; otherwise the live run vouches for a
 different build than the API pins. Stage B2 held ``getstream``, ``httpx`` and ``pyjwt`` (the
-signer uses it directly) to that and only reported the other shared packages, nine of which
+token signer used it directly; SV4 A1 retired the signer, and since then no module of the app
+imports it: allauth does) to that and only reported the other shared packages, nine of which
 had resolved later (``python-dateutil`` a major version later). Since B2-C1 the development
 lock is regenerated with the harness's lock as a constraint, and this test holds every shared
 package to it, each as a subtest; ``tzdata`` left the development lock in that regeneration,
@@ -14,7 +15,7 @@ read.
 
 SV1 (the identity slice; its brief's D12, DM-45 item 8) adds ``django-allauth[headless]`` to the
 development scope only. Its new packages are exactly ``django-allauth``, ``cryptography`` and
-what ``cryptography`` requires on CPython 3.12 (``cffi``, which requires ``pycparser``); PyJWT
+what ``cryptography`` requires on CPython 3.14 (``cffi``, which requires ``pycparser``); PyJWT
 stays at 2.15.0. P11 moves the pins to the runtime scope when it wires sign-in.
 
 SV5 A2 (its brief's D6; DM-107) adds a third lock, ``requirements-server.lock``: what the composed
@@ -71,7 +72,6 @@ SERVER_PACKAGES = {
     "cryptography": API_DEV_LOCK,
     "cffi": API_DEV_LOCK,
     "pycparser": API_DEV_LOCK,
-    "typing-extensions": API_DEV_LOCK,
     # The driver is in no lock of the API's but this one: the proof pinned it first.
     "psycopg": PROOF_LOCK,
     "psycopg-binary": PROOF_LOCK,
@@ -217,7 +217,8 @@ class ServerLockTests(unittest.TestCase):
         self.assertIn("-r requirements-server.in", via["pyjwt"])
         self.assertIn("-r requirements-server.in", via["psycopg"])
         self.assertIn("psycopg", via["psycopg-binary"])
-        self.assertIn("psycopg", via["typing-extensions"])
+        # psycopg asks for typing-extensions only below Python 3.13, nothing else here does (M10).
+        self.assertNotIn("typing-extensions", via)
         self.assertIn("pyjwt", via["cryptography"])
         self.assertIn("cryptography", via["cffi"])
         self.assertIn("cffi", via["pycparser"])

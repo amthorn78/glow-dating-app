@@ -27,9 +27,10 @@ from glow_api.runtime import RuntimeConfigurationError, runtime_command
 from tests.test_profiles_sealed_runtime import API_ROOT, run_python
 
 REPO_ROOT = API_ROOT.parents[1]
-# As they stand on main at SV5 A2's start (2d8dbe8).
+# As they stand on main at SV5 A2's start (2d8dbe8), but the Dockerfile, whose base M10 moved to
+# Python 3.14: its digest is M10's.
 UNCHANGED = {
-    "Dockerfile": "cdb7ae65716255f923223ac2da13019813c91e719f21e6a7f8b82c495da617d6",
+    "Dockerfile": "c644f3287b48db52c0c62efb4e8c1078c62f5b83f1d2e662105dd4e778919263",
     ".dockerignore": "b98aa764296a24f1e9f654f8612680fc2a384ca85ae18a285b44d41e20610250",
     "services/api/requirements.lock": (
         "12bd03bd4607b836b368f9158c666335a60badf357318e37bd5f7b7194260c28"
