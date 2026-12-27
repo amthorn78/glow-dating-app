@@ -236,6 +236,9 @@ class ServerLockTests(unittest.TestCase):
 
     def test_the_inventory_records_the_lock_and_the_drivers_licence(self) -> None:
         inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+        # The interpreter that its metadata was read on is the pinned one (M10).
+        pinned = (ROOT / "services" / "api" / ".python-version").read_text(encoding="utf-8")
+        self.assertEqual(inventory["python"], pinned.strip())
         recorded = {
             package["name"].lower().replace("_", "-"): package for package in inventory["packages"]
         }
