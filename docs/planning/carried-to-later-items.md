@@ -248,7 +248,7 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 - **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
 - **From C1** (27 December 2026; the same record, "C1"):
   - **the waiting page says when Glow cannot be reached, and offers to ask again.** After two token refreshes with no answer nothing goes out by itself until the person asks or the app comes back to the front. What D3 is to say of it goes to the Dev Manager with C1;
-  - **before the page of the birth details, the age state is read.** Otherwise a date that was corrected on another phone goes back with the next detail saved here: no version protects it. The confirmation shows the date first;
+  - **before the page of the birth details, the age state is read,** so that the confirmation shows the present date. C2 has the store read it once more, right before the save. If the date is another one by then, nothing is sent and the outcome is `changed`: the page shows the date, the state of the details and the number of corrections left, and asks again (DM-137);
   - **a photo has four outcomes more:** `not_approved`, `removed`, `not_known` and `kept`. Each needs its words;
   - the sign that it takes longer than usual (`long`) can be on for a waiting page that has just opened, if the page before it closes only afterwards;
   - an outcome after no answer can take more than a minute (70 to 104 seconds, measured on the stand-in). Until then `where.shown` is `unsaid`.
@@ -260,6 +260,10 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - after `in_the_way` from step 4 the ages are saved already;
   - `where` can be null after a save, and can move on while the outcome is `unknown`: the form is kept;
   - the client is told `away()` if the app starts in the background, since it takes itself to be in front.
+
+## Carried to the next change to the app's sessions (`src/account/sessions.ts`; DM-137, 27 December 2026)
+
+- **A token refresh saves its own entry, and can make two that say `open`** ([AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), point B): if that entry's write was refused before, it goes out as `open` while an older one is still unread. The worst effect is one more sign-in. `overlap.test.ts` shows it with `SEED=41 ONLY=218`. The form needs a design: a save that waits for the unread entries, or one that a load gives its turn.
 
 ## Carried to SV2-S's brief (sign-up's server part; OD-114, 26 December 2026)
 
