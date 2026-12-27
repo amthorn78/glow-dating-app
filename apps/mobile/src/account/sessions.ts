@@ -1,4 +1,4 @@
-import type { GlowApi, OwnAnswer, OwnRoute } from '../api/glow-api.ts';
+import type { Answered, CommandAnswer, GlowApi, OwnAnswer, OwnIntent, OwnRoute } from '../api/glow-api.ts';
 import type { Pair } from '../api/sign-in-answers.ts';
 import type { Clock } from '../api/transport.ts';
 import { readSession, SESSION_NAMES, writeSession, type SessionEntry, type SessionName, type Vault } from './vault.ts';
@@ -108,14 +108,21 @@ export class Sessions {
    * person out. `by` says who asks: a refresh that had no answer twice is sent again for a person
    * alone, when the app comes to the front and when it starts.
    */
-  async ask<Route extends OwnRoute>(route: Route, by: 'app' | 'person' = 'app'): Promise<OwnAnswer<Route> | { kind: 'signed_out' }> {
+  ask<Route extends OwnRoute>(route: Route, by: 'app' | 'person' = 'app'): Promise<OwnAnswer<Route> | { kind: 'signed_out' }> {
+    return this.#send(token => this.#api.own(route, token), by);
+  }
+  /** A command goes the same way: sent once more after a refresh, it is the same intent, with the same key. */
+  command(intent: OwnIntent, by: 'app' | 'person' = 'app'): Promise<CommandAnswer | { kind: 'signed_out' }> {
+    return this.#send(token => this.#api.command(intent, token), by);
+  }
+  async #send<Data>(send: (token: string) => Promise<Answered<Data>>, by: 'app' | 'person'): Promise<Answered<Data> | { kind: 'signed_out' }> {
     const session = this.#current;
     if (session && by === 'person') session.quiet = null;
     for (let refused: string | null = null; session && this.#current === session;) {
       const token = await this.#token(session, refused);
       if (this.#current !== session) break;
       if (typeof token !== 'string') return { kind: token.failed };
-      const answer = await this.#api.own(route, token);
+      const answer = await send(token);
       if (this.#current !== session) break;
       if (answer.kind !== 'unauthenticated') return answer;
       if (refused !== null) {

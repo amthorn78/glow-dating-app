@@ -1,0 +1,118 @@
+import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
+import type { MediaLifecycle } from '../contracts/generated/gapp-api-v1.ts';
+import { FIELDS, isPrivate, type Field, type Held, type Thing } from './held.ts';
+import { heldSets, type Sets } from './show-me.ts';
+
+type Consents = Readonly<{ decision: 'accepted' | 'withdrawn'; /** The version of the text that was shown, so that no other is ever accepted. */ policy_version: string }>;
+/** What a person asks for. What they left alone is left out, and goes back as the server holds it. */
+export type Change =
+  | ({ do: 'consent' } & Consents)
+  | ({ do: 'sensitive_consent' } & Consents)
+  | Readonly<{ do: 'adult_check'; birth_date: string }>
+  | Readonly<{ do: 'birth_input'; birth_date?: string; local_time?: string; time_precision?: 'known' | 'approximate'; place_label?: string }>
+  | Readonly<{ do: 'profile'; display_name: string; summary?: string }>
+  | Readonly<{ do: 'profile_field'; field: Field; value_ids: readonly string[]; own_words?: string | null; shown?: boolean }>
+  | Readonly<{ do: 'preferences'; sets: Partial<Sets> }>
+  | Readonly<{ do: 'filters'; minimum_age: number; maximum_age: number | null; distance_choice?: string }>
+  | Readonly<{ do: 'area'; area_id: string }>
+  | Readonly<{ do: 'visibility'; action: 'pause' | 'resume' }>
+  /** `selection` tells one chosen photo from another, and is not sent. */
+  | Readonly<{ do: 'request_upload'; selection: string }>
+  | Readonly<{ do: 'remove'; asset_id: string }>
+  | Readonly<{ do: 'reorder'; ordered_asset_ids: readonly string[] }>;
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+/**
+ * A command's key: the time and 24 random characters, so that no two starts of the app make the same one (C-14).
+ * The server compares keys within one member and one kind of command, so it has to be unique and is no secret.
+ */
+export const newKey = (now: number, random: () => number = Math.random): string => `k${Math.trunc(now).toString(36)}-${Array.from({ length: 24 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('')}`;
+
+type Rule = Readonly<{
+  /** What has to be held before it can be sent, and is read again after `stale_version`. */
+  needs: readonly Thing[];
+  /** What the answer is. A grant is nothing that is kept. */
+  answers: Thing | null;
+  /** What else a success moves, and is read again. */
+  moves: readonly Thing[];
+  /** Whether an answer of the right kind is about the right thing. */
+  fits?: (data: CommandData[CommandName]) => boolean;
+  intent: (held: Held, idempotency_key: string) => OwnIntent;
+  /** What the person saw of it. Null for a birth detail and a consent: those the app never sends again by itself. */
+  saw: ((held: Held) => unknown) | null;
+}>;
+const PROFILE = ['profile', 'area'] as const, PREFERENCES = ['preferences', 'filters', 'start'] as const;
+/** All that a photo is while Glow works on it is one thing to the person. */
+const seenState = ({ asset_id, state }: MediaLifecycle) => [asset_id, state === 'quarantined' ? 'review_pending' : state];
+
+/** The rule of each kind of change: its versions are the thing's own, as the server last gave it, or 0 where nothing is held yet. */
+export function ruleFor(change: Change): Rule {
+  switch (change.do) {
+    case 'consent': case 'sensitive_consent': {
+      const { do: operation, decision, policy_version } = change, thing = operation === 'consent' ? 'consent' : 'sensitive';
+      // The read's version is already one ahead, so it is the one to send.
+      return { needs: [thing, 'catalog'], answers: thing, moves: operation === 'consent' ? ['completion', ...PROFILE] : ['fields', 'limits', ...PREFERENCES], saw: null,
+        intent: (held, idempotency_key) => ({ operation, meta: { idempotency_key, expected_version: held[thing]?.version ?? 0 }, policy_version, decision }) };
+    }
+    case 'adult_check':
+      return { needs: ['age'], answers: 'age', moves: ['completion', 'birth', 'limits', ...PROFILE], saw: null,
+        intent: ({ age }, idempotency_key) => ({ operation: 'adult_check', meta: { idempotency_key, expected_version: age?.version ?? 0 }, birth_date: change.birth_date }) };
+    case 'birth_input':
+      return { needs: ['age', 'birth'], answers: 'birth', moves: ['completion', 'age', 'limits', ...PROFILE], saw: null,
+        intent: ({ age, birth }, idempotency_key) => {
+          const place = oneForm(change.place_label ?? ''), local_time = change.local_time ?? birth?.input.local_time ?? null;
+          return { operation: 'birth_input', meta: { idempotency_key, expected_version: birth?.version ?? 0 }, input: {
+            // The date is the age state's: the details keep an old one while they are `missing`.
+            birth_date: change.birth_date ?? age?.birth_date ?? '',
+            local_time, time_precision: local_time === null ? 'unknown' : change.time_precision ?? birth?.input.time_precision ?? 'known',
+            place_label: birth && (change.place_label === undefined || place === oneForm(birth.input.place_label)) ? birth.input.place_label : place,
+            timezone_name: birth?.input.timezone_name ?? null, timezone_provenance: birth?.input.timezone_provenance ?? null,
+          } };
+        } };
+    case 'profile':
+      return { needs: ['profile'], answers: 'profile', moves: ['completion', 'fields', 'area', ...PREFERENCES], saw: ({ profile }) => profile && [profile.display_name, profile.summary],
+        intent: ({ profile }, idempotency_key) => ({ operation: 'profile', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, display_name: change.display_name, summary: change.summary ?? profile?.summary ?? '' }) };
+    case 'profile_field': {
+      const { field } = change, limited = field !== 'looking_for';
+      return { needs: ['fields', 'catalog', 'limits', ...(isPrivate(field) ? ['sensitive'] as const : [])], answers: 'fields', moves: ['completion', 'limits', ...PROFILE, ...(limited ? [] : PREFERENCES)],
+        saw: ({ fields, catalog, limits, sensitive }) => [fields && { ...fields[field], version: 0 }, catalog?.[field], limited ? limits?.[field] : catalog?.looking_for_answers, isPrivate(field) && [sensitive?.state, sensitive?.policy_version]],
+        intent: ({ fields, catalog }, idempotency_key) => ({ operation: 'profile_field', meta: { idempotency_key, expected_version: fields?.[field].version ?? 0 }, policy_version: catalog?.policy_version ?? '', field,
+          value_ids: [...change.value_ids] as [string, ...string[]], own_words: change.own_words !== undefined ? change.own_words : fields?.[field].own_words ?? null, shown: !limited || (change.shown ?? fields?.[field].shown ?? false) }) };
+    }
+    case 'preferences': {
+      const chosen = FIELDS.filter(field => change.sets[field]);
+      return { needs: ['preferences', 'catalog', 'fields', 'sensitive'], answers: 'preferences', moves: ['filters', 'start'],
+        saw: held => chosen.map(field => [heldSets(held)?.[field], held.catalog?.[field], isPrivate(field) && [held.sensitive?.state, held.sensitive?.policy_version]]),
+        // All four go, and each that the person did not touch goes back exactly as the server gave it.
+        intent: ({ preferences, catalog }, idempotency_key) => ({ operation: 'preferences', meta: { idempotency_key, expected_version: preferences?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
+          selections: (preferences?.selections ?? []).map(({ dimension, accepted_option_ids }) => ({ dimension, accepted_option_ids: [...(change.sets[dimension as Field] ?? accepted_option_ids)] })) }) };
+    }
+    case 'filters':
+      return { needs: ['filters', 'catalog'], answers: 'filters', moves: ['preferences', 'start'],
+        saw: ({ filters, catalog }) => [filters && [filters.minimum_age, filters.maximum_age, filters.distance_choice], catalog?.age_range, catalog?.location.distance_choices],
+        intent: ({ filters, catalog }, idempotency_key) => ({ operation: 'filters', meta: { idempotency_key, expected_version: filters?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
+          minimum_age: change.minimum_age, maximum_age: change.maximum_age, distance_choice: change.distance_choice ?? filters?.distance_choice ?? '' }) };
+    case 'area':
+      return { needs: ['area'], answers: 'area', moves: ['completion', 'profile'], saw: ({ area }) => area && area.area_id,
+        intent: ({ area }, idempotency_key) => ({ operation: 'area', meta: { idempotency_key, expected_version: area?.version ?? 0 }, area_id: change.area_id }) };
+    case 'visibility':
+      return { needs: ['profile'], answers: 'profile', moves: ['completion', 'area'], saw: ({ profile }) => profile && profile.visibility,
+        intent: ({ profile }, idempotency_key) => ({ operation: 'visibility', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, action: change.action }) };
+    case 'request_upload':
+      return { needs: ['photos'], answers: null, moves: ['photos'], saw: ({ photos }) => photos?.items.map(({ asset_id }) => asset_id),
+        intent: ({ photos }, idempotency_key) => ({ operation: 'media', meta: { idempotency_key, expected_version: photos?.version ?? 0 }, asset_id: null, action: 'request_upload', ordered_asset_ids: [] }) };
+    case 'remove': {
+      const { asset_id } = change, photo = ({ photos }: Held) => photos?.items.find(item => item.asset_id === asset_id);
+      // A removal goes by the photo's own version, and every other thing of the photos by the collection's.
+      return { needs: ['photos'], answers: null, moves: ['photos', 'completion', ...PROFILE], fits: data => data.kind === 'media' && data.asset_id === asset_id, saw: held => { const found = photo(held); return found && seenState(found); },
+        intent: (held, idempotency_key) => ({ operation: 'media', meta: { idempotency_key, expected_version: photo(held)?.version ?? 0 }, asset_id, action: 'remove', ordered_asset_ids: [] }) };
+    }
+    case 'reorder':
+      return { needs: ['photos'], answers: 'photos', moves: PROFILE, saw: ({ photos }) => photos?.items.filter(({ state }) => state === 'approved').map(({ asset_id }) => asset_id),
+        intent: ({ photos }, idempotency_key) => ({ operation: 'media', meta: { idempotency_key, expected_version: photos?.version ?? 0 }, asset_id: null, action: 'reorder', ordered_asset_ids: [...change.ordered_asset_ids] }) };
+  }
+}
+/** One place has one form always: another one is another text to the server, and would take the one correction (D10). */
+const oneForm = (place: string) => place.normalize('NFC').trim();
+/** Which of a member's commands a new one takes the place of. */
+export const slotOf = (change: Change): string => change.do === 'profile_field' ? change.field : change.do;

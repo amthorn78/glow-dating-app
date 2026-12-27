@@ -7,7 +7,7 @@ export interface Clock {
 }
 
 export type Path = `/${string}`;
-export type Asked = { method: 'GET' | 'POST' | 'DELETE'; path: Path; headers?: Readonly<Record<string, string>>; body?: Readonly<Record<string, string>> };
+export type Asked = { method: 'GET' | 'POST' | 'DELETE'; path: Path; headers?: Readonly<Record<string, string>>; body?: object };
 /** What the server answered. `body` is undefined where it was not JSON. */
 export type Answer = { status: number; body: unknown };
 
