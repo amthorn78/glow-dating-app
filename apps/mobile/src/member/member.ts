@@ -90,7 +90,7 @@ export class Member {
   #inFront = true;
   /** One thing at a time: a command carries the version that the one before it left, and no reading crosses one. */
   #turn: Promise<unknown> = Promise.resolve();
-  /** Commands with no answer that decides. Each goes again only when the person asks for the same thing. */
+  /** Commands with no answer that decides, each by its slot. Each goes again only when the person asks for the same thing, until its page has settled it (`settled`). */
   readonly #unanswered = new Map<string, Command>();
   /** The last one asked for of each kind, while it is not done: only that one can be joined. */
   readonly #last = new Map<string, Readonly<{ change: string; run: Promise<Done> }>>();
@@ -143,6 +143,13 @@ export class Member {
 
   /** What a page remembers, for the person whose way it was at the press. For anybody else it is nothing. */
   note(of: object, changed: Partial<Omit<Way, 'of'>>): void { if (this.#seen.way.of === of) this.#show({ way: { ...this.#seen.way, ...changed } }); }
+
+  /**
+   * A page has named what Glow holds of these, or leads on with all of them held as asked: a lost command among them is over, and the
+   * next press makes a new one (D5). One that the server has told of stays: nothing of it was done. Whatever else the app comes to hold
+   * ends none, since a lost save goes again as the same command. `slots` are `slotOf`'s.
+   */
+  settled(of: object, ...slots: readonly string[]): void { if (this.#seen.way.of === of) for (const slot of slots) if (this.#unanswered.get(slot)?.unsure) this.#unanswered.delete(slot); }
 
   // -- Reading -----------------------------------------------------------------------------------
 
@@ -264,7 +271,7 @@ export class Member {
     const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot), shown = this.#state.held.age?.birth_date;
     if (last?.change === text && !first) return last.run;
     this.#show({ saving: [...this.#state.saving, change.do] });
-    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text, shown, first); }, { outcome: SIGNED_OUT }).finally(() => {
+    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text, shown); }, { outcome: SIGNED_OUT }).finally(() => {
       if (this.#person !== person) return;
       if (this.#last.get(slot)?.run === run) this.#last.delete(slot);
       const { saving } = this.#state, at = saving.indexOf(change.do);
@@ -275,7 +282,7 @@ export class Member {
   }
 
   /** `shown` is the birth date that was held at the press: null for none, and undefined where the age state was not held. */
-  async #saving(person: object, change: Change, text: string, shown: string | null | undefined, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
+  async #saving(person: object, change: Change, text: string, shown: string | null | undefined): Promise<Done> {
     const rule = ruleFor(change), slot = slotOf(change), left = () => this.#person !== person, alone = change.do === 'birth_input' && (change.birth_date === undefined || change.birth_date === shown);
     // Made and sent in one step with this comparison, so that what is held is still that person's.
     const made = (): Command | Outcome => {
@@ -321,10 +328,8 @@ export class Member {
         await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
         if (left()) return { outcome: SIGNED_OUT };
         if (stands(command.intent, answer.data)) return { outcome: SAVED, data: answer.data };
-        // To a command that it knows the server answers with what is held now, and something may have moved that since. Where the page that looked first has shown that by now, the person asks for their own over it: a new command, once (D5).
-        if (again || !first || !rule.saw || await first(person)) return { outcome: left() ? SIGNED_OUT : { kind: 'changed', gone: [] } };
-        command = made();
-        continue;
+        // To a command that it knows the server answers with what is held now, and something has moved that since, also back to what stood there before. The page has not shown that, whatever the app holds: so it is news, always, and nothing goes over it (D5).
+        return { outcome: { kind: 'changed', gone: [] } };
       }
       if (answer.code !== 'stale_version') return { outcome: await this.#refused(person, change, answer.code) };
       const before = rule.saw && JSON.stringify(rule.saw(this.#state.held));
