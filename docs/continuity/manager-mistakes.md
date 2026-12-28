@@ -395,7 +395,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-37 | 27 Dec 2026 | follow-through | AC2-A was closed, and the opening status line of AC2's brief went on saying that it is in review. The batch changed the brief's last section, the handoff, the review log and Notion, and did not read that line. Breaks PF02-R02, a repeat | App Manager 18, on reading the brief whole for AC2-B's prompt |
 | AM18-38 | 28 Dec 2026 | accuracy | The manager's verification of AC2-B said that each page is as the drawings have it. The walk used the stand-in, whose consent text is two words long. With the server's own text "Skip this page" is out of view, where the brand's standard has it always in view. Breaks PF02-R54, a repeat | AC2-B's exact-head review, F10 |
 | AM18-39 | 28 Dec 2026 | accuracy | The prompt for AC2-B's exact-head review lists what is known already, and left out that the scan does not look for what a member picks from a list. The CI policy states it, and DM-136 approved that. The review spent a finding on it. Breaks PF02-R30, a repeat | The manager, on reading F12 |
-| AM18-40 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C1 gave D5's first rule in words of its own, and left out "since the page showed it". C1 then compares from the press on, and a newer choice that the app has already read is still written over. Breaks PF02-R51, a repeat | C1's session, as an open question; the manager, on comparing the prompt with D5 |
+| AM18-40 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C1 gave D5's first rule in words of its own, and left out "since the page showed it". C1 then compares from the press on, and a newer choice that the app has already read is still written over. Breaks PF02-R59, a repeat | C1's session, as an open question; the manager, on comparing the prompt with D5 |
 
 ## App Manager 18
 
@@ -405,7 +405,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **Caught by:** C1's session, which built what the prompt has and named the case as open; then the manager, on comparing the two texts.
 - **Effect:** one more small correction and one more consultation for Nathan to carry.
 - **Correction:** DM-140, with a form that was tried.
-- **Prevention:** PF02-R51 stands: a source's qualifiers in its own words. Where a prompt builds a rule of the brief, it quotes the rule.
+- **Prevention:** PF02-R59 gains it (DM-140): a prompt that has a rule of the brief built quotes the rule's own sentence, and takes its cases from that.
 
 ### AM18-39 — A known limit that a review's prompt did not name (accuracy)
 
