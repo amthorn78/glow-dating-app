@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
-import { expect, test as base, type Page, type Route } from '@playwright/test';
+import { expect, test as base, type Page, type Request, type Route } from '@playwright/test';
 import { LEAVING, NOTICES } from '../src/account/copy';
 import { findAreas } from '../src/areas/names';
 import { OWN, WORDS } from '../src/member/copy';
@@ -48,10 +48,16 @@ const test = base.extend<{ kept: void }>({
     // before a request to another origin (DM-129): neither is shown here. Playwright 1.65.0 ended the race itself.
     await page.route('**/no-such-address-of-the-run', route => route.continue());
     await use();
-    await Promise.all(work);
+    const again = test.info().annotations.some(({ type: name }) => name === 'loads again'), texts = [...work];
+    // The text of an answer that a reload cut off can stay away for good, and no event tells of it. So the fixture waits a few
+    // seconds and counts what came. Only a case that loads its page again may miss some: such a text is in no ledger, and no scan
+    // looks for it, as with one that the browser refuses to give.
+    let came = 0;
+    await Promise.race([Promise.all(texts.map(text => text.then(() => { came += 1; }))), new Promise(resolve => { setTimeout(resolve, 5_000); })]);
+    if (!again) expect(texts.length - came, 'answers whose text never came').toBe(0);
     expect(foreign).toEqual([]);
     expect(unanswered).toEqual([]);
-    expect(documents, 'the page is loaded once, and moves without a reload').toBeLessThanOrEqual(test.info().annotations.some(({ type: name }) => name === 'loads again') ? 9 : 1);
+    expect(documents, 'the page is loaded once, and moves without a reload').toBeLessThanOrEqual(again ? 9 : 1);
     if (page.url().startsWith('http')) {
       const found = await page.evaluate(async () => ({ local: localStorage.length, session: sessionStorage.length, databases: (await indexedDB.databases()).length, caches: 'caches' in window ? (await caches.keys()).length : 0, state: JSON.stringify(history.state) }));
       shown.push(found.state);
@@ -62,6 +68,14 @@ const test = base.extend<{ kept: void }>({
   }, { auto: true }],
 });
 
+/** What this returns waits until no request of the page's own to the server has been on its way for half a second: after a sign-in the pages read, one reading after another. */
+function readings(page: Page): () => Promise<void> {
+  const flying = new Set<Request>(); let last = Date.now();
+  page.on('request', request => { if (API.test(request.url())) { flying.add(request); last = Date.now(); } });
+  const over = (request: Request) => { if (flying.delete(request)) last = Date.now(); };
+  page.on('requestfinished', over); page.on('requestfailed', over);
+  return () => expect.poll(() => flying.size === 0 && Date.now() - last >= 500, 'nothing is on its way any more').toBe(true);
+}
 type Person = { address: string; password: string };
 async function details(page: Page, { address, password }: Person, act: 'create' | 'sign-in') {
   await expect(screen(page, 'account')).toBeVisible();
@@ -217,6 +231,8 @@ test('after a server\'s fault and with no connection, the screen says what to do
   const lose = (route: Route) => route.abort('connectionfailed');
   const fault = async (route: Route) => { const response = await route.fetch(); await route.fulfill({ response, status: 503, body: JSON.stringify({ contract_version: 'gapp-api-v1', request_id: '38aef6e6-7ff3-44b0-b690-5b0d9cb660c7', code: 'provider_unavailable', retryable: true }) }); };
   const LOGIN = '**/auth/login', ACCESS = '**/account/access', REFRESH = '**/tokens/refresh', SESSION = '**/auth/session';
+  // Any answered request sets an unfinished sign-out off, one that the page still had on its way too. So nothing is on its way at either sign-out.
+  const read = readings(page);
   await start(page, 'sign-in');
   await page.route(LOGIN, lose, { times: 1 }); await details(page, member, 'sign-in'); await says(page, 'no_answer');
   await page.route(LOGIN, fault, { times: 1 }); await details(page, member, 'sign-in'); await says(page, 'fault');
@@ -225,7 +241,7 @@ test('after a server\'s fault and with no connection, the screen says what to do
   await expect(screen(page, 'entry')).toBeVisible(); await says(page, 'cannot_reach');
   await page.route(ACCESS, fault, { times: 1 }); await press(page, 'try-again'); await says(page, 'cannot_open');
   await press(page, 'try-again');
-  await expect(screen(page, FIRST)).toBeVisible();
+  await expect(screen(page, FIRST)).toBeVisible(); await read();
   await page.route(SESSION, lose); await page.route(REFRESH, lose);
   await press(page, 'sign-out');
   await expect(screen(page, 'account')).toBeVisible();
@@ -240,7 +256,7 @@ test('after a server\'s fault and with no connection, the screen says what to do
   await expect(active(page, 'account-leaving')).toHaveCount(0);
   // With nothing asked of the server, it is the return to the front that sets it off.
   await details(page, member, 'sign-in');
-  await expect(screen(page, FIRST)).toBeVisible();
+  await expect(screen(page, FIRST)).toBeVisible(); await read();
   await page.route(SESSION, lose); await page.route(REFRESH, lose);
   await press(page, 'sign-out');
   await expect(active(page, 'account-leaving')).toHaveText(LEAVING.waiting);
@@ -261,7 +277,7 @@ test('a request that a case upsets on purpose is upset every time, 200 times one
   let answered = 0;
   for (let turn = 0; turn < 200; turn++) {
     await page.route(`**${address}`, route => route.abort('connectionfailed'), { times: 1 });
-    // The answer's body is read, or the end of the case would wait a minute for it and name a second place.
+    // The answer's body is read, or the end of the case would wait for it and name a second place.
     if (await page.evaluate(path => fetch(path).then(response => response.text()).then(() => true, () => false), address)) { answered += 1; await page.unroute(`**${address}`); }
   }
   expect(answered, 'requests that the server answered').toBe(0);
