@@ -95,8 +95,8 @@ export type Frame = Readonly<{ kept: boolean; signOut: () => void }>;
  * The frame of every page of a signed-in person: the logo, the step, the title, and its buttons at the bottom of the
  * screen. "Sign out" is always there, last and quiet, and works also while something is being saved.
  */
-export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, buttons, signOutFirst = false, wide = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
-  return <Page testID={`screen-${name}`} footer={<>
+export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, below, buttons, signOutFirst = false, wide = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; /** Under what scrolls, always in view. */ below?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
+  return <Page testID={`screen-${name}`} below={below} footer={<>
     <Notice said={said} />
     {signOutFirst && <Button label={WORDS.sign_out} onPress={frame.signOut} testID="sign-out" />}
     {buttons}

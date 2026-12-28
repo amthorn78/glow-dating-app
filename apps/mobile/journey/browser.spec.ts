@@ -333,7 +333,7 @@ const FILL: Record<string, (page: Page, answers: Answers, answer: string) => Pro
   consent: async page => { await press(page, 'agree'); await press(page, 'continue'); },
   'looking-for': async (page, _, answer) => { await press(page, `looking-for-${answer}`); await press(page, 'continue'); },
   'about-you': async (page, { name }) => { await type(page, 'name', name); await press(page, 'gender-woman'); await press(page, 'continue'); },
-  'private-questions': async page => { await press(page, 'agree'); await press(page, 'question-orientation'); await press(page, 'orientation-queer'); await press(page, 'keep-answer'); await press(page, 'continue'); },
+  'private-questions': async page => { await press(page, 'agree'); await press(page, 'question-orientation'); await press(page, 'orientation-queer'); await press(page, 'keep-answer'); await press(page, 'question-relationship_status'); await press(page, 'relationship_status-single'); await press(page, 'keep-answer'); await press(page, 'continue'); },
   'whom-to-meet': async page => { await press(page, 'continue'); },
   birth: async (page, { time, place }) => { await type(page, 'time', time); await press(page, 'precision-approximate'); await type(page, 'place', place); await press(page, 'continue'); await expect(active(page, 'check')).toBeVisible(); await press(page, 'save-birth'); },
   area: async page => { await type(page, 'search', 'Abilene'); await press(page, `area-${findAreas('Abilene')[0]!.id}`); await press(page, 'continue'); },
@@ -386,7 +386,7 @@ test('from the welcome through the seven steps and the page that waits to a prof
     await FILL[name]!(page, answers, ROMANCE);
   }
   await stands(page, 'photo'); await again(page, person); await stands(page, 'photo');
-  expect(sent).toEqual(['adult_check', 'consent', 'profile', 'looking_for', 'gender', 'sensitive_consent', 'orientation', 'filters', 'preferences', 'birth_input', 'area']);
+  expect(sent).toEqual(['adult_check', 'consent', 'profile', 'looking_for', 'gender', 'sensitive_consent', 'orientation', 'relationship_status', 'filters', 'preferences', 'birth_input', 'area']);
   // Back to the first page and forward again. What was saved is there, and only step 4 saves once more.
   for (const name of [...PATH].reverse().slice(1)) { await press(page, 'back'); await stands(page, name); }
   expect(await active(page, 'birth-date').innerText() === answers.date, 'the date stands as text').toBe(true);
@@ -397,11 +397,12 @@ test('from the welcome through the seven steps and the page that waits to a prof
     if (name === 'consent') await expect(active(page, 'consent-given')).toHaveText(OWN.consent_given);
     if (name === 'looking-for') await expect(active(page, `looking-for-${ROMANCE}`)).toBeChecked();
     if (name === 'about-you') { expect(await active(page, 'name').inputValue() === answers.name, 'the name').toBe(true); await expect(active(page, 'gender-woman')).toBeChecked(); }
+    if (name === 'private-questions') { await expect(active(page, 'consent-given')).toHaveText(OWN.consent_given); for (const [question, answer] of [['orientation', 'Queer'], ['relationship_status', 'Single']]) await expect(active(page, `question-${question}`)).toContainText(answer!); }
     if (name === 'birth') { expect(await active(page, 'time').inputValue() === answers.time && await active(page, 'place').inputValue() === answers.place, 'the time and the place').toBe(true); await expect(active(page, 'precision-approximate')).toBeChecked(); }
     await press(page, 'continue');
   }
   await stands(page, 'photo');
-  expect(sent.splice(0).slice(11)).toEqual(['filters', 'preferences']);
+  expect(sent.splice(0).slice(12)).toEqual(['filters', 'preferences']);
   await press(page, 'continue'); await told(page, OWN.no_photo);
   await choose(page, 'add-photo'); await expect(active(page, 'photo')).toBeVisible(); await press(page, 'continue');
   await expect(screen(page, 'ready')).toBeVisible({ timeout: 40_000 });
@@ -436,6 +437,28 @@ test('romance with the page of the private questions skipped after the box was t
     await type(page, 'age-to', ''); await press(page, 'continue'); await stands(page, 'birth');
     expect(sent.slice(5)).toEqual(['filters', 'preferences']);
   }
+});
+
+test('"Skip this page" is in view as the page opens, with the server\'s own consent text, also at 320 points with text at 200%; a page of which all is saved says so while Glow cannot be asked what comes next, and its own button then leads on', async ({ page }) => {
+  await room('auth/signup', 1);
+  const sent = commands(page), person = await signUp(page), answers = answersOf(); await confirm(page, person);
+  await walk(page, 'date', 'private-questions', answers, ROMANCE);
+  /** Whole, inside the window, and what a finger there would meet; nothing was scrolled for it. */
+  const inView = async (what: string) => {
+    await expect(active(page, 'skip'), what).toBeInViewport({ ratio: 1 });
+    expect(await active(page, 'skip').evaluate(node => { const { left, top, width, height } = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(left + width / 2, top + height / 2)); }), what).toBe(true);
+    expect(await screen(page, 'private-questions').evaluate(node => [...node.querySelectorAll('*')].filter(each => each.scrollTop > 0).length), what).toBe(0);
+  };
+  const consent = await active(page, 'consent-text').innerText(); expect(consent.length, 'the server\'s own text').toBeGreaterThan(300);
+  await inView('at 390 by 844');
+  await page.setViewportSize({ width: 320, height: 568 }); await scaleText(page, 2); await inView('at 320 by 568, with text at 200%'); await scaleText(page, 0.5); await page.setViewportSize({ width: 390, height: 844 });
+  await press(page, 'skip'); await stands(page, 'whom-to-meet');
+  // Both saves of step 4 take effect, and nothing can be read after them.
+  let saved = false; const blind = (route: Route) => { if (route.request().method() !== 'GET') { if (route.request().url().endsWith('profile/preferences')) saved = true; return route.fallback(); } return saved ? route.abort('connectionfailed') : route.fallback(); };
+  await page.route('**/api/v1/**', blind); sent.length = 0;
+  for (const turn of ['first', 'second']) { await press(page, 'continue'); await told(page, OWN.saved_on); await expect(active(page, 'continue'), turn).toBeEnabled(); await expect(screen(page, 'whom-to-meet')).toBeVisible(); }
+  await page.unroute('**/api/v1/**', blind); await press(page, 'continue'); await stands(page, 'birth');
+  expect(sent).toEqual(['filters', 'preferences']);
 });
 
 test('a date that is none, impossible, future or under 18 is refused in words; a date under 18 at "Change the date" ends the check, and the way on is the right date and then the details, with no correction left', async ({ page }) => {
@@ -551,14 +574,17 @@ const faults = (page: Page, usual: boolean) => page.evaluate(({ colours, styles,
     const { width, height } = node.getBoundingClientRect();
     if (width < 48 || height < 48) found.push(`target ${width} by ${height}: ${node.getAttribute('data-testid')}`);
   }
-  const boxes: { name: string; box: DOMRect }[] = [], range = document.createRange();
+  // What stands under a part that scrolls hides what is scrolled away there: of words in two such parts, only what can be seen is compared.
+  const boxes: { name: string; box: DOMRect; within: Element | null }[] = [], range = document.createRange();
+  const scroller = (node: Element | null): Element | null => !node || node === document.body ? null : /auto|scroll/.test(getComputedStyle(node).overflowY) ? node : scroller(node.parentElement);
+  const seen = ({ box, within }: { box: DOMRect; within: Element | null }) => { const frame = within?.getBoundingClientRect(); return frame ? { left: Math.max(box.left, frame.left), right: Math.min(box.right, frame.right), top: Math.max(box.top, frame.top), bottom: Math.min(box.bottom, frame.bottom) } : box; };
   for (const node of [...whole.querySelectorAll<HTMLElement>('*')].filter(shown)) for (const child of node.childNodes) {
     const text = child.nodeType === Node.TEXT_NODE ? child.textContent ?? '' : '';
     if (!text.trim()) continue;
     const css = getComputedStyle(node), name = text.slice(0, 40);
     range.selectNodeContents(child);
     const box = range.getBoundingClientRect();
-    boxes.push({ name, box });
+    boxes.push({ name, box, within: scroller(node) });
     if (box.left < -0.5 || box.right > window.innerWidth + 0.5 || node.scrollWidth > node.clientWidth + 1) found.push(`cut: ${name}`);
     if (checkStyles && !colours.includes(css.color)) found.push(`colour ${css.color}: ${name}`);
     if (checkStyles && !styles.includes(`${css.fontSize}/${css.lineHeight} ${css.letterSpacing} ${css.fontFamily.split(',')[0]!.replace(/"/g, '')}`)) found.push(`style ${css.fontSize} ${css.fontFamily}: ${name}`);
@@ -575,7 +601,8 @@ const faults = (page: Page, usual: boolean) => page.evaluate(({ colours, styles,
     }
   }
   boxes.forEach((one, at) => boxes.slice(at + 1).forEach(two => {
-    if (Math.min(one.box.right, two.box.right) - Math.max(one.box.left, two.box.left) > 1 && Math.min(one.box.bottom, two.box.bottom) - Math.max(one.box.top, two.box.top) > 1) found.push(`over each other: ${one.name} / ${two.name}`);
+    const [first, second] = one.within === two.within ? [one.box, two.box] : [seen(one), seen(two)];
+    if (Math.min(first.right, second.right) - Math.max(first.left, second.left) > 1 && Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top) > 1) found.push(`over each other: ${one.name} / ${two.name}`);
   }));
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('the page scrolls sideways');
   return found;

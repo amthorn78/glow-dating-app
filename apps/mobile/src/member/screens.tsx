@@ -41,10 +41,10 @@ function useRead(member: Member, page: PageName): boolean {
   return read;
 }
 /** One page of a step, in each of its states: waiting while it is read, an error where that failed, and ready. `spots` are the parts that say by themselves what is said about them. */
-function StepPage({ member, seen, frame, page, step, title, lines, spots = [], onGo, label, choices = false, wide, aside, always, children }: PropsWithChildren<Props & { page: PageName; step: number; title: string; lines?: readonly string[]; spots?: readonly Spot[]; onGo?: (member: Member) => Promise<void>; label?: string; choices?: boolean; wide?: boolean; aside?: ReactNode; /** Beside the page, whatever its state. */ always?: ReactNode }>) {
+function StepPage({ member, seen, frame, page, step, title, lines, spots = [], onGo, label, choices = false, wide, below, always, children }: PropsWithChildren<Props & { page: PageName; step: number; title: string; lines?: readonly string[]; spots?: readonly Spot[]; onGo?: (member: Member) => Promise<void>; label?: string; choices?: boolean; wide?: boolean; /** Under what scrolls, always in view. */ below?: ReactNode; /** Beside the page, whatever its state. */ always?: ReactNode }>) {
   const read = useRead(member, page), { way, held, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, again = () => void press.askAgain(member);
   const goesBack = before(page, seen) !== null;
-  return <MemberPage name={page.replaceAll('_', '-')} step={step} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} aside={aside}
+  return <MemberPage name={page.replaceAll('_', '-')} step={step} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} below={below}
     buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void press.pressOn(member, page, onGo))} label={label} busy={way.pressing} closed={!read} />}>
     {!ready ? <NotYet failed={read && lacking} choices={choices} busy={way.pressing} onAgain={again} /> : <>
       {children}
@@ -119,7 +119,7 @@ const QUESTIONS = { orientation: WORDS.orientation, relationship_status: WORDS.r
 function PrivatePage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { catalog } = held, given = privateConsentHolds(held), open = press.agreedPrivately(seen), [asked, setAsked] = useState<Private | null>(null);
   return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[WORDS.private_text]} spots={['agree']} onGo={press.pressPrivate}
-    aside={<Button label={WORDS.skip} secondary disabled={way.pressing} onPress={() => void press.skipPrivate(member)} testID="skip" />}
+    below={<Button label={WORDS.skip} secondary disabled={way.pressing} onPress={() => void press.skipPrivate(member)} testID="skip" />}
     always={asked && <Question key={asked} member={member} seen={seen} field={asked} onDone={() => setAsked(null)} />}>
     {!given && press.newPrivateText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${OWN.consent_first}`}</Standing>}
     {catalog && <ConsentText>{catalog.consents.sensitive_profile.text}</ConsentText>}

@@ -9,12 +9,13 @@ import { Icon, LightField, Logo, Tick } from './vectors';
 
 const { color, type, space, radius, size, border, opacity } = theme;
 
-/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. */
-export function Page({ children, footer, testID }: PropsWithChildren<{ footer?: ReactNode; testID?: string }>) {
+/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. `below` stands under what scrolls, and so is always in view. */
+export function Page({ children, footer, below, testID }: PropsWithChildren<{ footer?: ReactNode; below?: ReactNode; testID?: string }>) {
   return <SafeAreaView style={styles.safe} testID={testID}><KeyboardAvoidingView style={styles.flex}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     {/* RNWeb dismisses on programmatic scroll too; preserve browser input focus. */}
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={footer ? [styles.page, styles.tall] : styles.page}>{children}{footer && <View style={styles.footer}>{footer}</View>}</ScrollView>
+    {below && <View style={styles.below}>{below}</View>}
   </KeyboardAvoidingView></SafeAreaView>;
 }
 
@@ -222,6 +223,7 @@ export const styles = StyleSheet.create({
   group: { gap: space[3] },
   tall: { flexGrow: 1 },
   footer: { marginTop: 'auto', gap: space[3] },
+  below: { paddingHorizontal: space[6], paddingVertical: space[3], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
   shrinks: { flexShrink: 1 },
   waiting: { flexDirection: 'row', gap: space[2] },
   // The stronger edge takes its point from the padding, so that nothing moves as the choice does.
