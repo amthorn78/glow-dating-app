@@ -75,7 +75,7 @@ async function leadOn(member: Member, of: object, view: StepView, how: 'saved' |
   if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await ask(member, of, () => member.askNow()) !== 'read') && next().page === view) {
     if (how === 'passed') return wrong(OWN.not_next);
     // An earlier error has held the page. With all of it saved nothing does any more, and it moves on by itself once the app can read where to.
-    member.note(of, { held: undefined });
+    member.note(of, { at: next().at, held: undefined });
     return { kind: 'success', text: OWN.saved_on };
   }
   member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at: next().at, held: undefined });
@@ -175,7 +175,7 @@ export const pressDate = (member: Member) => onward(member, 'date', async (seen,
   return await unsettled(member, 'date', ['age'], held => [[date(held), date(seen.held)]], () => { const now = date(member.getSeen().held); return now ? [sayDate(now)] : []; }) ?? leadOn(member, seen.way.of, 'date', 'held');
 });
 /** From the page after a date under 18, back to an empty form. */
-export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, said: null, typed: without(way.typed, 'date', 'new_date') }); };
+export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, held: undefined, said: null, typed: without(way.typed, 'date', 'new_date') }); };
 export const pressNewDate = (member: Member) => press(member, (seen, saves) => giveDate(member, seen, saves, seen.way.typed.new_date, 'new_date', 'birth'));
 
 /** The box holds for the text that stood there when it was ticked. */
@@ -531,13 +531,19 @@ export function aboutThePhotos(held: Held): string | null {
 
 // -- While Glow checks, and after ----------------------------------------------------------------
 
+/** Whether all that stands typed on this page is what Glow holds. */
+function nothingLeft(view: StepView, seen: SeenState): boolean {
+  const { held, way: { typed } } = seen, date = readDate(typed.date ?? '');
+  return Object.keys(beside(view, seen)).length === 0 && (view !== 'birth' || sameBirth(seen)) && (view !== 'date' || typed.date === undefined || (date.kind === 'read' && date.value === held.age?.birth_date));
+}
 /** The person asks, on any page. What could not be read then shows by the store's own sign. Once all of the page is saved it is the same as the page's own button. */
 export const askAgain = (member: Member) => press(member, async ({ way: { of, done } }) => {
   if (done) return leadOn(member, of, done, 'held');
-  const read = await ask(member, of, () => member.askNow()), seen = member.getSeen(), page = pageOf(seen);
-  // This is an act too: an error holds its page after it only while something stands there that Glow does not hold.
-  if (read === 'read' && Object.keys(beside(page, seen)).length === 0 && (page !== 'birth' || sameBirth(seen))) member.note(of, { held: undefined });
-  return seen.trouble && page === 'waiting' ? wrong(troubleSaid(seen.trouble)) : none;
+  const read = await ask(member, of, () => member.askNow()), { held } = member.getSeen().way;
+  // This is an act too: an error holds its page after it only while something stands there that Glow does not hold, or that is still in doubt.
+  if (read === 'read' && held && await member.sure(...(SHOWS[held] ?? []).filter(thing => thing !== 'limits')) && nothingLeft(held, member.getSeen())) member.note(of, { held: undefined });
+  const seen = member.getSeen();
+  return seen.trouble && pageOf(seen) === 'waiting' ? wrong(troubleSaid(seen.trouble)) : none;
 });
 /** Whether others see the profile, by `where.shown` alone: `visibility` keeps the old word while that is `unsaid` (D3). */
 export const whoSees = (where: Where | null): string => !where || where.shown === 'unsaid' ? OWN.unsaid : where.shown === 'shown' ? WORDS.shown : where.visibility === 'paused' ? WORDS.paused : OWN.hidden;

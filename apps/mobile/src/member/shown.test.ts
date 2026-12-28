@@ -191,6 +191,13 @@ for (const [what, type, saves] of [
     await at.pressWhomToMeet(member); assert.deepEqual([done, page(member), text(member), [...account.sets.gender].sort()], [true, 'birth', null, saves], when);
   }
 });
+test('another phone chooses the same two as are typed here, in another order, where everyone stood before: Glow holds what is asked for, and nothing stops the press', async () => {
+  for (const when of ['the look', 'the save'] as const) {
+    const world = await at_('whom_to_meet', 'whom_to_meet'), { member, account, meddle } = world; at.edit(member, { genders: ['woman', 'man'], from: '30' }); let done = false;
+    meddle.on = (method, path) => { if (!done && path === (when === 'the look' ? 'profile/preferences' : 'profile/filters') && (method === 'GET') === (when === 'the look')) { done = true; sets(account, 'gender', 'man', 'woman'); } };
+    await at.pressWhomToMeet(member); assert.deepEqual([done, page(member), text(member), [...account.sets.gender].sort()], [true, 'birth', null, ['man', 'woman']], when);
+  }
+});
 test('step 4 stands on everyone while gender\'s switch is off: "Woman" was chosen and saved before that, and the person signs in anew; the page says by itself that it now saves everyone, the first press leads on, and nothing is said to have changed', async () => {
   const world = await on('whom_to_meet'), { account, glow } = world; at.chooseGender(world.member, 'woman'); await at.pressWhomToMeet(world.member); assert.deepEqual(account.sets.gender, ['woman']);
   Object.assign(glow.catalog, { policy_version: 'catalog-2' }).gender.narrowable = false;

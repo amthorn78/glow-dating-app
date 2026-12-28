@@ -82,6 +82,10 @@ for (const given of [true, false]) test(`the same comes with a reading between t
   meddle.on = (method, path) => { if (method !== 'GET' || path !== 'profile/fields') return; reads += 1; if (reads === 1) { client.account.away(); void client.account.front(); } else if (reads === 2) looksFor(account, 'friendship'); };
   await at.pressPrivate(member); assert.ok(reads >= 2); assert.deepEqual([page(member), text(member), names(world).slice(start), account.sensitive?.state, account.fields.orientation], ['whom_to_meet', nobodyAsks, [], given ? 'accepted' : undefined, undefined]);
 });
+test('the same reading shows that the consent was taken back too: nobody asks for the answers, so the next page does not ask for that consent', async () => {
+  const world = await answered(true), { member, account, start } = world; looksFor(account, 'friendship'); account.sensitive = { ...account.sensitive!, version: 2, state: 'withdrawn' };
+  await at.pressPrivate(member); assert.deepEqual([page(member), text(member), names(world).slice(start), account.sensitive.state], ['whom_to_meet', nobodyAsks, [], 'withdrawn']);
+});
 test('the same comes with the reading after `stale_version`, since the lists have moved too: the answer is not sent again by itself', async () => {
   for (const given of [true, false]) for (const which of ['orientation', 'relationship_status'] as const) {
     const world = await answered(given), { member, account, meddle, glow } = world; let fields = 0;
