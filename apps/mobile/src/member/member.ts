@@ -383,6 +383,9 @@ export class Member {
       if (parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null))))) return { kind: 'changed', gone: [] };
       const change = make(this.#state.held);
       if (change && 'kind' in change) return change;
+      // Read just now, the list can lack a choice that the page still offered: nothing is sent for it (D5).
+      const gone = change?.do === 'profile_field' ? choicesGone(change, this.#state.held) : [];
+      if (gone.length > 0) return { kind: 'changed', gone };
       if (change) {
         const { outcome } = await this.#send(person, change);
         if (outcome.kind !== 'saved') return outcome;

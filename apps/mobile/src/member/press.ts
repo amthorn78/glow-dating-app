@@ -1,6 +1,6 @@
 import { shownName } from '../areas/names.ts';
 import type { SelectionResult } from '../media/picker-core.ts';
-import type { MediaSelection } from '../media/policy.ts';
+import { FIXTURE_MEDIA_POLICY, type MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
 import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
@@ -203,6 +203,16 @@ const live = ({ catalog }: Held, field: Field, values: readonly string[]) => val
 export const chosenName = ({ held, way }: Pick<SeenState, 'held' | 'way'>): string => way.typed.name ?? held.profile?.display_name ?? '';
 /** What was typed, or what is held. With no change left it is what is held, so that what else the page saves can go on. */
 export const chosenGender = ({ held, way }: Pick<SeenState, 'held' | 'way'>): readonly string[] => live(held, 'gender', (changesLeft(held, 'gender').until === null ? way.typed.gender : undefined) ?? held.fields?.gender.value_ids ?? []);
+/**
+ * A choice of the person's that Glow stopped offering while its page was open. It is taken off the page, which then names it (D5): what is
+ * still offered of it stays, and with nothing left what Glow holds stands there again, never as an answer that the person took back.
+ */
+function dropGone(member: Member, of: object, name: 'gender' | 'genders' | Private): boolean {
+  const { held, way: { typed } } = member.getSeen(), chosen = typed[name], left = chosen?.filter(id => id === ALL || live(held, name === 'genders' ? 'gender' : name, [id]).length > 0);
+  if (!held.catalog || !chosen || !left || left.length === chosen.length) return false;
+  member.note(of, { typed: left.length > 0 ? { ...typed, [name]: left } : without(typed, name) });
+  return true;
+}
 /** What the same press saved before the change that failed (DM-138, BY4). */
 const savedAlready = (done: readonly Change[]): string => {
   const parts = done.map(change => OWN.parts[(change.do === 'profile_field' ? change.field : change.do) as keyof typeof OWN.parts]);
@@ -218,10 +228,12 @@ export const pressAboutYou = (member: Member) => onward(member, 'about_you', asy
   const { of } = seen.way, name = chosenName(seen).trim(), gender = chosenGender(seen), looking_for = answersFor(seen), done: Change[] = [];
   if (!name) return wrong(OWN.name_missing, 'name');
   if ([...name].length > 80) return wrong(OWN.name_long, 'name');
+  if (dropGone(member, of, 'gender')) return wrong(OWN.gone, 'gender');
   if (gender.length === 0) return wrong(seen.held.fields?.gender.choose_again ? OWN.choose_again : OWN.no_gender_of_yours, 'gender');
   const outcome = await member.saveAboutYou({ display_name: name, looking_for, gender }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && same(member.getSeen().held, { profile: name, looking_for, gender }))) return leadOn(member, of, 'about_you', 'saved', { looking_for: null });
+  dropGone(member, of, 'gender');
   const { held } = member.getSeen(), now = held.profile?.display_name, theirs = ([['looking_for', looking_for], ['gender', gender]] as const).filter(([field, asked]) => held.fields?.[field].value_ids.join() !== asked.join());
   return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds([...(now && now !== name ? [now] : []), ...holdsFor(held, theirs.map(([field]) => field))]) : ''}${savedAlready(done)}`);
 });
@@ -246,6 +258,7 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   const asked = (field: Private) => before.way.typed[field] === undefined ? before.held.fields?.[field].value_ids : before.way.typed[field] ?? [NOT_STATED];
   const said = await unsettled(member, ['sensitive', 'fields'], now => [[privateConsentHolds(now), agreedPrivately(before)], ...PRIVATE_FIELDS.map(field => [now.fields?.[field].value_ids, asked(field)] as const)], () => PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field)));
   if (said) return said;
+  if (PRIVATE_FIELDS.map(field => dropGone(member, before.way.of, field)).includes(true)) return wrong(OWN.gone);
   const seen = member.getSeen(), { held, way } = seen, answers: Partial<Record<Private, readonly string[]>> = {}, done: Change[] = [];
   for (const field of askedPrivately(seen)) {
     if (way.typed[field] === undefined || changesLeft(held, field).until !== null) continue;
@@ -261,6 +274,7 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   const outcome = await member.savePrivateAnswers({ policy_version: privateConsentHolds(held) ? null : held.catalog!.consents.sensitive_profile.policy_version, ...answers }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && privateConsentHolds(member.getSeen().held) && same(member.getSeen().held, answers))) return leadOn(member, way.of, 'private_questions', 'saved', { passed: true });
+  for (const field of PRIVATE_FIELDS) dropGone(member, way.of, field);
   return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds(PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field))) : ''}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
 });
 
@@ -306,6 +320,7 @@ const metAs = ({ held }: SeenState, minimum_age: number, maximum_age: number | n
 export const pressWhomToMeet = (member: Member) => onward(member, 'whom_to_meet', async seen => {
   const { of, typed } = seen.way, genders = chosenGenders(seen), ages = chosenAges(seen), minimum_age = readAge(ages.from), maximum_age = readAge(ages.to), done: Change[] = [];
   // One that is no longer offered is named, and left out only by the next press.
+  if (seen.held.catalog?.gender.narrowable && dropGone(member, of, 'genders')) return wrong(OWN.gone, 'genders');
   if (typed.genders === undefined && gone(seen)) { type(member, seen, { genders }); return wrong(OWN.gone, 'genders'); }
   if (genders.length === 0) return wrong((typed.genders ?? heldSets(seen.held)?.gender ?? []).length > 0 ? OWN.gone : WORDS.no_gender, 'genders');
   if (typeof minimum_age !== 'number' || maximum_age === undefined || (maximum_age !== null && maximum_age < minimum_age)) return wrong(OWN.ages_wrong, 'ages');
@@ -315,6 +330,7 @@ export const pressWhomToMeet = (member: Member) => onward(member, 'whom_to_meet'
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && metAs(member.getSeen(), minimum_age, maximum_age, genders, typed.everyone ?? []))) return leadOn(member, of, 'whom_to_meet', 'saved');
   const [stands] = outcome.kind === 'in_the_way' ? outcome.sets : [];
+  if (member.getSeen().held.catalog?.gender.narrowable) dropGone(member, of, 'genders');
   return wrong(`${!stands ? wordsFor(outcome) : stands.field === 'gender' ? stands.why === 'retired_value' ? OWN.gone : OWN.genders_off : OWN.in_the_way(stands.field, stands.why)}${outcome.kind === 'changed' ? nowHolds(whomNow(member.getSeen())) : ''}${savedAlready(done)}`, stands?.field === 'gender' ? 'genders' : undefined);
 });
 
@@ -432,7 +448,8 @@ export const addPhoto = (member: Member, photo: MediaSelection, instead?: string
     // Not to be tried again: the next one is another file.
     case 'invalid': member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') }); return wrong(OWN.photo_unsupported, 'photo');
     case 'changed': return wrong(OWN.photo_busy, 'photo');
-    case 'conflict': return wrong(OWN.photo_full, 'photo');
+    // Only photos that count can fill the room there is: the server refuses one, and a removal, for other reasons too (`media.py`).
+    case 'conflict': return wrong(livePhotos(member.getSeen().held).filter(({ state }) => state !== 'rejected').length >= FIXTURE_MEDIA_POLICY.maxPhotos ? OWN.photo_full : wordsFor(outcome), 'photo');
     case 'unknown': return wrong(OWN.photo_unknown, 'photo');
     default: return wrong(wordsFor(outcome), 'photo');
   }
