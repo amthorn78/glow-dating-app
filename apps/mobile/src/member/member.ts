@@ -7,7 +7,7 @@ import { inspectSelection, type MediaSelection } from '../media/policy.ts';
 import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from './change.ts';
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
-import { heldSets, inTheWay } from './show-me.ts';
+import { heldSets, inTheWay, type Sets } from './show-me.ts';
 import { follow, newWay, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
@@ -48,6 +48,8 @@ const WAITS_MS = [2_000, 4_000, 8_000, 16_000], EVERY_MS = 30_000, LONG_MS = 120
 type Command = Readonly<{ change: string; intent: OwnIntent; alone: boolean; unsure?: boolean }>;
 /** Hears of each change of a press that was sent and saved. */
 type Told = (change: Change) => void;
+/** One of several changes that a press makes: what it changes, each as it is held and as it is asked for, and the change, or none where it is held as asked. */
+type Part = Readonly<{ saw: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[]; make: (held: Held) => Exclude<Change, { do: 'request_upload' }> | Outcome | null }>;
 type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
 
 /**
@@ -357,37 +359,41 @@ export class Member {
 
   /**
    * Several changes, one after another. The first that is not saved ends it, and what was saved before it stands: `told` hears of each.
-   * `saw` gives each thing that the page shows beside what is asked for in its place. One that was changed elsewhere since the press,
-   * to something that is not asked for, is shown first, and nothing is sent (D5): what is read here would else be written over unseen.
+   * Before each of them the app looks whether anything that the press changes was changed elsewhere since the press, to something that
+   * is not asked for (D5): then nothing more goes out, since it would be written over unseen. What was not read again after the save
+   * before is read first. What the press has saved, or found as it is asked for, is held as asked from then on.
    */
-  async #each(person: object | null, before: readonly Thing[], saw: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], changes: readonly ((held: Held) => Exclude<Change, { do: 'request_upload' }> | Outcome | null)[], told?: Told): Promise<Outcome> {
-    const { held } = this.#state, was = before.every(thing => held[thing] !== undefined) ? saw(held) : null;
-    const read = await this.#reading(person, before);
-    if (read !== 'read' && read !== 'signed_out') return { kind: 'unread' };
-    if (this.#person === person && was && saw(this.#state.held).some(([now, asked], at) => ![was[at]![0], asked].some(each => JSON.stringify(each) === JSON.stringify(now)))) return { kind: 'changed', gone: [] };
-    for (const make of changes) {
+  async #each(person: object | null, before: readonly Thing[], parts: readonly Part[], told?: Told): Promise<Outcome> {
+    const { held } = this.#state, look = () => parts.map(({ saw }) => saw(this.#state.held).map(([now]) => JSON.stringify(now ?? null)));
+    let was = before.every(thing => held[thing] !== undefined) ? look() : null;
+    for (const [at, { saw, make }] of parts.entries()) {
+      const read = await this.#reading(person, at === 0 ? before : before.filter(thing => this.#state.held[thing] === undefined));
       // What is held now is somebody else's, or nobody's.
       if (this.#person !== person) return SIGNED_OUT;
+      if (read !== 'read') return { kind: 'unread' };
+      const seen = was ??= look();
+      if (parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null))))) return { kind: 'changed', gone: [] };
       const change = make(this.#state.held);
-      if (!change) continue;
-      if ('kind' in change) return change;
-      const { outcome } = await this.#send(person, change);
-      if (outcome.kind !== 'saved') return outcome;
-      told?.(change);
+      if (change && 'kind' in change) return change;
+      if (change) {
+        const { outcome } = await this.#send(person, change);
+        if (outcome.kind !== 'saved') return outcome;
+        told?.(change);
+      }
+      seen[at] = saw(this.#state.held).map(([, asked]) => JSON.stringify(asked));
     }
     return this.#person === person ? SAVED : SIGNED_OUT;
   }
   /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
   saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }, told?: Told): Promise<Outcome> {
-    const field = (name: Field, value_ids: readonly string[]) => ({ fields }: Held): Change & { do: 'profile_field' } | null => holds(fields, name, value_ids) ? null : { do: 'profile_field', field: name, value_ids };
-    return this.#each(this.#person, ['profile', 'fields'], ({ profile, fields }) => [[profile?.display_name, display_name], [fields?.looking_for.value_ids, looking_for], [fields?.gender.value_ids, gender]], [({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name }, field('looking_for', looking_for), field('gender', gender)], told);
+    return this.#each(this.#person, ['profile', 'fields'], [{ saw: ({ profile }) => [[profile?.display_name, display_name]], make: ({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name } }, answer('looking_for', looking_for), answer('gender', gender)], told);
   }
   /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). `policy_version` is null for a page on which the person ticked nothing, since a consent was held: if that is gone by now, no other is given for them. */
   savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string | null; orientation?: readonly string[]; relationship_status?: readonly string[] }, told?: Told): Promise<Outcome> {
-    const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [{ do: 'profile_field', field, value_ids } as const] : []);
+    const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [answer(field, value_ids)] : []);
     if (answers.length === 0) return Promise.resolve(SAVED);
     // What is held already is left out. The consent is not: whoever chose an answer beside a new text has accepted that text, also when no answer is left to send.
-    return this.#each(this.#person, ['sensitive', 'catalog', 'fields'], ({ fields }) => answers.map(({ field, value_ids }) => [fields?.[field].value_ids, value_ids]), [held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version }, ...answers.map(answer => ({ fields }: Held) => holds(fields, answer.field, answer.value_ids) ? null : answer)], told);
+    return this.#each(this.#person, ['sensitive', 'catalog', 'fields'], [{ saw: () => [], make: held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version } }, ...answers], told);
   }
   /**
    * Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read
@@ -396,7 +402,10 @@ export class Member {
    * `everyone` are other sets that stood in the way, and that the person has put back at everyone.
    */
   saveWhomToMeet({ minimum_age, maximum_age, genders, everyone = [] }: { minimum_age: number; maximum_age: number | null; genders: readonly string[]; everyone?: readonly Field[] }, told?: Told): Promise<Outcome> {
-    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], held => [[held.filters && [held.filters.minimum_age, held.filters.maximum_age], [minimum_age, maximum_age]], [heldSets(held)?.gender, genders]], [() => ({ do: 'filters', minimum_age, maximum_age }), () => ({ do: 'preferences', sets: { ...Object.fromEntries(everyone.map(field => [field, [ALL]])), gender: genders } })], told);
+    const sets = { ...Object.fromEntries(everyone.map(field => [field, [ALL]])), gender: genders } as Partial<Sets>;
+    return this.#each(this.#person, ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [
+      { saw: ({ filters }) => [[filters && [filters.minimum_age, filters.maximum_age], [minimum_age, maximum_age]]], make: () => ({ do: 'filters', minimum_age, maximum_age }) },
+      { saw: held => (Object.keys(sets) as Field[]).map(field => [heldSets(held)?.[field], sets[field]]), make: () => ({ do: 'preferences', sets }) }], told);
   }
 
   // -- Photos ------------------------------------------------------------------------------------
@@ -462,7 +471,8 @@ export class Member {
   }
 }
 
-const holds = (fields: Held['fields'], field: Field, value_ids: readonly string[]): boolean => JSON.stringify(fields?.[field].value_ids) === JSON.stringify(value_ids);
+/** One field of a press. Before the profile there are no fields, and then the server gives an empty list for each that has no answer: the two are one. */
+const answer = (field: Field, value_ids: readonly string[]): Part => ({ saw: ({ fields }) => [[fields?.[field].value_ids ?? [], value_ids]], make: ({ fields }) => JSON.stringify(fields?.[field].value_ids) === JSON.stringify(value_ids) ? null : { do: 'profile_field', field, value_ids } });
 /** A command never changes once it is made, so that a repeat is the same bytes. */
 function frozen<Value>(value: Value): Value {
   if (typeof value === 'object' && value !== null) { Object.freeze(value); Object.values(value).forEach(frozen); }
