@@ -10,7 +10,7 @@ import { pickPhoto } from '../media/picker';
 import { theme } from '../theme/tokens';
 import { OWN, WORDS } from './copy';
 import { ALL, privateConsentHolds, type PRIVATE_FIELDS } from './held';
-import type { Member, SeenState } from './member';
+import type { PageMember as Member, SeenState } from './member';
 import { at, ConsentText, Entry, Fact, Go, Group, MemberPage, NotYet, Panel, Row, Standing, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
@@ -25,7 +25,8 @@ type Props = Readonly<{ member: Member; seen: SeenState; frame: Frame }>;
 type Private = typeof PRIVATE_FIELDS[number];
 
 export function MemberScreen({ kept, signOut }: Frame) {
-  const { member, seen } = useMember(), page = pageOf(seen), Shown = PAGES[page];
+  // From here on it saves nothing by itself: only a press does.
+  const { member, seen }: Omit<Props, 'frame'> = useMember(), page = pageOf(seen), Shown = PAGES[page];
   // Another page is another screen, so the focus goes to its title.
   return <Shown key={page} member={member} seen={seen} frame={{ kept, signOut }} />;
 }
@@ -135,8 +136,8 @@ function PrivatePage(props: Props) {
 }
 /** The answers of one private question, over the page. What is chosen here is kept only by "Keep this answer". */
 function Question({ member, seen, field, onDone }: { member: Member; seen: SeenState; field: Private; onDone: () => void }) {
-  const list = seen.held.catalog?.[field], [chosen, setChosen] = useState<readonly string[]>(press.privateAnswer(seen, field) ?? []);
-  const keep = (answer: readonly string[] | null) => { press.edit(member, { [field]: answer }); onDone(); };
+  const list = seen.held.catalog?.[field], [chosen, setChosen] = useState<readonly string[]>(press.privateAnswer(seen, field) ?? []), [opened] = useState(() => press.openQuestion(seen, field));
+  const keep = (answer: readonly string[] | null) => { press.keepAnswer(member, field, answer, opened); onDone(); };
   return <Sheet open quiet title={QUESTIONS[field]} onClose={onDone} testID="question">
     <Answers values={list?.values ?? []} limit={list?.pick_limit ?? null} chosen={chosen} disabled={false} onChange={setChosen} testID={field} />
     {press.changesLeft(seen.held, field).last && <Text style={styles.small}>{WORDS.last_change}</Text>}

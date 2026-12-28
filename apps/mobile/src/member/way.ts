@@ -1,7 +1,7 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
-import { heldSets } from './show-me.ts';
+import { anyOrder, heldSets } from './show-me.ts';
 import { readAge } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
 
@@ -20,7 +20,7 @@ export type View = StepView | Beside | 'waiting' | 'ready' | 'own' | 'closed' | 
 /** What a person typed or chose and did not save yet, each by its field. One that is not here was left as the server holds it. */
 export type Typed = Readonly<Partial<{
   date: string; new_date: string;
-  /** The version of the text that stood there when the box was ticked. */
+  /** The version of the text that stood there when the box was ticked. It stands for one consent, and goes once that is held (D12). */
   agreed: string; agreed_private: string;
   looking_for: string; name: string; gender: readonly string[];
   /** Null for a question that the person has left open. */
@@ -54,6 +54,8 @@ export type Way = Readonly<{
   of: object;
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
+  /** The server's own page, as an error was said on it. It stands on while the server's page is a later one, until the person goes on or back. It is no way back: from here the way leads to the server's page, and not one page on (D5). */
+  held?: StepView | undefined;
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
   looking_for: string | null;
   /** The private questions were passed over. */
@@ -63,7 +65,12 @@ export type Way = Readonly<{
   /** The last page that the server's answers gave, for while they cannot be read. */
   last: StepView | 'waiting' | null;
   typed: Typed;
-  /** What of Glow's the person was last shown: it came while nothing stood typed in its place or while the same did, or a page has named it. One that cannot be read for a while stays (D5; DM-140). */
+  /**
+   * What of Glow's counts as shown to the person: what the app last came to hold of it while nothing stood typed in its place or while the
+   * same did, on whichever page they were, and what a page has named since. An answer from the sheet of a question puts back what counted as
+   * the sheet opened, since the sheet hid what came under it. It goes by what is held: what came and went between two readings is not in it.
+   * One that cannot be read for a while stays (D5; DM-140; DM-141).
+   */
   shown?: Points;
   /** One press at a time. */
   pressing: boolean;
@@ -81,7 +88,7 @@ export const newWay = (): Way => ({ of: {}, at: null, looking_for: null, passed:
 export type Seen = Readonly<{ held: Held; where: Where | null; trouble: unknown; way: Way }>;
 
 const place = (view: View): number => { const at = (ORDER as readonly View[]).indexOf(view); return at < 0 ? ORDER.length : at; };
-const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
+export const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
 
 /** The answer of step 2 that waits, if Glow still offers it. */
 export const waitingAnswer = ({ held: { catalog }, way: { looking_for } }: Pick<Seen, 'held' | 'way'>): string | null => looking_for !== null && catalog?.looking_for_answers.some(({ id }) => id === looking_for) ? looking_for : null;
@@ -89,6 +96,9 @@ export const waitingAnswer = ({ held: { catalog }, way: { looking_for } }: Pick<
 export const answersFor = (seen: Pick<Seen, 'held' | 'way'>): readonly string[] => { const waits = waitingAnswer(seen); return waits === null ? seen.held.fields?.looking_for.value_ids ?? [] : [waits]; };
 /** The private questions that are asked: of whoever looks for romance, and only those that have answers to give (D12). */
 export const askedPrivately = (seen: Pick<Seen, 'held' | 'way'>): readonly (typeof PRIVATE_FIELDS[number])[] => answersFor(seen).includes(ROMANCE) ? PRIVATE_FIELDS.filter(field => (seen.held.catalog?.[field].values.length ?? 0) > 0) : [];
+
+/** By what is held, whoever stands on this page looks for something else by now, and nobody asks for its answers any more (D11). */
+export const unasked = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => view === 'private_questions' && !!seen.held.fields && !answersFor(seen).includes(ROMANCE);
 
 /** No more birth date can be given: none is held, and no correction is left. Where the number was not read, nobody is shut out (D9, D10). */
 export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date === null && limits?.birth_date.corrections_left === 0;
@@ -117,16 +127,17 @@ function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' |
 export function pageOf(seen: Seen): View {
   const page = pageAt(seen), { held, way } = seen;
   if (page !== 'private_questions' || !held.catalog || (!held.fields && way.looking_for === null) || askedPrivately(seen).length > 0) return page;
-  const next = after(page, seen) ?? pageAt({ ...seen, way: { ...way, at: null } });
+  // From one that only an error held it is the server's own.
+  const next = (way.at === null ? null : after(page, seen)) ?? pageAt({ ...seen, way: { ...way, at: null, held: undefined } });
   return next === page ? 'whom_to_meet' : next;
 }
 /** A page that the person went back to stands only before the server's own, and what the server closes is closed. */
 function pageAt(seen: Seen): View {
-  const { where, way, held, trouble } = seen, { at } = way;
+  const { where, way, held, trouble } = seen, { at, last } = way;
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
-  if (!where) return at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening');
+  if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : way.held && (!last || place(way.held) < place(last)) ? way.held : last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
-  if (at === null || own === 'closed') return own;
+  if (at === null || own === 'closed') return way.held && own !== 'closed' && place(way.held) < place(own) ? way.held : own;
   if (at === 'under_18') return own === 'date' ? at : own;
   if (at === 'change_date' || at === 'time_help') return place(own) < place('birth') ? own : at === 'time_help' || (held.age?.birth_date && held.limits?.birth_date.corrections_left !== 0) ? at : own === 'birth' ? own : 'birth';
   return place(at) < place(own) ? at : own;
@@ -150,7 +161,7 @@ export function after(view: StepView, seen: Seen): Way['at'] {
 
 // -- What stands in the place of what Glow holds ---------------------------------------------------
 
-const text = (value: unknown): string => JSON.stringify(value ?? null), anyOrder = (values: readonly string[]): readonly string[] => [...values].sort();
+const text = (value: unknown): string => JSON.stringify(value ?? null);
 /** Each of these as Glow holds it, and as it stands here, or null where nothing is typed or what is typed does not count. One that is not held is left out. */
 function pointsOf({ held, way: { typed, looking_for } }: Pick<Seen, 'held' | 'way'>): readonly (readonly [point: Point, held: string, stands: string | null])[] {
   const { profile, fields, filters, area, catalog } = held, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];
@@ -184,14 +195,22 @@ export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): P
 /** Whether a newer choice is among that, which the person was not shown. */
 export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => Object.entries(beside(view, seen)).some(([point, now]) => seen.way.shown?.[point as Point] !== now);
 
+/** The ticks whose own consent is held: given again after it was taken back, it takes a new one. */
+const spent = ({ held: { consent, sensitive }, way: { typed } }: Seen): (keyof Typed)[] => ([['agreed', consent], ['agreed_private', sensitive]] as const).filter(([tick, now]) => typed[tick] !== undefined && now?.state === 'accepted' && now.policy_version === typed[tick]).map(([tick]) => tick);
+
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */
 const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!photos && photos.items.every(({ state }) => state === 'upload_pending') && photos.version === photos.items.reduce((sum, { version }) => sum + version, 1));
 /**
  * What the server's answers change of it, each time that something new is held. "Once" (D11): the page that says that
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
+ * What was said of a press goes with its page (D5).
  */
 export function follow(seen: Seen): Way {
-  const { where, held } = seen, shown = shownBy(seen), way = shown && shown !== seen.way.shown ? { ...seen.way, shown } : seen.way;
+  const way = followed(seen);
+  return way.said && way.said.page !== pageOf({ ...seen, way }) ? { ...way, said: null } : way;
+}
+function followed(seen: Seen): Way {
+  const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;

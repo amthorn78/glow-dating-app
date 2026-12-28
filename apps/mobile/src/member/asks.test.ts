@@ -62,6 +62,38 @@ test('with the reason still there the private page stays, and names the answer t
   }
 });
 
+// -- Nobody asks for the private answers any more (D11; the review's nit 6) ------------------------
+
+/** Both questions are answered here, with the consent given before, or ticked for this press. */
+const answered = async (given: boolean) => {
+  const world = await on('private_questions'), { member, account } = world;
+  if (given) { account.sensitive = { version: 1, state: 'accepted', policy_version: 'consent.sensitive_profile.v1' }; await member.read('sensitive'); } else at.tickPrivate(member);
+  at.edit(member, { orientation: ['queer'], relationship_status: ['single'] }); return { ...world, start: names(world).length };
+};
+const nobodyAsks = `${OWN.conflict} ${holdsNow('Label of friendship')}`;
+for (const given of [true, false]) test(`another phone has changed what they are looking for, and the app has not read that, ${given ? 'with the consent given before' : 'with the consent in the same press'}: the press's own first reading shows it, and nothing goes out, neither an answer nor a consent; the next page says so`, async () => {
+  const world = await answered(given), { member, account, start } = world; looksFor(account, 'friendship');
+  await at.pressPrivate(member); assert.deepEqual([page(member), text(member), names(world).slice(start), account.sensitive?.state, account.fields.orientation], ['whom_to_meet', nobodyAsks, [], given ? 'accepted' : undefined, undefined]);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member)], ['birth', null]);
+});
+for (const given of [true, false]) test(`the same comes with a reading between the press's look and its save, ${given ? 'with the consent given before' : 'with the consent in the same press'}: it is looked at in the save's own turn too`, async () => {
+  const world = await answered(given), { member, account, meddle, start, client } = world; let reads = 0;
+  // The app leaves the front and comes back while the press reads: its own reading stands in the queue before the save.
+  meddle.on = (method, path) => { if (method !== 'GET' || path !== 'profile/fields') return; reads += 1; if (reads === 1) { client.account.away(); void client.account.front(); } else if (reads === 2) looksFor(account, 'friendship'); };
+  await at.pressPrivate(member); assert.ok(reads >= 2); assert.deepEqual([page(member), text(member), names(world).slice(start), account.sensitive?.state, account.fields.orientation], ['whom_to_meet', nobodyAsks, [], given ? 'accepted' : undefined, undefined]);
+});
+test('the same reading shows that the consent was taken back too: nobody asks for the answers, so the next page does not ask for that consent', async () => {
+  const world = await answered(true), { member, account, start } = world; looksFor(account, 'friendship'); account.sensitive = { ...account.sensitive!, version: 2, state: 'withdrawn' };
+  await at.pressPrivate(member); assert.deepEqual([page(member), text(member), names(world).slice(start), account.sensitive.state], ['whom_to_meet', nobodyAsks, [], 'withdrawn']);
+});
+test('the same comes with the reading after `stale_version`, since the lists have moved too: the answer is not sent again by itself', async () => {
+  for (const given of [true, false]) for (const which of ['orientation', 'relationship_status'] as const) {
+    const world = await answered(given), { member, account, meddle, glow } = world; let fields = 0;
+    meddle.on = (method, path) => { if (method === 'GET' || path !== 'profile/fields' || (fields += 1) !== (which === 'orientation' ? 1 : 2)) return; looksFor(account, 'friendship'); glow.catalog.policy_version = 'catalog-2'; };
+    await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.fields[which], fields], ['whom_to_meet', `${nobodyAsks}${SAVED[which][given ? 'given' : 'ticked']}`, undefined, which === 'orientation' ? 1 : 2]);
+  }
+});
+
 // -- The same once more, after "Saved." -----------------------------------------------------------
 
 test('step 3 says that all is saved and what comes next could not be loaded; the same name is typed again: the press has sent nothing, so it asks before it says so once more, and with Glow answering it leads on', async () => {

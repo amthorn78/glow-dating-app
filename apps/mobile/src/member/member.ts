@@ -4,11 +4,11 @@ import type { Upload } from '../api/upload.ts';
 import type { Sessions } from '../account/sessions.ts';
 import type { MediaLifecycle, MediaUploadGrant, OwnProfile } from '../contracts/generated/gapp-api-v1.ts';
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
-import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from './change.ts';
+import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule, type Slot } from './change.ts';
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
-import { heldSets, inTheWay, type Sets } from './show-me.ts';
-import { follow, newWay, unshown, type StepView, type Way } from './way.ts';
+import { anyOrder, heldSets, inTheWay, type Sets } from './show-me.ts';
+import { follow, newWay, unasked, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
 /** Why something could not be read: nobody answered, Glow cannot say now, or an answer was not one. */
@@ -51,6 +51,17 @@ type Told = (change: Change) => void;
 /** One of several changes that a press makes: what it changes, each as it is held and as it is asked for, and the change, or none where it is held as asked. */
 type Part = Readonly<{ saw: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[]; make: (held: Held) => Exclude<Change, { do: 'request_upload' }> | Outcome | null }>;
 type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
+/** Each way to a save. As the pages have them they are bound to the person at the start of a press (`begin`), whom no page can give or leave out. */
+type SaveName = 'save' | 'saveAboutYou' | 'savePrivateAnswers' | 'saveWhomToMeet' | 'addPhoto';
+export type Saves = Readonly<{
+  save: (change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null) => Promise<Outcome>;
+  saveAboutYou: (answers: Parameters<Member['saveAboutYou']>[0], told?: Told) => Promise<Outcome>;
+  savePrivateAnswers: (answers: Parameters<Member['savePrivateAnswers']>[0], told?: Told) => Promise<Outcome>;
+  saveWhomToMeet: (answers: Parameters<Member['saveWhomToMeet']>[0], told?: Told) => Promise<Outcome>;
+  addPhoto: (selection: MediaSelection, instead?: string) => Promise<Outcome>;
+}>;
+/** The store as the pages have it: it saves nothing. Only `press` hands out the saves, so that none can forget whose they are (D4). */
+export type PageMember = Omit<Member, SaveName | 'begin'>;
 
 /**
  * What the app remembers of a member, and what they ask for (AC2's brief, D3 to D5). It is in memory
@@ -68,8 +79,9 @@ export class Member {
   #state = EMPTY;
   #seen: SeenState = { ...EMPTY, way: newWay() };
   /**
-   * Whoever is signed in, as the sessions gave them: another object after each sign-in, and null for nobody. It is taken
-   * once, at the press, and handed on to all that follows from it. Nothing later asks who is there: it only compares.
+   * Whoever is signed in, as the sessions gave them: another object after each sign-in, and null for nobody. A press takes
+   * it once, at its start (`begin`), and each of its saves carries it, also after the press has waited for a reading: from
+   * there on a save only compares. A reading that a press asks for on its way is for whoever is there then.
    * No answer of the server's names its account, so whose answer one is rests on this and on the server.
    */
   #person: object | null = null;
@@ -85,7 +97,7 @@ export class Member {
   #inFront = true;
   /** One thing at a time: a command carries the version that the one before it left, and no reading crosses one. */
   #turn: Promise<unknown> = Promise.resolve();
-  /** Commands with no answer that decides. Each goes again only when the person asks for the same thing. */
+  /** Commands with no answer that decides. Each goes again only when the person asks for the same thing, until its page has settled it (`over`). */
   readonly #unanswered = new Map<string, Command>();
   /** The last one asked for of each kind, while it is not done: only that one can be joined. */
   readonly #last = new Map<string, Readonly<{ change: string; run: Promise<Done> }>>();
@@ -136,8 +148,22 @@ export class Member {
     await this.#inTurn<Reading | null>(this.#person, person => this.#inFront && this.#listeners.size > 0 && still() ? work(person) : Promise.resolve(null), null);
   }
 
+  /** The start of a press: what the page goes by, and the saves of whoever is there now. Once they have gone, each of these is `signed_out`, and nothing goes out. */
+  begin(): Readonly<{ seen: SeenState; saves: Saves }> {
+    const person = this.#person;
+    return { seen: this.#seen, saves: {
+      save: (change, first) => this.save(change, first, person), addPhoto: (selection, instead) => this.addPhoto(selection, instead, person),
+      saveAboutYou: (answers, told) => this.saveAboutYou(answers, told, person), savePrivateAnswers: (answers, told) => this.savePrivateAnswers(answers, told, person), saveWhomToMeet: (answers, told) => this.saveWhomToMeet(answers, told, person),
+    } };
+  }
   /** What a page remembers, for the person whose way it was at the press. For anybody else it is nothing. */
   note(of: object, changed: Partial<Omit<Way, 'of'>>): void { if (this.#seen.way.of === of) this.#show({ way: { ...this.#seen.way, ...changed } }); }
+
+  /**
+   * A command whose answer was lost is over once a page of its person's has named what Glow holds, or has led on with all of it held as
+   * asked: whatever is asked for after that is asked for beside what they have seen, so the next press makes a new one (D5). Each is named by its kind.
+   */
+  over(of: object, ...kinds: readonly Slot[]): void { if (this.#seen.way.of === of) for (const kind of kinds) this.#unanswered.delete(kind); }
 
   // -- Reading -----------------------------------------------------------------------------------
 
@@ -150,8 +176,8 @@ export class Member {
 
   /** Whether any of these can be older than what Glow holds, since a change whose answer did not tell. */
   doubts(...things: Thing[]): boolean { return things.some(thing => this.#unsure.has(thing)); }
-  /** Reads again all that can be, and says whether these are sure by then. With none in doubt it asks nothing. */
-  async sure(...things: Thing[]): Promise<boolean> { if (this.doubts(...things)) await this.read(...this.#unsure); return !this.doubts(...things); }
+  /** Reads again all that can be, and says whether these are sure by then, for whoever asked: with them gone nothing is in doubt any more, and nothing is sure. With none in doubt it asks nothing. */
+  async sure(...things: Thing[]): Promise<boolean> { const person = this.#person; if (this.doubts(...things)) await this.read(...this.#unsure); return this.#person === person && !this.doubts(...things); }
 
   async #whole(person: object, first: readonly Thing[], by: 'app' | 'person'): Promise<Reading> {
     return this.#told(person, async () => {
@@ -242,10 +268,10 @@ export class Member {
 
   // -- Saving ------------------------------------------------------------------------------------
 
-  /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. `first` is `#send`'s. */
-  async save(change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null): Promise<Outcome> { return (await this.#send(this.#person, change, first && (() => Promise.resolve(first())))).outcome; }
+  /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. `first` is `#send`'s. `person` is whoever asks for it, here and in each save below. */
+  async save(change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null, person = this.#person): Promise<Outcome> { return (await this.#send(person, change, first && (() => Promise.resolve(first())))).outcome; }
 
-  /** `first` runs in the same turn, right before the change, and can end it with an outcome of its own. Nothing else is joined to such a one. */
+  /** `first` runs in the same turn, right before the change and before it goes out once more by itself, and can end it with an outcome of its own. Nothing else is joined to such a one. */
   #send(person: object | null, change: Change, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
     if (this.#person !== person) return Promise.resolve({ outcome: SIGNED_OUT });
     const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot), shown = this.#state.held.age?.birth_date;
@@ -307,11 +333,8 @@ export class Member {
       if (answer.kind === 'data') {
         await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
         if (left()) return { outcome: SIGNED_OUT };
-        if (stands(command.intent, answer.data)) return { outcome: SAVED, data: answer.data };
-        // To a command that it knows the server answers with what is held now, and something may have moved that since. Where the page that looked first has shown that by now, the person asks for their own over it: a new command, once (D5).
-        if (again || !first || !rule.saw || await first(person)) return { outcome: left() ? SIGNED_OUT : { kind: 'changed', gone: [] } };
-        command = made();
-        continue;
+        // To a command that it knows the server answers with what is held now, and something may have moved that since, also back to what stood there before. The app cannot tell which, so that is news, always, and the page names it (D5).
+        return stands(command.intent, answer.data) ? { outcome: SAVED, data: answer.data } : { outcome: { kind: 'changed', gone: [] } };
       }
       if (answer.code !== 'stale_version') return { outcome: await this.#refused(person, change, answer.code) };
       const before = rule.saw && JSON.stringify(rule.saw(this.#state.held));
@@ -322,7 +345,9 @@ export class Member {
       const { held } = this.#state;
       // Once by itself, with the version just read and a new key, and only where nothing that the person saw has changed.
       if (again || !rule.saw || JSON.stringify(rule.saw(held)) !== before) return { outcome: this.#newText(change, held) ? { kind: 'new_text' } : { kind: 'changed', gone: choicesGone(change, held) } };
-      command = made();
+      // What looked before the save looks at that reading too.
+      const ended = await first?.(person);
+      command = ended && !left() ? ended : made();
     }
   }
   /**
@@ -372,7 +397,8 @@ export class Member {
   /**
    * Several changes, one after another. The first that is not saved ends it, and what was saved before it stands: `told` hears of each.
    * Before each of them the app looks whether anything that the press changes was changed elsewhere since the press, or since the page
-   * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. What was not read again after the save
+   * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. Nor does anything of a page
+   * that nobody asks for any more. What was not read again after the save
    * before is read first. What the press has saved, or found as it is asked for, is held as asked from then on.
    */
   async #each(person: object | null, view: StepView, before: readonly Thing[], parts: readonly Part[], told?: Told): Promise<Outcome> {
@@ -383,7 +409,7 @@ export class Member {
       // What is held now is somebody else's, or nobody's.
       if (this.#person !== person) return SIGNED_OUT;
       if (read !== 'read') return { kind: 'unread' };
-      const seen = was ??= look(), moved = (): Outcome | null => unshown(view, this.#seen) || parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
+      const seen = was ??= look(), moved = (): Outcome | null => unasked(view, this.#seen) || unshown(view, this.#seen) || parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
       if (stops) return stops;
       const change = make(this.#state.held);
       if (change && 'kind' in change) return change;
@@ -401,15 +427,15 @@ export class Member {
     return this.#person === person ? SAVED : SIGNED_OUT;
   }
   /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
-  saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }, told?: Told): Promise<Outcome> {
-    return this.#each(this.#person, 'about_you', ['profile', 'fields'], [{ saw: ({ profile }) => [[profile?.display_name, display_name]], make: ({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name } }, answer('looking_for', looking_for), answer('gender', gender)], told);
+  saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }, told?: Told, person = this.#person): Promise<Outcome> {
+    return this.#each(person, 'about_you', ['profile', 'fields'], [{ saw: ({ profile }) => [[profile?.display_name, display_name]], make: ({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name } }, answer('looking_for', looking_for), answer('gender', gender)], told);
   }
   /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). `policy_version` is null for a page on which the person ticked nothing, since a consent was held: if that is gone by now, no other is given for them. */
-  savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string | null; orientation?: readonly string[]; relationship_status?: readonly string[] }, told?: Told): Promise<Outcome> {
+  savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string | null; orientation?: readonly string[]; relationship_status?: readonly string[] }, told?: Told, person = this.#person): Promise<Outcome> {
     const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [answer(field, value_ids)] : []);
     if (answers.length === 0) return Promise.resolve(SAVED);
     // What is held already is left out. The consent is not: whoever chose an answer beside a new text has accepted that text, also when no answer is left to send.
-    return this.#each(this.#person, 'private_questions', ['sensitive', 'catalog', 'fields'], [{ saw: () => [], make: held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version } }, ...answers], told);
+    return this.#each(person, 'private_questions', ['sensitive', 'catalog', 'fields'], [{ saw: () => [], make: held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version } }, ...answers], told);
   }
   /**
    * Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read
@@ -417,11 +443,11 @@ export class Member {
    * shows the ages alone does, while gender may not be narrowed. A narrower choice then stands in the way, as in any other save (D12).
    * `everyone` are other sets that stood in the way, and that the person has put back at everyone.
    */
-  saveWhomToMeet({ minimum_age, maximum_age, genders, everyone = [] }: { minimum_age: number; maximum_age: number | null; genders: readonly string[]; everyone?: readonly Field[] }, told?: Told): Promise<Outcome> {
+  saveWhomToMeet({ minimum_age, maximum_age, genders, everyone = [] }: { minimum_age: number; maximum_age: number | null; genders: readonly string[]; everyone?: readonly Field[] }, told?: Told, person = this.#person): Promise<Outcome> {
     const sets = { ...Object.fromEntries(everyone.map(field => [field, [ALL]])), gender: genders } as Partial<Sets>;
-    return this.#each(this.#person, 'whom_to_meet', ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [
+    return this.#each(person, 'whom_to_meet', ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [
       { saw: ({ filters }) => [[filters && [filters.minimum_age, filters.maximum_age], [minimum_age, maximum_age]]], make: () => ({ do: 'filters', minimum_age, maximum_age }) },
-      { saw: held => (Object.keys(sets) as Field[]).map(field => [heldSets(held)?.[field], sets[field]]), make: () => ({ do: 'preferences', sets }) }], told);
+      { saw: held => (Object.keys(sets) as Field[]).map(field => [anyOrder(heldSets(held)?.[field] ?? []), anyOrder(sets[field]!)]), make: () => ({ do: 'preferences', sets }) }], told);
   }
 
   // -- Photos ------------------------------------------------------------------------------------
@@ -430,10 +456,11 @@ export class Member {
    * One chosen photo. Its bytes are read and checked before a grant is asked for, since that lasts a minute.
    * `instead` is one that did not finish or was not approved, and is removed first (D8). While it is on its way, a second press is the same photo.
    */
-  addPhoto(selection: MediaSelection, instead?: string): Promise<Outcome> {
+  addPhoto(selection: MediaSelection, instead?: string, person = this.#person): Promise<Outcome> {
+    if (this.#person !== person) return Promise.resolve(SIGNED_OUT);
     const { selectionId } = selection, same = this.#adding.get(selectionId);
     if (same) return same;
-    const person = this.#person, run = this.#photo(person, selection, instead).finally(() => { if (this.#adding.get(selectionId) === run) this.#adding.delete(selectionId); });
+    const run = this.#photo(person, selection, instead).finally(() => { if (this.#adding.get(selectionId) === run) this.#adding.delete(selectionId); });
     if (this.#person === person) this.#adding.set(selectionId, run);
     return run;
   }

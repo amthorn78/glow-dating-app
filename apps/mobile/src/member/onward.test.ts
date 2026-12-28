@@ -6,6 +6,7 @@ import { ALL, ROMANCE, type Field } from './held.ts';
 import * as at from './press.ts';
 import type { Account } from './testing.ts';
 import { AREA, backTo, FILL, names, on, ORDER, page, PHOTO, PRESS, text, type Step } from './walking.ts';
+import { without } from './way.ts';
 
 /** One way on from every page (D5's third rule; M1; the exact-head review's F2; DM-139, BZ3's 5 and BZ4). */
 const NEXT: Record<Exclude<Step, 'looking_for'>, string> = { date: 'consent', consent: 'looking_for', about_you: 'private_questions', private_questions: 'whom_to_meet', whom_to_meet: 'birth', birth: 'area', area: 'photo', photo: 'waiting' };
@@ -21,7 +22,8 @@ for (const view of Object.keys(NEXT) as (keyof typeof NEXT)[]) for (const all of
   const sent = names(world).length; assert.ok(sent > start);
   for (const press of ['the first', 'the second', 'the third']) {
     assert.deepEqual([page(member), text(member), member.getSeen().way.said?.kind, names(world).length], [view, OWN.saved_on, 'success', sent], press);
-    assert.deepEqual(member.getSeen().way.typed, view === 'photo' ? {} : { ...typed }, `${press}: nothing that was typed is forgotten before that is known`);
+    // The tick is spent once its consent is held (D12; DM-141, CB4). All else that was typed stays.
+    assert.deepEqual(member.getSeen().way.typed, view === 'photo' ? {} : without({ ...typed }, 'agreed', 'agreed_private'), `${press}: nothing that was typed is forgotten before that is known`);
     if (press !== 'the third') await PRESS[view](member);
   }
   world.answers(); await PRESS[view](member);
@@ -86,6 +88,13 @@ test('a page that cannot show what it stands on reads that by its own button too
   world.answers(); await go();
   assert.deepEqual([page(member), names(world).length, account.sets.gender, at.chosenGenders(member.getSeen())], ['whom_to_meet', sent, ['man'], ['man']], 'it shows the genders that it could not show, before it saves any');
   await go(); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
+});
+test('a page of which all is saved leads on by its own button, also where something that it shows could not be read since: there is nothing on it to look at first', async () => {
+  const world = await on('about_you'), { member, meddle } = world; FILL.about_you(member); let fields = 0;
+  // The gender is the last of the three.
+  meddle.on = (method, path) => { if (method !== 'GET') { if (path === 'profile/fields') fields += 1; return undefined; } return fields === 2 ? 'never' : undefined; };
+  await at.pressAboutYou(member); assert.deepEqual([page(member), text(member), at.lacks('about_you', member.getSeen().held)], ['about_you', OWN.saved_on, true]); world.answers(); const sent = names(world).length;
+  await at.pressOn(member, 'about_you', at.pressAboutYou); assert.deepEqual([page(member), text(member), names(world).length], ['private_questions', null, sent]);
 });
 test('birth details that are refused for a new consent text lead to that text, also where the app did not know where the person is', async () => {
   const world = await on('birth'), { member, glow, meddle } = world; FILL.birth(member); await at.pressBirth(member);
