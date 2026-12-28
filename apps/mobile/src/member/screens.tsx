@@ -54,8 +54,6 @@ function StepPage({ member, seen, frame, page, step, title, lines, spots = [], o
   </MemberPage>;
 }
 
-const labelOf = (catalog: ProfileCatalog | undefined, field: 'gender' | 'looking_for' | Private, id: string) => { const list = catalog?.[field]; return [...list?.values ?? [], ...list?.retired_values ?? []].find(value => value.id === id)?.label ?? ''; };
-const labelsOf = (catalog: ProfileCatalog | undefined, field: 'gender' | Private, ids: readonly string[]) => ids.map(id => labelOf(catalog, field, id)).filter(Boolean).join(', ');
 /** The answers of one list, in the server's order: one of them, or as many as it allows. */
 function Answers({ values, limit, chosen, onChange, disabled, testID }: { values: readonly { id: string; label: string }[]; limit: number | null; chosen: readonly string[]; onChange: (chosen: readonly string[]) => void; disabled: boolean; testID: string }) {
   return values.map(({ id, label }) => {
@@ -101,7 +99,7 @@ function LookingForPage(props: Props) {
   const { member, seen } = props, { held: { catalog }, way } = seen, chosen = press.chosenAnswer(seen);
   return <StepPage {...props} page="looking_for" step={STEPS.looking_for} title={WORDS.looking_for} lines={[catalog && !catalog.looking_for.narrowable ? OWN.looking_for_alone : WORDS.looking_for_text]} choices onGo={() => press.pressLookingFor(member)}>
     {press.answerGone(seen) && <Standing testID="answer-gone">{OWN.gone}</Standing>}
-    <Group><Answers values={(catalog?.looking_for_answers ?? []).map(({ id }) => ({ id, label: labelOf(catalog, 'looking_for', id) }))} limit={1} chosen={chosen === null ? [] : [chosen]} disabled={way.pressing} onChange={([looking_for]) => press.edit(member, { looking_for })} testID="looking-for" /></Group>
+    <Group><Answers values={(catalog?.looking_for_answers ?? []).map(({ id }) => ({ id, label: press.labelsOf(catalog, 'looking_for', [id]) }))} limit={1} chosen={chosen === null ? [] : [chosen]} disabled={way.pressing} onChange={([looking_for]) => press.edit(member, { looking_for })} testID="looking-for" /></Group>
   </StepPage>;
 }
 function AboutYouPage(props: Props) {
@@ -109,7 +107,7 @@ function AboutYouPage(props: Props) {
   return <StepPage {...props} page="about_you" step={STEPS.about_you} title={WORDS.about_you} spots={['name', 'gender']} onGo={() => press.pressAboutYou(member)}>
     <Entry label={WORDS.name} hint={WORDS.name_shows} testID="name" value={press.chosenName(seen)} onChangeText={name => press.edit(member, { name })} editable={!way.pressing} autoCapitalize="words" maxLength={200} said={at(way.said, 'name')} />
     <Group label={WORDS.gender} hint={fields?.gender.shown ? WORDS.name_shows : WORDS.gender_hidden} said={at(way.said, 'gender')}>
-      {left.until ? <><Text style={styles.choiceText}>{labelsOf(catalog, 'gender', gender)}</Text><Text style={styles.small}>{WORDS.again_from(sayMoment(left.until))}</Text></> : <>
+      {left.until ? <><Text style={styles.choiceText}>{press.labelsOf(catalog, 'gender', gender)}</Text><Text style={styles.small}>{WORDS.again_from(sayMoment(left.until))}</Text></> : <>
         {fields?.gender.choose_again && <Standing>{OWN.choose_again}</Standing>}
         <Answers values={catalog?.gender.values ?? []} limit={catalog?.gender.pick_limit ?? null} chosen={gender} disabled={way.pressing} onChange={chosen => press.edit(member, { gender: chosen })} testID="gender" />
         {left.last && <Text style={styles.small} testID="last-change">{WORDS.last_change}</Text>}
@@ -129,7 +127,7 @@ function PrivatePage(props: Props) {
     <View style={styles.group}>
       <Text style={styles.small}>{open ? WORDS.leave_either : WORDS.once_you_agree}</Text>
       <Panel closed={!open}>{askedPrivately(seen).map((field, index) => {
-        const answer = press.privateAnswer(seen, field), { until } = press.changesLeft(held, field), value = answer ? labelsOf(catalog, field, answer) : WORDS.not_answered;
+        const answer = press.privateAnswer(seen, field), { until } = press.changesLeft(held, field), value = answer ? press.labelsOf(catalog, field, answer) : WORDS.not_answered;
         return <Row key={field} first={index === 0} label={QUESTIONS[field]} value={until ? `${value}. ${WORDS.again_from(sayMoment(until))}` : value} disabled={!open || way.pressing} onPress={until ? undefined : () => setAsked(field)} testID={`question-${field}`} />;
       })}</Panel>
     </View>

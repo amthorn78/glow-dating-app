@@ -75,6 +75,8 @@ export class Member {
   #person: object | null = null;
   /** What could not be read, each with why, until it has been read. */
   readonly #unread = new Map<Thing, Trouble>();
+  /** What a change with an answer that did not tell can have moved, and what was not read since: what is held of it can be older than what Glow holds (D5). */
+  readonly #unsure = new Set<Thing>();
   /** The answer to a change that can move who sees the profile did not tell what came of it, and completion was not read since (D3). */
   #untold = false;
   /** The server has said that the session is good. */
@@ -110,7 +112,7 @@ export class Member {
     this.#person = person;
     this.#opened = this.#asked = this.#untold = false;
     this.#turn = Promise.resolve();
-    this.#unread.clear(); this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
+    this.#unread.clear(); this.#unsure.clear(); this.#unanswered.clear(); this.#last.clear(); this.#adding.clear();
     this.#waiting?.stop(); this.#waiting = null;
     this.#show({ ...EMPTY, way: newWay() });
   }
@@ -145,6 +147,11 @@ export class Member {
   /** Reads what a page shows beside that. */
   read(...things: Thing[]): Promise<Reading> { return this.#reading(this.#person, things); }
   #reading(from: object | null, things: readonly Thing[]): Promise<Reading> { return this.#inTurn(from, person => this.#told(person, () => this.#read(person, things, 'person')), 'signed_out'); }
+
+  /** Whether any of these can be older than what Glow holds, since a change whose answer did not tell. */
+  doubts(...things: Thing[]): boolean { return things.some(thing => this.#unsure.has(thing)); }
+  /** Reads again all that can be, and says whether these are sure by then. With none in doubt it asks nothing. */
+  async sure(...things: Thing[]): Promise<boolean> { if (this.doubts(...things)) await this.read(...this.#unsure); return !this.doubts(...things); }
 
   async #whole(person: object, first: readonly Thing[], by: 'app' | 'person'): Promise<Reading> {
     return this.#told(person, async () => {
@@ -185,7 +192,7 @@ export class Member {
     }
     if (this.#person !== person) return 'signed_out';
     if (read.completion) this.#untold = false;
-    for (const thing of Object.keys(read) as Thing[]) this.#unread.delete(thing);
+    for (const thing of Object.keys(read) as Thing[]) { this.#unread.delete(thing); this.#unsure.delete(thing); }
     for (const [thing, why] of failed) { this.#unread.delete(thing); this.#unread.set(thing, why); }
     const held = Object.fromEntries(Object.entries(now()).filter(([thing]) => !(moved && things.includes(thing as Thing) && failed.has(thing as Thing) && !(thing in read)))) as Held;
     const { photos } = held, { pictures } = this.#state;
@@ -290,6 +297,7 @@ export class Member {
       // What came of it is not known, so the same command stays the one to send.
       if ((answer.kind === 'data' && (rule.fits?.(answer.data) === false || this.#another(rule.answers, answer.data))) || (answer.kind !== 'data' && (answer.kind !== 'refused' || answer.code === 'provider_unavailable'))) {
         this.#unanswered.set(slot, { ...command, unsure: true });
+        for (const thing of [...(rule.answers ? [rule.answers] : rule.needs), ...rule.moves]) this.#unsure.add(thing);
         await this.#ask(person, rule);
         return { outcome: left() ? SIGNED_OUT : { kind: answer.kind === 'no_answer' ? 'unknown' : answer.kind === 'refused' ? 'unavailable' : 'fault' } };
       }

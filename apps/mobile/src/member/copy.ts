@@ -88,6 +88,7 @@ export const OWN = {
   genders_off: 'Glow does not offer a choice of genders any more, so this page now saves Everyone. Check it, then press Continue.',
   ages_wrong: 'Those ages do not fit. Use ages from 18 to 150, with the lower one first.',
   in_the_way: (field: Field, why: 'not_narrowable' | 'retired_value' | 'consent') => `Your earlier choice of who you see by ${SETS[field]} stands in the way, because ${why === 'not_narrowable' ? 'Glow does not offer that choice any more' : why === 'retired_value' ? 'part of it is no longer offered' : 'the consent text for it has changed'}. Nothing is saved until you put it right.`,
+  held_ages: (from: number, to: number | null) => to === null ? `ages from ${from}` : `ages from ${from} to ${to}`, held_set: (field: Field, choices: string) => `who you see by ${SETS[field]}, ${choices}`,
   back_to_everyone: (field: Field) => `See everyone by ${SETS[field]}`, put_back: (field: Field) => `You will see everyone by ${SETS[field]} once you press Continue.`, read_text: 'Read the new text',
   // -- step 5
   says_time: (time: string) => `That is ${time}. Check it before you go on.`, time_unclear: 'Glow cannot read that as a time. Write the hour and the minutes, with AM or PM.', place_missing: 'The place is missing. Enter the city or town where you were born.', place_long: 'That place is too long. Use up to 200 characters.',

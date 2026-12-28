@@ -3,7 +3,7 @@ import type { SelectionResult } from '../media/picker-core.ts';
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
-import { ALL, FIELDS, NOT_STATED, privateConsentHolds, type Field, type Held, type PRIVATE_FIELDS, type Thing } from './held.ts';
+import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import type { Member, SeenState, Trouble } from './member.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
@@ -69,6 +69,22 @@ export function back(member: Member): boolean {
 /** To a page that a page of step 5 opens. */
 export function open(member: Member, at: 'change_date' | 'time_help'): void { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at, said: null }); }
 
+/**
+ * After an answer that did not tell, what the page takes for held can be older than what Glow holds (D5). So before a press goes on, or
+ * says something, because of what is held, that is read again. What is to be said if it could not be read, or if Glow holds something
+ * else than it did and than is asked for; null where the press can go by what is held now. With nothing in doubt nothing is asked.
+ */
+async function unsettled(member: Member, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[]): Promise<Said | null> {
+  if (!member.doubts(...things)) return none;
+  const was = stands(member.getSeen().held);
+  if (!await member.sure(...things)) return wrong(OWN.unread);
+  const same = (one: unknown, two: unknown) => JSON.stringify(one ?? null) === JSON.stringify(two ?? null);
+  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : wrong(`${OWN.changed}${nowHolds(holds())}`);
+}
+const nowHolds = (held: readonly string[]): string => held.length > 0 ? ` ${OWN.now_holds(held.join(', '))}` : '';
+/** The labels of these choices, also of one that is no longer offered. */
+export const labelsOf = (catalog: Held['catalog'], field: Field, ids: readonly string[]): string => { const list = catalog?.[field], all = [...list?.values ?? [], ...list?.retired_values ?? []]; return ids.map(id => all.find(value => value.id === id)?.label ?? '').filter(Boolean).join(', '); };
+
 // -- What a page needs ---------------------------------------------------------------------------
 
 /** What each page shows, and so reads before it shows it. */
@@ -95,7 +111,13 @@ export const correctionsLeft = ({ limits }: Held): number | null => limits?.birt
 async function giveDate(member: Member, seen: SeenState, typed: string | undefined, forget: 'date' | 'new_date', view: 'date' | 'birth'): Promise<Said | null> {
   const read = readDate(typed ?? ''), { of } = seen.way;
   if (read.kind !== 'read') return wrong(DATE_WRONG[read.kind], 'date');
-  if (seen.held.age?.birth_date === read.value) return wrong(OWN.same_date, 'date');
+  if (seen.held.age?.birth_date === read.value) {
+    if (!await member.sure('age')) return wrong(OWN.unread);
+    const held = member.getSeen().held.age?.birth_date;
+    if (held === read.value) return wrong(OWN.same_date, 'date');
+    // An earlier press has changed it after all, or somebody else has: step 5 has the date that is held now, as text.
+    if (held) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return wrong(OWN.date_changed(sayDate(held))); }
+  }
   const outcome = await member.save({ do: 'adult_check', birth_date: read.value });
   const now = member.getSeen().held.age?.birth_date;
   // What is held by now tells more than an answer that was lost.
@@ -114,7 +136,11 @@ async function giveDate(member: Member, seen: SeenState, typed: string | undefin
   }
 }
 type Unsaved = Parameters<typeof wordsFor>[0];
-export const pressDate = (member: Member) => press(member, seen => seen.held.age?.birth_date ? goOn(member, seen.way.of, 'date') : giveDate(member, seen, seen.way.typed.date, 'date', 'date'));
+export const pressDate = (member: Member) => press(member, async seen => {
+  if (!seen.held.age?.birth_date) return giveDate(member, seen, seen.way.typed.date, 'date', 'date');
+  const date = (held: Held) => held.age?.birth_date;
+  return await unsettled(member, ['age'], held => [[date(held), date(seen.held)]], () => { const now = date(member.getSeen().held); return now ? [sayDate(now)] : []; }) ?? goOn(member, seen.way.of, 'date');
+});
 /** From the page after a date under 18, back to an empty form. */
 export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, said: null, typed: without(way.typed, 'date', 'new_date') }); };
 export const pressNewDate = (member: Member) => press(member, seen => giveDate(member, seen, seen.way.typed.new_date, 'new_date', 'birth'));
@@ -127,7 +153,8 @@ export const newText = ({ held: { consent, catalog }, way: { typed } }: Pick<See
 export const tick = (member: Member) => { const seen = member.getSeen(); edit(member, { agreed: agreed(seen) ? undefined : seen.held.catalog?.consents.onboarding.policy_version }); };
 export const pressConsent = (member: Member) => press(member, async seen => {
   const { way: { of, typed }, held } = seen;
-  if (consentHeld(held)) return goOn(member, of, 'consent', ['agreed']);
+  if (consentHeld(held) || !agreed(seen)) { const said = await unsettled(member, ['consent'], now => [[consentHeld(now), consentHeld(held)]], () => []); if (said) return said; }
+  if (consentHeld(member.getSeen().held)) return goOn(member, of, 'consent', ['agreed']);
   if (!agreed(seen)) return wrong(WORDS.consent_missing, 'agree');
   const outcome = await member.save({ do: 'consent', decision: 'accepted', policy_version: typed.agreed! });
   if (outcome.kind === 'signed_out') return none;
@@ -146,10 +173,14 @@ export function chosenAnswer(seen: Pick<SeenState, 'held' | 'way'>): string | nu
 /** Whether an answer that the person gave is no longer among those that Glow offers. */
 export const answerGone = ({ held: { catalog }, way }: Pick<SeenState, 'held' | 'way'>): boolean => { const last = way.typed.looking_for ?? way.looking_for; return !!catalog && typeof last === 'string' && !catalog.looking_for_answers.some(({ id }) => id === last); };
 /** Nothing is sent: the answer waits for step 3 (D11). */
-export const pressLookingFor = (member: Member) => press(member, seen => {
+export const pressLookingFor = (member: Member) => press(member, async seen => {
   const answer = chosenAnswer(seen);
-  return answer === null ? wrong(answerGone(seen) ? OWN.gone : WORDS.nothing_chosen) : goOn(member, seen.way.of, 'looking_for', ['looking_for'], { looking_for: answer === mainAnswer(seen.held) ? null : answer });
+  if (answer === null) return wrong(answerGone(seen) ? OWN.gone : WORDS.nothing_chosen);
+  if (answer === mainAnswer(seen.held)) { const said = await unsettled(member, ['fields'], held => [[mainAnswer(held), answer]], () => holdsFor(member.getSeen().held, ['looking_for'])); if (said) return said; }
+  return goOn(member, seen.way.of, 'looking_for', ['looking_for'], { looking_for: answer === mainAnswer(member.getSeen().held) ? null : answer });
 });
+/** What Glow holds of these fields, in words. */
+const holdsFor = ({ fields, catalog }: Held, names: readonly Field[]): string[] => names.map(name => labelsOf(catalog, name, fields?.[name].value_ids ?? [])).filter(Boolean);
 
 // -- Step 3 --------------------------------------------------------------------------------------
 
@@ -171,6 +202,8 @@ const savedAlready = (done: readonly Change[]): string => {
 };
 const NEXT = (outcome: Outcome) => outcome.kind === 'limit' && outcome.next ? ` ${WORDS.again_from(sayMoment(outcome.next))}` : '';
 
+/** Whether what is held says what came of a press: after `unread` it is older than the press (DM-139, BZ4). */
+const tells = ({ kind }: Outcome): boolean => kind !== 'unread';
 /** Whether these fields are held as they were asked for, so that a lost answer needs no words. */
 const same = ({ profile, fields }: Held, asked: Partial<Record<Field, readonly string[]>> & { profile?: string }): boolean => (asked.profile === undefined || asked.profile === profile?.display_name) && FIELDS.every(field => asked[field] === undefined || JSON.stringify(asked[field]) === JSON.stringify(fields?.[field].value_ids));
 export const pressAboutYou = (member: Member) => press(member, async seen => {
@@ -180,10 +213,9 @@ export const pressAboutYou = (member: Member) => press(member, async seen => {
   if (gender.length === 0) return wrong(seen.held.fields?.gender.choose_again ? OWN.choose_again : OWN.no_gender_of_yours, 'gender');
   const outcome = await member.saveAboutYou({ display_name: name, looking_for, gender }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
-  if (outcome.kind === 'saved' || same(member.getSeen().held, { profile: name, looking_for, gender })) return savedOn(member, of, 'about_you', ['name', 'gender', 'looking_for'], { looking_for: null });
-  const { held } = member.getSeen(), now = held.profile?.display_name, theirs = held.fields?.gender.value_ids ?? [];
-  const other = outcome.kind !== 'changed' ? [] : [...(now && now !== name ? [now] : []), ...(theirs.join() !== gender.join() ? theirs.map(id => held.catalog?.gender.values.find(value => value.id === id)?.label ?? '').filter(Boolean) : [])];
-  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${other.length > 0 ? ` ${OWN.now_holds(other.join(', '))}` : ''}${savedAlready(done)}`);
+  if (outcome.kind === 'saved' || (tells(outcome) && same(member.getSeen().held, { profile: name, looking_for, gender }))) return savedOn(member, of, 'about_you', ['name', 'gender', 'looking_for'], { looking_for: null });
+  const { held } = member.getSeen(), now = held.profile?.display_name, theirs = ([['looking_for', looking_for], ['gender', gender]] as const).filter(([field, asked]) => held.fields?.[field].value_ids.join() !== asked.join());
+  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds([...(now && now !== name ? [now] : []), ...holdsFor(held, theirs.map(([field]) => field))]) : ''}${savedAlready(done)}`);
 });
 
 /** The answer that stands beside a private question: what was chosen now, or else what is held. Null for one that is open. */
@@ -191,6 +223,11 @@ export function privateAnswer({ held, way }: Pick<SeenState, 'held' | 'way'>, fi
   const chosen = changesLeft(held, field).until === null ? way.typed[field] : undefined, values = live(held, field, chosen === undefined ? held.fields?.[field].value_ids ?? [] : chosen ?? []);
   return values.length > 0 ? values : null;
 }
+/** What Glow holds of a private answer, in words, where the page shows another one in its place. */
+const privateNow = (seen: Pick<SeenState, 'held' | 'way'>, field: Private): string[] => {
+  const held = seen.held.fields?.[field].value_ids ?? [NOT_STATED];
+  return JSON.stringify(privateAnswer(seen, field) ?? [NOT_STATED]) === JSON.stringify(held) ? [] : [`${WORDS[field]}: ${labelsOf(seen.held.catalog, field, held) || WORDS.not_answered}`];
+};
 /** The box of the second consent: ticked for this very text, or given for it before. */
 export const agreedPrivately = ({ held, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => privateConsentHolds(held) || (!!held.catalog && typed.agreed_private === held.catalog.consents.sensitive_profile.policy_version);
 export const tickPrivate = (member: Member) => { const seen = member.getSeen(); edit(member, { agreed_private: agreedPrivately(seen) ? undefined : seen.held.catalog?.consents.sensitive_profile.policy_version }); };
@@ -198,8 +235,11 @@ export const newPrivateText = ({ held: { sensitive, catalog }, way: { typed } }:
 const PRIVATE_FORM: (keyof Typed)[] = ['agreed_private', 'orientation', 'relationship_status'];
 /** Nothing goes out, whatever was ticked or chosen, and it is forgotten (the standard, 4.2). */
 export const skipPrivate = (member: Member) => press(member, ({ way }) => goOn(member, way.of, 'private_questions', PRIVATE_FORM, { passed: true }));
-export const pressPrivate = (member: Member) => press(member, async seen => {
-  const { held, way } = seen, answers: Partial<Record<Private, readonly string[]>> = {}, done: Change[] = [];
+export const pressPrivate = (member: Member) => press(member, async before => {
+  const asked = (field: Private) => before.way.typed[field] === undefined ? before.held.fields?.[field].value_ids : before.way.typed[field] ?? [NOT_STATED];
+  const said = await unsettled(member, ['sensitive', 'fields'], now => [[privateConsentHolds(now), agreedPrivately(before)], ...PRIVATE_FIELDS.map(field => [now.fields?.[field].value_ids, asked(field)] as const)], () => PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field)));
+  if (said) return said;
+  const seen = member.getSeen(), { held, way } = seen, answers: Partial<Record<Private, readonly string[]>> = {}, done: Change[] = [];
   for (const field of askedPrivately(seen)) {
     if (way.typed[field] === undefined || changesLeft(held, field).until !== null) continue;
     const answer = privateAnswer(seen, field), was = held.fields?.[field].value_ids ?? [NOT_STATED];
@@ -213,8 +253,8 @@ export const pressPrivate = (member: Member) => press(member, async seen => {
   if (!agreedPrivately(seen)) return wrong(WORDS.consent_missing, 'agree');
   const outcome = await member.savePrivateAnswers({ policy_version: privateConsentHolds(held) ? null : held.catalog!.consents.sensitive_profile.policy_version, ...answers }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
-  if (outcome.kind === 'saved' || (privateConsentHolds(member.getSeen().held) && same(member.getSeen().held, answers))) return savedOn(member, way.of, 'private_questions', PRIVATE_FORM, { passed: true });
-  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
+  if (outcome.kind === 'saved' || (tells(outcome) && privateConsentHolds(member.getSeen().held) && same(member.getSeen().held, answers))) return savedOn(member, way.of, 'private_questions', PRIVATE_FORM, { passed: true });
+  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds(PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field))) : ''}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
 });
 
 // -- Step 4 --------------------------------------------------------------------------------------
@@ -245,6 +285,15 @@ export const readPrivateText = (member: Member) => { const { way } = member.getS
 export const putBack = (member: Member, field: Field) => { const { typed } = member.getSeen().way; edit(member, { everyone: [...new Set([...typed.everyone ?? [], field])] }); };
 /** A held choice of genders with one that Glow no longer offers (D12). */
 const gone = ({ held }: Pick<SeenState, 'held'>): boolean => held.catalog?.gender.narrowable === true && (heldSets(held)?.gender ?? []).some(id => id !== ALL && live(held, 'gender', [id]).length === 0);
+/** What Glow holds of step 4, in words, wherever the page shows the person's own choice in its place. */
+function whomNow(seen: Pick<SeenState, 'held' | 'way'>): string[] {
+  const { held: { filters, catalog }, way: { typed } } = seen, sets = heldSets(seen.held), ages = chosenAges(seen), said = (field: Field) => sets![field].includes(ALL) ? WORDS.everyone : labelsOf(catalog, field, sets![field]);
+  return [
+    ...(filters && (readAge(ages.from) !== filters.minimum_age || readAge(ages.to) !== filters.maximum_age) ? [OWN.held_ages(filters.minimum_age, filters.maximum_age)] : []),
+    ...(sets && [...chosenGenders(seen)].sort().join() !== [...sets.gender].sort().join() ? [said('gender')] : []),
+    ...(sets ? typed.everyone ?? [] : []).filter(field => !sets![field].includes(ALL)).map(field => OWN.held_set(field, said(field))),
+  ];
+}
 const metAs = ({ held }: SeenState, minimum_age: number, maximum_age: number | null, genders: readonly string[]): boolean => held.start?.show_me_saved === true && held.filters?.minimum_age === minimum_age && held.filters.maximum_age === maximum_age && [...heldSets(held)?.gender ?? []].sort().join() === [...genders].sort().join();
 export const pressWhomToMeet = (member: Member) => press(member, async seen => {
   const { of, typed } = seen.way, genders = chosenGenders(seen), ages = chosenAges(seen), minimum_age = readAge(ages.from), maximum_age = readAge(ages.to), done: Change[] = [];
@@ -256,9 +305,9 @@ export const pressWhomToMeet = (member: Member) => press(member, async seen => {
   if (way) return wrong(OWN.in_the_way(way.field, way.why));
   const outcome = await member.saveWhomToMeet({ minimum_age, maximum_age, genders, everyone: typed.everyone ?? [] }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
-  if (outcome.kind === 'saved' || metAs(member.getSeen(), minimum_age, maximum_age, genders)) return savedOn(member, of, 'whom_to_meet', ['genders', 'from', 'to', 'everyone']);
+  if (outcome.kind === 'saved' || (tells(outcome) && metAs(member.getSeen(), minimum_age, maximum_age, genders))) return savedOn(member, of, 'whom_to_meet', ['genders', 'from', 'to', 'everyone']);
   const [stands] = outcome.kind === 'in_the_way' ? outcome.sets : [];
-  return wrong(`${!stands ? wordsFor(outcome) : stands.field === 'gender' ? stands.why === 'retired_value' ? OWN.gone : OWN.genders_off : OWN.in_the_way(stands.field, stands.why)}${savedAlready(done)}`, stands?.field === 'gender' ? 'genders' : undefined);
+  return wrong(`${!stands ? wordsFor(outcome) : stands.field === 'gender' ? stands.why === 'retired_value' ? OWN.gone : OWN.genders_off : OWN.in_the_way(stands.field, stands.why)}${outcome.kind === 'changed' ? nowHolds(whomNow(member.getSeen())) : ''}${savedAlready(done)}`, stands?.field === 'gender' ? 'genders' : undefined);
 });
 
 // -- Step 5 --------------------------------------------------------------------------------------
@@ -294,9 +343,21 @@ export function aboutTheDate(held: Held): string {
 export const heldDateLine = (held: Held): string => correctionsLeft(held) === 0 ? OWN.date_held : OWN.date_held_change;
 export const leftInWords = (left: number): string => left === 1 ? WORDS.one_left : OWN.many_left(left);
 
+/** Whether what stands on the page is what is held, on the date that is held. */
+function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
+  const { birth, age } = seen.held, { time, precision, place } = chosenBirth(seen), read = readTime(time);
+  return !!birth && read.kind === 'read' && birth.input.local_time === read.value && birth.input.time_precision === precision && birth.input.place_label.normalize('NFC').trim() === place.normalize('NFC').trim() && birth.input.birth_date === age?.birth_date;
+}
+/** The three as Glow holds them, in words. */
+const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
 /** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
-export const pressBirth = (member: Member) => press(member, seen => {
-  const { held, way: { of } } = seen, { age, birth } = held, { time, precision, place } = chosenBirth(seen), read = readTime(time), label = place.normalize('NFC').trim();
+export const pressBirth = (member: Member) => press(member, async before => {
+  // The closed form, and details that stand as they are held, lead on without a save.
+  if (birthClosed(before.held) || sameBirth(before)) {
+    const said = await unsettled(member, ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => birthNow(member.getSeen().held));
+    if (said) return said;
+  }
+  const seen = member.getSeen(), { held, way: { of } } = seen, { age, birth } = held, { time, precision, place } = chosenBirth(seen), read = readTime(time), label = place.normalize('NFC').trim();
   if (birthClosed(held)) return goOn(member, of, 'birth', ['time', 'precision', 'place']);
   // No save while no age state is held (check 3). The page offers none, and this holds to it.
   if (!age?.birth_date || birth === undefined) return wrong(OWN.not_loaded);
@@ -304,10 +365,10 @@ export const pressBirth = (member: Member) => press(member, seen => {
   if (!precision) return wrong(WORDS.nothing_chosen, 'precision');
   if (!label) return wrong(OWN.place_missing, 'place');
   if ([...label].length > 200) return wrong(OWN.place_long, 'place');
-  const same = !!birth && birth.input.local_time === read.value && birth.input.time_precision === precision && birth.input.place_label.normalize('NFC').trim() === label && birth.input.birth_date === age.birth_date;
+  const same = sameBirth(seen);
   // The same six again ask for no other chart, but where Glow could not work one out at all or the date has moved on (`change_limits.py`, `ON_THE_DATE_HELD`).
-  if (same && (birth.resolution === 'pending' || birth.resolution === 'resolved')) return goOn(member, of, 'birth', ['time', 'precision', 'place']);
-  if (same && (birth.resolution === 'ambiguous' || birth.resolution === 'unsupported')) return wrong(WORDS.nothing_changed);
+  if (same && birth && (birth.resolution === 'pending' || birth.resolution === 'resolved')) return goOn(member, of, 'birth', ['time', 'precision', 'place']);
+  if (same && birth && (birth.resolution === 'ambiguous' || birth.resolution === 'unsupported')) return wrong(WORDS.nothing_changed);
   member.note(of, { check: { birth_date: age.birth_date, local_time: read.value, time_precision: precision, place_label: label, change: { do: 'birth_input', local_time: read.value, time_precision: precision, place_label: label } } });
   return none;
 });
@@ -322,7 +383,7 @@ export const saveBirth = (member: Member) => press(member, async seen => {
   member.note(of, { check: null });
   const { birth, age } = member.getSeen().held, asked = check.change, stands = !!birth && birth.resolution !== 'missing' && birth.input.birth_date === age?.birth_date && birth.input.birth_date === check.birth_date && birth.input.local_time === asked.local_time && birth.input.time_precision === asked.time_precision && birth.input.place_label === asked.place_label;
   // What is held by now tells more than an answer that was lost.
-  if (outcome.kind !== 'signed_out' && stands) return savedOn(member, of, 'birth', ['time', 'precision', 'place']);
+  if (outcome.kind !== 'signed_out' && stands && !member.doubts('birth')) return savedOn(member, of, 'birth', ['time', 'precision', 'place']);
   switch (outcome.kind) {
     case 'signed_out': return none;
     case 'saved': return savedOn(member, of, 'birth', ['time', 'precision', 'place']);
@@ -340,12 +401,13 @@ export const pressArea = (member: Member, shown: readonly { id: string }[]) => p
   const { of } = seen.way, area_id = chosenArea(seen);
   // Only one that stands on the page is saved: nobody saves what they do not see.
   if (area_id === null || !shown.some(({ id }) => id === area_id)) return wrong(WORDS.no_area, 'area');
-  if (area_id === seen.held.area?.area_id) return goOn(member, of, 'area', ['search', 'area']);
+  // After an answer that did not tell, what is held is no word on what Glow holds.
+  const holds = () => { const name = member.doubts('area') ? null : member.getSeen().held.area?.area_name; return name ? [shownName(name)] : []; };
+  if (area_id === seen.held.area?.area_id) return await unsettled(member, ['area'], ({ area }) => [[area?.area_id, area_id]], holds) ?? goOn(member, of, 'area', ['search', 'area']);
   const outcome = await member.save({ do: 'area', area_id });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || member.getSeen().held.area?.area_id === area_id) return savedOn(member, of, 'area', ['search', 'area']);
-  const other = member.getSeen().held.area?.area_name;
-  return wrong(`${wordsFor(outcome)}${other ? ` ${OWN.now_holds(shownName(other))}` : ''}`, outcome.kind === 'invalid' ? 'area' : undefined);
+  return wrong(`${wordsFor(outcome)}${nowHolds(holds())}`, outcome.kind === 'invalid' ? 'area' : undefined);
 });
 
 // -- Step 7 --------------------------------------------------------------------------------------
@@ -388,7 +450,9 @@ export const removePhoto = (member: Member, asset_id: string) => press(member, a
   member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') });
   return none;
 });
-export const pressPhoto = (member: Member) => press(member, seen => {
+export const pressPhoto = (member: Member) => press(member, async before => {
+  if (!await member.sure('photos')) return wrong(OWN.unread, 'photo');
+  const seen = { ...before, held: member.getSeen().held };
   if (livePhotos(seen.held).some(({ state }) => state === 'quarantined' || state === 'review_pending' || state === 'approved')) return goOn(member, seen.way.of, 'photo', ['photo']);
   return wrong(aboutThePhotos(seen.held) ?? OWN.no_photo, 'photo');
 });
