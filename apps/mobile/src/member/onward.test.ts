@@ -89,6 +89,13 @@ test('a page that cannot show what it stands on reads that by its own button too
   assert.deepEqual([page(member), names(world).length, account.sets.gender, at.chosenGenders(member.getSeen())], ['whom_to_meet', sent, ['man'], ['man']], 'it shows the genders that it could not show, before it saves any');
   await go(); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
 });
+test('a page of which all is saved leads on by its own button, also where something that it shows could not be read since: there is nothing on it to look at first', async () => {
+  const world = await on('about_you'), { member, meddle } = world; FILL.about_you(member); let fields = 0;
+  // The gender is the last of the three.
+  meddle.on = (method, path) => { if (method !== 'GET') { if (path === 'profile/fields') fields += 1; return undefined; } return fields === 2 ? 'never' : undefined; };
+  await at.pressAboutYou(member); assert.deepEqual([page(member), text(member), at.lacks('about_you', member.getSeen().held)], ['about_you', OWN.saved_on, true]); world.answers(); const sent = names(world).length;
+  await at.pressOn(member, 'about_you', at.pressAboutYou); assert.deepEqual([page(member), text(member), names(world).length], ['private_questions', null, sent]);
+});
 test('birth details that are refused for a new consent text lead to that text, also where the app did not know where the person is', async () => {
   const world = await on('birth'), { member, glow, meddle } = world; FILL.birth(member); await at.pressBirth(member);
   // What an earlier press moved could not be read again, and so what says where the person is is not all there.
