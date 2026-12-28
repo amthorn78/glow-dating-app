@@ -140,7 +140,9 @@ const DATE_WRONG = { nothing: OWN.date_missing, unclear: OWN.date_unclear, no_su
 /** How many corrections are left, or null where the number could not be read. */
 export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;
 
-async function giveDate(member: Member, saves: Saves, seen: SeenState, typed: string | undefined, forget: 'date' | 'new_date', view: 'date' | 'birth'): Promise<Said | null> {
+/** Step 5 names the date that Glow holds. */
+const datedAnew = (now: string): Named => ({ ...wrong(OWN.date_changed(sayDate(now))), view: 'date' });
+async function giveDate(member: Member, saves: Saves, seen: SeenState, typed: string | undefined, forget: 'date' | 'new_date', view: 'date' | 'birth'): Promise<Named | null> {
   const read = readDate(typed ?? ''), { of } = seen.way;
   if (read.kind !== 'read') return wrong(DATE_WRONG[read.kind], 'date');
   if (seen.held.age?.birth_date === read.value) {
@@ -148,7 +150,7 @@ async function giveDate(member: Member, saves: Saves, seen: SeenState, typed: st
     const held = member.getSeen().held.age?.birth_date;
     if (held === read.value) return wrong(OWN.same_date, 'date');
     // An earlier press has changed it after all, or somebody else has: step 5 has the date that is held now, as text.
-    if (held) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return wrong(OWN.date_changed(sayDate(held))); }
+    if (held) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return datedAnew(held); }
   }
   const outcome = await saves.save({ do: 'adult_check', birth_date: read.value });
   const now = member.getSeen().held.age?.birth_date;
@@ -156,13 +158,13 @@ async function giveDate(member: Member, saves: Saves, seen: SeenState, typed: st
   switch (now === read.value ? 'saved' : outcome.kind) {
     case 'signed_out': return none;
     // After another date the details are asked for once more, on step 5's own page.
-    case 'saved': if (view === 'date') return leadOn(member, of, view, 'saved'); member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return none;
+    case 'saved': if (view === 'date') return leadOn(member, of, view, 'saved'); member.settled(of, ...SAVES.date); member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return none;
     // Glow did not keep the date, and neither does the app: the way back leads to an empty form (D9).
     case 'not_allowed': member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'under_18' }); return none;
     case 'invalid': return wrong(wordsFor(outcome as Unsaved), 'date');
     case 'limit': return wrong(OWN.limit);
     // Step 5 has the date that is held now, as text. A second press would take another correction.
-    case 'changed': if (view === 'birth' && now) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return wrong(OWN.date_changed(sayDate(now))); }
+    case 'changed': if (view === 'birth' && now) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return datedAnew(now); }
     // falls through
     default: return wrong(wordsFor(outcome as Unsaved));
   }

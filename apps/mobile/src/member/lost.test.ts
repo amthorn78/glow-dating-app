@@ -79,6 +79,16 @@ test('what they are looking for was lost at step 3, another phone chooses anew, 
   await at.pressLookingFor(member); await at.pressAboutYou(member); assert.deepEqual([text(member), account.fields.looking_for!.value_ids], [null, ['friendship']]); assert.notEqual(page(member), 'about_you');
 });
 
+test('another birth date was lost, where the setting gives more than one correction: once step 5 has named the date that Glow holds, or has come with the new one held, the lost command is over, and the same date typed once more later is saved without a stop', async () => {
+  for (const settled of ['held', 'named'] as const) {
+    const world = await on('area'), { member, account } = world, born = (birth_date: string) => { account.age = { version: account.age.version + 1, birth_date }; account.birth!.resolution = 'missing'; }, change = async (date: string) => { await member.read('age', 'limits'); at.open(member, 'change_date'); at.edit(member, { new_date: date }); await at.pressNewDate(member); };
+    account.corrections = 3; backTo(member, 'birth'); await member.read('limits', 'age'); world.lose('eligibility/adult', settled === 'named'); await change('March 3, 1994'); world.answers();
+    if (settled === 'held') { assert.deepEqual([page(member), text(member), account.age.birth_date], ['birth', null, '1994-03-03']); born('1994-03-04'); }
+    else { born('1994-03-04'); at.edit(member, { new_date: 'March 2, 1994' }); await at.pressNewDate(member); assert.deepEqual([page(member), text(member)], ['birth', OWN.date_changed('March 4, 1994')]); }
+    await change('March 3, 1994'); assert.deepEqual([page(member), text(member), account.age.birth_date], ['birth', null, '1994-03-03'], settled);
+  }
+});
+
 // -- What stays the same command -------------------------------------------------------------------
 
 /** The keys of the commands of one kind, as they went. */
