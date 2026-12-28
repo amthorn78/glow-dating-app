@@ -41,11 +41,11 @@ function useRead(member: Member, page: PageName): boolean {
   return read;
 }
 /** One page of a step, in each of its states: waiting while it is read, an error where that failed, and ready. `spots` are the parts that say by themselves what is said about them. */
-function StepPage({ member, seen, frame, page, step, title, lines, spots = [], onGo, label, choices = false, wide, aside, always, children }: PropsWithChildren<Props & { page: PageName; step: number; title: string; lines?: readonly string[]; spots?: readonly Spot[]; onGo?: () => Promise<void>; label?: string; choices?: boolean; wide?: boolean; aside?: ReactNode; /** Beside the page, whatever its state. */ always?: ReactNode }>) {
+function StepPage({ member, seen, frame, page, step, title, lines, spots = [], onGo, label, choices = false, wide, aside, always, children }: PropsWithChildren<Props & { page: PageName; step: number; title: string; lines?: readonly string[]; spots?: readonly Spot[]; onGo?: (member: Member) => Promise<void>; label?: string; choices?: boolean; wide?: boolean; aside?: ReactNode; /** Beside the page, whatever its state. */ always?: ReactNode }>) {
   const read = useRead(member, page), { way, held, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, again = () => void press.askAgain(member);
   const goesBack = before(page, seen) !== null;
   return <MemberPage name={page.replaceAll('_', '-')} step={step} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} aside={aside}
-    buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void onGo())} label={label} busy={way.pressing} closed={!ready} />}>
+    buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void press.pressOn(member, page, onGo))} label={label} busy={way.pressing} closed={!read} />}>
     {!ready ? <NotYet failed={read && lacking} choices={choices} busy={way.pressing} onAgain={again} /> : <>
       {children}
       {trouble && <View style={styles.group} testID="page-old"><Standing>{OWN.old}</Standing><Button label={WORDS.try_again} secondary disabled={way.pressing} onPress={again} testID="ask-again" /></View>}
@@ -68,7 +68,7 @@ function Answers({ values, limit, chosen, onChange, disabled, testID }: { values
 function DatePage(props: Props) {
   const { member, seen, frame } = props, { held, way } = seen, given = held.age?.birth_date;
   if (noDateLeft(held)) return <MemberPage name="no-date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.no_date]} frame={frame} said={way.said} signOutFirst />;
-  return <StepPage {...props} page="date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.adults_text]} spots={['date']} onGo={() => press.pressDate(member)}>
+  return <StepPage {...props} page="date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.adults_text]} spots={['date']} onGo={press.pressDate}>
     {given ? <View style={styles.fieldGroup}><Fact label={WORDS.birth_date} testID="birth-date">{sayDate(given)}</Fact><Under>{press.heldDateLine(held)}</Under></View> : <>
       {(held.age?.version ?? 1) > 1 && <Standing>{OWN.date_again}</Standing>}
       <Entry label={WORDS.birth_date} hint={OWN.date_hint} testID="date" value={way.typed.date ?? ''} onChangeText={date => press.edit(member, { date })} editable={!way.pressing} reads={press.dateLine(way.typed.date, Date.now())} said={at(way.said, 'date')} maxLength={40} onSubmitEditing={() => void press.pressDate(member)} />
@@ -86,7 +86,7 @@ function Under18Page({ member, seen, frame }: Props) {
 }
 function ConsentPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, given = press.consentHeld(held), text = held.catalog?.consents.onboarding.text;
-  return <StepPage {...props} page="consent" step={STEPS.age_and_consent} title={WORDS.consent} wide lines={[WORDS.consent_text]} spots={['agree']} onGo={() => press.pressConsent(member)}>
+  return <StepPage {...props} page="consent" step={STEPS.age_and_consent} title={WORDS.consent} wide lines={[WORDS.consent_text]} spots={['agree']} onGo={press.pressConsent}>
     {!given && press.newText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${WORDS.consent_changed_text}`}</Standing>}
     {text && <ConsentText>{text}</ConsentText>}
     {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Group said={at(way.said, 'agree')}><Checkbox text={WORDS.agree} checked={press.agreed(seen)} edged disabled={way.pressing} onPress={() => press.tick(member)} testID="agree" /></Group>}
@@ -97,14 +97,14 @@ function ConsentPage(props: Props) {
 
 function LookingForPage(props: Props) {
   const { member, seen } = props, { held: { catalog }, way } = seen, chosen = press.chosenAnswer(seen);
-  return <StepPage {...props} page="looking_for" step={STEPS.looking_for} title={WORDS.looking_for} lines={[catalog && !catalog.looking_for.narrowable ? OWN.looking_for_alone : WORDS.looking_for_text]} choices onGo={() => press.pressLookingFor(member)}>
+  return <StepPage {...props} page="looking_for" step={STEPS.looking_for} title={WORDS.looking_for} lines={[catalog && !catalog.looking_for.narrowable ? OWN.looking_for_alone : WORDS.looking_for_text]} choices onGo={press.pressLookingFor}>
     {press.answerGone(seen) && <Standing testID="answer-gone">{OWN.gone}</Standing>}
     <Group><Answers values={(catalog?.looking_for_answers ?? []).map(({ id }) => ({ id, label: press.labelsOf(catalog, 'looking_for', [id]) }))} limit={1} chosen={chosen === null ? [] : [chosen]} disabled={way.pressing} onChange={([looking_for]) => press.edit(member, { looking_for })} testID="looking-for" /></Group>
   </StepPage>;
 }
 function AboutYouPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { catalog, fields } = held, left = press.changesLeft(held, 'gender'), gender = press.chosenGender(seen);
-  return <StepPage {...props} page="about_you" step={STEPS.about_you} title={WORDS.about_you} spots={['name', 'gender']} onGo={() => press.pressAboutYou(member)}>
+  return <StepPage {...props} page="about_you" step={STEPS.about_you} title={WORDS.about_you} spots={['name', 'gender']} onGo={press.pressAboutYou}>
     <Entry label={WORDS.name} hint={WORDS.name_shows} testID="name" value={press.chosenName(seen)} onChangeText={name => press.edit(member, { name })} editable={!way.pressing} autoCapitalize="words" maxLength={200} said={at(way.said, 'name')} />
     <Group label={WORDS.gender} hint={fields?.gender.shown ? WORDS.name_shows : WORDS.gender_hidden} said={at(way.said, 'gender')}>
       {left.until ? <><Text style={styles.choiceText}>{press.labelsOf(catalog, 'gender', gender)}</Text><Text style={styles.small}>{WORDS.again_from(sayMoment(left.until))}</Text></> : <>
@@ -118,7 +118,7 @@ function AboutYouPage(props: Props) {
 const QUESTIONS = { orientation: WORDS.orientation, relationship_status: WORDS.relationship_status } as const;
 function PrivatePage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { catalog } = held, given = privateConsentHolds(held), open = press.agreedPrivately(seen), [asked, setAsked] = useState<Private | null>(null);
-  return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[WORDS.private_text]} spots={['agree']} onGo={() => press.pressPrivate(member)}
+  return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[WORDS.private_text]} spots={['agree']} onGo={press.pressPrivate}
     aside={<Button label={WORDS.skip} secondary disabled={way.pressing} onPress={() => void press.skipPrivate(member)} testID="skip" />}
     always={asked && <Question key={asked} member={member} seen={seen} field={asked} onDone={() => setAsked(null)} />}>
     {!given && press.newPrivateText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${OWN.consent_first}`}</Standing>}
@@ -152,7 +152,7 @@ const bothWays = (catalog: ProfileCatalog | undefined) => catalog?.age_range.dir
 function WhomPage(props: Props) {
   const { member, seen } = props, { held: { catalog }, way } = seen, chosen = press.chosenGenders(seen), ages = press.chosenAges(seen), off = catalog?.gender.narrowable === false, back = way.typed.everyone ?? [];
   const age = (label: string, name: 'from' | 'to', placeholder?: string) => <View style={own.age}><Entry label={label} testID={`age-${name}`} value={ages[name]} placeholder={placeholder} onChangeText={text => press.edit(member, { [name]: text })} editable={!way.pressing} inputMode="numeric" maxLength={3} /></View>;
-  return <StepPage {...props} page="whom_to_meet" step={STEPS.whom_to_meet} title={WORDS.whom} lines={[off ? OWN.whom_ages : WORDS.whom_text]} spots={['genders', 'ages']} choices onGo={() => press.pressWhomToMeet(member)}>
+  return <StepPage {...props} page="whom_to_meet" step={STEPS.whom_to_meet} title={WORDS.whom} lines={[off ? OWN.whom_ages : WORDS.whom_text]} spots={['genders', 'ages']} choices onGo={press.pressWhomToMeet}>
     {press.gendersOff(seen) && way.said?.at !== 'genders' && <Standing testID="genders-off">{OWN.genders_off}</Standing>}
     {off ? <Group said={at(way.said, 'genders')} /> : <Group label={WORDS.genders} said={at(way.said, 'genders')}>
       {[{ id: ALL, label: WORDS.everyone }, ...catalog?.gender.values ?? []].map(({ id, label }) => <Checkbox key={id} text={label} checked={chosen.includes(id)} edged disabled={way.pressing} onPress={() => press.chooseGender(member, id)} testID={`genders-${id}`} />)}
@@ -174,7 +174,7 @@ function BirthPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { age, birth } = held, { time, precision, place } = press.chosenBirth(seen), left = press.correctionsLeft(held), closed = press.birthClosed(held);
   const state = birth?.resolution, title = closed || !birth || state === 'pending' || state === 'resolved' ? { title: WORDS.birth, lines: [WORDS.birth_text] } : state === 'missing' ? { title: WORDS.once_more, lines: [WORDS.once_more_text] } : { title: WORDS.unusable, lines: [WORDS.unusable_text] };
   const read = press.timeLine(time), changes = { time: (text: string) => press.edit(member, { time: text }), place: (text: string) => press.edit(member, { place: text }) };
-  return <StepPage {...props} page="birth" step={STEPS.birth} {...title} wide={title.title === WORDS.birth} spots={['time', 'precision', 'place']} onGo={() => press.pressBirth(member)} always={<CheckSheet member={member} seen={seen} />}>
+  return <StepPage {...props} page="birth" step={STEPS.birth} {...title} wide={title.title === WORDS.birth} spots={['time', 'precision', 'place']} onGo={press.pressBirth} always={<CheckSheet member={member} seen={seen} />}>
     <View style={styles.fieldGroup}>
       <Fact label={WORDS.birth_date} testID="birth-date">{age?.birth_date ? sayDate(age.birth_date) : WORDS.not_answered}</Fact>
       <Text style={styles.small} testID="corrections">{press.aboutTheDate(held)}</Text>
@@ -209,7 +209,7 @@ function CheckSheet({ member, seen }: { member: Member; seen: SeenState }) {
 function ChangeDatePage(props: Props) {
   const { member, seen } = props, { held, way } = seen, left = press.correctionsLeft(held);
   const lines = left === 1 ? [WORDS.new_date_takes, WORDS.new_date_after] : [`${left === null ? OWN.corrections_unknown : OWN.uses_one_of(left)} ${OWN.under_18_ends}`];
-  return <StepPage {...props} page="change_date" step={STEPS.birth} title={WORDS.new_date} lines={lines} spots={['date']} label={WORDS.change_date} onGo={() => press.pressNewDate(member)}>
+  return <StepPage {...props} page="change_date" step={STEPS.birth} title={WORDS.new_date} lines={lines} spots={['date']} label={WORDS.change_date} onGo={press.pressNewDate}>
     <Entry label={WORDS.birth_date} hint={OWN.date_hint} testID="date" value={way.typed.new_date ?? ''} onChangeText={new_date => press.edit(member, { new_date })} editable={!way.pressing} reads={press.dateLine(way.typed.new_date, Date.now())} said={at(way.said, 'date')} maxLength={40} onSubmitEditing={() => void press.pressNewDate(member)} />
   </StepPage>;
 }
@@ -222,7 +222,7 @@ const AREAS_SHOWN = 100, MANY = 20;
 function AreaPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, search = way.typed.search ?? (held.area?.area_name ? shownName(held.area.area_name) : ''), found = useMemo(() => findAreas(search), [search]), shown = found.slice(0, AREAS_SHOWN), chosen = press.chosenArea(seen);
   const fit = found.length === 1 ? OWN.one_area_fits : found.length > MANY ? WORDS.areas_fit_many(found.length) : WORDS.areas_fit(found.length);
-  return <StepPage {...props} page="area" step={STEPS.area} title={WORDS.area} lines={[WORDS.area_text]} onGo={() => press.pressArea(member, shown)}>
+  return <StepPage {...props} page="area" step={STEPS.area} title={WORDS.area} lines={[WORDS.area_text]} onGo={one => press.pressArea(one, shown)}>
     <Entry label={WORDS.city_or_state} icon="search" hint={search.trim() ? undefined : WORDS.area_hint} testID="search" value={search} onChangeText={text => press.edit(member, { search: text })} editable={!way.pressing} maxLength={80} />
     {search.trim() !== '' && <View style={styles.group}>
       <View accessibilityLiveRegion="polite" testID="areas-fit">{found.length === 0 ? <View style={own.none}><Text style={styles.fieldLabel}>{WORDS.no_area_fits}</Text><Text style={styles.body}>{WORDS.no_area_fits_text}</Text></View>
@@ -265,7 +265,7 @@ function PhotoPage(props: Props) {
   };
   const again = (asset?: string) => { const photo = press.sameAgain(seen, asset); if (photo) void press.addPhoto(member, photo, asset); else choose(asset); };
   const nth = (words: string, name: (n: number) => string, index: number) => ({ label: words, ...(photos.length > 1 && { spoken: name(index + 1) }) });
-  return <StepPage {...props} page="photo" step={STEPS.photo} title={WORDS.photo} lines={[WORDS.photo_text, WORDS.photo_one]} onGo={() => press.pressPhoto(member)}>
+  return <StepPage {...props} page="photo" step={STEPS.photo} title={WORDS.photo} lines={[WORDS.photo_text, WORDS.photo_one]} onGo={press.pressPhoto}>
     {!CAN_CHOOSE && <Standing testID="on-a-phone">{OWN.photo_on_a_phone}</Standing>}
     {going && <Shot bytes={going.bytes} words={WORDS.uploading} icon="clock" testID="photo-state" />}
     {photos.map(({ asset_id, state }, index) => {

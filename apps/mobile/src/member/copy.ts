@@ -71,7 +71,7 @@ export const OWN = {
   gone: 'A choice of yours is no longer offered. Choose again.',
   not_taken: 'Glow could not take that. Check your answers, then try again.',
   conflict: 'That did not save, because something else changed first. Check this page, then try again.',
-  saved_already: (parts: string) => `Saved already: ${parts}.`, saved_on: 'Saved. Glow could not load what comes next. Try again.',
+  saved_already: (parts: string) => `Saved already: ${parts}.`, saved_on: 'Saved. Glow could not load what comes next. Try again.', not_next: 'Glow could not load what comes next. Try again.',
   parts: { profile: 'your name', looking_for: 'what you are looking for', gender: 'your gender', sensitive_consent: 'your consent', orientation: 'your sexual orientation', relationship_status: 'your relationship status', filters: 'the ages', preferences: 'the genders' },
   // -- step 1, and a date anywhere
   date_hint: 'The month, the day and the year with four digits.', says_date: (date: string) => `${date}.`, date_missing: 'Your birth date is missing. Enter it to go on.', date_unclear: 'Glow cannot read that as a date. Write the month, the day and the year with four digits.', no_such_date: 'No calendar has that date. Check the day and the month.',

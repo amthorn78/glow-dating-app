@@ -29,6 +29,12 @@ export type Typed = Readonly<Partial<{
   search: string; area: string;
   photo: MediaSelection;
 }>>;
+/** What a person types on each page of a step. It is forgotten once the page is saved, or passed over, and leads on. */
+export const FORMS: Readonly<Record<StepView, readonly (keyof Typed)[]>> = {
+  date: ['date'], consent: ['agreed'], looking_for: ['looking_for'], about_you: ['name', 'gender'], private_questions: ['agreed_private', 'orientation', 'relationship_status'],
+  whom_to_meet: ['genders', 'from', 'to', 'everyone'], birth: ['time', 'precision', 'place'], area: ['search', 'area'], photo: ['photo'],
+};
+export const without = (typed: Typed, ...names: readonly (keyof Typed)[]): Typed => Object.fromEntries(Object.entries(typed).filter(([name]) => !names.includes(name as keyof Typed)));
 /** Which part of a page something is said about. */
 export type Spot = 'date' | 'agree' | 'name' | 'gender' | 'genders' | 'ages' | 'time' | 'precision' | 'place' | 'area' | 'photo';
 export type Said = Readonly<{ kind: 'error' | 'success' | 'information'; text: string; at?: Spot }>;
@@ -54,6 +60,8 @@ export type Way = Readonly<{
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. */
   said: (Said & { page: View; id: number }) | null;
   check: Check | null;
+  /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
+  done?: StepView | undefined;
 }>;
 export const newWay = (): Way => ({ of: {}, at: null, looking_for: null, passed: false, first: 'no', last: null, typed: {}, pressing: false, said: null, check: null });
 
@@ -129,6 +137,8 @@ export function follow(seen: Seen): Way {
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;
   // The sheet of step 5 goes with its page.
-  const now = first === way.first && last === way.last ? way : { ...way, first, last };
-  return now.check && pageOf({ ...seen, way: now }) !== 'birth' ? { ...now, check: null } : now;
+  const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
+  // So does the form of a page of which all is saved.
+  const left = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
+  return left.check && page !== 'birth' ? { ...left, check: null } : left;
 }
