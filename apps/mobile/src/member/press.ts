@@ -417,6 +417,8 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
+/** Step 5 names newer details, and the next press opens the sheet for the person's own. */
+const newerBirth = (member: Member): Named => named(member, 'birth', wrong(`${OWN.changed}${nowHolds(birthNow(member.getSeen().held))}`));
 /** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
 export const pressBirth = (member: Member) => onward(member, 'birth', async before => {
   const { of } = before.way;
@@ -439,6 +441,8 @@ export const pressBirth = (member: Member) => onward(member, 'birth', async befo
   // The same six again ask for no other chart, but where Glow could not work one out at all or the date has moved on (`change_limits.py`, `ON_THE_DATE_HELD`).
   if (same && birth && (birth.resolution === 'pending' || birth.resolution === 'resolved')) return leadOn(member, of, 'birth', 'held');
   if (same && birth && (birth.resolution === 'ambiguous' || birth.resolution === 'unsupported')) return wrong(WORDS.nothing_changed);
+  // Newer details can have come while these stood in their place, since a page with an error stays: they are named before anything is confirmed over them (D5).
+  if (unshown('birth', seen)) return newerBirth(member);
   member.note(of, { check: { birth_date: age.birth_date, local_time: read.value, time_precision: precision, place_label: label, change: { do: 'birth_input', local_time: read.value, time_precision: precision, place_label: label } } });
   return none;
 });
@@ -447,10 +451,14 @@ export const keepEditing = (member: Member) => { const { way } = member.getSeen(
 export const saveBirth = (member: Member) => press(member, async (seen, saves) => {
   const { held, way: { of, check } } = seen;
   if (!check) return none;
-  const said = (now: Held): Said => now.age?.birth_date && now.age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(now.age.birth_date))) : wrong(OWN.details_changed);
+  // Whoever is told that the details were changed is not stopped for the same ones again.
+  const said = (now: Held): Named => now.age?.birth_date && now.age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(now.age.birth_date))) : named(member, 'birth', wrong(OWN.details_changed));
   if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : said(held); }
-  const outcome = await saves.save(check.change);
+  // What the app has read under the sheet was not shown, and a reading can still be on its way: so it is looked at in the save's own turn.
+  let newer = false; const outcome = await saves.save(check.change, () => { newer = unshown('birth', member.getSeen()); return newer ? { kind: 'changed', gone: [] } : null; });
+  const told = newer ? newerBirth(member) : none;
   member.note(of, { check: null });
+  if (told) return told;
   const { birth, age } = member.getSeen().held, asked = check.change, stands = !!birth && birth.resolution !== 'missing' && birth.input.birth_date === age?.birth_date && birth.input.birth_date === check.birth_date && birth.input.local_time === asked.local_time && birth.input.time_precision === asked.time_precision && birth.input.place_label === asked.place_label;
   // What is held by now tells more than an answer that was lost.
   if (outcome.kind !== 'signed_out' && stands && !member.doubts('birth')) return leadOn(member, of, 'birth', 'saved');

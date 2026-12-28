@@ -228,3 +228,34 @@ test('nit 7, which is not taken (DM-141, CB5): "Woman" was chosen, gender\'s swi
   assert.deepEqual([page(member), at.gendersOff(member.getSeen()), at.chosenGenders(member.getSeen())], ['whom_to_meet', true, [ALL]]);
   await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.sets.gender], ['birth', null, [ALL]]);
 });
+
+// -- Step 5, whose page stays under an error by now ------------------------------------------------
+
+/** Another phone gives the birth details, the first ones, which take no correction. */
+const theirs = (account: Account, local_time = '11:11:00') => { account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: (account.birth?.version ?? 0) + 1, input: { birth_date: account.age.birth_date!, local_time, time_precision: 'known', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null }, resolution: 'pending' }; };
+const NEWER = 'March 2, 1994, at 11:11 AM, in Elsewhere', front = async ({ member, client: { account } }: On) => { account.away(); await account.front(); await member.read(...at.SHOWS[page(member)] ?? []); };
+/** Somebody at step 5 whose press has said that something is missing: the page stays from here on, also where the step is done elsewhere. */
+const five = async () => { const world = await on('birth'), { member } = world; at.edit(member, { time: '4:13:27 am', precision: 'known' }); await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', OWN.place_missing]); return world; };
+const saves = async ({ member, account }: On, start: number, world: On) => {
+  assert.deepEqual([names(world).length, account.birth!.input.local_time, account.corrections], [start, '11:11:00', 1]);
+  // Beside that the person decides anew: the sheet says what a save takes, and then it is theirs.
+  await at.pressBirth(member); assert.deepEqual([member.getSeen().way.check?.local_time, at.whatItTakes(member.getSeen().held)], ['04:13:27', OWN.uses_one]);
+  await at.saveBirth(member); assert.deepEqual([page(member), text(member), account.birth!.input.local_time, account.corrections], ['area', null, '04:13:27', 0]);
+};
+test('step 5 stays with an error, and another phone gives the first birth details meanwhile: they are named before the sheet opens, nothing goes over them, and the one correction is not used without a word', async () => {
+  const world = await five(), { member, account } = world, start = names(world).length; theirs(account); await front(world); assert.deepEqual([page(member), text(member), member.getSeen().where!.open!.page], ['birth', OWN.place_missing, 'area']);
+  at.edit(member, { place: 'Synthetic Place' }); await at.pressBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check], ['birth', changed(NEWER), null]); await saves(world, start, world);
+});
+test('the app reads them under the open sheet of step 5, as the sheet stands or in the turn of its save: nothing goes over them, and the page names them', async () => {
+  for (const late of [false, true]) {
+    const world = await five(), { member, account, meddle } = world, start = names(world).length; at.edit(member, { place: 'Synthetic Place' }); await at.pressBirth(member); assert.notEqual(member.getSeen().way.check, null);
+    if (late) { let reads = 0; meddle.on = (method, path) => { if (method === 'GET' && path === 'birth-input' && (reads += 1) === 1) theirs(account); }; void member.refresh(); } else { theirs(account); await front(world); assert.deepEqual([page(member), member.getSeen().way.check?.local_time], ['birth', '04:13:27']); }
+    await at.saveBirth(member); world.answers(); assert.deepEqual([page(member), text(member), member.getSeen().way.check], ['birth', changed(NEWER), null], `late: ${late}`); await saves(world, start, world);
+  }
+});
+test('at step 5 another phone gives the very details that stand here, or none: nothing stops the press', async () => {
+  for (const same of [true, false]) {
+    const world = await five(), { member, account } = world; at.edit(member, { place: 'Elsewhere' }); if (same) theirs(account, '04:13:27'); await front(world); await at.pressBirth(member); if (!same) await at.saveBirth(member);
+    assert.deepEqual([page(member), text(member), account.birth!.input.local_time, account.corrections], ['area', null, '04:13:27', 1], String(same));
+  }
+});
