@@ -393,8 +393,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-35 | 27 Dec 2026 | accuracy | The prompt for C1's exact-head review said that the manager had probed each of the thirteen kinds of command. It was twelve, as the record of the same commit says. And it summed up the first review's verdicts on the threats from memory: two were left out. Breaks PF02-R53, a repeat | App Manager 18, on reading the filled prompt before giving it |
 | AM18-36 | 27 Dec 2026 | accuracy | C2 made the change limits a condition for sending a birth date. The manager tried that change on a copy, put it in C2's prompt, and passed its consequence on as a known limit, without saying that it also holds back a date under 18, which the server is built never to do (SV2-L's D1; DM-120). Breaks PF02-R25, a repeat of AM17-02 | C2's delta review, N3 |
 | AM18-37 | 27 Dec 2026 | follow-through | AC2-A was closed, and the opening status line of AC2's brief went on saying that it is in review. The batch changed the brief's last section, the handoff, the review log and Notion, and did not read that line. Breaks PF02-R02, a repeat | App Manager 18, on reading the brief whole for AC2-B's prompt |
+| AM18-38 | 28 Dec 2026 | accuracy | The manager's verification of AC2-B said that each page is as the drawings have it. The walk used the stand-in, whose consent text is two words long. With the server's own text "Skip this page" is out of view, where the brand's standard has it always in view. Breaks PF02-R54, a repeat | AC2-B's exact-head review, F10 |
+| AM18-39 | 28 Dec 2026 | accuracy | The prompt for AC2-B's exact-head review lists what is known already, and left out that the scan does not look for what a member picks from a list. The CI policy states it, and DM-136 approved that. The review spent a finding on it. Breaks PF02-R30, a repeat | The manager, on reading F12 |
 
 ## App Manager 18
+
+### AM18-39 — A known limit that a review's prompt did not name (accuracy)
+
+- **What happened:** the list of what is known already was made from AC2-B's own record. The limit of the scan stands in AC2-A's record and in the CI policy.
+- **Caught by:** the manager, on reading F12 of the review.
+- **Effect:** one finding of the review, which is settled, and which Nathan read as open.
+- **Correction:** the record and DM-139 say that it is settled. C1's review prompt names it.
+- **Prevention:** PF02-R30 stands: the search for what is known goes over every document that the changed files name, the CI policy and the item's earlier records included.
+
+### AM18-38 — "As the drawings have it", on a consent text of two words (accuracy)
+
+- **What happened:** the manager walked the exported pages on the stand-in and compared them with the brand's pictures. The stand-in's text for the second consent is "Its text." The server's is about a hundred words, and moves "Skip this page" 300 points under the screen's edge.
+- **Caught by:** AC2-B's exact-head review (F10), by reading. The manager then measured it.
+- **Effect:** a sentence in AC2-B's record and in the message to Nathan that said more than was seen. The review's prompt did not point at it.
+- **Correction:** the record's new section says so. C1 keeps the button in view.
+- **Prevention:** a sentence for PF02-R54, proposed in DM-139: pages are looked at with the server's own texts and its longest names.
 
 ### AM18-37 — The brief's own status line, two reviews old (follow-through)
 
