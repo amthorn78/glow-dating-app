@@ -408,6 +408,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-04 | 28 Dec 2026 | accuracy | A line of progress to Nathan gave the walks of a trial as 6,600 with 118,000 presses, before they were counted. They were 5,700 and 114,031. Breaks PF02-R53, a repeat | The manager, with the count a minute later |
 | AM19-05 | 28 Dec 2026 | process | DM-142's relay message asked the Dev Manager to merge the manager branch into `claude/dev-manager`. The charter has it the other way: that branch only adds report files, and the manager merges it. Breaks PF02-R31, a repeat | The Dev Manager, who did not do it (DM-142) |
 | AM19-06 | 28 Dec 2026 | accuracy | DM-142 says that all of its rows come out right on the manager's trial. Row e rested on a case of build 2's in which another phone's save leaves step 4 open. The server ends the step there, so the person was still led past their choice. And nobody who had gone back had tried the trial. Breaks PF02-R54, a repeat | The Dev Manager, in DM-142 (CC3, CC4) |
+| AM19-07 | 28 Dec 2026 | execution | `c069b79` was pushed with the handoff at 5,007 bytes. The count was printed by the same command that committed, so nothing stopped on it. Breaks PF02-R07, a repeat. No effect: the next commit, minutes later, cut it | The manager, on reading the output |
 
 ## App Manager 19
 
