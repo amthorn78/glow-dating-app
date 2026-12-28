@@ -264,10 +264,12 @@ export const skipPrivate = (member: Member) => press(member, ({ way }) => leadOn
 export const pressPrivate = (member: Member) => onward(member, 'private_questions', async before => {
   const asked = (field: Private) => before.way.typed[field] === undefined ? before.held.fields?.[field].value_ids : before.way.typed[field] ?? [NOT_STATED];
   const holds = () => PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field)), said = await unsettled(member, 'private_questions', ['sensitive', 'fields'], now => [[privateConsentHolds(now), agreedPrivately(before)], ...PRIVATE_FIELDS.map(field => [now.fields?.[field].value_ids, asked(field)] as const)], holds);
-  // While the press read, the page can have lost its reason. Then the next one on the path stands there, and `changed` asks to check a page that has gone (D11). With nothing that would have gone out there is nothing to say.
-  const { held: now } = member.getSeen(), wanted = Object.keys(beside('private_questions', before)).length > 0 || (!privateConsentHolds(before.held) && agreedPrivately(before) && PRIVATE_FIELDS.some(field => privateAnswer(before, field) !== null));
-  if ((said || wanted) && now.fields && now.catalog && !answersFor(member.getSeen()).includes(ROMANCE)) return named(member, 'looking_for', wrong(`${OWN.conflict}${nowHolds(holdsFor(now, ['looking_for']))}`));
-  if (said) return said;
+  // While the press ran, the page can have lost its reason. Then the next one on the path stands there, and `changed` asks to check a page that has gone (D11): so it says what they are looking for now.
+  const gone = (saved: readonly Change[]): Named | null => { const seen = member.getSeen(), { held: now } = seen; return now.fields && now.catalog && !answersFor(seen).includes(ROMANCE) ? named(member, 'looking_for', wrong(`${OWN.conflict}${nowHolds(holdsFor(now, ['looking_for']))}${savedAlready(saved)}`)) : none; };
+  // With nothing that would have gone out there is nothing to say.
+  const wanted = Object.keys(beside('private_questions', before)).length > 0 || (!privateConsentHolds(before.held) && agreedPrivately(before) && PRIVATE_FIELDS.some(field => privateAnswer(before, field) !== null));
+  const instead = said || wanted ? gone([]) ?? said : none;
+  if (instead) return instead;
   if (PRIVATE_FIELDS.map(field => dropGone(member, before.way.of, field)).includes(true)) return wrong(OWN.gone);
   const seen = member.getSeen(), { held, way } = seen, answers: Partial<Record<Private, readonly string[]>> = {}, done: Change[] = [];
   for (const field of askedPrivately(seen)) {
@@ -285,7 +287,7 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && privateConsentHolds(member.getSeen().held) && same(member.getSeen().held, answers))) return leadOn(member, way.of, 'private_questions', sentBy(outcome, done), { passed: true });
   for (const field of PRIVATE_FIELDS) dropGone(member, way.of, field);
-  return outcome.kind === 'changed' ? named(member, 'private_questions', wrong(`${wordsFor(outcome)}${nowHolds(holds())}${savedAlready(done)}`)) : wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
+  return outcome.kind === 'changed' ? gone(done) ?? named(member, 'private_questions', wrong(`${wordsFor(outcome)}${nowHolds(holds())}${savedAlready(done)}`)) : wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
 });
 
 // -- Step 4 --------------------------------------------------------------------------------------
