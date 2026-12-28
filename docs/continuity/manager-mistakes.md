@@ -398,8 +398,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-40 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C1 gave D5's first rule in words of its own, and left out "since the page showed it". C1 then compares from the press on, and a newer choice that the app has already read is still written over. Breaks PF02-R59, a repeat | C1's session, as an open question; the manager, on comparing the prompt with D5 |
 | AM18-41 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C2 says that two browser cases "can fail by chance on a browser that is not the pinned one". C1's record had only seen them fail there. The cause was not looked for, though OD-21 asks for that, and CI's pinned browser then met one of them in C2's run of record. Breaks PF02-R54, a repeat | C2's session, by its failed run |
 | AM18-42 | 28 Dec 2026 | accuracy | Revision 1 of C3's prompt, and the record beside it, said that each of six rules had been left out against every test of the folder. Two had been run against ten test files, and the sixth was C2's own finding, which the manager had not tried. Breaks PF02-R53, a repeat | The manager, on reading the filled prompt whole |
+| AM18-43 | 28 Dec 2026 | accuracy | The verification of AC2-B's C2 says that the session's first decision stands inside DM-140's words. It took away a stop that C1 had, and the case for which that stop stood was not tried: after a lost save, a choice that another phone put back is written over without a word. Breaks PF02-R54, a repeat | The exact-head review of the corrections |
+| AM18-44 | 28 Dec 2026 | completeness | The verification of AC2-B's C1 did not try a threat that the item's review plan names against a step that C1 puts before a save. The review found it, and it blocks the merge. Breaks PF02-R54, a repeat | The same review |
 
 ## App Manager 18
+
+### AM18-44 — A new step before a save, not tried with the review plan's threats (completeness)
+
+- **What happened:** C1 has a press read what came of a lost save before it goes on. The manager's probes, walks and reversals of C1 went by its prompt's cases. None took a threat of the review plan to that new step. The detail is on a private page until the Dev Manager says that it may be public.
+- **Caught by:** the exact-head review of C1, C2 and C3.
+- **Effect:** a blocking finding, and a part of a fourth correction. Nothing reached `main`.
+- **Correction:** proposed in DM-141, with a form that was tried.
+- **Prevention:** PF02-R54, with the sentence that DM-141 proposes: a correction is also tried against what it displaces.
+
+### AM18-43 — A decision taken for right without the case that it displaced (accuracy)
+
+- **What happened:** C2's record says that a lost save is made anew once the page has named a newer choice, so that nothing is named twice. The manager read that as DM-140's own words. Before it, a repeat whose answer showed something else always stopped and named it. The new form goes by what was last shown, and what another phone puts back is just that. The manager's walks count a choice as shown if it equals the last one shown, so they could not see it.
+- **Caught by:** the exact-head review of C1, C2 and C3, by running its case on the earlier heads as well.
+- **Effect:** a blocking finding, and the greater part of a fourth correction. Nothing reached `main`.
+- **Correction:** proposed in DM-141, with a form and a stricter measure for the walks, both tried.
+- **Prevention:** the same sentence.
 
 ### AM18-42 — A claim wider than what had been run (accuracy)
 
