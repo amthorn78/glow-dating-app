@@ -42,6 +42,13 @@ test('what is held as it was asked for by then leads on by the next press, and n
   const world = await on('area'), { member } = world; at.edit(member, { area: AREA }); world.lose('profile/area'); await PRESS.area(member); assert.equal(text(member), OWN.unknown); world.answers(); const sent = names(world).length;
   await front(world); assert.deepEqual([page(member), text(member)], ['area', OWN.unknown]); await PRESS.area(member); assert.deepEqual([page(member), text(member), names(world).length], ['photo', null, sent]);
 });
+test('an error holds its page no longer than it stands: the next press saves and cannot load what comes next, and once the app has read that the page moves on by itself, as it does with no error before', async () => {
+  for (const view of ['about_you', 'whom_to_meet', 'area'] as const) {
+    const world = await on(view), { member, meddle } = world; FILL[view](member); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS[view](member); assert.deepEqual([page(member), text(member)], [view, OWN.unknown]);
+    meddle.on = (method, path) => method === 'GET' && WHERE.includes(path) ? 'never' : undefined; await PRESS[view](member); assert.deepEqual([page(member), text(member)], [view, OWN.saved_on]); world.answers();
+    await front(world); assert.deepEqual([page(member), member.getSeen().way.said, member.getSeen().way.typed], [{ about_you: 'private_questions', whom_to_meet: 'birth', area: 'photo' }[view], null, {}], view);
+  }
+});
 test('a page that the server\'s answers put before it still comes, and the line does not come back with the page', async () => {
   const world = await on('area'), { member, meddle, glow } = world; at.edit(member, { area: AREA }); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.area(member); world.answers(); assert.equal(text(member), OWN.unknown);
   glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.deepEqual([page(member), member.getSeen().way.said], ['consent', null]);

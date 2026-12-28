@@ -71,6 +71,14 @@ test('c. a private answer that was lost, put back elsewhere at "Not answered", a
   field(account, 'orientation', 'not-stated'); at.edit(member, { orientation: null }); await at.pressPrivate(member); assert.deepEqual([page(member), text(member)], ['whom_to_meet', null]);
   await back(world, 'private_questions'); at.edit(member, { orientation: ['queer'] }); await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.fields.orientation!.value_ids], ['whom_to_meet', null, ['queer']]);
 });
+test('c. each consent: its save was lost, and the page has led on with it held; later another phone takes it back, the page shows the open box, and a new tick gives it anew, with nothing said to have changed', async () => {
+  const one = await on('consent'); at.tick(one.member); one.lose('consent', false); await at.pressConsent(one.member); assert.deepEqual([page(one.member), text(one.member)], ['looking_for', null]); one.answers();
+  one.account.consent = { ...one.account.consent!, version: 2, state: 'withdrawn' }; await front(one); assert.deepEqual([page(one.member), at.agreed(one.member.getSeen())], ['consent', false]);
+  at.tick(one.member); await at.pressConsent(one.member); assert.deepEqual([page(one.member), text(one.member), one.account.consent.state], ['looking_for', null, 'accepted']);
+  const two = await on('private_questions'), { member, account } = two; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); two.lose('consent/sensitive'); await at.pressPrivate(member); two.answers(); await at.pressPrivate(member); assert.deepEqual([page(member), text(member)], ['whom_to_meet', null]);
+  account.sensitive = { ...account.sensitive!, version: 2, state: 'withdrawn' }; field(account, 'orientation', 'not-stated'); await front(two); await back(two, 'private_questions'); assert.equal(at.agreedPrivately(member.getSeen()), false);
+  at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.sensitive.state, account.fields.orientation!.value_ids], ['whom_to_meet', null, 'accepted', ['queer']]);
+});
 test('a consent is over only once its page has led on: where the page names an answer, a lost consent stays the command that it was, and is not given anew by itself', async () => {
   const world = await on('private_questions'), { member, account } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); world.lose('consent/sensitive'); await at.pressPrivate(member); assert.deepEqual([text(member), account.sensitive!.state], [OWN.unknown, 'accepted']);
   // Another phone has answered, and then taken the consent back, which leaves the answer open. By the press only an answer of the other question is news.

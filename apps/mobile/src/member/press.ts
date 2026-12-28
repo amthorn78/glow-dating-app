@@ -72,7 +72,12 @@ export function edit(member: Member, typed: Typed): void { const seen = member.g
 async function leadOn(member: Member, of: object, view: StepView, how: 'saved' | 'held' | 'passed', more: Partial<Omit<Way, 'of' | 'typed'>> = {}): Promise<Said | null> {
   const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more }, at = way.at !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null; return { at, page: pageOf({ ...seen, way: { ...way, at } }) }; };
   if (how !== 'passed') { member.over(of, ...SAVES[view]); member.note(of, { ...more, done: view }); }
-  if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await ask(member, of, () => member.askNow()) !== 'read') && next().page === view) return how === 'passed' ? wrong(OWN.not_next) : { kind: 'success', text: OWN.saved_on };
+  if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await ask(member, of, () => member.askNow()) !== 'read') && next().page === view) {
+    if (how === 'passed') return wrong(OWN.not_next);
+    // An earlier error has held the page. With all of it saved nothing does any more, and it moves on by itself once the app can read where to.
+    member.note(of, { at: next().at });
+    return { kind: 'success', text: OWN.saved_on };
+  }
   member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at: next().at });
   return none;
 }
