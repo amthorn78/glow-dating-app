@@ -63,7 +63,12 @@ export type Way = Readonly<{
   /** The last page that the server's answers gave, for while they cannot be read. */
   last: StepView | 'waiting' | null;
   typed: Typed;
-  /** What of Glow's the person was last shown: it came while nothing stood typed in its place or while the same did, or a page has named it. One that cannot be read for a while stays (D5; DM-140). */
+  /**
+   * What of Glow's counts as shown to the person: what the app last came to hold of it while nothing stood typed in its place or while the
+   * same did, on whichever page they were, and what a page has named since. An answer from the sheet of a question puts back what counted as
+   * the sheet opened, since the sheet hid what came under it. It goes by what is held: what came and went between two readings is not in it.
+   * One that cannot be read for a while stays (D5; DM-140; DM-141).
+   */
   shown?: Points;
   /** One press at a time. */
   pressing: boolean;

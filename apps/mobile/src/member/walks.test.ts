@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FAULTS, walk, type Kind } from './walks.ts';
+import { FAULTS, NO_FAULTS, walk, type Kind } from './walks.ts';
 
-/** A small part of the random walks (DM-139, BZ7), with fixed seeds, so that nothing here is left to chance. The record of AC2-B, sections C1 and C2, has the many. */
-for (const [kind, first] of [['one phone', 1000], ['a second phone and the lists', 5000]] as [Kind, number][]) test(`120 walks over the pages, ${kind}: none of ${Object.keys(FAULTS).length} faults is met`, async () => {
-  let presses = 0;
-  for (let seed = first; seed < first + 120; seed += 1) { const { met, pressed, trail } = await walk(seed, kind); assert.deepEqual(met.map(fault => FAULTS[fault]), [], `seed ${seed}\n${trail.join('\n')}`); presses += pressed; }
-  assert.ok(presses > 1_500, `${presses} presses`);
+/**
+ * A small part of the random walks (DM-139, BZ7), with fixed seeds, so that nothing here is left to chance. The record of AC2-B, sections C1, C2 and C4, has the many.
+ * What a walk may still meet and is no fault is left out by its name (`NO_FAULTS`; DM-141, CB6).
+ */
+for (const [kind, first] of [['one phone', 1000], ['a second phone and the lists', 5000], ['somebody else signs in', 9000]] as [Kind, number][]) test(`120 walks over the pages, ${kind}: none of ${Object.keys(FAULTS).length} faults is met`, async () => {
+  let presses = 0, came = 0; const names = Object.keys(NO_FAULTS);
+  for (let seed = first; seed < first + 120; seed += 1) { const one = await walk(seed, kind); assert.deepEqual(one.met.map(fault => FAULTS[fault]), [], `seed ${seed}\n${one.trail.join('\n')}`); assert.ok(one.known.every(name => names.includes(name))); presses += one.pressed; if (one.came) came += 1; }
+  assert.ok(presses > 1_500, `${presses} presses`); assert.equal(came > 15, kind === 'somebody else signs in', `${came} times`);
 });

@@ -1,16 +1,18 @@
 /**
  * Random walks over the pages, on the stand-in (DM-139, BZ7): each step presses one of the page's own buttons, or types what a page can
  * take. Answers are lost, refused and unreadable, and in the second kind another phone and Glow's lists act too, also between the
- * requests of one press, and the app reads anew while a press runs. "Try again" beside a page is left alone. For the pages' tests alone. No screen and no root imports this module.
+ * requests of one press, and the app reads anew while a press runs. That phone also puts back what stood there before a save whose answer was
+ * lost, and acts while the sheet of a private question stands open. In the third kind somebody else signs in, or nobody, while a press runs, and the
+ * walk ends there. "Try again" beside a page is left alone. For the pages' tests alone. No screen and no root imports this module.
  */
 import { ANSWERS, type Upset } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
 import type { OwnFieldValue } from '../contracts/generated/gapp-api-v1.ts';
 import { OWN, WORDS } from './copy.ts';
-import { ALL, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
 import type { SeenState } from './member.ts';
 import * as at from './press.ts';
-import type { Account } from './testing.ts';
+import { quiet, type Account } from './testing.ts';
 import { readAge, sayDate, sayTime } from './typed.ts';
 import { answersFor, askedPrivately, before, noDateLeft, type View } from './way.ts';
 import { AREAS, meddledWorld, on, ORDER, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
@@ -19,9 +21,16 @@ import { AREAS, meddledWorld, on, ORDER, page, PHOTO, PRESS, text, type Member, 
 export const FAULTS = {
   stuck: 'a page\'s own button does not lead on once Glow answers again', over: 'a newer choice that was never shown was written over', told: 'with one phone and nothing lost, a page said that something changed', other: 'a page went on while something else was held than was asked for',
   behind: 'an answer of step 2 was left behind', empty: 'a private page has no question', sheet: 'birth details went out that the sheet had not shown', early: 'a private answer, or its consent, went out without the person\'s own consent',
+  back: 'a save took effect, another phone put back what stood there before, and the same was written over that unsaid', tick: 'a consent was given on a tick whose own consent had been held', line: 'what was said of a press stood on another page',
+  past: 'a page that said an error went on by itself', unasked: 'a private answer, or its consent, went out that nobody asks for by what the app held', next: 'something of one person reached whoever came next',
 } as const;
 export type Fault = keyof typeof FAULTS;
-export type Kind = 'one phone' | 'a second phone and the lists';
+/** What a walk may still meet, and is no fault (DM-141, CB4 and CB6). Each is counted by its name, and stops nothing. */
+export const NO_FAULTS = {
+  came_and_went: 'a choice that came and went between two readings', typed_else: 'a choice that was put back while something else was typed here', old_tick: 'a consent was given on a tick from before it was taken back, and the app had never held it', corrections: 'birth details, where the setting gives more than one correction',
+} as const;
+export type NoFault = keyof typeof NO_FAULTS;
+export type Kind = 'one phone' | 'a second phone and the lists' | 'somebody else signs in';
 
 const generator = (seed: number) => { let now = seed >>> 0; return () => { now = (now + 0x6d2b79f5) >>> 0; let mixed = Math.imul(now ^ (now >>> 15), 1 | now); mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed; return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296; }; };
 /** Everything that a press can change, as the server or the app holds it. */
@@ -73,33 +82,78 @@ const wordsOf = (name: string, held: string): string => {
   return name.startsWith('set ') && name !== 'set gender' ? OWN.held_set(name.slice(4) as Field, labels(value as string[])) : labels(value as string[]);
 };
 
+/** The names of each thing's values, and the thing that each address answers with. */
+const OF: Readonly<Record<string, readonly string[]>> = { profile: ['name'], area: ['area'], filters: ['ages'], fields: ['gender', 'looking_for', ...PRIVATE_FIELDS], preferences: FIELDS.map(field => `set ${field}`), age: ['date'], birth: ['details'] };
+const ANSWERS_OF: Readonly<Record<string, string>> = { profile: 'profile', 'profile/area': 'area', 'profile/filters': 'filters', 'profile/fields': 'fields', 'profile/preferences': 'preferences', 'eligibility/adult': 'age', 'birth-input': 'birth' }, SECOND = 'another@example.invalid';
+
 const TIMES = ['4:13:27 am', '6:40 am'], PLACES = ['Synthetic Place', 'Another Place'], DATES = ['1994-03-02', '1994-03-03', '1994-03-04'], GENDERS = ['woman', 'man', 'non-binary'], LISTS: Readonly<Partial<Record<Field, readonly string[]>>> = { orientation: ['straight', 'bisexual', 'queer'], relationship_status: ['single', 'separated-or-divorcing'], gender: GENDERS };
 
-export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met: Fault[]; pressed: number; trail: string[] }> {
+export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met: Fault[]; known: NoFault[]; pressed: number; trail: string[]; /** In the third kind: whether somebody else came. */ came: boolean }> {
   const random = generator(seed), chance = (share: number) => random() < share, one = <Value>(values: readonly Value[]): Value => values[Math.floor(random() * values.length)]!;
-  const met = new Set<Fault>(), trail: string[] = [], find = (fault: Fault, what: string) => { met.add(fault); trail.push(`!! ${fault}: ${what}`); };
-  const world = meddledWorld(), start = one(ORDER), { member, account, glow, meddle, server } = await on(start, { answer: start === 'private_questions' ? ROMANCE : one([ROMANCE, ROMANCE, 'friendship']), skip: chance(0.4), world });
+  const met = new Set<Fault>(), known = new Set<NoFault>(), trail: string[] = [], find = (fault: Fault, what: string) => { met.add(fault); trail.push(`!! ${fault}: ${what}`); }, allow = (what: NoFault, how: string) => { known.add(what); trail.push(`?? ${what}: ${how}`); };
+  const world = meddledWorld(), other = kind === 'somebody else signs in', start = one<Step>(other ? [...ORDER, 'birth', 'area', 'area', 'private_questions'] : ORDER), { member, account, glow, meddle, server, client } = await on(start, { answer: start === 'private_questions' ? ROMANCE : one([ROMANCE, ROMANCE, 'friendship']), skip: chance(0.4), world });
   /** Some walks with one phone in which no request goes wrong. */
   const calm = kind === 'one phone' && seed % 4 === 0;
-  account.corrections = one([1, 1, 2]); await member.refresh(); trail.push(`from ${start}`);
+  account.corrections = one([1, 1, 2]); const more = account.corrections > 1; await member.refresh(); trail.push(`from ${start}`);
 
   // -- What goes to the server, and what it was like before
   let theirs: Values = {}, ticked = false, held = false, sheet: string | null = null, pressed = 0;
   /** Who gave each value that Glow holds: this phone, or another one. */
   const by: Record<string, 'this' | 'other'> = {}, own = server.own!;
   /** What the person was last shown of each: the app came to hold it while nothing stood typed in its place or while the same did, or a page's words have named it. It is told from what is held and typed alone, and never from what the app remembers of it. */
-  const shown: Values = {}, note = () => { const seen = member.getSeen(), typed = typedBy(seen); for (const [name, held] of Object.entries(ofApp(seen.held))) if (typed[name] === undefined || typed[name] === held) shown[name] = held; };
+  const shown: Values = {};
+  /** When, by one count of all that happens at Glow: each value was changed there by the other phone, and by this one, and to what; the answer was given that the app holds of it, and the one that was shown. */
+  let count = 0; const theirsAt: Record<string, number> = {}, oursAt: Record<string, number> = {}, ours: Values = {}, answeredAt: Record<string, number> = {}, heldAt: Record<string, number> = {}, shownAt: Record<string, number> = {}, lastHeld: Record<string, unknown> = {};
+  /** The question whose sheet stands open: what the app reads of it is not shown. */
+  let under: string | null = null;
+  /** For each consent: whether the box was ticked, and whether the app has held that consent since, or has read that it was taken back. */
+  const ticks = { agreed: { held: false, taken: false, version: 0 }, agreed_private: { held: false, taken: false, version: 0 } };
+  const note = () => {
+    const seen = member.getSeen(), typed = typedBy(seen);
+    for (const [thing, names] of Object.entries(OF)) if (seen.held[thing as keyof Held] !== lastHeld[thing]) { lastHeld[thing] = seen.held[thing as keyof Held]; for (const name of names) heldAt[name] = answeredAt[thing] ?? 0; }
+    for (const [name, held] of Object.entries(ofApp(seen.held))) if (name !== under && (typed[name] === undefined || typed[name] === held)) { shown[name] = held; shownAt[name] = heldAt[name] ?? 0; }
+    for (const [tick, thing] of [['agreed', 'consent'], ['agreed_private', 'sensitive']] as const) { const now = seen.held[thing]; if (now?.state === 'accepted' && now.policy_version === boxes[tick]) ticks[tick].held = true; if (now?.state === 'withdrawn' && now.version !== ticks[tick].version) ticks[tick].taken = true; }
+    if (seen.way.said && seen.way.said.page !== page(member)) find('line', `${seen.way.said.page}, on ${page(member)}: ${seen.way.said.text.slice(0, 40)}`);
+  };
+  /** The text that stood there when each box was ticked last. */
+  const boxes: { agreed?: string; agreed_private?: string } = { ...(member.getSeen().way.typed.agreed && { agreed: member.getSeen().way.typed.agreed }) };
+  const tick = (which: 'agreed' | 'agreed_private') => { (which === 'agreed' ? at.tick : at.tickPrivate)(member); const now = member.getSeen().way.typed[which]; if (now !== undefined) { boxes[which] = now; ticks[which] = { held: false, taken: false, version: member.getSeen().held[which === 'agreed' ? 'consent' : 'sensitive']?.version ?? 0 }; } };
+  /** Whether the consent of each box had been held since its tick, as the last button was pressed. */
+  let spent = { consent: false, sensitive_consent: false };
+  /** What the last save of this phone changed, as the other phone puts it back. */
+  let undo: (() => void) | null = null;
   note(); member.subscribe(note);
   server.own = (request, session) => {
-    if (request.method !== 'POST') return own(request, session);
+    const thing = ANSWERS_OF[request.path.replace('/api/v1/', '')];
+    if (request.method !== 'POST') { if (thing) answeredAt[thing] = count; return own(request, session); }
+    if (session && session.address === SECOND) { find('next', `a command went out: ${request.path}`); return own(request, session); }
     const intent = request.body as unknown as OwnIntent, was = ofGlow(account), consented = account.sensitive?.state === 'accepted';
     if (intent.operation === 'profile_field' && (PRIVATE_FIELDS as readonly string[]).includes(intent.field) && !consented && !('sensitive' in theirs)) find('early', intent.field);
     if (intent.operation === 'sensitive_consent' && !ticked) find('early', 'the consent');
-    const answer = own(request, session), now = ofGlow(account);
+    if (intent.operation === 'sensitive_consent' || (intent.operation === 'profile_field' && (PRIVATE_FIELDS as readonly string[]).includes(intent.field))) { const seen = member.getSeen(); if (seen.held.fields && !answersFor(seen).includes(ROMANCE)) find('unasked', intent.operation); }
+    const gave = (intent.operation === 'consent' ? account.consent : account.sensitive)?.version;
+    const old = { name: account.profile?.display_name, area: account.area, fields: structuredClone(account.fields), sets: structuredClone(account.sets), ages: [account.preferences.minimum_age, account.preferences.maximum_age] as const };
+    count += 1; const answer = own(request, session), now = ofGlow(account), changed = Object.keys(now).filter(name => now[name] !== was[name]); if (thing) answeredAt[thing] = count;
+    // One that the server knows already gives nothing anew.
+    const given = intent.operation === 'consent' ? account.consent : intent.operation === 'sensitive_consent' ? account.sensitive : null, { taken, held: once } = ticks[intent.operation === 'consent' ? 'agreed' : 'agreed_private'];
+    if (given && given.version !== gave) { if (spent[intent.operation as 'consent']) find('tick', intent.operation); else if (taken || once) allow('old_tick', intent.operation); }
+    if (changed.length > 0) undo = () => {
+      for (const name of changed) {
+        // No server puts the area or the name back at none.
+        if (name === 'name' && old.name) { account.profile!.display_name = old.name; account.profile!.version += 1; } else if (name === 'area' && old.area) { account.area = old.area; account.profile!.version += 1; }
+        else if (name === 'ages') { [account.preferences.minimum_age, account.preferences.maximum_age] = old.ages; account.preferences.version += 1; } else if (name.startsWith('set ')) { const each = name.slice(4) as Field; account.sets[each] = old.sets[each]; account.preferences.version += 1; }
+        else if (name in old.fields) { if (!(PRIVATE_FIELDS as readonly string[]).includes(name) || account.sensitive?.state === 'accepted') field(name as Field, ...old.fields[name as Field]!.value_ids); }
+      }
+    };
     for (const name of Object.keys(now)) if (now[name] !== was[name]) {
       const gave = by[name]; by[name] = 'this';
       // What another change brings with it by the server's own rules is no choice of anybody's that this press writes over.
       const asked = { adult_check: 'date', birth_input: 'details', profile: 'name', profile_field: intent.operation === 'profile_field' ? intent.field : '', filters: 'ages', area: 'area' }[intent.operation as string] ?? (intent.operation === 'preferences' ? name : '');
+      const before = oursAt[name] ?? 0, same = ours[name] === now[name]; oursAt[name] = count; ours[name] = now[name]!;
+      if (name === asked && gave === 'other' && was[name] === shown[name] && (theirsAt[name] ?? 0) > (shownAt[name] ?? 0)) {
+        const how = `${was[name]} by ${now[name]}`;
+        if ((name === 'details' || name === 'date') && more) allow('corrections', `${name}: ${how}`); else if (before <= (shownAt[name] ?? 0)) allow('came_and_went', `${name}: ${how}`); else if (same) find('back', `${name}: ${how}`); else allow('typed_else', `${name}: ${how}`);
+      }
       if (name === asked && gave === 'other' && was[name] !== shown[name]) find('over', `${name}: ${was[name]} by ${now[name]}, and the page had shown ${shown[name]}`);
     }
     if (intent.operation === 'birth_input' && now.details !== was.details && now.details !== sheet) find('sheet', now.details!);
@@ -119,19 +173,28 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     consent: () => { account.sensitive = { version: (account.sensitive?.version ?? 0) + 1, state: account.sensitive?.state === 'accepted' ? 'withdrawn' : 'accepted', policy_version: glow.catalog.consents.sensitive_profile.policy_version }; if (account.sensitive.state === 'withdrawn') for (const name of PRIVATE_FIELDS) { if (account.fields[name]) field(name, NOT_STATED); account.sets[name] = [ALL]; } theirs = { ...theirs, sensitive: 'moved' }; },
     list: () => { const name = one(['gender', 'orientation', 'relationship_status'] as const), list = glow.catalog[name], gone = list.retired_values[0]; if (gone && chance(0.6)) list.values.push(...list.retired_values.splice(0, 1)); else if (list.values.length > 1) list.retired_values.push(...list.values.splice(Math.floor(random() * list.values.length), 1)); next(); },
     switch: () => { glow.catalog.gender.narrowable = !glow.catalog.gender.narrowable; next(); }, text: () => { const texts = glow.catalog.consents, name = one(['onboarding', 'sensitive_profile'] as const); texts[name] = { policy_version: `consent.${name}.v${++version}`, text: `Text ${version}.` }; },
-    worker: () => glow.work(),
+    worker: () => glow.work(), onboarding: () => { if (account.consent?.state === 'accepted') { account.consent = { ...account.consent, version: account.consent.version + 1, state: 'withdrawn' }; } },
   };
   let version = 1; const next = () => { glow.catalog.policy_version = `catalog-${++version}`; };
   /** What the open page is about is changed more often than the rest. */
   const near: Readonly<Partial<Record<View, readonly string[]>>> = { about_you: ['name', 'gender', 'looking', 'list'], private_questions: ['orientation', 'status', 'consent', 'list', 'looking'], whom_to_meet: ['ages', 'genders', 'set', 'switch', 'list'], birth: ['details', 'date', 'worker'], change_date: ['date'], area: ['area'] };
-  const act = () => { const close = near[page(member)], name = one(close && chance(0.6) ? close : Object.keys(elsewhere)), was = ofGlow(account); elsewhere[name]!(); account.recompute(glow.catalog); const now = ofGlow(account); for (const each of Object.keys(now)) if (now[each] !== was[each]) { by[each] = 'other'; theirs[each] = now[each]!; } trail.push(`   elsewhere: ${name}`); };
+  const acts = (name: string, does: () => void) => { const was = ofGlow(account); does(); account.recompute(glow.catalog); count += 1; const now = ofGlow(account); for (const each of Object.keys(now)) if (now[each] !== was[each]) { by[each] = 'other'; theirs[each] = now[each]!; theirsAt[each] = count; } trail.push(`   elsewhere: ${name}`); };
+  const act = () => { const close = near[page(member)], name = one(close && chance(0.6) ? close : Object.keys(elsewhere)); acts(name, elsewhere[name]!); };
   const wrongs: readonly Upset[] = ['never', 'lost', () => ({ status: 200, body: {} }), () => ANSWERS.error(503, 'provider_unavailable', true), ANSWERS.error(503, 'provider_unavailable', true), ANSWERS.error(409, 'policy_unresolved'), ANSWERS.error(409, 'state_conflict'), ANSWERS.error(409, 'stale_version')];
-  const two = kind !== 'one phone', upsets = () => {
-    const share = two ? 0.2 : 0.25, bad = !calm && chance(0.4), blind = bad && chance(0.6); let broken = false;
+  /** Somebody else signs in, or this person signs out, once the press has sent this many requests: the answer to that one waits for it, and then for as many promises as chance has it. */
+  let another: { address: string | null; was: string; now: () => string; come: Promise<unknown> } | null = null, comes = Infinity;
+  const two = kind === 'a second phone and the lists', upsets = () => {
+    const share = two ? 0.2 : 0.25, bad = !calm && chance(0.4), blind = bad && chance(other ? 0.9 : 0.6); let broken = false;
     meddle.on = (method, path) => {
+      if (!another && (comes -= 1) < 0) {
+        const address = one([SECOND, SECOND, null]), second = address && (chance(0.5) ? glow.settled(address) : glow.of(address)), now = () => JSON.stringify(second), promises = Math.floor(random() * 46);
+        another = { address, was: now(), now, come: address ? client.account.signIn(address, 'another password') : client.account.signOut() }; const { come } = another; trail.push(`   ${address ? 'somebody else signs in' : 'the person signs out'}, during ${method} ${path}`);
+        return async answer => { await come; for (let turn = 0; turn < promises; turn += 1) await Promise.resolve(); return answer; };
+      }
+      if (another) return undefined;
       if (two && chance(0.2)) act();
       if (!bad || !(chance(share) || (blind && broken))) return undefined;
-      broken = true; const upset = method === 'GET' ? one<Upset>(['never', ANSWERS.error(503, 'provider_unavailable', true)]) : one(wrongs); trail.push(`   ${method} ${path}: ${typeof upset === 'string' ? upset : typeof upset === 'function' ? 'no answer that tells' : (upset.body as { code: string }).code}`); return upset;
+      broken = true; const upset = method === 'GET' ? one<Upset>(['never', ANSWERS.error(503, 'provider_unavailable', true)]) : other && chance(0.6) ? 'lost' : one(wrongs); trail.push(`   ${method} ${path}: ${typeof upset === 'string' ? upset : typeof upset === 'function' ? 'no answer that tells' : (upset.body as { code: string }).code}`); return upset;
     };
   };
 
@@ -142,21 +205,33 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** A page reads what it shows as it opens. */
   const opened = async () => { while (page(member) !== stands) { stands = page(member); await member.read(...at.SHOWS[stands] ?? []); look(); } };
   const look = () => {
-    const seen = member.getSeen(), now = page(member), { way, held: holds } = seen;
+    note(); const seen = member.getSeen(), now = page(member), { way, held: holds } = seen;
     if (way.looking_for !== null && !['date', 'under_18', 'consent', 'looking_for', 'about_you', 'closed', 'opening', 'not_read'].includes(now)) find('behind', now);
     if (now === 'private_questions' && holds.fields && holds.catalog && askedPrivately(seen).length === 0) find('empty', now);
+  };
+  /** The app reads by itself, and the person does nothing: a page that says an error is still there after it, but where the server puts an earlier one before it, or nobody asks for its answers any more. */
+  const reads = async () => {
+    const was = page(member), { said } = member.getSeen().way, wrong = said?.kind === 'error' && said.page === was; await member.refresh(); const now = page(member);
+    if (wrong && ORDER.includes(was as Step) && now !== was && now !== 'closed' && !(ORDER.includes(now as Step) && ORDER.indexOf(now as Step) < ORDER.indexOf(was as Step)) && !(was === 'private_questions' && askedPrivately(member.getSeen()).length === 0)) find('past', `${was} to ${now}`);
   };
   /** One of the page's buttons, with all that a press is measured by. */
   const press = async (name: string, work: () => Promise<void>, view: Step | null = null) => {
     const seen = member.getSeen(), asks = view && (seen.way.done === view ? saved : askedBy(view, seen)); if (asks) saved = asks; pressed += 1;
-    theirs = {}; ticked = seen.way.typed.agreed_private !== undefined; sheet = seen.way.check && word([seen.way.check.local_time, seen.way.check.time_precision, seen.way.check.place_label]);
+    spent = { consent: ticks.agreed.held, sensitive_consent: ticks.agreed_private.held }; theirs = {}; ticked = seen.way.typed.agreed_private !== undefined; sheet = seen.way.check && word([seen.way.check.local_time, seen.way.check.time_precision, seen.way.check.place_label]);
     held = seen.held.sensitive?.state === 'accepted'; trail.push(`${page(member)}: ${name}${asks ? ` ${word(asks)}` : ''}${held ? ', agreed' : ''}`);
+    // Above all where the press has to make sure of something first.
+    const doubts = (['age', 'birth', 'area', 'fields', 'profile', 'sensitive', 'consent'] as const).some(thing => member.doubts(thing)); comes = other && chance(doubts ? 0.6 : 0.05) ? Math.floor(random() * (doubts ? 2 : 6)) : Infinity;
     // The app has just come back to the front as the button is pressed, or does while the press runs.
     const back = two && chance(0.15), working = back && chance(0.5) ? (void member.refresh(), work()) : work(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
-    await working; trail.push(`   -> ${page(member)}: ${text(member) ?? ''}`);
+    await working; comes = Infinity;
+    if (another) {
+      await another.come; await quiet(); const { of: _, last: __, first: ___, shown: ____, ...way } = member.getSeen().way, fresh = { at: null, looking_for: null, passed: false, typed: {}, pressing: false, said: null, check: null }; void [_, __, ___, ____];
+      if (another.now() !== another.was) find('next', 'Glow holds another thing of theirs'); if (word({ ...fresh, ...way }) !== word(fresh)) find('next', `their pages remember ${word(way)}`); return;
+    }
+    trail.push(`   -> ${page(member)}: ${text(member) ?? ''}`);
     // What the page's words name of what the app holds is shown by them.
     const words = text(member), standing = member.getSeen().way.said?.page, holds = ofApp(member.getSeen().held);
-    if (words?.includes(OWN.now_holds('').split(':')[0]!)) for (const name of [...(SAID[standing as Step] ?? []), ...(view === 'private_questions' ? ['looking_for'] : [])]) if (holds[name] !== undefined && words.includes(wordsOf(name, holds[name]))) shown[name] = holds[name];
+    if (words?.includes(OWN.now_holds('').split(':')[0]!)) for (const name of [...(SAID[standing as Step] ?? []), ...(view === 'private_questions' ? ['looking_for'] : [])]) if (holds[name] !== undefined && words.includes(wordsOf(name, holds[name]))) { shown[name] = holds[name]; shownAt[name] = heldAt[name] ?? 0; }
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const now = page(member), after = ofGlow(account), from = view ? ORDER.indexOf(view) : -1, to = ORDER.indexOf(now as Step);
     if (asks && (to > from || ['waiting', 'own', 'ready'].includes(now)) && text(member) === null) for (const [key, asked] of Object.entries(asks)) if (after[key] !== asked && by[key] !== 'other') find('other', `${key}: ${after[key]} for ${asked}`);
@@ -175,14 +250,21 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     if (!pressOn && at.lacks(view, member.getSeen().held)) { trail.push(`${view}: the button is closed`); return; }
     return press('own button', () => pressOn ? pressOn(member, view, button) : button(member), (step === 'birth' && !at.birthClosed(member.getSeen().held)) || at.lacks(view, member.getSeen().held) ? null : step);
   };
+  /** The sheet of a private question opens, and an answer is kept from it. The other phone can act meanwhile, and the app can read that. */
+  const asks = async (name: typeof PRIVATE_FIELDS[number], answer: readonly string[] | null) => {
+    const opened = at.openQuestion(member.getSeen(), name); under = name;
+    if (two && chance(0.4)) { act(); if (chance(0.7)) { meddle.on = null; await reads(); trail.push('   the app reads under the sheet'); } }
+    if (page(member) === 'private_questions') at.keepAnswer(member, name, answer, opened);
+    under = null; note();
+  };
   /** Something is typed or chosen on the page, one of a few, so that what stood there before comes back often. */
-  const type = (view: View) => {
+  const type = async (view: View) => {
     const seen = member.getSeen(), { catalog } = seen.held, offered = (name: Field) => catalog?.[name].values.map(({ id }) => id) ?? [];
     switch (view) {
       case 'date': at.edit(member, { date: sayDate(one(DATES)) }); break; case 'change_date': at.edit(member, { new_date: sayDate(one(DATES)) }); break;
-      case 'consent': at.tick(member); break; case 'looking_for': at.edit(member, { looking_for: one([ROMANCE, 'friendship']) }); break;
+      case 'consent': tick('agreed'); break; case 'looking_for': at.edit(member, { looking_for: one([ROMANCE, 'friendship']) }); break;
       case 'about_you': if (chance(0.5) || !at.chosenName(seen)) at.edit(member, { name: one(['Made Up', 'Another']) }); if (offered('gender').length > 0 && (chance(0.5) || at.chosenGender(seen).length === 0)) at.edit(member, { gender: [one(offered('gender'))] }); break;
-      case 'private_questions': if (!at.agreedPrivately(seen) || chance(0.15)) at.tickPrivate(member); if (at.agreedPrivately(member.getSeen())) for (const name of askedPrivately(seen)) if (chance(0.6)) at.edit(member, { [name]: chance(0.3) ? null : [one(offered(name))] }); break;
+      case 'private_questions': if (!at.agreedPrivately(seen) || chance(0.15)) tick('agreed_private'); if (at.agreedPrivately(member.getSeen())) for (const name of askedPrivately(seen)) if (chance(0.6)) await asks(name, chance(0.3) ? null : [one(offered(name))]); break;
       case 'whom_to_meet': if (chance(0.5)) at.edit(member, { from: one(['18', '30']) }); if (chance(0.5) && catalog?.gender.narrowable) at.chooseGender(member, one([ALL, ...offered('gender')])); for (const { field: name } of at.standInTheWay(member.getSeen())) if (chance(0.8)) at.putBack(member, name); break;
       case 'birth': at.edit(member, { time: one(TIMES), place: one(PLACES), precision: 'known' }); break;
       case 'area': at.edit(member, { area: one(AREAS).id }); break; default: break;
@@ -206,19 +288,21 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   for (let step = 0; step < steps; step += 1) {
     const view = page(member); if (view === 'closed' || (view === 'date' && noDateLeft(member.getSeen().held))) break;
     if (two && chance(0.2)) act();
+    if (two && undo && text(member)?.startsWith(OWN.unknown) && chance(0.5)) { acts('the last save is put back', undo); undo = null; }
     upsets();
     const roll = random(), { check } = member.getSeen().way;
     // Under the sheet of step 5 nothing else on the page can be pressed.
     if (check) { if (chance(0.7)) await ownButton(view); else at.keepEditing(member); }
     // What stood there before comes back, above all after a press that failed.
     else if (text(member) !== null && chance(0.5)) { putBack(view); await ownButton(view); }
-    else if (roll < 0.32) type(view);
+    else if (roll < 0.32) await type(view);
     else if (roll < 0.44 && before(view, member.getSeen())) { at.back(member); trail.push(`back to ${page(member)}`); }
-    else if (roll < 0.5 && view === 'birth') { if (at.correctionsLeft(member.getSeen().held) !== 0) { at.open(member, 'change_date'); trail.push('to the date'); } }
+    else if (roll < (other ? 0.8 : 0.5) && view === 'birth') { if (at.correctionsLeft(member.getSeen().held) !== 0) { at.open(member, 'change_date'); trail.push('to the date'); } }
     else if (roll < 0.54 && view === 'private_questions') await press('skip', () => at.skipPrivate(member));
     else if (roll < 0.6 && view === 'photo') { if (at.livePhotos(member.getSeen().held).length === 0) await press('a photo', () => at.addPhoto(member, { ...PHOTO, selectionId: `photo-${step}` })); }
-    else if (roll < 0.57) { meddle.on = null; await member.refresh(); trail.push('   the app comes back to the front'); }
+    else if (roll < 0.57) { meddle.on = null; await reads(); trail.push('   the app comes back to the front'); }
     else await ownButton(view);
+    if (another) return { met: [...met], known: [...known], pressed, trail, came: true };
     await opened();
   }
 
@@ -233,10 +317,10 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       // What the page says is wrong with what stands on it is put right, as a person does.
       if (view === 'photo') { const [photo] = at.livePhotos(member.getSeen().held); await at.addPhoto(member, { ...PHOTO, selectionId: `last-${pages}-${tries}` }, photo?.asset_id); }
       else if (view === 'change_date') at.back(member);
-      else if (said.at !== undefined || at.standInTheWay(member.getSeen()).length > 0 || tries > 3) { if (view === 'consent' && at.agreed(member.getSeen())) continue; if (view === 'private_questions') { if (!at.agreedPrivately(member.getSeen())) at.tickPrivate(member); } else if (view === 'whom_to_meet') { at.edit(member, { genders: [ALL], from: '18', to: '' }); for (const { field: name } of at.standInTheWay(member.getSeen())) at.putBack(member, name); } else type(view); }
+      else if (said.at !== undefined || at.standInTheWay(member.getSeen()).length > 0 || tries > 3) { if (view === 'consent' && at.agreed(member.getSeen())) continue; if (view === 'private_questions') { if (!at.agreedPrivately(member.getSeen())) tick('agreed_private'); } else if (view === 'whom_to_meet') { at.edit(member, { genders: [ALL], from: '18', to: '' }); for (const { field: name } of at.standInTheWay(member.getSeen())) at.putBack(member, name); } else await type(view); }
       await opened();
     }
     if (page(member) === view) { find('stuck', `${view}: ${text(member)}`); break; }
   }
-  return { met: [...met], pressed, trail };
+  return { met: [...met], known: [...known], pressed, trail, came: false };
 }
