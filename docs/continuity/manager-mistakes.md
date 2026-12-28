@@ -403,8 +403,34 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-45 | 28 Dec 2026 | completeness | Three of the forms that DM-141 proposed were tried by the cases that they mend, and not by what they displace: two bring a fault back, and one has a page say something false. Breaks PF02-R54, a repeat. Recorded by App Manager 19 | Dev Manager 10 (DM-141, CB2, CB3 and CB5) |
 | AM18-46 | 27 Dec 2026 | follow-through | The Dev Manager's row in the review log kept BW as its next label through six consultations, DM-136 to DM-141. It is AM18-18 once more. Breaks PF02-R02, a repeat. Recorded by App Manager 19. No effect: each relay message and the handoff named the right label | App Manager 19, while recording DM-141 |
 | AM19-01 | 28 Dec 2026 | accuracy | The text for the reading of C4's prompt says about 25 test cases and one earlier review. The prompt names 33, and there were two reviews. Breaks PF02-R53, a repeat | The manager, on reading the text beside the prompt |
+| AM19-02 | 28 Dec 2026 | accuracy | The trial's form of C4's Part 5, which keeps a page with an error open, kept it by the mark of a way back. A finished member who meets a new consent text and presses once without the tick is then led through seven more pages. The form was tried against first sign-ups alone. Breaks PF02-R54, a repeat | The first of C4's two sessions, by an independent read inside it |
+| AM19-03 | 28 Dec 2026 | accuracy | C4's prompt was run in two sessions, 38 minutes apart. Its start gate asks whether C4 is merged, and not whether another session has it, so the second one passed. Breaks PF02-R22, which gains the case | The manager, on an unknown branch among the remote ones |
+| AM19-04 | 28 Dec 2026 | accuracy | A line of progress to Nathan gave the walks of a trial as 6,600 with 118,000 presses, before they were counted. They were 5,700 and 114,031. Breaks PF02-R53, a repeat | The manager, with the count a minute later |
 
 ## App Manager 19
+
+### AM19-04 — Walks given before they were counted (accuracy)
+
+- **What happened:** after seven sets of walks the manager wrote their sum into a line of progress from memory, and got both figures wrong.
+- **Caught by:** the manager, with the sum by a script in the next command.
+- **Effect:** none on a record. The next line to Nathan put both right.
+- **Prevention:** PF02-R53 stands. It holds for a line of progress too: no figure without the output that counted it.
+
+### AM19-03 — A start gate that does not see another session at work (accuracy)
+
+- **What happened:** Nathan started C4's prompt at 20:33 UTC from his phone, and at 21:12 on the web. AM5-15 has the gate check that the work is not merged yet, and nothing else. The first session had pushed its branch at 21:08, on the prompt's start commit, and no line of the gate looks at other branches.
+- **Caught by:** the manager, at the verification of the second one's report: the list of remote branches had one more than any report named.
+- **Effect:** a whole session's work done twice, with two CI runs each. Neither build is merged. Held against each other they showed faults that neither session, nor the manager's trial, had met alone.
+- **Correction:** DM-142 asks which build is taken.
+- **Prevention:** PF02-R22 gains it. The gate lists each remote `claude/**` branch that holds the start commit, and stops if one is there beside the managers' own and the session's. Run on C4's start commit, it names both branches.
+
+### AM19-02 — A form that was tried on first sign-ups alone (accuracy)
+
+- **What happened:** DM-141 (CB3) has a page with an error stay until the person acts. The manager's form did that by the mark that says that the person went back, and from there the way leads on one page at a time. In a first sign-up nothing shows that. Somebody who has finished is led through the seven pages after the consent, and step 4 is sent again. `d56fab4` leads them straight back. None of the 404 tests and none of the 3,600 walks showed it: a walk ends where sign-up does.
+- **Caught by:** the first of the two sessions, whose first form was the same. The second one's build has it.
+- **Effect:** nothing is merged or served. The prompt pointed to the trial, as no specification.
+- **Correction:** the hold is a mark of its own, as in the first session's build (DM-142).
+- **Prevention:** PF02-R54 stands, and its list of what is tried gains who tries it: also somebody who has finished and comes back to a page. C5's walks go on after sign-up.
 
 ### AM19-01 — Two figures of a scorer's text, sent before they were counted (accuracy)
 
