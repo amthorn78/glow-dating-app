@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { ANSWERS, type Reply } from '../account/testing.ts';
 import { syntheticSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { ROMANCE } from './held.ts';
-import { memberWorld, quiet } from './testing.ts';
+import type { PageMember, Saves } from './member.ts';
+import * as at from './press.ts';
+import { memberWorld, quiet, type Account } from './testing.ts';
+import { backTo, meddledWorld, on, page, PRESS, text } from './walking.ts';
 
 /**
  * A request belongs to the person at the press, and to nobody else (DM-136, P1). Two answers are held back: the one
@@ -97,4 +101,92 @@ test('the sessions send nothing for anybody but the one who is there, neither a 
   assert.equal(server.asked.slice(before).filter(({ path }) => path.startsWith('/api/')).length, 0);
   server.upset('profile/area', ANSWERS.error(409, 'stale_version'));
   assert.equal((await sessions.command(intent, 'person', person)).kind, 'refused');
+});
+
+// -- The pages' own presses -----------------------------------------------------------------------
+
+/**
+ * A press belongs to whoever made it, also after it has waited for a reading (D4). An answer was lost, so the next press reads first; the
+ * first person leaves while that runs. Beside the 91 orders one more: the next one has stood on a page of theirs for a while by then.
+ */
+const ORDERS = [...SCHEDULES, [Infinity, false] as const];
+/** Somebody who stands at the private questions, with none answered. */
+const atTheQuestions = (account: Account): Account => {
+  const value = (...value_ids: string[]) => ({ version: 1, value_ids, own_words: null, shown: true, choose_again: false });
+  account.consent = { version: 1, state: 'accepted', policy_version: 'consent.onboarding.v1' }; account.age = { version: 2, birth_date: '1988-08-08' }; account.fields = { gender: value('man'), looking_for: value(ROMANCE) };
+  account.profile = { kind: 'own_profile', profile_id: '00000000-0000-4000-8000-000000000802', version: 2, display_name: 'The Second', summary: '', visibility: 'incomplete' };
+  return account;
+};
+const WAITS = {
+  '"Change the date", after a lost date': { path: 'eligibility/adult', begin: async () => {
+    const world = await on('area', { world: meddledWorld() }), { member } = world; backTo(member, 'birth'); await member.read('limits', 'age'); at.open(member, 'change_date');
+    world.lose('eligibility/adult'); at.edit(member, { new_date: 'March 3, 1994' }); await at.pressNewDate(member); assert.equal(page(member), 'change_date');
+    // The first date is typed once more: the page takes it for held, so the press asks.
+    world.answers(); at.edit(member, { new_date: 'March 2, 1994' }); return { ...world, press: () => at.pressNewDate(member) };
+  } },
+  'the private page, after a lost consent': { path: 'consent/sensitive', begin: async () => {
+    const world = await on('private_questions', { world: meddledWorld() }), { member } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] });
+    world.lose('consent/sensitive'); await at.pressPrivate(member); assert.equal(page(member), 'private_questions'); world.answers(); return { ...world, press: () => at.pressPrivate(member) };
+  } },
+} as const;
+type Next = 'somebody new' | 'somebody with a profile' | 'nobody' | 'somebody who stands at that page, with a tick and a choice of their own' | 'somebody who stands at that page, with nothing';
+const NEXT: readonly Next[] = ['somebody new', 'somebody with a profile', 'nobody'], THERE: readonly Next[] = ['somebody who stands at that page, with a tick and a choice of their own', 'somebody who stands at that page, with nothing'];
+for (const [name, { path, begin }] of Object.entries(WAITS)) for (const next of name.startsWith('the private') ? [...NEXT, ...THERE] : NEXT) test(`${name}: the person leaves while the press reads, and nothing of it reaches ${next}`, async () => {
+  assert.equal(ORDERS.length, 92); const reached: string[] = [];
+  for (const [n, answerFirst] of ORDERS) {
+    const { server, glow, member, client: { account }, intents, press } = await begin(), order = `${n}, ${answerFirst ? 'the answer first' : 'the person first'}`, first = member.getSeen().way.of;
+    const second = next === 'somebody with a profile' ? glow.settled(SECOND) : THERE.includes(next) ? atTheQuestions(glow.of(SECOND)) : glow.of(SECOND), was = JSON.stringify(second);
+    // They tick the box and choose as soon as the page is theirs, and press nothing.
+    const chooses = next === THERE[0], theirs = () => { const { way } = member.getSeen(); return way.of !== first && page(member) === 'private_questions' && !!member.getSeen().held.catalog; };
+    if (chooses) member.subscribe(() => { if (theirs() && member.getSeen().way.typed.orientation === undefined) { at.edit(member, { orientation: ['straight'] }); at.tickPrivate(member); } });
+    const waits = gate(), arrives = gate(), sent = intents().length; server.upset(path, waits.hold);
+    const pressed = press(); await quiet(2); let left: Promise<unknown> = Promise.resolve();
+    if (next !== 'nobody') { server.upset('auth/login', arrives.hold); left = account.signIn(SECOND, 'another password'); await quiet(2); }
+    const comes = () => { if (next === 'nobody') left = account.signOut(); else arrives.go(); }, steps = answerFirst ? [waits.go, comes] : [comes, waits.go];
+    steps[0]!(); if (n === Infinity) await quiet(); else for (let turn = 0; turn < n; turn++) await Promise.resolve(); steps[1]!();
+    await pressed; await left; await quiet();
+    const { of, at: to, passed, typed, looking_for, pressing } = member.getSeen().way, own = chooses ? { orientation: ['straight'], agreed_private: 'consent.sensitive_profile.v1' } : {}; assert.notEqual(of, first, order);
+    // Whoever left late enough was still there when the last of it was saved.
+    if (JSON.stringify(second) !== was || (!answerFirst && intents().length !== sent) || JSON.stringify([to, passed, typed, text(member), looking_for, pressing]) !== JSON.stringify([null, false, own, null, null, false])) { reached.push(`${order}: [${second.applied.join()}] ${JSON.stringify([to, passed, typed, text(member)])}`); continue; }
+    if (!THERE.includes(next)) continue;
+    assert.equal(page(member), 'private_questions', order);
+    if (chooses) { await at.pressPrivate(member); assert.deepEqual([page(member), second.applied], ['whom_to_meet', ['sensitive_consent', 'orientation']], order); }
+  }
+  assert.deepEqual(reached, [], `${reached.length} of ${ORDERS.length} orders`);
+});
+test('"sure" is said to whoever asked, and to nobody who comes after them: a sign-out empties what was in doubt too', async () => {
+  for (const next of ['stays', 'somebody new', 'nobody'] as const) {
+    const world = await on('photo', { world: meddledWorld() }), { member, server, client: { account } } = world, waits = gate(); backTo(member, 'area'); at.edit(member, { area: '10180' });
+    world.lose('profile/area'); await PRESS.area(member); assert.equal(member.doubts('area'), true); world.answers();
+    server.upset('profile/area', waits.hold); const asked = member.sure('area'); await quiet(2);
+    if (next !== 'stays') await (next === 'nobody' ? account.signOut() : account.signIn(SECOND, 'another password'));
+    waits.go(); assert.deepEqual([await asked, member.doubts('area')], [next === 'stays', false], next);
+  }
+});
+test('saves are for whoever made the press: asked for of anybody else\'s way, or used after a sign-out, they send nothing', async () => {
+  const { member, client: { account }, intents, glow } = await on('area', { world: meddledWorld() }), saves = member.savesOf(member.getSeen().way.of), start = intents().length;
+  await account.signIn(SECOND, 'another password'); await quiet();
+  for (const each of [saves, member.savesOf({})]) assert.deepEqual(await Promise.all([each.save(AREA), each.saveAboutYou({ display_name: 'The First', looking_for: [ROMANCE], gender: ['woman'] }), each.savePrivateAnswers({ policy_version: null, orientation: ['queer'] }), each.saveWhomToMeet({ minimum_age: 18, maximum_age: null, genders: ['all'] }), each.addPhoto(syntheticSelection())]), Array(5).fill({ kind: 'signed_out' }));
+  assert.deepEqual([intents().length, glow.of(SECOND).applied], [start, []]);
+});
+test('no page can send anything but by its press: its store has no save by its type, and the pages take the whole store at one place each', async () => {
+  // The types are held by `npm run typecheck`: each line fails there once a page's store gains what it names.
+  const each = (store: PageMember): unknown[] => [
+    // @ts-expect-error -- a page's store has no `save`
+    store.save,
+    // @ts-expect-error -- nor `saveAboutYou`
+    store.saveAboutYou,
+    // @ts-expect-error -- nor `savePrivateAnswers`
+    store.savePrivateAnswers,
+    // @ts-expect-error -- nor `saveWhomToMeet`
+    store.saveWhomToMeet,
+    // @ts-expect-error -- nor `addPhoto`
+    store.addPhoto,
+    // @ts-expect-error -- nor what hands them out
+    store.savesOf,
+  ];
+  const whole: keyof Saves = 'save'; assert.deepEqual([each({} as PageMember).length, whole], [6, 'save']);
+  const [press, screens, parts] = await Promise.all(['press.ts', 'screens.tsx', 'parts.tsx'].map(name => readFile(new URL(name, import.meta.url), 'utf8'))) as [string, string, string], count = (text: string, found: RegExp) => text.match(found)?.length ?? 0;
+  assert.deepEqual([count(press, /savesOf\(/g), count(press, /\bStore\b/g), count(screens, /useMember\(\)/g), count(screens, /savesOf|Saves/g), count(parts, /useMember|savesOf|Saves/g)], [1, 2, 1, 0, 0]);
+  assert.match(screens, /member, seen \}: Omit<Props, 'frame'> = useMember\(\)/);
 });

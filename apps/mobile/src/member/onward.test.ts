@@ -123,9 +123,9 @@ test('the closed form of step 5: a last correction was taken elsewhere, with ano
   await at.pressBirth(member); assert.deepEqual([member.getSeen().way.check, sent().length, page(member), account.birth!.input.local_time], [null, start, 'area', '04:13:27']);
 });
 test('an error that nobody expected leaves the page with its words, the form kept and the next press free, and it is still raised', async () => {
-  const { member, account } = await on('area'), save = member.save; at.edit(member, { area: AREA, search: 'New York' });
-  const planted = new Error('planted'); Object.assign(member, { save: () => Promise.reject(planted) });
+  const { member, account } = await on('area'), { savesOf } = member; at.edit(member, { area: AREA, search: 'New York' });
+  const planted = new Error('planted'); Object.assign(member, { savesOf: () => ({ save: () => Promise.reject(planted) }) });
   await assert.rejects(at.pressArea(member, [{ id: AREA }]), planted);
   assert.deepEqual([page(member), text(member), member.getSeen().way.pressing, member.getSeen().way.typed.area, member.getSeen().way.typed.search], ['area', OWN.fault, false, AREA, 'New York']);
-  Object.assign(member, { save }); await at.pressArea(member, [{ id: AREA }]); assert.deepEqual([page(member), account.area], ['photo', AREA]);
+  Object.assign(member, { savesOf }); await at.pressArea(member, [{ id: AREA }]); assert.deepEqual([page(member), account.area], ['photo', AREA]);
 });

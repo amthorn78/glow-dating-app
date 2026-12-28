@@ -51,6 +51,10 @@ type Told = (change: Change) => void;
 /** One of several changes that a press makes: what it changes, each as it is held and as it is asked for, and the change, or none where it is held as asked. */
 type Part = Readonly<{ saw: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[]; make: (held: Held) => Exclude<Change, { do: 'request_upload' }> | Outcome | null }>;
 type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
+/** What can send a change. */
+export type Saves = Readonly<Pick<Member, 'save' | 'saveAboutYou' | 'savePrivateAnswers' | 'saveWhomToMeet' | 'addPhoto'>>;
+/** The store as a page has it: it can send nothing by itself. A press gets its saves from `press` alone, for whoever made it (D4). */
+export type PageMember = Omit<Member, keyof Saves | 'savesOf'>;
 
 /**
  * What the app remembers of a member, and what they ask for (AC2's brief, D3 to D5). It is in memory
@@ -69,7 +73,8 @@ export class Member {
   #seen: SeenState = { ...EMPTY, way: newWay() };
   /**
    * Whoever is signed in, as the sessions gave them: another object after each sign-in, and null for nobody. It is taken
-   * once, at the press, and handed on to all that follows from it. Nothing later asks who is there: it only compares.
+   * once, at the start of a press, and handed on to all that the press saves, also after it has waited for a reading
+   * (`savesOf`). Nothing later asks who is there: it only compares.
    * No answer of the server's names its account, so whose answer one is rests on this and on the server.
    */
   #person: object | null = null;
@@ -150,8 +155,8 @@ export class Member {
 
   /** Whether any of these can be older than what Glow holds, since a change whose answer did not tell. */
   doubts(...things: Thing[]): boolean { return things.some(thing => this.#unsure.has(thing)); }
-  /** Reads again all that can be, and says whether these are sure by then. With none in doubt it asks nothing. */
-  async sure(...things: Thing[]): Promise<boolean> { if (this.doubts(...things)) await this.read(...this.#unsure); return !this.doubts(...things); }
+  /** Reads again all that can be, and says whether these are sure by then, for whoever asked: a sign-out empties what is in doubt too. With none in doubt it asks nothing. */
+  async sure(...things: Thing[]): Promise<boolean> { const person = this.#person; if (this.doubts(...things)) await this.read(...this.#unsure); return this.#person === person && !this.doubts(...things); }
 
   async #whole(person: object, first: readonly Thing[], by: 'app' | 'person'): Promise<Reading> {
     return this.#told(person, async () => {
@@ -242,6 +247,14 @@ export class Member {
 
   // -- Saving ------------------------------------------------------------------------------------
 
+  /**
+   * What can send a change, for the person whose way it was as their press began. Each save compares that in the step in which it starts,
+   * so one that comes after a wait goes out for nobody else, and is `signed_out`.
+   */
+  savesOf(of: object): Saves {
+    const person = this.#seen.way.of === of ? this.#person : null, theirs = <Asked extends readonly unknown[]>(work: (...asked: Asked) => Promise<Outcome>) => (...asked: Asked): Promise<Outcome> => person && this.#person === person ? work(...asked) : Promise.resolve(SIGNED_OUT);
+    return { save: theirs((...asked) => this.save(...asked)), saveAboutYou: theirs((...asked) => this.saveAboutYou(...asked)), savePrivateAnswers: theirs((...asked) => this.savePrivateAnswers(...asked)), saveWhomToMeet: theirs((...asked) => this.saveWhomToMeet(...asked)), addPhoto: theirs((...asked) => this.addPhoto(...asked)) };
+  }
   /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. `first` is `#send`'s. */
   async save(change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null): Promise<Outcome> { return (await this.#send(this.#person, change, first && (() => Promise.resolve(first())))).outcome; }
 

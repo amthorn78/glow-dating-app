@@ -10,7 +10,7 @@ import { pickPhoto } from '../media/picker';
 import { theme } from '../theme/tokens';
 import { OWN, WORDS } from './copy';
 import { ALL, privateConsentHolds, type PRIVATE_FIELDS } from './held';
-import type { Member, SeenState } from './member';
+import type { PageMember as Member, SeenState } from './member';
 import { at, ConsentText, Entry, Fact, Go, Group, MemberPage, NotYet, Panel, Row, Standing, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
@@ -25,7 +25,7 @@ type Props = Readonly<{ member: Member; seen: SeenState; frame: Frame }>;
 type Private = typeof PRIVATE_FIELDS[number];
 
 export function MemberScreen({ kept, signOut }: Frame) {
-  const { member, seen } = useMember(), page = pageOf(seen), Shown = PAGES[page];
+  const { member, seen }: Omit<Props, 'frame'> = useMember(), page = pageOf(seen), Shown = PAGES[page];
   // Another page is another screen, so the focus goes to its title.
   return <Shown key={page} member={member} seen={seen} frame={{ kept, signOut }} />;
 }
