@@ -179,6 +179,9 @@ test('"Try again" beside a line about a lost save: with all of the page held as 
   }
   const { member, account, ...world } = await on('whom_to_meet'); at.edit(member, { genders: ['woman'] }); world.lose('profile/preferences'); await at.pressWhomToMeet(member); world.answers(); at.edit(member, { genders: ['man'] }); await at.pressWhomToMeet(member); assert.equal(member.getSeen().way.said?.kind, 'error');
   await at.askAgain(member); assert.deepEqual([page(member), text(member), at.chosenGenders(member.getSeen())], ['whom_to_meet', null, ['man']]); await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
+  // The save never arrived, and another phone gives another area: the error alone keeps the page, and what was typed is not saved.
+  const six = await on('area'); at.edit(six.member, { area: '10180' }); six.meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.area(six.member); six.answers(); six.account.area = '10100'; six.account.profile!.version += 1;
+  await at.askAgain(six.member); assert.deepEqual([page(six.member), text(six.member), six.member.getSeen().where!.open!.page, at.chosenArea(six.member.getSeen())], ['area', null, 'photo', '10180']);
   // Whoever has gone back to a page stays there by it, as before: the gender that is held is offered to nobody any more, and the page's own button asks for another one.
   const back_ = await on('area', { skip: false }); backTo(back_.member, 'about_you'); const { gender } = back_.glow.catalog; gender.retired_values.push(...gender.values.splice(0, 1)); back_.glow.catalog.policy_version = 'catalog-2'; await back_.member.read(...at.SHOWS.about_you!);
   await at.pressAboutYou(back_.member); assert.equal(back_.member.getSeen().way.said?.kind, 'error'); await at.askAgain(back_.member); assert.deepEqual([page(back_.member), text(back_.member)], ['about_you', null]);
