@@ -91,7 +91,7 @@ grep -hE '^(FAIL|ERROR):' "$O"/*.txt | sort | uniq -c
 - **Reversals of the manager's own:** in a copy for each, replace one passage that occurs exactly once, run the test modules it should break, and read which test fails. One that no test catches is a finding (App Manager 15 found one in SV5 B-C1 that way).
 
 - **The rendered suite,** split into parts that run side by side, one port each. A second configuration in the copy, never committed, takes the browser that is there: it spreads `playwright.config.ts`, and sets `use.launchOptions.executablePath` to `/opt/pw-browsers/chromium`, its own port in `baseURL` and in the web server's command and address, and its own `outputDir`. Each part has a `TMPDIR` of its own. Run it with `--trace off`. CI's run stays the run of record.
-- **Random sequences** for code that keeps state through failures: AC1-B's is in [the C2 trial](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-trial.md) until that file is pruned.
+- **Random sequences** for code that keeps state through failures: AC1-B's is in [the C2 trial](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-trial.md) until that file is pruned. For pages with a second phone, the stricter measure is in [the C4 trial](../ephemeral/2026-12-28-ac2-b-c4-trial.md) until that is pruned.
 
 ## Check a records batch
 
@@ -117,4 +117,27 @@ for row in canon[canon.index("## 6") : canon.index("## 7")].split("\n"):
     cells = re.match(r"\| (.+?) \| (\d+) \| (.+?) \|", row)
     if cells and int(cells[2]) != len(re.findall(r"AM\d+-\d+", cells[3])):
         print("COUNT", cells[1])
+```
+
+## Read back Notion's standing lines
+
+PF02-R11. A fetch of Implementation Control is too long to show, and its result is saved to a file. This prints the lines that say today's state, from that file; with the owner register's file after it, it compares the register's rows with the repository's. Run it at the repository's root. After each write, count the new and the old commit in the same file too.
+
+```python
+# usage: standing.py <control fetch file> [register fetch file]: prints every standing line's state of today.
+import json,re,sys
+a=json.load(open(sys.argv[1]))["text"]
+i=a.index("## Current status"); print("LEAD",a[i:i+110].split("\n")[0])
+j=a.index("What comes next, in order"); print("NEXT",a[j:j+420].replace("\n"," | "))
+for l in a.split("\n"):
+    if l.startswith("- <b>Phase:</b>"): print("PHASE",l[-420:])
+    if l.startswith("- <b>Next items</b>"): k=l.index("is current"); print("ITEMS",l[k-90:k+330])
+    if l.startswith("- <b>Main</b>"): print("MAIN",l[:160])
+    if l.startswith("- <b>Branches</b>"): print("BRANCHES",l[:420])
+    if l.startswith("- <b>Mistakes log"): k=l.index("The newest"); print("LOG",l[k-30:k+90])
+for p in(r"Last matched.{0,220}",r"holds OD-01 to OD-\d+",r"new labels start at [A-Z]{2}[^<]{0,20}",r"since then, at <code>\w+</code>",r"register goes to OD-\d+, PF01 is at [\d.]+"):
+    m=re.search(p,a); print("*",m.group() if m else "NONE "+p)
+if len(sys.argv)>2:
+    r=json.load(open(sys.argv[2]))["text"]; rows=re.findall(r"^\| (OD-\d+) \|",r,re.M); repo=re.findall(r"^\| (OD-\d+) \|",open("docs/continuity/owner-directions.md").read(),re.M)
+    print("REGISTER",len(rows),len(repo),rows==repo)
 ```
