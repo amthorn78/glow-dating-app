@@ -66,6 +66,11 @@ for (const [name, row] of Object.entries(ROWS)) {
     }
   });
 }
+test('the only private answer is taken back here and that save was lost, and the page has led on with both questions open: later another phone answers it, the page shows that, and it is left open once more without a stop', async () => {
+  const world = await on('private_questions'), { member, account } = world; at.tickPrivate(member); at.edit(member, { relationship_status: ['single'] }); await at.pressPrivate(member); backTo(member, 'private_questions'); await member.read(...at.SHOWS.private_questions!);
+  at.edit(member, { relationship_status: null }); world.lose('profile/fields'); await at.pressPrivate(member); assert.equal(text(member), OWN.unknown); world.answers(); await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.fields.relationship_status!.value_ids], ['whom_to_meet', null, [NOT_STATED]]);
+  field(account, 'relationship_status', 'separated-or-divorcing'); await returns(world, 'private_questions'); at.edit(member, { relationship_status: null }); await at.pressPrivate(member); assert.deepEqual([text(member), account.fields.relationship_status!.value_ids], [null, [NOT_STATED]]); assert.notEqual(page(member), 'private_questions');
+});
 test('what they are looking for was lost at step 3, and step 2 leads on with it held as asked: later the first answer is chosen once more, and step 3 saves it without a stop', async () => {
   const world = await at_('looking_for'), { member, account } = world; at.edit(member, { looking_for: 'friendship' }); await at.pressLookingFor(member); world.lose('profile/fields'); await at.pressAboutYou(member);
   assert.deepEqual([page(member), text(member), account.fields.looking_for!.value_ids], ['about_you', OWN.unknown, ['friendship']]); world.answers();

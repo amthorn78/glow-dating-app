@@ -81,6 +81,10 @@ for (const given of [true, false]) test(`the app comes back to the front while t
   await at.pressPrivate(member); world.answers();
   assert.deepEqual([names(world).slice(start), page(member), text(member), account.fields.orientation, account.sensitive?.state], [[], 'whom_to_meet', gone(), undefined, given ? 'accepted' : undefined]);
 });
+test('another phone has taken the consent back too, and the press\'s own reading brings both: the next page says that something else changed first, and nothing of a consent that nobody asks for', async () => {
+  const world = await answers(true), { member, account, start } = world; looksFor(account, 'friendship'); account.sensitive = { ...account.sensitive!, version: 2, state: 'withdrawn' }; await at.pressPrivate(member);
+  assert.deepEqual([names(world).slice(start), page(member), text(member), account.sensitive.state], [[], 'whom_to_meet', gone(), 'withdrawn']);
+});
 test('it changes once the consent of the same press is saved: no answer follows it, and the next page says what is saved already; by the reading after that save, and between the look at the answer and its save', async () => {
   for (const turn of [false, true]) {
     const world = await answers(false), { member, account, client, meddle, start } = world; let reads = 0, sent = false;

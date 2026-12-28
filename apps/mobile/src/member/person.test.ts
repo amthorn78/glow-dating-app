@@ -156,9 +156,9 @@ for (const [name, { path, begin }] of Object.entries(WAITS)) for (const next of 
     const comes = () => { if (next === 'nobody') left = account.signOut(); else arrives.go(); }, steps = answerFirst ? [waits.go, comes] : [comes, waits.go];
     steps[0]!(); if (n === Infinity) await quiet(); else for (let turn = 0; turn < n; turn++) await Promise.resolve(); steps[1]!();
     await pressed; await left; await quiet();
-    const { of, at: to, passed, typed, looking_for, pressing, check } = member.getSeen().way; assert.notEqual(of, first, order);
+    const { of, at: to, passed, typed, looking_for, pressing, asks = false, check } = member.getSeen().way; assert.notEqual(of, first, order);
     // Whoever left late enough was still there when the last of it was saved.
-    if (JSON.stringify(second) !== was || (!answerFirst && intents().length !== sent) || JSON.stringify([to, passed, typed, text(member), looking_for, pressing, check]) !== JSON.stringify([null, false, own, null, null, false, null])) { reached.push(`${order}: [${second.applied.join()}] ${JSON.stringify([to, passed, typed, text(member), check])}`); continue; }
+    if (JSON.stringify(second) !== was || (!answerFirst && intents().length !== sent) || JSON.stringify([to, passed, typed, text(member), looking_for, pressing, asks, check]) !== JSON.stringify([null, false, own, null, null, false, false, null])) { reached.push(`${order}: [${second.applied.join()}] ${JSON.stringify([to, passed, typed, text(member), asks, check])}`); continue; }
     if (next === FIVE) assert.equal(page(member), 'birth', order);
     if (!THERE.includes(next)) continue;
     assert.equal(page(member), 'private_questions', order);
