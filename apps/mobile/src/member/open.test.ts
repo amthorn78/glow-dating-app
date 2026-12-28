@@ -50,3 +50,12 @@ test('an answer that waits and is no longer offered is named at step 2, and is n
   await at.pressLookingFor(member); assert.deepEqual([page(member), member.getSeen().way.looking_for], ['about_you', null]);
   await at.pressAboutYou(member); assert.equal(page(member), 'private_questions');
 });
+test('an answer that waits is not passed over either while the app does not know where the person is', async () => {
+  const world = await on('whom_to_meet', { answer: 'friendship' }), { member, account, meddle } = world; backTo(member, 'about_you');
+  // A save that is refused, with the readings after it failing, leaves the app without that.
+  at.edit(member, { name: 'Typed' }); meddle.on = method => method === 'GET' ? undefined : ANSWERS.error(409, 'state_conflict'); const { on: refuse } = meddle; let sent = false;
+  meddle.on = (method, path) => { if (method === 'POST') sent = true; return sent && method === 'GET' ? 'never' : refuse!(method, path); }; await at.pressAboutYou(member);
+  assert.equal(member.getSeen().where, null); at.back(member); await member.read('fields', 'catalog'); meddle.on = method => method === 'GET' ? 'never' : undefined;
+  at.edit(member, { looking_for: ROMANCE }); await at.pressLookingFor(member); assert.deepEqual([page(member), member.getSeen().way.looking_for], ['about_you', ROMANCE]);
+  world.answers(); await at.pressAboutYou(member); assert.deepEqual([page(member), account.fields.looking_for!.value_ids], ['private_questions', [ROMANCE]]);
+});

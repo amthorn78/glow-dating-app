@@ -75,6 +75,11 @@ test('a private answer that is no longer offered is named: a held one is not tak
     await at.pressPrivate(member); assert.deepEqual([page(member), names(world).length, account.fields.orientation?.value_ids], ['whom_to_meet', start, held ? ['queer'] : undefined]);
   }
 });
+test('a private answer that is held and offered to nobody anew stands on the page by its name, and "Continue" sends nothing for it', async () => {
+  const world = await on('area', { skip: false }), { member, account, glow } = world; backTo(member, 'private_questions'); retire({ glow }, 'orientation', 'queer'); await member.read(...at.SHOWS.private_questions!);
+  assert.deepEqual(at.labelsOf(member.getSeen().held.catalog, 'orientation', at.privateAnswer(member.getSeen(), 'orientation') ?? []), 'Label of queer');
+  const start = names(world).length; await at.pressPrivate(member); assert.deepEqual([page(member), names(world).length, account.fields.orientation!.value_ids], ['whom_to_meet', start, ['queer']]);
+});
 test('a list that has no answer left takes its question away, and the choice that was made there is named all the same', async () => {
   const world = await on('private_questions'), { member, glow } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] });
   for (const id of ['straight', 'bisexual', 'queer']) retire({ glow }, 'orientation', id); await member.read('catalog'); const start = names(world).length;

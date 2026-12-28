@@ -4,9 +4,10 @@ import { PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
 import type { StepPage, Where } from './where.ts';
 
 /**
- * Which page is open (AC2's brief, D3 and D11). The server's answer says so, by `where`, and nothing else: no address,
- * and no mark that the app keeps. What is here beside that is of one person and one run of the app, in the store's
- * memory, and goes with everything else of theirs the moment that the session does.
+ * Which page is open (AC2's brief, D3 and D11). What the server holds says which step is open, by `where`. Beside it the app remembers,
+ * for this person and this run alone, a way back, a page that another one opened, a page passed over, an answer that waits for its save,
+ * the last page for while the server cannot be read, and whether the page that comes once has come. No address and nothing that is stored
+ * chooses a page: all of it is in the store's memory, and goes with everything else of theirs the moment that the session does.
  */
 const ORDER = ['date', 'consent', 'looking_for', 'about_you', 'private_questions', 'whom_to_meet', 'birth', 'area', 'photo'] as const;
 export type StepView = typeof ORDER[number];
@@ -83,11 +84,11 @@ export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date ==
 /** The profile shows, and nothing is left for anybody to do. */
 const isReady = (where: Where) => where.opens === 'own' && !where.open && where.shown === 'shown';
 
-/** The page of the server's own answer. While an answer of step 2 waits, step 3 saves it before every later page, also where another phone has brought the person further; step 2 asks anew for one that is no longer offered (D11). */
-function serversPage(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
-  const page = pageBy(seen);
-  return page === 'closed' || seen.way.looking_for === null || !seen.held.catalog || place(page) <= place('about_you') ? page : waitingAnswer(seen) === null ? 'looking_for' : 'about_you';
-}
+/** While an answer of step 2 waits, step 3 saves it before every later page, also where another phone has brought the person further, and where it is not known how far they are. Step 2 asks anew for one that is no longer offered (D11). */
+const unlessItWaits = <Page extends View>(page: Page, seen: Pick<Seen, 'held' | 'way'>): Page | StepView =>
+  seen.way.looking_for === null || page === 'closed' || page === 'not_read' || page === 'opening' || place(page) <= place('about_you') ? page : seen.held.catalog && waitingAnswer(seen) === null ? 'looking_for' : 'about_you';
+/** The page of the server's own answer. */
+const serversPage = (seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' => unlessItWaits(pageBy(seen), seen);
 function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
   const { where, way } = seen;
   if (where.opens === 'closed' || where.opens === 'waiting') return where.opens;
@@ -112,7 +113,7 @@ export function pageOf(seen: Seen): View {
 function pageAt(seen: Seen): View {
   const { where, way, held, trouble } = seen, { at } = way;
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
-  if (!where) return at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening');
+  if (!where) return unlessItWaits(at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening'), seen);
   const own = serversPage({ ...seen, where });
   if (at === null || own === 'closed') return own;
   if (at === 'under_18') return own === 'date' ? at : own;
@@ -130,10 +131,10 @@ export function before(view: View, seen: Pick<Seen, 'held' | 'way'>): StepView |
   if (view === 'change_date' || view === 'time_help') return 'birth';
   return isStep(view) ? pathOf(seen).filter(each => place(each) < place(view)).pop() ?? null : null;
 }
-/** Where a page leads on: to the next one, or, once that is not before the server's own, to that. */
+/** Where a page leads on: to the next one, or, once that is not before the server's own, to that. While it is not known where the person is, the last page that was known stands for it. */
 export function after(view: StepView, seen: Seen): Way['at'] {
-  const next = pathOf(seen).find(each => place(each) > place(view));
-  return next && seen.where && place(next) < place(pageBy({ ...seen, where: seen.where })) ? next : null;
+  const next = pathOf(seen).find(each => place(each) > place(view)), own = seen.where ? pageBy({ ...seen, where: seen.where }) : seen.way.last;
+  return next && own && place(next) < place(own) ? next : null;
 }
 
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */

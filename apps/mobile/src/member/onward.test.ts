@@ -85,6 +85,14 @@ test('a page that cannot show what it stands on reads that by its own button too
   assert.deepEqual([page(member), names(world).length, account.sets.gender, at.chosenGenders(member.getSeen())], ['whom_to_meet', sent, ['man'], ['man']], 'it shows the genders that it could not show, before it saves any');
   await go(); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
 });
+test('birth details that are refused for a new consent text lead to that text, also where the app did not know where the person is', async () => {
+  const world = await on('birth'), { member, glow, meddle } = world; FILL.birth(member); await at.pressBirth(member);
+  // What an earlier press moved could not be read again, and so what says where the person is is not all there.
+  meddle.on = (method, path) => method === 'GET' && path === 'profile/starting-point' ? 'never' : undefined; await member.save({ do: 'filters', minimum_age: 30, maximum_age: null }); world.answers();
+  assert.deepEqual([member.getSeen().where, page(member)], [null, 'birth']);
+  glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await at.saveBirth(member);
+  assert.equal(page(member), 'consent');
+});
 
 // -- F2 ------------------------------------------------------------------------------------------
 

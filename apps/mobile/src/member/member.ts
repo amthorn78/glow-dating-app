@@ -341,7 +341,8 @@ export class Member {
 
   /** What each other refusal of D5's table asks the app to read again, and what it then says. */
   async #refused(person: object, change: Change, code: string): Promise<Outcome> {
-    const was = this.#state.held.age, again = (...things: Thing[]) => this.#read(person, things, 'person', { moved: true });
+    // What says where the person is goes with it where it is not held, since the page goes by that.
+    const was = this.#state.held.age, again = (...things: Thing[]) => this.#read(person, [...things, ...WHERE.filter(thing => this.#state.held[thing] === undefined)], 'person', { moved: true });
     const outcome = async (): Promise<Outcome> => {
       switch (code) {
         case 'invalid_request': return { kind: 'invalid', why: whatIsWrong(change, this.#state.held, this.#clock.now()) };

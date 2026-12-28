@@ -238,9 +238,9 @@ export const pressAboutYou = (member: Member) => onward(member, 'about_you', asy
   return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds([...(now && now !== name ? [now] : []), ...holdsFor(held, theirs.map(([field]) => field))]) : ''}${savedAlready(done)}`);
 });
 
-/** The answer that stands beside a private question: what was chosen now, or else what is held. Null for one that is open. */
+/** The answer that stands beside a private question: what was chosen now, or else what is held, also where Glow offers that to nobody anew. Null for one that is open. */
 export function privateAnswer({ held, way }: Pick<SeenState, 'held' | 'way'>, field: Private): readonly string[] | null {
-  const chosen = changesLeft(held, field).until === null ? way.typed[field] : undefined, values = live(held, field, chosen === undefined ? held.fields?.[field].value_ids ?? [] : chosen ?? []);
+  const chosen = changesLeft(held, field).until === null ? way.typed[field] : undefined, values = chosen === undefined ? (held.fields?.[field].value_ids ?? []).filter(value => value !== NOT_STATED) : live(held, field, chosen ?? []);
   return values.length > 0 ? values : null;
 }
 /** What Glow holds of a private answer, in words, where the page shows another one in its place. */
