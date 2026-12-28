@@ -20,7 +20,7 @@ export type View = StepView | Beside | 'waiting' | 'ready' | 'own' | 'closed' | 
 /** What a person typed or chose and did not save yet, each by its field. One that is not here was left as the server holds it. */
 export type Typed = Readonly<Partial<{
   date: string; new_date: string;
-  /** The version of the text that stood there when the box was ticked. */
+  /** The version of the text that stood there when the box was ticked. It stands for one consent, and goes once that is held (D12). */
   agreed: string; agreed_private: string;
   looking_for: string; name: string; gender: readonly string[];
   /** Null for a question that the person has left open. */
@@ -184,6 +184,9 @@ export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): P
 /** Whether a newer choice is among that, which the person was not shown. */
 export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => Object.entries(beside(view, seen)).some(([point, now]) => seen.way.shown?.[point as Point] !== now);
 
+/** The ticks whose own consent is held: given again after it was taken back, it takes a new one. */
+const spent = ({ held: { consent, sensitive }, way: { typed } }: Seen): (keyof Typed)[] => ([['agreed', consent], ['agreed_private', sensitive]] as const).filter(([tick, now]) => typed[tick] !== undefined && now?.state === 'accepted' && now.policy_version === typed[tick]).map(([tick]) => tick);
+
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */
 const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!photos && photos.items.every(({ state }) => state === 'upload_pending') && photos.version === photos.items.reduce((sum, { version }) => sum + version, 1));
 /**
@@ -191,7 +194,7 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
  */
 export function follow(seen: Seen): Way {
-  const { where, held } = seen, shown = shownBy(seen), way = shown && shown !== seen.way.shown ? { ...seen.way, shown } : seen.way;
+  const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;

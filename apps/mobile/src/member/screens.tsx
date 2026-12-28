@@ -136,8 +136,8 @@ function PrivatePage(props: Props) {
 }
 /** The answers of one private question, over the page. What is chosen here is kept only by "Keep this answer". */
 function Question({ member, seen, field, onDone }: { member: Member; seen: SeenState; field: Private; onDone: () => void }) {
-  const list = seen.held.catalog?.[field], [chosen, setChosen] = useState<readonly string[]>(press.privateAnswer(seen, field) ?? []);
-  const keep = (answer: readonly string[] | null) => { press.edit(member, { [field]: answer }); onDone(); };
+  const list = seen.held.catalog?.[field], [chosen, setChosen] = useState<readonly string[]>(press.privateAnswer(seen, field) ?? []), [opened] = useState(() => press.openQuestion(seen, field));
+  const keep = (answer: readonly string[] | null) => { press.keepAnswer(member, field, answer, opened); onDone(); };
   return <Sheet open quiet title={QUESTIONS[field]} onClose={onDone} testID="question">
     <Answers values={list?.values ?? []} limit={list?.pick_limit ?? null} chosen={chosen} disabled={false} onChange={setChosen} testID={field} />
     {press.changesLeft(seen.held, field).last && <Text style={styles.small}>{WORDS.last_change}</Text>}

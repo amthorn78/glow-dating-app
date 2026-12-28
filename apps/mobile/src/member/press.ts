@@ -269,6 +269,10 @@ const privateNow = (seen: Pick<SeenState, 'held' | 'way'>, field: Private): stri
 export const agreedPrivately = ({ held, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => privateConsentHolds(held) || (!!held.catalog && typed.agreed_private === held.catalog.consents.sensitive_profile.policy_version);
 export const tickPrivate = (member: Member) => { const seen = member.getSeen(); edit(member, { agreed_private: agreedPrivately(seen) ? undefined : seen.held.catalog?.consents.sensitive_profile.policy_version }); };
 export const newPrivateText = ({ held: { sensitive, catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => { const now = catalog?.consents.sensitive_profile.policy_version; return (sensitive?.state === 'accepted' && sensitive.policy_version !== now) || (typed.agreed_private !== undefined && typed.agreed_private !== now); };
+/** The sheet of a question opens: what of Glow's answer the person was shown by then. The sheet keeps this until it closes, since what the app reads under it is not shown (D5). */
+export const openQuestion = ({ way }: Pick<SeenState, 'way'>, field: Private): string | undefined => way.shown?.[field];
+/** An answer from the sheet, or null for one that is left open. A newer one of Glow's that was read under it is named by the press. */
+export function keepAnswer(member: Member, field: Private, answer: readonly string[] | null, opened: string | undefined): void { const seen = member.getSeen(); if (!seen.way.pressing) type(member, seen, { [field]: answer }, { said: null, done: undefined, shown: { ...seen.way.shown, [field]: opened } }); }
 /** Nothing goes out, whatever was ticked or chosen, and it is forgotten (the standard, 4.2). */
 export const skipPrivate = (member: Member) => press(member, ({ way }) => leadOn(member, way.of, 'private_questions', 'passed', { passed: true }));
 export const pressPrivate = (member: Member) => onward(member, 'private_questions', async (before, { savePrivateAnswers }) => {
