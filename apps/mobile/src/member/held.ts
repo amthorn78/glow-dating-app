@@ -24,6 +24,8 @@ export const privateConsentHolds = ({ sensitive, catalog }: Held): boolean => se
 /** Whether the onboarding consent holds by what the app holds. The server's own word is completion's. */
 const consentHolds = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
 
+/** Those of them that Glow still offers. */
+export const live = ({ catalog }: Held, field: Field, values: readonly string[]): string[] => values.filter(value => catalog?.[field].values.some(({ id }) => id === value));
 export type Limited = Readonly<{ /** The last change for now. */ last: boolean; /** No change is left, until then. */ until: string | null }>;
 /** What is left of a field's changes, for whoever has given an answer. The first one is none, nor one that Glow asks for anew. */
 export function changesLeft({ fields, limits }: Held, field: 'gender' | typeof PRIVATE_FIELDS[number]): Limited {

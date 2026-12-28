@@ -1,6 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { ALL, changesLeft, FIELDS, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
 import { heldSets } from './show-me.ts';
 import { readAge } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
@@ -155,14 +155,15 @@ const text = (value: unknown): string => JSON.stringify(value ?? null), anyOrder
 function pointsOf({ held, way: { typed, looking_for } }: Pick<Seen, 'held' | 'way'>): readonly (readonly [point: Point, held: string, stands: string | null])[] {
   const { profile, fields, filters, area, catalog } = held, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];
   const point = (name: Point, now: unknown, stands: unknown) => [name, text(now), stands === undefined ? null : text(stands)] as const;
-  // With no change left what is held stands on the page (`chosenGender`, `privateAnswer`), and with gender's switch off everyone does (`chosenGenders`).
-  const own = <Value>(field: 'gender' | typeof PRIVATE_FIELDS[number], value: Value) => changesLeft(held, field).until === null ? value : undefined;
-  const answer = [typed.looking_for, looking_for].find(id => id && (!catalog || catalog.looking_for_answers.some(each => each.id === id))), genders = typed.genders && (catalog?.gender.narrowable === false || typed.genders.includes(ALL) ? [ALL] : typed.genders);
+  // The same as `chosenGender`, `privateAnswer` and `chosenGenders`: what is no longer offered stands on no page, with no change left what is held does, and with gender's switch off everyone.
+  const offered = (field: Field, values: readonly string[]) => catalog ? live(held, field, values) : values;
+  const own = (field: 'gender' | typeof PRIVATE_FIELDS[number]) => typed[field] === undefined || changesLeft(held, field).until !== null ? undefined : offered(field, typed[field] ?? []);
+  const answer = [typed.looking_for, looking_for].find(id => id && (!catalog || catalog.looking_for_answers.some(each => each.id === id))), genders = typed.genders && (catalog?.gender.narrowable === false || typed.genders.includes(ALL) ? [ALL] : offered('gender', typed.genders));
   const age = (one: string | undefined, now: number | null) => one === undefined ? now : readAge(one) === undefined ? one : readAge(one);
   return [
     ...(profile !== undefined ? [point('name', profile?.display_name, typed.name?.trim())] : []),
-    ...(fields !== undefined ? [point('gender', fields?.gender.value_ids ?? [], own('gender', typed.gender)), point('looking_for', fields?.looking_for.value_ids ?? [], answer && [answer]),
-      ...PRIVATE_FIELDS.map(field => point(field, stated(fields?.[field].value_ids), typed[field] === undefined ? undefined : own(field, stated(typed[field] ?? undefined))))] : []),
+    ...(fields !== undefined ? [point('gender', fields?.gender.value_ids ?? [], own('gender')), point('looking_for', fields?.looking_for.value_ids ?? [], answer && [answer]),
+      ...PRIVATE_FIELDS.map(field => point(field, stated(fields?.[field].value_ids), own(field) && stated(own(field))))] : []),
     ...(filters ? [point('ages', [filters.minimum_age, filters.maximum_age], typed.from === undefined && typed.to === undefined ? undefined : [age(typed.from, filters.minimum_age), age(typed.to, filters.maximum_age)])] : []),
     ...(sets ? FIELDS.map(field => point(`set ${field}`, anyOrder(sets[field]), field === 'gender' ? genders && anyOrder(genders) : typed.everyone?.includes(field) ? [ALL] : undefined)) : []),
     ...(area !== undefined ? [point('area', area?.area_id, typed.area)] : []),

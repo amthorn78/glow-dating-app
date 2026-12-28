@@ -89,6 +89,13 @@ test('2. whatever the page names counts as shown, also after a lost answer, afte
   at.edit(member, { area: AREA }); await PRESS.area(member); assert.deepEqual([page(member), text(member)], ['area', changed('Area 10100')]);
   await PRESS.area(member); assert.deepEqual([page(member), text(member), account.area], ['photo', null, AREA]);
 });
+test('2. after a lost answer too: the save had taken effect, another phone chose anew, and the page has named that; the next press is no repeat of the lost command, and saves', async () => {
+  for (const [name, path] of [['step 3, the name', 'profile'], ['step 3, the gender', 'profile/fields'], ['step 4, the ages', 'profile/filters'], ['step 4, the genders', 'profile/preferences'], ['step 6, the area', 'profile/area']] as const) {
+    const { view, begin, type, act, holds, own, newer, names: held } = ROWS[name]!, world = await begin(), { member, account } = world; await type(member); world.lose(path); await PRESS[view](member); assert.deepEqual([page(member), text(member)!.startsWith(OWN.unknown), holds(account)], [view, true, own], name);
+    world.answers(); act(account); await returns(world, view); await PRESS[view](member); assert.deepEqual([page(member), text(member), holds(account)], [view, changed(...held), newer], name);
+    await PRESS[view](member); assert.deepEqual([text(member), holds(account)], [null, own], name); assert.notEqual(page(member), view, name);
+  }
+});
 test('3. the form goes by what the page stands on: with gender\'s switch off step 4 stands on everyone, and with no change left the gender stands as it is held; it stops once for each piece of news, and no more', async () => {
   // Everyone is held by now, and the page stands on everyone: that is no news, whatever was typed before.
   const off = async (...newer: string[]) => { const world = await at_('whom_to_meet', 'birth'); sets(world.account, 'gender', 'woman'); await world.member.read('preferences'); at.edit(world.member, { genders: ['man'] }); sets(world.account, 'gender', ...newer); Object.assign(world.glow.catalog, { policy_version: 'catalog-2' }).gender.narrowable = false; await returns(world, 'whom_to_meet'); return world; };
