@@ -81,7 +81,7 @@ export const newWay = (): Way => ({ of: {}, at: null, looking_for: null, passed:
 export type Seen = Readonly<{ held: Held; where: Where | null; trouble: unknown; way: Way }>;
 
 const place = (view: View): number => { const at = (ORDER as readonly View[]).indexOf(view); return at < 0 ? ORDER.length : at; };
-const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
+export const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
 
 /** The answer of step 2 that waits, if Glow still offers it. */
 export const waitingAnswer = ({ held: { catalog }, way: { looking_for } }: Pick<Seen, 'held' | 'way'>): string | null => looking_for !== null && catalog?.looking_for_answers.some(({ id }) => id === looking_for) ? looking_for : null;
@@ -195,8 +195,13 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
 /**
  * What the server's answers change of it, each time that something new is held. "Once" (D11): the page that says that
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
+ * What was said of a press goes with its page (D5).
  */
 export function follow(seen: Seen): Way {
+  const way = followed(seen);
+  return way.said && way.said.page !== pageOf({ ...seen, way }) ? { ...way, said: null } : way;
+}
+function followed(seen: Seen): Way {
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;

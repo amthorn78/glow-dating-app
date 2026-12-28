@@ -8,7 +8,7 @@ import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble }
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, askedPrivately, before, beside, FORMS, isBefore, pageOf, unshown, without, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, askedPrivately, before, beside, FORMS, isBefore, isStep, pageOf, unshown, without, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
 export { changesLeft };
 
@@ -30,7 +30,7 @@ const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
 };
 const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()) });
 
-/** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press, which stays for it also where the server's own page is a later one by then: nobody goes on past something that was not saved without being told. A page that comes before it says by itself why it is there. */
+/** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press, which stays for it also where the server's own page is a later one by then. With an error it stays until the person goes on or back, also where a later reading brings that: nobody goes on past something that was not saved without being told. A page that comes before it says by itself why it is there. */
 export async function press(member: Member, work: (seen: SeenState, saves: Saves) => Promise<Named | null> | Named | null): Promise<void> {
   const { seen, saves } = (member as Store).begin(), { of } = seen.way, from = pageOf(seen);
   if (seen.way.pressing) return;
@@ -40,6 +40,7 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
   finally {
     const stays = STAYS_WITH[from] ?? from, open = pageOf(member.getSeen());
     if (said && open !== from && isBefore(stays, open)) member.note(of, { at: stays });
+    if (said?.kind === 'error' && open === from && isStep(from)) member.note(of, { at: from });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
