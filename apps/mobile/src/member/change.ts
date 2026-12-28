@@ -1,7 +1,7 @@
 import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
 import type { MediaLifecycle } from '../contracts/generated/gapp-api-v1.ts';
 import { FIELDS, isPrivate, type Field, type Held, type Thing } from './held.ts';
-import { heldSets, type Sets } from './show-me.ts';
+import { anyOrder, heldSets, type Sets } from './show-me.ts';
 
 type Consents = Readonly<{ decision: 'accepted' | 'withdrawn'; /** The version of the text that was shown, so that no other is ever accepted. */ policy_version: string }>;
 /** What a person asks for. What they left alone is left out, and goes back as the server holds it. */
@@ -88,7 +88,7 @@ export function ruleFor(change: Change): Rule {
     case 'preferences': {
       const chosen = FIELDS.filter(field => change.sets[field]);
       return { needs: ['preferences', 'catalog', 'fields', 'sensitive'], answers: 'preferences', moves: ['filters', 'start'],
-        saw: held => chosen.map(field => [heldSets(held)?.[field], held.catalog?.[field], isPrivate(field) && [held.sensitive?.state, held.sensitive?.policy_version]]),
+        saw: held => chosen.map(field => [anyOrder(heldSets(held)?.[field] ?? []), held.catalog?.[field], isPrivate(field) && [held.sensitive?.state, held.sensitive?.policy_version]]),
         // All four go, and each that the person did not touch goes back exactly as the server gave it.
         intent: ({ preferences, catalog }, idempotency_key) => ({ operation: 'preferences', meta: { idempotency_key, expected_version: preferences?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
           selections: (preferences?.selections ?? []).map(({ dimension, accepted_option_ids }) => ({ dimension, accepted_option_ids: [...(change.sets[dimension as Field] ?? accepted_option_ids)] })) }) };

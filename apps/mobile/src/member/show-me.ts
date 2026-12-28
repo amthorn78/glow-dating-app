@@ -9,7 +9,9 @@ export const heldSets = ({ preferences }: Held): Sets | null => {
   const sets = Object.fromEntries((preferences?.selections ?? []).map(({ dimension, accepted_option_ids }) => [dimension, accepted_option_ids]));
   return FIELDS.every(field => Array.isArray(sets[field])) ? sets as Record<string, readonly string[]> as Sets : null;
 };
-const same = (one: readonly string[], two: readonly string[]) => [...one].sort().join('\n') === [...two].sort().join('\n');
+/** A set in one order always: the server keeps the one that a phone sends, and no order of it is another choice. */
+export const anyOrder = (values: readonly string[]): readonly string[] => [...values].sort();
+const same = (one: readonly string[], two: readonly string[]) => anyOrder(one).join('\n') === anyOrder(two).join('\n');
 
 /**
  * The sets that the server would refuse, before anything is sent (D12). A save carries all four, and the

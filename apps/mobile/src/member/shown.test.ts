@@ -199,3 +199,32 @@ test('under an open sheet nothing changes, or another phone chooses the very ans
 test('while a press runs the sheet keeps nothing, as no field changes then', async () => {
   const { member, sheet } = await under('orientation', ['straight']), { of } = member.getSeen().way; member.note(of, { pressing: true }); at.keepAnswer(member, sheet, ['bisexual']); assert.equal(member.getSeen().way.typed.orientation, undefined);
 });
+
+// -- The same genders in another order ------------------------------------------------------------
+
+/** Another phone acts once, right before the store reads the genders for the press, or right before the save of the genders arrives. */
+const right = ({ meddle }: On, when: 'the look' | 'the save', act: () => void) => { let acted = false; meddle.on = (method, path) => { if (acted || path !== 'profile/preferences' || (method === 'GET') !== (when === 'the look')) return; acted = true; act(); }; };
+for (const when of ['the look', 'the save'] as const) {
+  test(`"Woman" and "man" are chosen here, and right before ${when} of the store another phone saves the same two in another order: nothing stops the press`, async () => {
+    const world = await at_('whom_to_meet', 'birth'), { member, account } = world; at.chooseGender(member, 'woman'); at.chooseGender(member, 'man'); at.edit(member, { from: '30' }); right(world, when, () => sets(account, 'gender', 'man', 'woman'));
+    await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.preferences.minimum_age, [...account.sets.gender].sort()], ['birth', null, 30, ['man', 'woman']]);
+  });
+  test(`"Woman" and "man" are only held, something else is chosen or nothing, and right before ${when} of the store another phone saves the same two in another order: nothing has changed, and nothing stops the press`, async () => {
+    for (const chosen of [['non-binary'], undefined]) {
+      const world = await at_('whom_to_meet', 'birth'), { member, account } = world; sets(account, 'gender', 'woman', 'man'); await returns(world, 'whom_to_meet'); at.edit(member, { from: '30', ...(chosen && { genders: chosen }) }); right(world, when, () => sets(account, 'gender', 'man', 'woman'));
+      await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.preferences.minimum_age, [...account.sets.gender].sort()], ['birth', null, 30, chosen ?? ['man', 'woman']], String(chosen));
+    }
+  });
+}
+test('another gender beside the same two is news all the same, in whatever order it stands', async () => {
+  for (const when of ['the look', 'the save'] as const) {
+    const world = await at_('whom_to_meet', 'birth'), { member, account } = world; at.chooseGender(member, 'woman'); at.chooseGender(member, 'man'); right(world, when, () => sets(account, 'gender', 'non-binary', 'man', 'woman'));
+    await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.sets.gender], ['whom_to_meet', `${changed('Label of non-binary, Label of man, Label of woman')}${when === 'the save' ? ` ${OWN.saved_already(OWN.parts.filters)}` : ''}`, ['non-binary', 'man', 'woman']], when);
+  }
+});
+test('nit 7, which is not taken (DM-141, CB5): "Woman" was chosen, gender\'s switch goes off, and the person signs in anew; the page says by itself that it now saves everyone, and the first press leads on and says nothing', async () => {
+  const world = await at_('whom_to_meet', 'whom_to_meet'), { member, account, glow, client } = world; at.edit(member, { genders: ['woman'] }); world.between('profile/preferences', () => undefined); await at.pressWhomToMeet(member); world.answers(); assert.deepEqual(account.sets.gender, ['woman']);
+  account.preferences.saved = false; Object.assign(glow.catalog, { policy_version: 'catalog-2' }).gender.narrowable = false; await client.account.signOut(); await client.account.signIn('someone@example.invalid', 'a long password'); await member.refresh(); await member.read(...at.SHOWS.whom_to_meet!);
+  assert.deepEqual([page(member), at.gendersOff(member.getSeen()), at.chosenGenders(member.getSeen())], ['whom_to_meet', true, [ALL]]);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.sets.gender], ['birth', null, [ALL]]);
+});

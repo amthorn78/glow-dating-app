@@ -1,7 +1,7 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { ALL, changesLeft, consentHolds, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held } from './held.ts';
-import { heldSets } from './show-me.ts';
+import { anyOrder, heldSets } from './show-me.ts';
 import { readAge } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
 
@@ -154,7 +154,7 @@ export function after(view: StepView, seen: Seen): Way['at'] {
 
 // -- What stands in the place of what Glow holds ---------------------------------------------------
 
-const text = (value: unknown): string => JSON.stringify(value ?? null), anyOrder = (values: readonly string[]): readonly string[] => [...values].sort();
+const text = (value: unknown): string => JSON.stringify(value ?? null);
 /** Each of these as Glow holds it, and as it stands here, or null where nothing is typed or what is typed does not count. One that is not held is left out. */
 function pointsOf({ held, way: { typed, looking_for } }: Pick<Seen, 'held' | 'way'>): readonly (readonly [point: Point, held: string, stands: string | null])[] {
   const { profile, fields, filters, area, catalog } = held, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];

@@ -7,7 +7,7 @@ import { inspectSelection, type MediaSelection } from '../media/policy.ts';
 import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from './change.ts';
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
-import { heldSets, inTheWay, type Sets } from './show-me.ts';
+import { anyOrder, heldSets, inTheWay, type Sets } from './show-me.ts';
 import { follow, newWay, nobodyAsks, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
@@ -439,7 +439,8 @@ export class Member {
     const sets = { ...Object.fromEntries(everyone.map(field => [field, [ALL]])), gender: genders } as Partial<Sets>;
     return this.#each(this.#person, 'whom_to_meet', ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [
       { saw: ({ filters }) => [[filters && [filters.minimum_age, filters.maximum_age], [minimum_age, maximum_age]]], make: () => ({ do: 'filters', minimum_age, maximum_age }) },
-      { saw: held => (Object.keys(sets) as Field[]).map(field => [heldSets(held)?.[field], sets[field]]), make: () => ({ do: 'preferences', sets }) }], told);
+      // The same set in another order is no other choice, on either side.
+      { saw: held => { const now = heldSets(held); return (Object.keys(sets) as Field[]).map(field => [now && anyOrder(now[field]), anyOrder(sets[field]!)]); }, make: () => ({ do: 'preferences', sets }) }], told);
   }
 
   // -- Photos ------------------------------------------------------------------------------------
