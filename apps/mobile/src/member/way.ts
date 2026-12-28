@@ -67,6 +67,8 @@ export type Way = Readonly<{
   shown?: Points;
   /** One press at a time. */
   pressing: boolean;
+  /** That press only asks, by now: it has begun to read, and nothing is being saved. */
+  asks?: boolean;
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. */
   said: (Said & { page: View; id: number }) | null;
   check: Check | null;
