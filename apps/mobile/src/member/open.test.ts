@@ -4,7 +4,7 @@ import { ANSWERS } from '../account/testing.ts';
 import { OWN } from './copy.ts';
 import { ROMANCE } from './held.ts';
 import * as at from './press.ts';
-import { backTo, names, on, page, text } from './walking.ts';
+import { backTo, holdsNow, names, on, page, text } from './walking.ts';
 
 /** Which page is open (D11; the exact-head review's F3; DM-139, BZ3's 6). */
 const answers = (account: Awaited<ReturnType<typeof on>>['account'], ...value_ids: string[]) => { account.fields.looking_for = { ...account.fields.looking_for!, version: account.fields.looking_for!.version + 1, value_ids }; };
@@ -39,7 +39,8 @@ test('while the answer of step 2 waits, step 3 stands before every later page, a
   await member.refresh(); assert.deepEqual([member.getSeen().where!.open!.page, page(member), member.getSeen().way.looking_for], ['photo', 'about_you', ROMANCE]);
   account.photos = [{ kind: 'media', asset_id: '00000000-0000-4000-8000-000000000101', version: 4, state: 'approved', approved_delivery_ref: 'delivery' }]; account.moves = 4; glow.work();
   await member.refresh(); assert.deepEqual([member.getSeen().where!.opens, page(member)], ['own', 'about_you'], 'also before the pages after sign-up');
-  assert.deepEqual([at.back(member), page(member)], [true, 'looking_for']); await at.pressLookingFor(member); assert.equal(page(member), 'about_you');
+  assert.deepEqual([at.back(member), page(member)], [true, 'looking_for']);
+  await at.pressLookingFor(member); assert.deepEqual([page(member), text(member)], ['looking_for', `${OWN.changed} ${holdsNow('Label of friendship')}`]); await at.pressLookingFor(member); assert.equal(page(member), 'about_you');
   const start = names(world).length; await at.pressAboutYou(member);
   assert.deepEqual([account.fields.looking_for!.value_ids, names(world).slice(start), page(member), text(member)], [[ROMANCE], ['looking_for'], 'private_questions', null], 'one page on, for whoever has gone back');
 });

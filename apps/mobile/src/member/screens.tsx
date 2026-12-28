@@ -45,7 +45,7 @@ function StepPage({ member, seen, frame, page, step, title, lines, spots = [], o
   const read = useRead(member, page), { way, held, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, again = () => void press.askAgain(member);
   const goesBack = before(page, seen) !== null;
   return <MemberPage name={page.replaceAll('_', '-')} step={step} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} below={below}
-    buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void press.pressOn(member, page, onGo))} label={label} busy={way.pressing} closed={!read} />}>
+    buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void press.pressOn(member, page, onGo))} label={label} busy={way.pressing} waiting={press.busy(seen)} closed={!read} />}>
     {!ready ? <NotYet failed={read && lacking} choices={choices} busy={way.pressing} onAgain={again} /> : <>
       {children}
       {trouble && <View style={styles.group} testID="page-old"><Standing>{OWN.old}</Standing><Button label={WORDS.try_again} secondary disabled={way.pressing} onPress={again} testID="ask-again" /></View>}
