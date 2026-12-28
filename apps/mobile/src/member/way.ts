@@ -81,7 +81,7 @@ export const newWay = (): Way => ({ of: {}, at: null, looking_for: null, passed:
 export type Seen = Readonly<{ held: Held; where: Where | null; trouble: unknown; way: Way }>;
 
 const place = (view: View): number => { const at = (ORDER as readonly View[]).indexOf(view); return at < 0 ? ORDER.length : at; };
-const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
+export const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
 
 /** The answer of step 2 that waits, if Glow still offers it. */
 export const waitingAnswer = ({ held: { catalog }, way: { looking_for } }: Pick<Seen, 'held' | 'way'>): string | null => looking_for !== null && catalog?.looking_for_answers.some(({ id }) => id === looking_for) ? looking_for : null;
@@ -134,6 +134,8 @@ function pageAt(seen: Seen): View {
   return place(at) < place(own) ? at : own;
 }
 
+/** A page of a step's own that closes, and the page of that step that then says why. */
+export const STAYS_WITH: Readonly<Partial<Record<View, View>>> = { change_date: 'birth', under_18: 'date' };
 /** Whether a page of a step stands before another page. */
 export const isBefore = (view: View, other: View): view is StepView => isStep(view) && place(view) < place(other);
 
@@ -205,6 +207,8 @@ export function follow(seen: Seen): Way {
   // The sheet of step 5 goes with its page.
   const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
   // So does the form of a page of which all is saved.
-  const left = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
+  const saved = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
+  // And what was said of a press (D5). Where a page of a step's own has closed, that step's page still says what went wrong.
+  const { said } = saved, left = said && said.page !== page ? { ...saved, said: said.kind === 'error' && STAYS_WITH[said.page] === page ? { ...said, page } : null } : saved;
   return left.check && page !== 'birth' ? { ...left, check: null } : left;
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS } from '../account/testing.ts';
-import { OWN } from './copy.ts';
+import { OWN, WORDS } from './copy.ts';
 import { ALL, ROMANCE, type Field } from './held.ts';
 import * as at from './press.ts';
 import type { Account } from './testing.ts';
@@ -131,4 +131,60 @@ test('an error that nobody expected leaves the page with its words, the form kep
   await assert.rejects(at.pressArea(member, [{ id: AREA }]), planted);
   assert.deepEqual([page(member), text(member), member.getSeen().way.pressing, member.getSeen().way.typed.area, member.getSeen().way.typed.search], ['area', OWN.fault, false, AREA, 'New York']);
   Object.assign(member, { savesOf }); await at.pressArea(member, [{ id: AREA }]); assert.deepEqual([page(member), account.area], ['photo', AREA]);
+});
+
+// -- What was said of a press, and its page --------------------------------------------------------
+
+const front = async (account: { away: () => void; front: () => Promise<void> }) => { account.away(); await account.front(); };
+// Step 7 stays by itself, until the person goes on: it shows what became of the photo.
+for (const view of (Object.keys(NEXT) as (keyof typeof NEXT)[]).filter(each => each !== 'photo')) test(`${view}: "Saved." stands, and the app comes back to the front and can read what comes next: the page leads on, and the line goes with it`, async () => {
+  const world = await on(view, { skip: false }), { member, client: { account } } = world; FILL[view](member); world.meddle.on = (method, path) => method === 'GET' && WHERE.includes(path) ? 'never' : undefined;
+  await PRESS[view](member); assert.deepEqual([page(member), text(member)], [view, OWN.saved_on]); world.answers(); await front(account);
+  assert.deepEqual([page(member), text(member)], [NEXT[view], null]);
+});
+test('any other line goes with its page too: with a new consent text the page of that takes its place, and once nobody asks the private questions the next page does', async () => {
+  const four = await on('whom_to_meet'); at.edit(four.member, { from: '1' }); await at.pressWhomToMeet(four.member); assert.equal(text(four.member), OWN.ages_wrong);
+  four.glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(four.client.account); assert.deepEqual([page(four.member), text(four.member)], ['consent', null]);
+  at.tick(four.member); await at.pressConsent(four.member); assert.deepEqual([page(four.member), text(four.member)], ['whom_to_meet', null]);
+  const own = await on('private_questions'), { looking_for } = own.account.fields; at.edit(own.member, { orientation: ['queer'] }); await at.pressPrivate(own.member); assert.equal(text(own.member), WORDS.consent_missing);
+  own.account.fields.looking_for = { ...looking_for!, version: 9, value_ids: ['friendship'] }; await front(own.client.account); assert.deepEqual([page(own.member), text(own.member)], ['whom_to_meet', null]);
+});
+test('a page that says an error stays until the person acts: a save of "Woman" was lost, "Man" is pressed, and the page names "Woman"; the app then reads that the step is done, and the page still stands with its line, and the next press saves "Man"', async () => {
+  for (const then of ['the same button', 'another choice first', '"Back", and forth again'] as const) {
+    const world = await on('whom_to_meet'), { member, account, client } = world; at.edit(member, { genders: ['woman'] }); world.lose('profile/preferences'); await at.pressWhomToMeet(member); world.answers(); assert.deepEqual([text(member), account.sets.gender], [`${OWN.unknown} ${OWN.saved_already(OWN.parts.filters)}`, ['woman']]);
+    at.edit(member, { genders: ['man'] }); await at.pressWhomToMeet(member); const said = `${OWN.changed} ${OWN.now_holds('Label of woman')}`; assert.deepEqual([page(member), text(member), account.sets.gender], ['whom_to_meet', said, ['woman']]);
+    for (const back of ['the first', 'the second']) { await front(client.account); assert.deepEqual([member.getSeen().where!.open!.page, page(member), text(member), at.chosenGenders(member.getSeen())], ['birth', 'whom_to_meet', said, ['man']], `${then}, ${back}`); }
+    // What the person does next takes the line away, and not the page from under their hands.
+    if (then === 'another choice first') { at.edit(member, { from: '30' }); await front(client.account); assert.deepEqual([page(member), text(member)], ['whom_to_meet', null]); }
+    if (then === '"Back", and forth again') { at.back(member); assert.deepEqual([page(member), text(member)], ['private_questions', null]); await at.skipPrivate(member); assert.equal(page(member), 'whom_to_meet'); }
+    await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.sets.gender], ['birth', null, ['man']], then);
+  }
+});
+test('a page with an error whose step is done on another phone stays too, on each step that another phone can do, and its next press leads on', async () => {
+  for (const [view, wrong, act] of [
+    ['about_you', member => at.edit(member, { name: ' ' }), account => { const value = (...value_ids: string[]) => ({ version: 1, value_ids, own_words: null, shown: true, choose_again: false }); account.profile = { kind: 'own_profile', profile_id: '00000000-0000-4000-8000-000000000800', version: 1, display_name: 'Elsewhere', summary: '', visibility: 'incomplete' }; account.fields = { gender: value('man'), looking_for: value(ROMANCE) }; }],
+    ['whom_to_meet', member => at.edit(member, { from: '1' }), account => { account.preferences.saved = true; account.preferences.version += 1; }],
+    ['area', () => undefined, account => { account.area = '10100'; account.profile!.version += 1; }],
+  ] as [Step, (member: Awaited<ReturnType<typeof on>>['member']) => void, (account: Account) => void][]) {
+    const world = await on(view), { member, account, client } = world; wrong(member); await PRESS[view](member); const said = text(member); assert.equal(member.getSeen().way.said?.kind, 'error', view);
+    act(account); await front(client.account); assert.deepEqual([page(member), text(member)], [view, said], view); assert.notEqual(member.getSeen().where!.open!.page, view, view);
+    FILL[view](member); if (view === 'whom_to_meet') at.edit(member, { from: '30' }); for (let press = 0; press < 2 && page(member) === view; press += 1) await PRESS[view](member); assert.notEqual(page(member), view, view); assert.equal(text(member), null, view);
+  }
+});
+test('"Change the date" closes under an error, since a reading shows that the last correction is used: step 5 has the line then, and it goes with the next press', async () => {
+  const world = await on('area'), { member, account, client } = world; backTo(member, 'birth'); await member.read('limits', 'age'); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 9, 1994' });
+  world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressNewDate(member); assert.deepEqual([page(member), text(member)], ['change_date', OWN.unknown]); world.answers();
+  await front(client.account); assert.deepEqual([page(member), text(member)], ['change_date', OWN.unknown], 'it stays while it can be used');
+  account.corrections = 0; await front(client.account); await member.read('limits'); assert.deepEqual([page(member), text(member), member.getSeen().way.said!.page, account.age.birth_date], ['birth', OWN.unknown, 'birth', '1994-03-02']);
+  await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['area', null]);
+});
+
+// -- A page of which all is saved, and that lacks something ----------------------------------------
+
+test('all of step 4 is saved, what comes next could not be loaded, and what the page itself shows cannot be read any more: its button still leads on, and does not only read', async () => {
+  const world = await on('whom_to_meet'), { member } = world; let saved = false;
+  // The genders are saved last. What that moves is read again, and the ages among it are not there after that.
+  world.meddle.on = (method, path) => { if (method !== 'GET') { if (path === 'profile/preferences') saved = true; return undefined; } return saved ? 'never' : undefined; };
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), at.lacks('whom_to_meet', member.getSeen().held)], ['whom_to_meet', OWN.saved_on, true]);
+  const sent = names(world).length; world.answers(); await at.pressOn(member, 'whom_to_meet', at.pressWhomToMeet); assert.deepEqual([page(member), text(member), names(world).length], ['birth', null, sent]);
 });
