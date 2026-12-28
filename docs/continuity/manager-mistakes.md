@@ -396,8 +396,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-38 | 28 Dec 2026 | accuracy | The manager's verification of AC2-B said that each page is as the drawings have it. The walk used the stand-in, whose consent text is two words long. With the server's own text "Skip this page" is out of view, where the brand's standard has it always in view. Breaks PF02-R54, a repeat | AC2-B's exact-head review, F10 |
 | AM18-39 | 28 Dec 2026 | accuracy | The prompt for AC2-B's exact-head review lists what is known already, and left out that the scan does not look for what a member picks from a list. The CI policy states it, and DM-136 approved that. The review spent a finding on it. Breaks PF02-R30, a repeat | The manager, on reading F12 |
 | AM18-40 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C1 gave D5's first rule in words of its own, and left out "since the page showed it". C1 then compares from the press on, and a newer choice that the app has already read is still written over. Breaks PF02-R59, a repeat | C1's session, as an open question; the manager, on comparing the prompt with D5 |
+| AM18-41 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C2 says that two browser cases "can fail by chance on a browser that is not the pinned one". C1's record had only seen them fail there. The cause was not looked for, though OD-21 asks for that, and CI's pinned browser then met one of them in C2's run of record. Breaks PF02-R54, a repeat | C2's session, by its failed run |
 
 ## App Manager 18
+
+### AM18-41 — A failure by chance put down to the browser (accuracy)
+
+- **What happened:** C1's record names two browser cases that fail now and then on another Chromium, on the earlier code too, and says that CI passed. The manager's verification of C1 passed over it, and C2's prompt gave it as a property of that browser. One look at the fixture shows a wait that a reload can leave open on any browser.
+- **Caught by:** C2's session, whose run of record failed by it.
+- **Effect:** C2 has no green run of record, and a third correction is needed.
+- **Correction:** the cause was shown on a bare page, and C3 mends both cases.
+- **Prevention:** PF02-R54 as it stands: a session's claim is not turned into a line of the manager's own before it is checked. By OD-21 a failure by chance that a report names gets its cause, or a home, in the verification of that report.
 
 ### AM18-40 — A rule in the prompt's own words, without its qualifier (accuracy)
 
