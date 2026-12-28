@@ -400,16 +400,45 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-42 | 28 Dec 2026 | accuracy | Revision 1 of C3's prompt, and the record beside it, said that each of six rules had been left out against every test of the folder. Two had been run against ten test files, and the sixth was C2's own finding, which the manager had not tried. Breaks PF02-R53, a repeat | The manager, on reading the filled prompt whole |
 | AM18-43 | 28 Dec 2026 | accuracy | The verification of AC2-B's C2 says that the session's first decision stands inside DM-140's words. It took away a stop that C1 had, and the case for which that stop stood was not tried: after a lost save, a choice that another phone put back is written over without a word. Breaks PF02-R54, a repeat | The exact-head review of the corrections |
 | AM18-44 | 28 Dec 2026 | completeness | The verification of AC2-B's C1 did not try a threat that the item's review plan names against a step that C1 puts before a save. The review found it, and it blocks the merge. Breaks PF02-R54, a repeat | The same review |
+| AM18-45 | 28 Dec 2026 | completeness | Three of the forms that DM-141 proposed were tried by the cases that they mend, and not by what they displace: two bring a fault back, and one has a page say something false. Breaks PF02-R54, a repeat. Recorded by App Manager 19 | Dev Manager 10 (DM-141, CB2, CB3 and CB5) |
+| AM18-46 | 27 Dec 2026 | follow-through | The Dev Manager's row in the review log kept BW as its next label through six consultations, DM-136 to DM-141. It is AM18-18 once more. Breaks PF02-R02, a repeat. Recorded by App Manager 19. No effect: each relay message and the handoff named the right label | App Manager 19, while recording DM-141 |
+| AM19-01 | 28 Dec 2026 | accuracy | The text for the reading of C4's prompt says about 25 test cases and one earlier review. The prompt names 33, and there were two reviews. Breaks PF02-R53, a repeat | The manager, on reading the text beside the prompt |
+
+## App Manager 19
+
+### AM19-01 — Two figures of a scorer's text, sent before they were counted (accuracy)
+
+- **What happened:** the text for C4's reading says "about 25 test cases" and that "one review" had covered the code. The prompt names 33 cases, and there had been two reviews. The manager had read AM18-32, whose prevention is to list each number beside the output that counted it, and wrote the text without that list.
+- **Caught by:** the manager, reading the text again beside the prompt, a minute after sending.
+- **Effect:** none on the choice of a session that can be seen. The reading stands as made, and the prompt's header says so.
+- **Correction:** the note in the header.
+- **Prevention:** PF02-R53 stands. A rule that is only remembered has failed four times, so the manager tools gain a script that refuses a text with a number that has no line for its count. It runs in the command that sends the text.
 
 ## App Manager 18
 
+### AM18-46 — The next label, left behind in the same home again (follow-through)
+
+- **What happened:** AM18-18's prevention is a search for "labels start at" with each consultation. The Dev Manager's own row in the review log was not in what the batches of DM-136 to DM-141 changed, and named BW all the while.
+- **Caught by:** App Manager 19, while recording DM-141.
+- **Effect:** none. The handoff and each relay message named the right label.
+- **Correction:** the row.
+- **Prevention:** PF02-R02 stands. The batch that records an answer runs `grep -rn 'labels start at' docs/continuity`, and reads each hit.
+
+### AM18-45 — A form that took back what its predecessor did right (completeness)
+
+- **What happened:** DM-141 proposed forms for the review's findings, tried on a copy. The one for finding 2 went by the case in which C2 was wrong, and not by the two in which it was right, and lost both. The one for finding 5 let a person go past something that did not save. The one for nit 7 had the page say that something changed when nothing did. The tests, the probes and 1,800 walks with a stricter measure showed none of the three.
+- **Caught by:** Dev Manager 10, in DM-141, by trying each case on the four earlier heads too. Recorded by App Manager 19.
+- **Effect:** none on the code. C4's prompt has the Dev Manager's forms.
+- **Correction:** CB2, CB3 and CB5, in the brief's words and C4's prompt.
+- **Prevention:** PF02-R54, as DM-141 has it now: a correction is also tried against what the form that it replaces did right.
+
 ### AM18-44 — A new step before a save, not tried with the review plan's threats (completeness)
 
-- **What happened:** C1 has a press read what came of a lost save before it goes on. The manager's probes, walks and reversals of C1 went by its prompt's cases. None took a threat of the review plan to that new step. The detail is on a private page until the Dev Manager says that it may be public.
+- **What happened:** C1 has a press read what came of a lost save before it goes on. The manager's probes, walks and reversals of C1 went by its prompt's cases. None took a threat of the review plan to that new step: somebody else who signs in on the same phone. If that happens while the press still reads, it goes on, and saves the first person's birth date for the second one.
 - **Caught by:** the exact-head review of C1, C2 and C3.
 - **Effect:** a blocking finding, and a part of a fourth correction. Nothing reached `main`.
 - **Correction:** proposed in DM-141, with a form that was tried.
-- **Prevention:** PF02-R54, with the sentence that DM-141 proposes: a correction is also tried against what it displaces.
+- **Prevention:** PF02-R54 gains it (DM-141): a correction is also tried against what it displaces, with the threats that the item's review plan names.
 
 ### AM18-43 — A decision taken for right without the case that it displaced (accuracy)
 

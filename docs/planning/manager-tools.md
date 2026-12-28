@@ -54,6 +54,23 @@ N=<the full SHA of the commit that holds the prompt>; F=docs/ephemeral/<prompt>.
 git show $N:$F | python3 -I -c "import sys; t=sys.stdin.read().split('\n---\n',1)[1].strip().replace('<START_SHA>','$N').replace('<PROMPT_SHA>','$N'); assert '_SHA>' not in t; print(t)"
 ```
 
+## Count the figures of a scorer's text first
+
+PF02-R53. Four of these texts went out with a figure that nobody had counted (AM18-24, AM18-27, AM18-32, AM19-01). Save this outside the checkout as `figures.py`, write one line for each number of the text into a file, from the output that counted it, and send the text by the same command: `python3 -I figures.py action.txt figures.txt && python3 -I <the skill's folder>/scripts/score_v9.py …`. It knows that a figure has a line, and not that the line is right.
+
+```python
+# usage: figures.py <action text> <figures file>: one line for each number of the text, "<number> | what it counts | the output that counted it".
+import re, sys
+WORDS = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty hundred first second third fourth fifth".split()
+text = open(sys.argv[1]).read().lower()
+found = re.findall(r"\d[\d,.]*\d|\d|\b(?:" + "|".join(WORDS) + r")\b", text)
+lines = [[part.strip() for part in line.split("|")] for line in open(sys.argv[2]) if line.strip()]
+given = [line[0].lower() for line in lines if len(line) == 3 and all(line)]
+missing = [each for each in found if found.count(each) > given.count(each)]
+print(len(found), "numbers;", "each has its count" if not missing else f"NOT COUNTED: {sorted(set(missing))}")
+sys.exit(bool(missing))
+```
+
 ## Read a run from its logs
 
 `gh api` is the route App Manager 15's environment gave (OD-83: use your own session's). `$D` is an empty scratch folder.

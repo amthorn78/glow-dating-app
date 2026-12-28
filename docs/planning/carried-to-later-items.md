@@ -248,6 +248,10 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 - **For AC2-C, where a consent is taken back,** the page takes the version of its text from the consent that is held, and not from the catalog (DM-138).
 - **For AC2-C, if a page gives a birth date among the details:** `birth_input` with a date still waits for the age state, as DM-138 names only the limits. AC2-B gives a date at the age check alone ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)).
 - **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
+- **For AC2-C, from the review of AC2-B's corrections** (DM-141):
+  - **step 3 with nothing to send says "Saving." while it reads,** since a press does not know yet whether a save will come;
+  - **the private page goes while its save gets no answer, or `provider_unavailable`:** the next page still says "Your answers are kept" and "try again". It needs words of the brand: it is not known yet whether the last answer was saved; then what they are looking for now; then what is saved already.
+  - **a page that stands as saved, and whose thing is taken back elsewhere:** at step 1, after "Saved. Glow could not load what comes next.", with the consent withdrawn on another phone, the first press only asks and says nothing. The second says what is missing (App Manager 19's probe for C4). It needs the way to take a consent back.
 - **From C1** (27 December 2026; the same record, "C1"):
   - **the waiting page says when Glow cannot be reached, and offers to ask again.** After two token refreshes with no answer nothing goes out by itself until the person asks or the app comes back to the front. What D3 is to say of it goes to the Dev Manager with C1;
   - **before the page of the birth details, the age state is read,** so that the confirmation shows the present date. C2 has the store read it once more, right before the save. If the date is another one by then, nothing is sent and the outcome is `changed`: the page shows the date, the state of the details and the number of corrections left, and asks again (DM-137);
