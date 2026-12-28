@@ -51,7 +51,7 @@ export async function press(member: Member, work: Work): Promise<void> {
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, view, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
     if (view && stands) member.settled(of, ...namedBy(view));
-    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(alone && { alone }) } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
+    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(alone && { alone }), ...(names && { names }) } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
   }
 }
 let said_ = 0;

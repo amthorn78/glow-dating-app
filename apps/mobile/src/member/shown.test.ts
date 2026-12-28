@@ -73,6 +73,17 @@ test('1. what a press has named counts as shown only where it is said: the press
   await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.sets.gender], ['whom_to_meet', changed('Label of non-binary'), ['non-binary']]);
   await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
 });
+test('1. nor does it where the line went by itself: the page has named the newer choice, and a reading brings a new consent text before the person does anything; once that is agreed to, the next press names the choice again, and nothing goes over it before', async () => {
+  for (const acts of [false, true]) {
+    const world = await at_('whom_to_meet', 'whom_to_meet'), { member, account, glow, client } = world; at.edit(member, { genders: ['man'] }); sets(account, 'gender', 'non-binary'); await at.pressWhomToMeet(member); assert.equal(text(member), changed('Label of non-binary'));
+    // Whoever has done something since has had the line before them.
+    if (acts) at.edit(member, { from: '30' });
+    glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; client.account.away(); await client.account.front(); assert.deepEqual([page(member), text(member)], ['consent', null]);
+    at.tick(member); await at.pressConsent(member); await member.read(...at.SHOWS.whom_to_meet!); assert.equal(page(member), 'whom_to_meet'); const start = names(world).length;
+    if (!acts) { await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), names(world).length, account.sets.gender], ['whom_to_meet', changed('Label of non-binary'), start, ['non-binary']]); }
+    await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.sets.gender], ['birth', null, ['man']]);
+  }
+});
 test('2. whatever the page names counts as shown, also after a lost answer, after a failed save of the area and after a newer choice that came with the press: nothing is named twice', async () => {
   const unavailable = ANSWERS.error(503, 'provider_unavailable', true);
   const area = { view: 'area', from: 'photo', type: (member: Member) => at.edit(member, { area: '10180' }), act: (account: Account) => lives(account, '10100'), path: 'profile/area', holds: (account: Account) => account.area, own: '10180', says: 'Area 10100' } as const;

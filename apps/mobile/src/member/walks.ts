@@ -26,7 +26,7 @@ export type Fault = keyof typeof FAULTS;
 /** What a walk can meet, and is no fault (DM-141, CB4 and CB6): the app goes by what is held, and not by how it came there (D5). Each is told from the faults by its name, and none is left to chance. */
 export const NO_FAULTS = {
   between: 'a choice came and went between two readings', retyped: 'what stood there before was put back while something else was typed here', older: 'a tick was older than a withdrawal of its consent, which had not been held here since: the wider rule is AC2-C\'s',
-  details: 'a birth date or birth details, where the setting gives more than one correction', none: 'an area was put back at none, which has no name to say, and which no server does',
+  details: 'a birth date or birth details, where the setting gives more than one correction',
 } as const;
 export type NoFault = keyof typeof NO_FAULTS;
 export type Kind = 'one phone' | 'a second phone and the lists' | 'somebody else signs in';
@@ -123,12 +123,12 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   };
   const consents = { consent: { tickedAt: 0, heldAt: -1, goneAt: -1 }, sensitive_consent: { tickedAt: 0, heldAt: -1, goneAt: -1 } }, ticks = (which: keyof typeof consents, tick: (member: Member) => void) => { tick(member); consents[which].tickedAt = clock += 1; };
   note(); member.subscribe(note);
-  /** The other phone puts back what stood there before the last save of this one. */
+  /** The other phone puts back what stood there before the last save of this one. Never an area at none: it has no name to say, and no server does that. */
   let undo: (() => void) | null = null; const texts = new Map<string, string>();
   const putBackElsewhere = (name: string) => {
     const { profile, area, fields, sets, preferences } = structuredClone({ profile: account.profile, area: account.area, fields: account.fields, sets: account.sets, preferences: account.preferences });
     return () => {
-      if (name === 'name' && profile) { account.profile!.display_name = profile.display_name; account.profile!.version += 1; } else if (name === 'area') { account.area = area; account.profile!.version += 1; }
+      if (name === 'name' && profile) { account.profile!.display_name = profile.display_name; account.profile!.version += 1; } else if (name === 'area') { if (area) { account.area = area; account.profile!.version += 1; } }
       else if (name === 'ages') { Object.assign(account.preferences, { minimum_age: preferences.minimum_age, maximum_age: preferences.maximum_age }); account.preferences.version += 1; }
       else if (name.startsWith('set ')) { const set = name.slice(4) as Field; account.sets[set] = sets[set]; account.preferences.version += 1; } else if (fields[name as Field]) field(name as Field, ...fields[name as Field]!.value_ids);
     };
@@ -153,7 +153,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       undo = name === asked ? puts : one_.find(([each]) => each === name)?.[1] ?? null;
       const what = `${name}: ${was[name]} by ${now[name]}, and the page had shown ${shown[name]}`;
       if (gave !== 'other' || their <= seen) continue;
-      if (was[name] !== shown[name]) find('over', what); else if (name === 'details' || name === 'date') pass('details', what); else if (mine <= seen || their < mine) pass('between', what); else if (!again) pass('retyped', what); else if (was[name] === word(null)) pass('none', what); else find('back', what);
+      if (was[name] !== shown[name]) find('over', what); else if (name === 'details' || name === 'date') pass('details', what); else if (mine <= seen || their < mine) pass('between', what); else if (!again) pass('retyped', what); else find('back', what);
     }
     if (operation === 'birth_input' && now.details !== was.details && now.details !== sheet) find('sheet', now.details!);
     return answer;

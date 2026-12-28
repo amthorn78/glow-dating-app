@@ -70,7 +70,7 @@ export type Way = Readonly<{
   /** That press only asks, by now: it has begun to read, and nothing is being saved. */
   asks?: boolean;
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. */
-  said: (Said & { page: View; id: number; /** The page stays for this error alone: without it the way would lead on. */ alone?: boolean }) | null;
+  said: (Said & { page: View; id: number; /** The page stays for this error alone: without it the way would lead on. */ alone?: boolean; /** What it has named of what Glow holds. */ names?: Points }) | null;
   check: Check | null;
   /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
   done?: StepView | undefined;
@@ -213,6 +213,8 @@ export function follow(seen: Seen): Way {
   // So does the form of a page of which all is saved.
   const saved = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
   // And what was said of a press (D5). Where a page of a step's own has closed, that step's page still says what went wrong.
-  const { said } = saved, left = said && said.page !== page ? { ...saved, said: said.kind === 'error' && STAYS_WITH[said.page] === page ? { ...said, page } : null } : saved;
+  const { said } = saved, left = !said || said.page === page ? saved : said.kind === 'error' && STAYS_WITH[said.page] === page ? { ...saved, said: { ...said, page } }
+    // It went by itself, before the person did anything: what it had named was not shown for sure, and is named again.
+    : { ...saved, said: null, ...(said.names && saved.shown && { shown: Object.fromEntries(Object.entries(saved.shown).filter(([point]) => !(point in said.names!))) }) };
   return left.check && page !== 'birth' ? { ...left, check: null } : left;
 }
