@@ -1,7 +1,7 @@
 import { shownName } from '../areas/names.ts';
 import type { SelectionResult } from '../media/picker-core.ts';
 import { FIXTURE_MEDIA_POLICY, type MediaSelection } from '../media/policy.ts';
-import type { Change } from './change.ts';
+import type { Change, Slot } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
 import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble } from './member.ts';
@@ -22,6 +22,12 @@ const wrong = (text: string, at?: Said['at']): Said => ({ kind: 'error', text, .
 const none: Said | null = null;
 /** `names` is what the words say of what Glow holds: it counts as shown once they are said, and only then (D5; DM-140, CA2). */
 type Named = Said & Readonly<{ names?: Points }>;
+/** The kind of command that saves each of these. */
+const savedBy = (point: string): Slot => point === 'name' ? 'profile' : point === 'ages' ? 'filters' : point.startsWith('set ') ? 'preferences' : point as Slot;
+/** What each page saves, by the kinds of its commands. A lost one is over once the page has led on with all of it held as asked (D5). */
+const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
+  date: ['adult_check'], consent: ['consent'], looking_for: ['looking_for'], about_you: ['profile', 'looking_for', 'gender'], private_questions: ['sensitive_consent', ...PRIVATE_FIELDS], whom_to_meet: ['filters', 'preferences'], birth: ['birth_input', 'adult_check'], area: ['area'], photo: [],
+};
 const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()) });
 
 /** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press, which stays for it also where the server's own page is a later one by then: nobody goes on past something that was not saved without being told. A page that comes before it says by itself why it is there. */
@@ -38,6 +44,8 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
     member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_ } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
+    // A lost command for any of them is over too. A lost consent is none of them: it stays the command that it was, and is never given anew by itself.
+    if (names && stands) member.over(of, ...Object.keys(names).map(savedBy));
   }
 }
 let said_ = 0;
@@ -62,7 +70,7 @@ export function edit(member: Member, typed: Typed): void { const seen = member.g
  */
 async function leadOn(member: Member, of: object, view: StepView, how: 'saved' | 'held' | 'passed', more: Partial<Omit<Way, 'of' | 'typed'>> = {}): Promise<Said | null> {
   const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more }, at = way.at !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null; return { at, page: pageOf({ ...seen, way: { ...way, at } }) }; };
-  if (how !== 'passed') member.note(of, { ...more, done: view });
+  if (how !== 'passed') { member.over(of, ...SAVES[view]); member.note(of, { ...more, done: view }); }
   if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await ask(member, of, () => member.askNow()) !== 'read') && next().page === view) return how === 'passed' ? wrong(OWN.not_next) : { kind: 'success', text: OWN.saved_on };
   member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at: next().at });
   return none;
@@ -197,7 +205,9 @@ export const pressLookingFor = (member: Member) => onward(member, 'looking_for',
   if (answer === null) return wrong(answerGone(seen) ? OWN.gone : WORDS.nothing_chosen);
   const holds = () => holdsFor(member.getSeen().held, ['looking_for']), said = answer === mainAnswer(seen.held) ? await unsettled(member, 'looking_for', ['fields'], held => [[mainAnswer(held), answer]], holds) : unshown('looking_for', seen) ? named(member, 'looking_for', wrong(`${OWN.changed}${nowHolds(holds())}`)) : none;
   if (said) return said;
-  return leadOn(member, seen.way.of, 'looking_for', 'passed', { looking_for: answer === mainAnswer(member.getSeen().held) ? null : answer });
+  const held = answer === mainAnswer(member.getSeen().held);
+  if (held) member.over(seen.way.of, ...SAVES.looking_for);
+  return leadOn(member, seen.way.of, 'looking_for', 'passed', { looking_for: held ? null : answer });
 });
 /** What Glow holds of these fields, in words. */
 const holdsFor = ({ fields, catalog }: Held, names: readonly Field[]): string[] => names.map(name => labelsOf(catalog, name, fields?.[name].value_ids ?? [])).filter(Boolean);
@@ -282,7 +292,11 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   }
   // An answer that is held stands beside a new text too, and whoever ticks that has accepted it for the answer (D12). With none there is nothing to consent to.
   if (Object.keys(answers).length === 0 && !privateConsentHolds(held) && agreedPrivately(seen)) for (const field of askedPrivately(seen)) { const answer = privateAnswer(seen, field); if (answer) answers[field] = answer; }
-  if (Object.keys(answers).length === 0) return leadOn(member, of, 'private_questions', PRIVATE_FIELDS.some(field => privateAnswer(seen, field) !== null) ? 'held' : 'passed', { passed: true });
+  if (Object.keys(answers).length === 0) {
+    // Also with both left open, as Glow holds them.
+    member.over(of, ...SAVES.private_questions);
+    return leadOn(member, of, 'private_questions', PRIVATE_FIELDS.some(field => privateAnswer(seen, field) !== null) ? 'held' : 'passed', { passed: true });
+  }
   if (!agreedPrivately(seen)) return wrong(WORDS.consent_missing, 'agree');
   const outcome = await savePrivateAnswers({ policy_version: privateConsentHolds(held) ? null : held.catalog!.consents.sensitive_profile.policy_version, ...answers }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;

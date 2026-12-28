@@ -141,6 +141,8 @@ export function stands(intent: OwnIntent, data: CommandData[CommandName]): boole
 }
 /** One place has one form always: another one is another text to the server, and would take the one correction (D10). */
 const oneForm = (place: string) => place.normalize('NFC').trim();
+/** The kinds of command that a page of sign-up can have settled, each by its place among them (`slotOf`). */
+export type Slot = Field | Exclude<Change['do'], 'profile_field' | 'request_upload'>;
 /** Which of a member's commands a new one takes the place of. Each chosen photo has a place of its own: another one is no other word on the first. */
 export const slotOf = (change: Change): string => change.do === 'profile_field' ? change.field : change.do === 'request_upload' ? `${change.do} ${change.selection}` : change.do;
 /** What makes two changes the same one: the same fields, in whatever order they come. The order inside a list counts. */
