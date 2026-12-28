@@ -98,13 +98,23 @@ test('2. after a lost answer too: the save had taken effect, another phone chose
 });
 test('3. the form goes by what the page stands on: with gender\'s switch off step 4 stands on everyone, and with no change left the gender stands as it is held; it stops once for each piece of news, and no more', async () => {
   // Everyone is held by now, and the page stands on everyone: that is no news, whatever was typed before.
-  const off = async (...newer: string[]) => { const world = await at_('whom_to_meet', 'birth'); sets(world.account, 'gender', 'woman'); await world.member.read('preferences'); at.edit(world.member, { genders: ['man'] }); sets(world.account, 'gender', ...newer); Object.assign(world.glow.catalog, { policy_version: 'catalog-2' }).gender.narrowable = false; await returns(world, 'whom_to_meet'); return world; };
-  const everyone = await off(ALL); await at.pressWhomToMeet(everyone.member); assert.deepEqual([page(everyone.member), text(everyone.member)], ['birth', null]);
-  const news = await off('non-binary'); await at.pressWhomToMeet(news.member); assert.deepEqual([page(news.member), text(news.member), news.account.sets.gender], ['whom_to_meet', changed('Label of non-binary'), ['non-binary']]);
+  const off = async (...newer: string[]) => { const world = await at_('whom_to_meet', 'birth'); sets(world.account, 'gender', 'woman'); await world.member.read('preferences'); at.edit(world.member, { genders: ['man'], from: '30' }); sets(world.account, 'gender', ...newer); Object.assign(world.glow.catalog, { policy_version: 'catalog-2' }).gender.narrowable = false; await returns(world, 'whom_to_meet'); return world; };
+  const everyone = await off(ALL); await at.pressWhomToMeet(everyone.member); assert.deepEqual([page(everyone.member), text(everyone.member), everyone.account.preferences.minimum_age], ['birth', null, 30]);
+  const news = await off('non-binary'); await at.pressWhomToMeet(news.member); assert.deepEqual([page(news.member), text(news.member), news.account.sets.gender], ['whom_to_meet', changed(OWN.held_ages(18, null), 'Label of non-binary'), ['non-binary']]);
   await at.pressWhomToMeet(news.member); assert.deepEqual([page(news.member), text(news.member), news.account.sets.gender], ['birth', null, [ALL]]);
   // The other phone has used the last change: its choice stands on the page as text, and what else the page saves goes on.
   const none = await at_('about_you'); at.edit(none.member, { name: 'Typed', gender: ['man'] }); field(none.account, 'gender', 'non-binary'); none.account.limits.gender = { changes_left: 0, next_change_at: '2027-01-26T10:00:00Z' }; await returns(none, 'about_you');
   await at.pressAboutYou(none.member); assert.deepEqual([page(none.member), text(none.member), none.account.profile!.display_name, none.account.fields.gender!.value_ids], ['private_questions', null, 'Typed', ['non-binary']]);
+});
+test('3. what was typed at step 2 and never pressed does not wait, and what is no longer offered stands on no page: neither is taken for what the page stands on', async () => {
+  // Another phone has gone on meanwhile, with an answer of its own. Step 3 asks for that one, and has nothing to name.
+  const two = await on('looking_for'), { member, account } = two; at.edit(member, { looking_for: 'friendship' }); const value = (...value_ids: string[]) => ({ version: 1, value_ids, own_words: null, shown: true, choose_again: false });
+  account.profile = { kind: 'own_profile', profile_id: '00000000-0000-4000-8000-000000000800', version: 1, display_name: 'Elsewhere', summary: '', visibility: 'incomplete' }; account.fields = { gender: value('man'), looking_for: value('romantic-relationship') };
+  await returns(two, 'about_you'); at.edit(member, { name: 'Typed' }); await at.pressAboutYou(member); assert.deepEqual([page(member), text(member), account.profile!.display_name, account.fields.looking_for!.value_ids], ['private_questions', null, 'Typed', ['romantic-relationship']]);
+  // The same answer as is typed here comes from another phone once it is no longer offered: the page has taken it off, and stands on another one by the press.
+  const own = await at_('private_questions'); at.edit(own.member, { orientation: ['bisexual'] }); const { orientation } = own.glow.catalog; orientation.retired_values.push(...orientation.values.splice(1, 1)); own.glow.catalog.policy_version = 'catalog-2'; field(own.account, 'orientation', 'bisexual'); await returns(own, 'private_questions');
+  own.glow.catalog.policy_version = 'catalog-3'; at.edit(own.member, { orientation: ['straight'] }); await at.pressPrivate(own.member); assert.deepEqual([page(own.member), text(own.member)], ['private_questions', changed(`${WORDS.orientation}: Label of bisexual`)]);
+  await at.pressPrivate(own.member); assert.deepEqual([text(own.member), own.account.fields.orientation!.value_ids], [null, ['straight']]);
 });
 test('4. what cannot be read for a while stays remembered: the newer choice is compared with what was held before that', async () => {
   const world = await at_('about_you'), { member, account, meddle } = world; at.edit(member, { name: 'Typed' }); let refused = false;

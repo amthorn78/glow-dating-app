@@ -61,7 +61,7 @@ test('while a press only asks, the button says "Checking.": on a page of which a
   at.edit(two.member, { looking_for: 'friendship' }); await at.pressLookingFor(two.member); two.lose('profile/fields'); await at.pressAboutYou(two.member); at.back(two.member); at.edit(two.member, { looking_for: 'romantic-relationship' });
   assert.deepEqual(await says(two, at.pressLookingFor), [WORDS.checking]); assert.equal(text(two.member), OWN.unread);
   const skip = await on('private_questions'); at.tickPrivate(skip.member); at.edit(skip.member, { orientation: ['queer'] }); skip.meddle.on = (method, path) => method === 'GET' ? path === 'profile/completion' ? 'never' : undefined : ANSWERS.error(403, 'forbidden'); await at.pressPrivate(skip.member);
-  assert.deepEqual(await says(skip, at.skipPrivate), [WORDS.checking]); assert.equal(text(skip.member), OWN.not_next);
+  assert.deepEqual(await says(skip, at.skipPrivate), [WORDS.checking]); assert.equal(text(skip.member), OWN.not_next); assert.deepEqual(await says(skip, at.askAgain), [WORDS.checking]);
 });
 test('a press that goes on to save then says "Saving.", and one that has saved and then asks where the person is says "Checking."', async () => {
   const one = await on('private_questions'), { member } = one; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); one.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressPrivate(member); assert.equal(text(member), OWN.unknown); one.answers();
