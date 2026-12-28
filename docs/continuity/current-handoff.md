@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (28 December 2026; AC2-B C3's prompt is with Nathan)
+# Current handoff — App Manager 18 (28 December 2026; AC2-B's last review is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then the session he starts | [C3 of AC2-B](../ephemeral/2026-12-28-ac2-b-c3-prompt.md) | Nothing until its report |
+| App Manager 18 | Nathan, then the session he starts | [AC2-B's last review](../ephemeral/2026-12-28-ac2-b-corrections-review-prompt.md) | Nothing until its report |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **Now:** AC2-B, the pages from the welcome to a profile that is ready, is built ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)), and its exact-head review asks for changes. C1 and C2 are built and verified. C2's run failed by a chance failure, which C3 mends (OD-21). **Then:** one review of the three; DM-141 (AM18-41); the merge, by BZ7 and CA6. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **Now:** AC2-B, the pages from the welcome to a profile that is ready, is built ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)), and its exact-head review asks for changes. C1, C2 and C3 are built and verified. **Then:** one exact-head review of the three; DM-141; the merge, by BZ7 and CA6. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
    - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
@@ -33,4 +33,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (28 December 2026)
 
 - **Open PRs:** PR80, a draft: AC2-B.
-- **Remote branches, nine:** `main` (`80d7118`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`ec55fb0`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`), `claude/dazzling-fermi-xwwu1j` (`e5d61e2`) and `claude/compassionate-clarke-slpkl3` (`80eadb3`), AC2-B's, merged into the manager's.
+- **Remote branches, ten:** `main` (`80d7118`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`ec55fb0`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`), `claude/dazzling-fermi-xwwu1j` (`e5d61e2`), `claude/compassionate-clarke-slpkl3` (`80eadb3`) and `claude/tender-gauss-jonzdv` (`3dc020f`), AC2-B's, merged into the manager's.

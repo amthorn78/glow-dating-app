@@ -397,8 +397,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM18-39 | 28 Dec 2026 | accuracy | The prompt for AC2-B's exact-head review lists what is known already, and left out that the scan does not look for what a member picks from a list. The CI policy states it, and DM-136 approved that. The review spent a finding on it. Breaks PF02-R30, a repeat | The manager, on reading F12 |
 | AM18-40 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C1 gave D5's first rule in words of its own, and left out "since the page showed it". C1 then compares from the press on, and a newer choice that the app has already read is still written over. Breaks PF02-R59, a repeat | C1's session, as an open question; the manager, on comparing the prompt with D5 |
 | AM18-41 | 28 Dec 2026 | accuracy | The prompt of AC2-B's correction C2 says that two browser cases "can fail by chance on a browser that is not the pinned one". C1's record had only seen them fail there. The cause was not looked for, though OD-21 asks for that, and CI's pinned browser then met one of them in C2's run of record. Breaks PF02-R54, a repeat | C2's session, by its failed run |
+| AM18-42 | 28 Dec 2026 | accuracy | Revision 1 of C3's prompt, and the record beside it, said that each of six rules had been left out against every test of the folder. Two had been run against ten test files, and the sixth was C2's own finding, which the manager had not tried. Breaks PF02-R53, a repeat | The manager, on reading the filled prompt whole |
 
 ## App Manager 18
+
+### AM18-42 — A claim wider than what had been run (accuracy)
+
+- **What happened:** the reversal runner takes ten of the folder's test files. Three of the five rules that it did not catch were then run against all of them, and two were not. The prompt and the record spoke of every test and of all six rules.
+- **Caught by:** the manager, on reading the filled prompt whole (PF02-R21), after its file card had been sent and before the prompt was given.
+- **Effect:** a second revision, one more push, and a second file card. All five were then run on whole copies, and the claim held for them.
+- **Correction:** revision 2 names a to e as the manager's and f as C2's; the record's sentence is corrected.
+- **Prevention:** PF02-R53 as it stands: the command runs, and its output is read, before the text that uses the figure is written.
 
 ### AM18-41 — A failure by chance put down to the browser (accuracy)
 
