@@ -3,13 +3,14 @@ import type { SelectionResult } from '../media/picker-core.ts';
 import { FIXTURE_MEDIA_POLICY, type MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
-import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
+import { ALL, changesLeft, FIELDS, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import type { Member, SeenState, Trouble } from './member.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, askedPrivately, before, FORMS, isBefore, pageOf, without, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, askedPrivately, before, beside, FORMS, isBefore, pageOf, unshown, without, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
+export { changesLeft };
 
 /**
  * What each page shows of what is held and typed, and what each of its buttons does. No page decides more than this:
@@ -19,20 +20,24 @@ import type { Where } from './where.ts';
 type Private = typeof PRIVATE_FIELDS[number];
 const wrong = (text: string, at?: Said['at']): Said => ({ kind: 'error', text, ...(at && { at }) });
 const none: Said | null = null;
+/** `names` is what the words say of what Glow holds: it counts as shown once they are said, and only then (D5; DM-140, CA2). */
+type Named = Said & Readonly<{ names?: Points }>;
+const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()) });
 
 /** One press. `work` gives what is to be said, or null for nothing. It is said on the page of the press, which stays for it also where the server's own page is a later one by then: nobody goes on past something that was not saved without being told. A page that comes before it says by itself why it is there. */
-export async function press(member: Member, work: (seen: SeenState) => Promise<Said | null> | Said | null): Promise<void> {
+export async function press(member: Member, work: (seen: SeenState) => Promise<Named | null> | Named | null): Promise<void> {
   const seen = member.getSeen(), { of } = seen.way, from = pageOf(seen);
   if (seen.way.pressing) return;
   member.note(of, { pressing: true, said: null });
-  let said: Said | null = wrong(OWN.fault);
+  let said: Named | null = wrong(OWN.fault);
   try { said = await work(seen); }
   finally {
     const stays = STAYS_WITH[from] ?? from, open = pageOf(member.getSeen());
     if (said && open !== from && isBefore(stays, open)) member.note(of, { at: stays });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
-    member.note(of, { pressing: false, said: said && (page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0)) ? { ...said, page, id: ++said_ } : null });
+    const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
+    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_ } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
   }
 }
 let said_ = 0;
@@ -57,7 +62,7 @@ async function leadOn(member: Member, of: object, view: StepView, how: 'saved' |
   return none;
 }
 /** A press of a page's own button. Once all of the page is saved it only leads on. */
-const onward = (member: Member, view: StepView, work: (seen: SeenState) => Promise<Said | null> | Said | null): Promise<void> => press(member, seen => seen.way.done === view ? leadOn(member, seen.way.of, view, 'held') : work(seen));
+const onward = (member: Member, view: StepView, work: (seen: SeenState) => Promise<Named | null> | Named | null): Promise<void> => press(member, seen => seen.way.done === view ? leadOn(member, seen.way.of, view, 'held') : work(seen));
 /** That button as the page has it. Where something that the page shows is not there, since it could not be read, the button reads it, and the person sees it before anything is sent. */
 export const pressOn = (member: Member, view: View, own: (member: Member) => Promise<void>): Promise<void> => {
   const { held, way } = member.getSeen();
@@ -82,13 +87,18 @@ export function open(member: Member, at: 'change_date' | 'time_help'): void { co
  * says something, because of what is held, that is read again. What is to be said if it could not be read, or if Glow holds something
  * else than it did and than is asked for; null where the press can go by what is held now. With nothing in doubt nothing is asked.
  */
-async function unsettled(member: Member, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[]): Promise<Said | null> {
+async function unsettled(member: Member, view: StepView, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[]): Promise<Named | null> {
   if (!member.doubts(...things)) return none;
   const was = stands(member.getSeen().held);
   if (!await member.sure(...things)) return wrong(OWN.unread);
   const same = (one: unknown, two: unknown) => JSON.stringify(one ?? null) === JSON.stringify(two ?? null);
-  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : wrong(`${OWN.changed}${nowHolds(holds())}`);
+  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : named(member, view, wrong(`${OWN.changed}${nowHolds(holds())}`));
 }
+/**
+ * Right before a page saves: a newer choice that the app has read while the person's own one stood in its place was not shown (D5). Then
+ * nothing goes out, and the page says what it says after `changed`. That counts as shown, so the next press saves. Null where there is none.
+ */
+const news = (member: Member, view: StepView, holds: () => readonly string[]): Named | null => unshown(view, member.getSeen()) ? named(member, view, wrong(`${OWN.changed}${nowHolds(holds())}`)) : none;
 const nowHolds = (held: readonly string[]): string => held.length > 0 ? ` ${OWN.now_holds(held.join(', '))}` : '';
 /** The labels of these choices, also of one that is no longer offered. */
 export const labelsOf = (catalog: Held['catalog'], field: Field, ids: readonly string[]): string => { const list = catalog?.[field], all = [...list?.values ?? [], ...list?.retired_values ?? []]; return ids.map(id => all.find(value => value.id === id)?.label ?? '').filter(Boolean).join(', '); };
@@ -147,7 +157,7 @@ type Unsaved = Parameters<typeof wordsFor>[0];
 export const pressDate = (member: Member) => onward(member, 'date', async seen => {
   if (!seen.held.age?.birth_date) return giveDate(member, seen, seen.way.typed.date, 'date', 'date');
   const date = (held: Held) => held.age?.birth_date;
-  return await unsettled(member, ['age'], held => [[date(held), date(seen.held)]], () => { const now = date(member.getSeen().held); return now ? [sayDate(now)] : []; }) ?? leadOn(member, seen.way.of, 'date', 'held');
+  return await unsettled(member, 'date', ['age'], held => [[date(held), date(seen.held)]], () => { const now = date(member.getSeen().held); return now ? [sayDate(now)] : []; }) ?? leadOn(member, seen.way.of, 'date', 'held');
 });
 /** From the page after a date under 18, back to an empty form. */
 export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, said: null, typed: without(way.typed, 'date', 'new_date') }); };
@@ -161,7 +171,7 @@ export const newText = ({ held: { consent, catalog }, way: { typed } }: Pick<See
 export const tick = (member: Member) => { const seen = member.getSeen(); edit(member, { agreed: agreed(seen) ? undefined : seen.held.catalog?.consents.onboarding.policy_version }); };
 export const pressConsent = (member: Member) => onward(member, 'consent', async seen => {
   const { way: { of, typed }, held } = seen;
-  if (consentHeld(held) || !agreed(seen)) { const said = await unsettled(member, ['consent'], now => [[consentHeld(now), consentHeld(held)]], () => []); if (said) return said; }
+  if (consentHeld(held) || !agreed(seen)) { const said = await unsettled(member, 'consent', ['consent'], now => [[consentHeld(now), consentHeld(held)]], () => []); if (said) return said; }
   if (consentHeld(member.getSeen().held)) return leadOn(member, of, 'consent', 'held');
   if (!agreed(seen)) return wrong(WORDS.consent_missing, 'agree');
   const outcome = await member.save({ do: 'consent', decision: 'accepted', policy_version: typed.agreed! });
@@ -184,7 +194,8 @@ export const answerGone = ({ held: { catalog }, way }: Pick<SeenState, 'held' | 
 export const pressLookingFor = (member: Member) => onward(member, 'looking_for', async seen => {
   const answer = chosenAnswer(seen);
   if (answer === null) return wrong(answerGone(seen) ? OWN.gone : WORDS.nothing_chosen);
-  if (answer === mainAnswer(seen.held)) { const said = await unsettled(member, ['fields'], held => [[mainAnswer(held), answer]], () => holdsFor(member.getSeen().held, ['looking_for'])); if (said) return said; }
+  const holds = () => holdsFor(member.getSeen().held, ['looking_for']), said = answer === mainAnswer(seen.held) ? await unsettled(member, 'looking_for', ['fields'], held => [[mainAnswer(held), answer]], holds) : news(member, 'looking_for', holds);
+  if (said) return said;
   return leadOn(member, seen.way.of, 'looking_for', 'passed', { looking_for: answer === mainAnswer(member.getSeen().held) ? null : answer });
 });
 /** What Glow holds of these fields, in words. */
@@ -192,13 +203,6 @@ const holdsFor = ({ fields, catalog }: Held, names: readonly Field[]): string[] 
 
 // -- Step 3 --------------------------------------------------------------------------------------
 
-export type Limited = Readonly<{ /** The last change for now. */ last: boolean; /** No change is left, until then. */ until: string | null }>;
-/** What is left of a field's changes, for whoever has given an answer. The first one is none, nor one that Glow asks for anew. */
-export function changesLeft({ fields, limits }: Held, field: 'gender' | Private): Limited {
-  const own = fields?.[field], limit = limits?.[field];
-  if (!own || own.version === 0 || own.choose_again || !limit) return { last: false, until: null };
-  return { last: limit.changes_left === 1, until: limit.changes_left === 0 ? limit.next_change_at : null };
-}
 const live = ({ catalog }: Held, field: Field, values: readonly string[]) => values.filter(value => catalog?.[field].values.some(({ id }) => id === value));
 export const chosenName = ({ held, way }: Pick<SeenState, 'held' | 'way'>): string => way.typed.name ?? held.profile?.display_name ?? '';
 /** What was typed, or what is held. With no change left it is what is held, so that what else the page saves can go on. */
@@ -230,12 +234,15 @@ export const pressAboutYou = (member: Member) => onward(member, 'about_you', asy
   if ([...name].length > 80) return wrong(OWN.name_long, 'name');
   if (dropGone(member, of, 'gender')) return wrong(OWN.gone, 'gender');
   if (gender.length === 0) return wrong(seen.held.fields?.gender.choose_again ? OWN.choose_again : OWN.no_gender_of_yours, 'gender');
+  /** What Glow holds of the three where it is something else than is asked for. */
+  const holds = (): string[] => { const { held } = member.getSeen(), now = held.profile?.display_name, theirs = ([['looking_for', looking_for], ['gender', gender]] as const).filter(([field, asked]) => held.fields?.[field].value_ids.join() !== asked.join()); return [...(now && now !== name ? [now] : []), ...holdsFor(held, theirs.map(([field]) => field))]; };
+  const said = news(member, 'about_you', holds);
+  if (said) return said;
   const outcome = await member.saveAboutYou({ display_name: name, looking_for, gender }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && same(member.getSeen().held, { profile: name, looking_for, gender }))) return leadOn(member, of, 'about_you', 'saved', { looking_for: null });
   dropGone(member, of, 'gender');
-  const { held } = member.getSeen(), now = held.profile?.display_name, theirs = ([['looking_for', looking_for], ['gender', gender]] as const).filter(([field, asked]) => held.fields?.[field].value_ids.join() !== asked.join());
-  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds([...(now && now !== name ? [now] : []), ...holdsFor(held, theirs.map(([field]) => field))]) : ''}${savedAlready(done)}`);
+  return outcome.kind === 'changed' ? named(member, 'about_you', wrong(`${wordsFor(outcome)}${nowHolds(holds())}${savedAlready(done)}`)) : wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`);
 });
 
 /** The answer that stands beside a private question: what was chosen now, or else what is held, also where Glow offers that to nobody anew. Null for one that is open. */
@@ -256,7 +263,7 @@ export const newPrivateText = ({ held: { sensitive, catalog }, way: { typed } }:
 export const skipPrivate = (member: Member) => press(member, ({ way }) => leadOn(member, way.of, 'private_questions', 'passed', { passed: true }));
 export const pressPrivate = (member: Member) => onward(member, 'private_questions', async before => {
   const asked = (field: Private) => before.way.typed[field] === undefined ? before.held.fields?.[field].value_ids : before.way.typed[field] ?? [NOT_STATED];
-  const said = await unsettled(member, ['sensitive', 'fields'], now => [[privateConsentHolds(now), agreedPrivately(before)], ...PRIVATE_FIELDS.map(field => [now.fields?.[field].value_ids, asked(field)] as const)], () => PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field)));
+  const holds = () => PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field)), said = await unsettled(member, 'private_questions', ['sensitive', 'fields'], now => [[privateConsentHolds(now), agreedPrivately(before)], ...PRIVATE_FIELDS.map(field => [now.fields?.[field].value_ids, asked(field)] as const)], holds);
   if (said) return said;
   if (PRIVATE_FIELDS.map(field => dropGone(member, before.way.of, field)).includes(true)) return wrong(OWN.gone);
   const seen = member.getSeen(), { held, way } = seen, answers: Partial<Record<Private, readonly string[]>> = {}, done: Change[] = [];
@@ -271,11 +278,13 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   if (Object.keys(answers).length === 0 && !privateConsentHolds(held) && agreedPrivately(seen)) for (const field of askedPrivately(seen)) { const answer = privateAnswer(seen, field); if (answer) answers[field] = answer; }
   if (Object.keys(answers).length === 0) return leadOn(member, way.of, 'private_questions', PRIVATE_FIELDS.some(field => privateAnswer(seen, field) !== null) ? 'held' : 'passed', { passed: true });
   if (!agreedPrivately(seen)) return wrong(WORDS.consent_missing, 'agree');
+  const newer = news(member, 'private_questions', holds);
+  if (newer) return newer;
   const outcome = await member.savePrivateAnswers({ policy_version: privateConsentHolds(held) ? null : held.catalog!.consents.sensitive_profile.policy_version, ...answers }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && privateConsentHolds(member.getSeen().held) && same(member.getSeen().held, answers))) return leadOn(member, way.of, 'private_questions', 'saved', { passed: true });
   for (const field of PRIVATE_FIELDS) dropGone(member, way.of, field);
-  return wrong(`${wordsFor(outcome)}${NEXT(outcome)}${outcome.kind === 'changed' ? nowHolds(PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field))) : ''}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
+  return outcome.kind === 'changed' ? named(member, 'private_questions', wrong(`${wordsFor(outcome)}${nowHolds(holds())}${savedAlready(done)}`)) : wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
 });
 
 // -- Step 4 --------------------------------------------------------------------------------------
@@ -326,12 +335,15 @@ export const pressWhomToMeet = (member: Member) => onward(member, 'whom_to_meet'
   if (typeof minimum_age !== 'number' || maximum_age === undefined || (maximum_age !== null && maximum_age < minimum_age)) return wrong(OWN.ages_wrong, 'ages');
   const [way] = standInTheWay(seen);
   if (way) return wrong(OWN.in_the_way(way.field, way.why));
+  const said = news(member, 'whom_to_meet', () => whomNow(member.getSeen()));
+  if (said) return said;
   const outcome = await member.saveWhomToMeet({ minimum_age, maximum_age, genders, everyone: typed.everyone ?? [] }, change => { done.push(change); });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (tells(outcome) && metAs(member.getSeen(), minimum_age, maximum_age, genders, typed.everyone ?? []))) return leadOn(member, of, 'whom_to_meet', 'saved');
   const [stands] = outcome.kind === 'in_the_way' ? outcome.sets : [];
   if (member.getSeen().held.catalog?.gender.narrowable) dropGone(member, of, 'genders');
-  return wrong(`${!stands ? wordsFor(outcome) : stands.field === 'gender' ? stands.why === 'retired_value' ? OWN.gone : OWN.genders_off : OWN.in_the_way(stands.field, stands.why)}${outcome.kind === 'changed' ? nowHolds(whomNow(member.getSeen())) : ''}${savedAlready(done)}`, stands?.field === 'gender' ? 'genders' : undefined);
+  if (outcome.kind === 'changed') return named(member, 'whom_to_meet', wrong(`${wordsFor(outcome)}${nowHolds(whomNow(member.getSeen()))}${savedAlready(done)}`));
+  return wrong(`${!stands ? wordsFor(outcome) : stands.field === 'gender' ? stands.why === 'retired_value' ? OWN.gone : OWN.genders_off : OWN.in_the_way(stands.field, stands.why)}${savedAlready(done)}`, stands?.field === 'gender' ? 'genders' : undefined);
 });
 
 // -- Step 5 --------------------------------------------------------------------------------------
@@ -378,7 +390,7 @@ const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && 
 export const pressBirth = (member: Member) => onward(member, 'birth', async before => {
   // The closed form, and details that stand as they are held, lead on without a save.
   if (birthClosed(before.held) || sameBirth(before)) {
-    const said = await unsettled(member, ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => birthNow(member.getSeen().held));
+    const said = await unsettled(member, 'birth', ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => birthNow(member.getSeen().held));
     if (said) return said;
   }
   const seen = member.getSeen(), { held, way: { of } } = seen, { age, birth } = held, { time, precision, place } = chosenBirth(seen), read = readTime(time), label = place.normalize('NFC').trim();
@@ -427,11 +439,13 @@ export const pressArea = (member: Member, shown: readonly { id: string }[]) => o
   if (area_id === null || !shown.some(({ id }) => id === area_id)) return wrong(WORDS.no_area, 'area');
   // After an answer that did not tell, what is held is no word on what Glow holds.
   const holds = () => { const name = member.doubts('area') ? null : member.getSeen().held.area?.area_name; return name ? [shownName(name)] : []; };
-  if (area_id === seen.held.area?.area_id) return await unsettled(member, ['area'], ({ area }) => [[area?.area_id, area_id]], holds) ?? leadOn(member, of, 'area', 'held');
-  const outcome = await member.save({ do: 'area', area_id });
+  if (area_id === seen.held.area?.area_id) return await unsettled(member, 'area', ['area'], ({ area }) => [[area?.area_id, area_id]], holds) ?? leadOn(member, of, 'area', 'held');
+  // The one save of a page that is a single one: it is looked at in the save's own turn, since a reading can be on its way.
+  const outcome = await member.save({ do: 'area', area_id }, () => unshown('area', member.getSeen()) ? { kind: 'changed', gone: [] } : null);
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || member.getSeen().held.area?.area_id === area_id) return leadOn(member, of, 'area', 'saved');
-  return wrong(`${wordsFor(outcome)}${nowHolds(holds())}`, outcome.kind === 'invalid' ? 'area' : undefined);
+  const now = holds(), said = wrong(`${wordsFor(outcome)}${nowHolds(now)}`, outcome.kind === 'invalid' ? 'area' : undefined);
+  return now.length > 0 ? named(member, 'area', said) : said;
 });
 
 // -- Step 7 --------------------------------------------------------------------------------------

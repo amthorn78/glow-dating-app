@@ -1,6 +1,8 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, changesLeft, FIELDS, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { heldSets } from './show-me.ts';
+import { readAge } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
 
 /**
@@ -42,6 +44,11 @@ export type Said = Readonly<{ kind: 'error' | 'success' | 'information'; text: s
 /** The birth details as they were shown together, and the change that saves exactly those. */
 export type Check = Readonly<{ birth_date: string; local_time: string; time_precision: 'known' | 'approximate'; place_label: string; change: Change & { do: 'birth_input' } }>;
 
+/** Each thing of Glow's that something typed here can stand in the place of. */
+export type Point = 'name' | 'gender' | 'looking_for' | typeof PRIVATE_FIELDS[number] | 'ages' | 'area' | `set ${Field}`;
+/** What Glow holds of some of them, each as one text. */
+export type Points = Readonly<Partial<Record<Point, string>>>;
+
 export type Way = Readonly<{
   /** Whose it is: another object for each person and each sign-in, so that nothing of one is ever written for the next. */
   of: object;
@@ -56,6 +63,8 @@ export type Way = Readonly<{
   /** The last page that the server's answers gave, for while they cannot be read. */
   last: StepView | 'waiting' | null;
   typed: Typed;
+  /** What of Glow's the person was last shown: it came while nothing stood typed in its place or while the same did, or a page has named it. One that cannot be read for a while stays (D5; DM-140). */
+  shown?: Points;
   /** One press at a time. */
   pressing: boolean;
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. */
@@ -137,6 +146,41 @@ export function after(view: StepView, seen: Seen): Way['at'] {
   return next && own && place(next) < place(own) ? next : null;
 }
 
+// -- What stands in the place of what Glow holds ---------------------------------------------------
+
+const text = (value: unknown): string => JSON.stringify(value ?? null), anyOrder = (values: readonly string[]): readonly string[] => [...values].sort();
+/** Each of these as Glow holds it, and as it stands here, or null where nothing is typed or what is typed does not count. One that is not held is left out. */
+function pointsOf({ held, way: { typed, looking_for } }: Pick<Seen, 'held' | 'way'>): readonly (readonly [point: Point, held: string, stands: string | null])[] {
+  const { profile, fields, filters, area, catalog } = held, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];
+  const point = (name: Point, now: unknown, stands: unknown) => [name, text(now), stands === undefined ? null : text(stands)] as const;
+  // With no change left what is held stands on the page (`chosenGender`, `privateAnswer`), and with gender's switch off everyone does (`chosenGenders`).
+  const own = <Value>(field: 'gender' | typeof PRIVATE_FIELDS[number], value: Value) => changesLeft(held, field).until === null ? value : undefined;
+  const answer = [typed.looking_for, looking_for].find(id => id && (!catalog || catalog.looking_for_answers.some(each => each.id === id))), genders = typed.genders && (catalog?.gender.narrowable === false || typed.genders.includes(ALL) ? [ALL] : typed.genders);
+  const age = (one: string | undefined, now: number | null) => one === undefined ? now : readAge(one) === undefined ? one : readAge(one);
+  return [
+    ...(profile !== undefined ? [point('name', profile?.display_name, typed.name?.trim())] : []),
+    ...(fields !== undefined ? [point('gender', fields?.gender.value_ids ?? [], own('gender', typed.gender)), point('looking_for', fields?.looking_for.value_ids ?? [], answer && [answer]),
+      ...PRIVATE_FIELDS.map(field => point(field, stated(fields?.[field].value_ids), typed[field] === undefined ? undefined : own(field, stated(typed[field] ?? undefined))))] : []),
+    ...(filters ? [point('ages', [filters.minimum_age, filters.maximum_age], typed.from === undefined && typed.to === undefined ? undefined : [age(typed.from, filters.minimum_age), age(typed.to, filters.maximum_age)])] : []),
+    ...(sets ? FIELDS.map(field => point(`set ${field}`, anyOrder(sets[field]), field === 'gender' ? genders && anyOrder(genders) : typed.everyone?.includes(field) ? [ALL] : undefined)) : []),
+    ...(area !== undefined ? [point('area', area?.area_id, typed.area)] : []),
+  ];
+}
+/** What the person is shown by now, each time that something new is held or typed. */
+function shownBy(seen: Pick<Seen, 'held' | 'way'>): Points | undefined {
+  const { shown } = seen.way, now = pointsOf(seen).filter(([point, held, stands]) => (stands === null || stands === held) && shown?.[point] !== held);
+  return now.length > 0 ? { ...shown, ...Object.fromEntries(now) } : shown;
+}
+/** What each page saves of them. What is typed on another page stays there, and counts for that one alone. */
+const POINTS: Partial<Record<View, readonly Point[]>> = { looking_for: ['looking_for'], about_you: ['name', 'gender', 'looking_for'], private_questions: PRIVATE_FIELDS, whom_to_meet: ['ages', ...FIELDS.map(field => `set ${field}` as const)], area: ['area'] };
+/** What Glow holds of a page where something else stands on it. At step 3 what they are looking for is the answer that waits, and not one that is only typed at step 2. */
+export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): Points {
+  const seen = view === 'about_you' ? { held, way: { ...way, typed: without(way.typed, 'looking_for') } } : { held, way };
+  return Object.fromEntries(pointsOf(seen).filter(([point, now, stands]) => POINTS[view]?.includes(point) && stands !== null && stands !== now).map(([point, now]) => [point, now]));
+}
+/** Whether a newer choice is among that, which the person was not shown. */
+export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => Object.entries(beside(view, seen)).some(([point, now]) => seen.way.shown?.[point as Point] !== now);
+
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */
 const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!photos && photos.items.every(({ state }) => state === 'upload_pending') && photos.version === photos.items.reduce((sum, { version }) => sum + version, 1));
 /**
@@ -144,7 +188,7 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
  */
 export function follow(seen: Seen): Way {
-  const { where, way, held } = seen;
+  const { where, held } = seen, shown = shownBy(seen), way = shown && shown !== seen.way.shown ? { ...seen.way, shown } : seen.way;
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;

@@ -242,8 +242,8 @@ export class Member {
 
   // -- Saving ------------------------------------------------------------------------------------
 
-  /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. */
-  async save(change: Exclude<Change, { do: 'request_upload' }>): Promise<Outcome> { return (await this.#send(this.#person, change)).outcome; }
+  /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. `first` is `#send`'s. */
+  async save(change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null): Promise<Outcome> { return (await this.#send(this.#person, change, first && (() => Promise.resolve(first())))).outcome; }
 
   /** `first` runs in the same turn, right before the change, and can end it with an outcome of its own. Nothing else is joined to such a one. */
   #send(person: object | null, change: Change, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
@@ -380,15 +380,16 @@ export class Member {
       // What is held now is somebody else's, or nobody's.
       if (this.#person !== person) return SIGNED_OUT;
       if (read !== 'read') return { kind: 'unread' };
-      const seen = was ??= look();
-      if (parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null))))) return { kind: 'changed', gone: [] };
+      const seen = was ??= look(), moved = (): Outcome | null => parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
+      if (stops) return stops;
       const change = make(this.#state.held);
       if (change && 'kind' in change) return change;
       // Read just now, the list can lack a choice that the page still offered: nothing is sent for it (D5).
       const gone = change?.do === 'profile_field' ? choicesGone(change, this.#state.held) : [];
       if (gone.length > 0) return { kind: 'changed', gone };
       if (change) {
-        const { outcome } = await this.#send(person, change);
+        // A reading that nobody asked for can come between, and the save would go by it: so it is looked at once more in the save's own turn.
+        const { outcome } = await this.#send(person, change, () => Promise.resolve(moved()));
         if (outcome.kind !== 'saved') return outcome;
         told?.(change);
       }
