@@ -40,7 +40,7 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
   finally {
     const stays = STAYS_WITH[from] ?? from, open = pageOf(member.getSeen());
     if (said && open !== from && isBefore(stays, open)) member.note(of, { at: stays });
-    if (said?.kind === 'error' && open === from && isStep(from)) member.note(of, { at: from });
+    if (said?.kind === 'error' && open === from && isStep(from)) member.note(of, { held: from });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
@@ -70,15 +70,15 @@ export function edit(member: Member, typed: Typed): void { const seen = member.g
  * the interface standard, SU-5). `more` is what else is remembered once the page leads on.
  */
 async function leadOn(member: Member, of: object, view: StepView, how: 'saved' | 'held' | 'passed', more: Partial<Omit<Way, 'of' | 'typed'>> = {}): Promise<Said | null> {
-  const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more }, at = way.at !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null; return { at, page: pageOf({ ...seen, way: { ...way, at } }) }; };
+  const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more, held: undefined }, at = way.at !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null; return { at, page: pageOf({ ...seen, way: { ...way, at } }) }; };
   if (how !== 'passed') { member.over(of, ...SAVES[view]); member.note(of, { ...more, done: view }); }
   if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await ask(member, of, () => member.askNow()) !== 'read') && next().page === view) {
     if (how === 'passed') return wrong(OWN.not_next);
     // An earlier error has held the page. With all of it saved nothing does any more, and it moves on by itself once the app can read where to.
-    member.note(of, { at: next().at });
+    member.note(of, { held: undefined });
     return { kind: 'success', text: OWN.saved_on };
   }
-  member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at: next().at });
+  member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at: next().at, held: undefined });
   return none;
 }
 /** A press of a page's own button. Once all of the page is saved it only leads on. */
@@ -96,7 +96,7 @@ export function back(member: Member): boolean {
   // The sheet of step 5 is over the page.
   if (seen.way.check) { member.note(seen.way.of, { check: null }); return true; }
   if (!to) return false;
-  member.note(seen.way.of, { at: to, said: null, done: undefined });
+  member.note(seen.way.of, { at: to, held: undefined, said: null, done: undefined });
   return true;
 }
 /** To a page that a page of step 5 opens. */
@@ -532,7 +532,13 @@ export function aboutThePhotos(held: Held): string | null {
 // -- While Glow checks, and after ----------------------------------------------------------------
 
 /** The person asks, on any page. What could not be read then shows by the store's own sign. Once all of the page is saved it is the same as the page's own button. */
-export const askAgain = (member: Member) => press(member, async ({ way: { of, done } }) => { if (done) return leadOn(member, of, done, 'held'); await ask(member, of, () => member.askNow()); const seen = member.getSeen(); return seen.trouble && pageOf(seen) === 'waiting' ? wrong(troubleSaid(seen.trouble)) : none; });
+export const askAgain = (member: Member) => press(member, async ({ way: { of, done } }) => {
+  if (done) return leadOn(member, of, done, 'held');
+  const read = await ask(member, of, () => member.askNow()), seen = member.getSeen(), page = pageOf(seen);
+  // This is an act too: an error holds its page after it only while something stands there that Glow does not hold.
+  if (read === 'read' && Object.keys(beside(page, seen)).length === 0 && (page !== 'birth' || sameBirth(seen))) member.note(of, { held: undefined });
+  return seen.trouble && page === 'waiting' ? wrong(troubleSaid(seen.trouble)) : none;
+});
 /** Whether others see the profile, by `where.shown` alone: `visibility` keeps the old word while that is `unsaid` (D3). */
 export const whoSees = (where: Where | null): string => !where || where.shown === 'unsaid' ? OWN.unsaid : where.shown === 'shown' ? WORDS.shown : where.visibility === 'paused' ? WORDS.paused : OWN.hidden;
 export const troubleSaid = (trouble: Trouble): string => trouble === 'no_answer' ? OWN.cannot_reach : WORDS.not_checked;

@@ -54,6 +54,8 @@ export type Way = Readonly<{
   of: object;
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
+  /** The server's own page, as an error was said on it. It stands on while the server's page is a later one, until the person goes on or back. It is no way back: from here the way leads to the server's page, and not one page on (D5). */
+  held?: StepView | undefined;
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
   looking_for: string | null;
   /** The private questions were passed over. */
@@ -125,16 +127,16 @@ function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' |
 export function pageOf(seen: Seen): View {
   const page = pageAt(seen), { held, way } = seen;
   if (page !== 'private_questions' || !held.catalog || (!held.fields && way.looking_for === null) || askedPrivately(seen).length > 0) return page;
-  const next = after(page, seen) ?? pageAt({ ...seen, way: { ...way, at: null } });
+  const next = after(page, seen) ?? pageAt({ ...seen, way: { ...way, at: null, held: undefined } });
   return next === page ? 'whom_to_meet' : next;
 }
 /** A page that the person went back to stands only before the server's own, and what the server closes is closed. */
 function pageAt(seen: Seen): View {
-  const { where, way, held, trouble } = seen, { at } = way;
+  const { where, way, held, trouble } = seen, { at, last } = way;
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
-  if (!where) return at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening');
+  if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : way.held && last && place(way.held) < place(last) ? way.held : last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
-  if (at === null || own === 'closed') return own;
+  if (at === null || own === 'closed') return way.held && own !== 'closed' && place(way.held) < place(own) ? way.held : own;
   if (at === 'under_18') return own === 'date' ? at : own;
   if (at === 'change_date' || at === 'time_help') return place(own) < place('birth') ? own : at === 'time_help' || (held.age?.birth_date && held.limits?.birth_date.corrections_left !== 0) ? at : own === 'birth' ? own : 'birth';
   return place(at) < place(own) ? at : own;

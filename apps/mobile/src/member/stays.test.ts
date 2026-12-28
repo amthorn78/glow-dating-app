@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { OWN } from './copy.ts';
+import { OWN, WORDS } from './copy.ts';
 import { ALL } from './held.ts';
 import * as at from './press.ts';
 import { quiet } from './testing.ts';
@@ -53,6 +53,31 @@ test('a page that the server\'s answers put before it still comes, and the line 
   const world = await on('area'), { member, meddle, glow } = world; at.edit(member, { area: AREA }); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.area(member); world.answers(); assert.equal(text(member), OWN.unknown);
   glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.deepEqual([page(member), member.getSeen().way.said], ['consent', null]);
   at.tick(member); await at.pressConsent(member); assert.deepEqual([page(member), text(member), member.getSeen().way.typed.area], ['area', null, AREA]);
+});
+test('a page that an error held is no page that the person went back to: once it is put right it leads to where the server has the person, and not through every step after it', async () => {
+  const done = async (own: 'own' | 'area') => { const world = await on(own === 'area' ? 'area' : 'photo'), { member, glow } = world; if (own === 'own') { await at.addPhoto(member, PHOTO); await at.pressPhoto(member); glow.work(); await member.refresh(); at.leaveReady(member); } assert.equal(page(member), own); return world; };
+  for (const own of ['own', 'area'] as const) {
+    const world = await done(own), { member, glow } = world; glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.equal(page(member), 'consent');
+    await at.pressConsent(member); assert.deepEqual([page(member), text(member)], ['consent', WORDS.consent_missing]); const start = names(world).length; at.tick(member); await at.pressConsent(member);
+    assert.deepEqual([page(member), text(member), names(world).slice(start)], [own, null, ['consent']], own);
+  }
+  // Step 5 opens again for somebody whose photo is there: the details gave no chart.
+  const world = await on('photo'), { member, account } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); account.birth!.resolution = 'ambiguous'; await member.refresh(); assert.equal(page(member), 'birth');
+  await at.pressBirth(member); assert.equal(text(member), WORDS.nothing_changed); at.edit(member, { place: 'Another Place' }); await at.pressBirth(member); await at.saveBirth(member); assert.deepEqual([page(member), text(member)], ['waiting', null]);
+});
+test('an error on a later page holds nothing while an earlier one stands, also where the app does not know for a moment where the person is', async () => {
+  const world = await on('area'), { member, meddle, glow } = world; at.edit(member, { area: AREA }); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.area(member); world.answers();
+  glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.equal(page(member), 'consent'); at.tick(member); const pages: string[] = []; member.subscribe(() => { if (pages.at(-1) !== page(member)) pages.push(page(member)); });
+  meddle.on = (method, path) => method === 'GET' && WHERE.includes(path) ? 'never' : undefined; await at.pressConsent(member); assert.deepEqual([pages, text(member)], [['consent'], OWN.saved_on]);
+});
+for (const view of ['date', 'consent', 'whom_to_meet', 'birth', 'area'] as const) test(`${view}: "Try again" after a save that took effect and got no answer: that is an act too, and with nothing left here that Glow does not hold the page moves on`, async () => {
+  const world = await on(view), { member } = world, last = { date: 'eligibility/adult', consent: 'consent', whom_to_meet: 'profile/preferences', birth: 'birth-input', area: 'profile/area' }[view]; FILL[view](member); let lost = false;
+  world.meddle.on = (method, path) => { if (method === 'GET') return lost ? 'never' : undefined; if (path !== last || lost) return undefined; lost = true; return 'lost'; };
+  await PRESS[view](member); assert.deepEqual([page(member), text(member)!.startsWith(OWN.unknown)], [view, true]); world.answers(); await at.askAgain(member);
+  assert.deepEqual([page(member), text(member)], [{ date: 'consent', consent: 'looking_for', whom_to_meet: 'birth', birth: 'area', area: 'photo' }[view], null]);
+});
+test('"Try again" does not lead past what did not save: the page stays while something else stands on it than Glow holds, and while nothing could be read', async () => {
+  const world = await undone('area'), { member } = world; await at.askAgain(member); assert.deepEqual([page(member), at.chosenArea(member.getSeen())], ['area', AREA]); await PRESS.area(member); if (page(member) === 'area') await PRESS.area(member); assert.deepEqual([page(member), world.account.area], ['photo', AREA]);
 });
 test('the waiting page holds nobody: it says that Glow could not check, and once the profile is ready the page that says so comes, without that line', async () => {
   const world = await on('photo'), { member, meddle, glow } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); assert.equal(page(member), 'waiting');

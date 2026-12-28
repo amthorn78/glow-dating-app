@@ -90,12 +90,20 @@ const WAITING: Record<string, Waiting> = {
     const world = await on('private_questions', { world: meddledWorld() }), { member } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] });
     world.lose('consent/sensitive'); await at.pressPrivate(member); assert.deepEqual([page(member), text(member)], ['private_questions', OWN.unknown]); world.answers(); return world;
   } },
+  // It opens the sheet, and saves nothing itself.
+  'step 5, after lost details': { hold: 'birth-input', press: at.pressBirth, begin: async () => {
+    const world = await on('area', { world: meddledWorld() }), { member } = world; backTo(member, 'birth'); await member.read(...at.SHOWS.birth!); at.edit(member, { time: '6:40 am' }); await at.pressBirth(member); world.lose('birth-input'); await at.saveBirth(member);
+    assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]); world.answers(); at.edit(member, { time: '4:13:27 am' }); return world;
+  } },
 };
+/** The same, as far as step 5. */
+function atStep5(glow: Pages['glow']): Account { const second = atThatPage(glow); second.fields.looking_for!.value_ids = ['friendship']; Object.assign(second.preferences, { saved: true, version: 2 }); return second; }
 /** Who comes, and what the second of the two steps is: their sign-in, or, where they stand at the page already, what they do there. */
 const NEXT: Record<string, Readonly<{ who: (glow: Pages['glow']) => Account | null; stands?: (member: Store) => void; only?: string }>> = {
   'somebody new': { who: glow => glow.of(SECOND) }, 'somebody with a profile': { who: glow => glow.settled(SECOND) }, nobody: { who: () => null },
   'somebody who stands at that page, with a tick and a choice of their own': { who: atThatPage, stands: member => { at.tickPrivate(member); at.edit(member, { orientation: ['straight'] }); }, only: 'consent/sensitive' },
   'somebody who stands at that page, with nothing': { who: atThatPage, stands: member => { void member.refresh(); }, only: 'consent/sensitive' },
+  'somebody who stands at that page, with details of their own': { who: atStep5, stands: member => { at.edit(member, { time: '1:02:03 am', precision: 'known', place: 'Their Place' }); }, only: 'birth-input' },
 };
 for (const [name, { begin, hold, press }] of Object.entries(WAITING)) for (const [next, { who, stands, only }] of Object.entries(NEXT)) if (!only || only === hold) test(`${name}: nothing of the press reaches whoever comes next (${next})`, async () => {
   const reached: Record<string, string[]> = {}, meet = (order: string, ...what: string[]) => { reached[order] = [...(reached[order] ?? []), ...what]; };
@@ -104,7 +112,7 @@ for (const [name, { begin, hold, press }] of Object.entries(WAITING)) for (const
     server.upset(hold, waits.hold); const pressed = press(member); await quiet();
     let left: Promise<unknown> = Promise.resolve(); const sent = world.sent().length;
     if (second) { server.upset('auth/login', arrives.hold); left = account.signIn(SECOND, 'another password'); await quiet(2); }
-    if (stands) { arrives.go(); await left; await quiet(); assert.deepEqual([page(member), member.getSeen().way.pressing], ['private_questions', false], order); }
+    if (stands) { arrives.go(); await left; await quiet(); assert.deepEqual([page(member), member.getSeen().way.pressing], [hold === 'birth-input' ? 'birth' : 'private_questions', false], order); }
     const comes = () => { if (stands) stands(member); else if (second) arrives.go(); else left = account.signOut(); }, steps = answerFirst ? [waits.go, comes] : [comes, waits.go];
     steps[0]!(); for (let turn = 0; turn < n; turn++) await Promise.resolve(); steps[1]!();
     await pressed; await left; await quiet();
@@ -112,7 +120,7 @@ for (const [name, { begin, hold, press }] of Object.entries(WAITING)) for (const
     if (stands && world.sent().length > sent) meet(order, 'a command went out');
     // Their pages remember nothing but what they did there themselves, and what Glow holds of them.
     const { of: _, last, first, shown, typed, ...way } = member.getSeen().way, { of: __, last: ___, first: ____, typed: _____, ...fresh } = newWay(); void [_, __, ___, ____, _____, last, first];
-    const own = next.endsWith('of their own') ? { agreed_private: 'consent.sensitive_profile.v1', orientation: ['straight'] } : {};
+    const own = next.endsWith('a choice of their own') ? { agreed_private: 'consent.sensitive_profile.v1', orientation: ['straight'] } : next.endsWith('details of their own') ? { time: '1:02:03 am', precision: 'known', place: 'Their Place' } : {};
     try { assert.deepEqual([{ said: way.said, at: way.at, check: way.check, passed: way.passed, looking_for: way.looking_for, pressing: way.pressing, done: way.done }, typed], [{ ...fresh, done: undefined }, own]); } catch { meet(order, `remembered: ${JSON.stringify({ ...way, typed })}`); }
     if (JSON.stringify(shown ?? {}).match(/1994|queer|Made Up/)) meet(order, 'shown');
     if (!second && Object.keys(member.getSnapshot().held).length > 0) meet(order, 'held');
