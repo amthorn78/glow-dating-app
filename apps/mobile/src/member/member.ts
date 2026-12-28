@@ -8,7 +8,7 @@ import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule, type S
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type Sets } from './show-me.ts';
-import { follow, newWay, unshown, type StepView, type Way } from './way.ts';
+import { follow, newWay, unasked, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
 /** Why something could not be read: nobody answered, Glow cannot say now, or an answer was not one. */
@@ -271,13 +271,13 @@ export class Member {
   /** One change. While the same one is being saved, a second press gets the first one's outcome, unless something else of its kind was asked for since: the last word is the one that holds. `first` is `#send`'s. `person` is whoever asks for it, here and in each save below. */
   async save(change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null, person = this.#person): Promise<Outcome> { return (await this.#send(person, change, first && (() => Promise.resolve(first())))).outcome; }
 
-  /** `first` runs in the same turn, right before the change, and can end it with an outcome of its own. Nothing else is joined to such a one. */
+  /** `first` runs in the same turn, right before the change and before it goes out once more by itself, and can end it with an outcome of its own. Nothing else is joined to such a one. */
   #send(person: object | null, change: Change, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
     if (this.#person !== person) return Promise.resolve({ outcome: SIGNED_OUT });
     const text = textOf(change), slot = slotOf(change), last = this.#last.get(slot), shown = this.#state.held.age?.birth_date;
     if (last?.change === text && !first) return last.run;
     this.#show({ saving: [...this.#state.saving, change.do] });
-    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text, shown); }, { outcome: SIGNED_OUT }).finally(() => {
+    const run = this.#inTurn<Done>(person, async each => { const ended = await first?.(each); return ended ? { outcome: ended } : this.#saving(each, change, text, shown, first); }, { outcome: SIGNED_OUT }).finally(() => {
       if (this.#person !== person) return;
       if (this.#last.get(slot)?.run === run) this.#last.delete(slot);
       const { saving } = this.#state, at = saving.indexOf(change.do);
@@ -288,7 +288,7 @@ export class Member {
   }
 
   /** `shown` is the birth date that was held at the press: null for none, and undefined where the age state was not held. */
-  async #saving(person: object, change: Change, text: string, shown: string | null | undefined): Promise<Done> {
+  async #saving(person: object, change: Change, text: string, shown: string | null | undefined, first?: (person: object) => Promise<Outcome | null>): Promise<Done> {
     const rule = ruleFor(change), slot = slotOf(change), left = () => this.#person !== person, alone = change.do === 'birth_input' && (change.birth_date === undefined || change.birth_date === shown);
     // Made and sent in one step with this comparison, so that what is held is still that person's.
     const made = (): Command | Outcome => {
@@ -345,7 +345,9 @@ export class Member {
       const { held } = this.#state;
       // Once by itself, with the version just read and a new key, and only where nothing that the person saw has changed.
       if (again || !rule.saw || JSON.stringify(rule.saw(held)) !== before) return { outcome: this.#newText(change, held) ? { kind: 'new_text' } : { kind: 'changed', gone: choicesGone(change, held) } };
-      command = made();
+      // What looked before the save looks at that reading too.
+      const ended = await first?.(person);
+      command = ended && !left() ? ended : made();
     }
   }
   /**
@@ -395,7 +397,8 @@ export class Member {
   /**
    * Several changes, one after another. The first that is not saved ends it, and what was saved before it stands: `told` hears of each.
    * Before each of them the app looks whether anything that the press changes was changed elsewhere since the press, or since the page
-   * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. What was not read again after the save
+   * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. Nor does anything of a page
+   * that nobody asks for any more. What was not read again after the save
    * before is read first. What the press has saved, or found as it is asked for, is held as asked from then on.
    */
   async #each(person: object | null, view: StepView, before: readonly Thing[], parts: readonly Part[], told?: Told): Promise<Outcome> {
@@ -406,7 +409,7 @@ export class Member {
       // What is held now is somebody else's, or nobody's.
       if (this.#person !== person) return SIGNED_OUT;
       if (read !== 'read') return { kind: 'unread' };
-      const seen = was ??= look(), moved = (): Outcome | null => unshown(view, this.#seen) || parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
+      const seen = was ??= look(), moved = (): Outcome | null => unasked(view, this.#seen) || unshown(view, this.#seen) || parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
       if (stops) return stops;
       const change = make(this.#state.held);
       if (change && 'kind' in change) return change;

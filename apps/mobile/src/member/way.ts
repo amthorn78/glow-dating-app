@@ -90,6 +90,9 @@ export const answersFor = (seen: Pick<Seen, 'held' | 'way'>): readonly string[] 
 /** The private questions that are asked: of whoever looks for romance, and only those that have answers to give (D12). */
 export const askedPrivately = (seen: Pick<Seen, 'held' | 'way'>): readonly (typeof PRIVATE_FIELDS[number])[] => answersFor(seen).includes(ROMANCE) ? PRIVATE_FIELDS.filter(field => (seen.held.catalog?.[field].values.length ?? 0) > 0) : [];
 
+/** By what is held, whoever stands on this page looks for something else by now, and nobody asks for its answers any more (D11). */
+export const unasked = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => view === 'private_questions' && !!seen.held.fields && !answersFor(seen).includes(ROMANCE);
+
 /** No more birth date can be given: none is held, and no correction is left. Where the number was not read, nobody is shut out (D9, D10). */
 export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date === null && limits?.birth_date.corrections_left === 0;
 /** The profile shows, and nothing is left for anybody to do. */
