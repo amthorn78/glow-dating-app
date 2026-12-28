@@ -141,3 +141,37 @@ test('6. what the press itself has saved counts from then on: another phone puts
   aged(account, 18); await returns(world, 'whom_to_meet'); await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.preferences.minimum_age], ['whom_to_meet', changed(OWN.held_ages(18, null), WORDS.everyone), 18]);
   await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.preferences.minimum_age, account.sets.gender], ['birth', 25, ['man']]);
 });
+
+// -- Rules that the code kept and no test held ----------------------------------------------------
+
+for (const [name, path, saved] of [['step 4, the ages', 'profile/filters', ''], ['step 4, the genders', 'profile/preferences', ` ${OWN.saved_already(OWN.parts.filters)}`], ['step 6, the area', 'profile/area', '']] as const) test(`${name}: a save took effect and its answer was lost; the same is pressed again, and another phone chooses anew right before it arrives: the page names that and nothing goes over it, and the next press saves`, async () => {
+  const { view, begin, type, act, holds, own, newer, names: held } = ROWS[name]!, world = await begin(), { member, account, meddle } = world; await type(member); world.lose(path); await PRESS[view](member); assert.deepEqual([page(member), text(member)?.startsWith(OWN.unknown), holds(account)], [view, true, own]);
+  let sent = 0; meddle.on = (method, to) => { if (method !== 'GET' && to === path && (sent += 1) === 1) act(account); };
+  await PRESS[view](member); assert.deepEqual([page(member), text(member), sent, holds(account)], [view, `${changed(...held)}${saved}`, 1, newer]);
+  await PRESS[view](member); assert.deepEqual([text(member), holds(account)], [null, own]); assert.notEqual(page(member), view);
+});
+test('a consent is never made anew: a private one took effect and its answer was lost, and another phone has taken it back by the next press; the page says that something changed, and the consent stays withdrawn until the press after it', async () => {
+  const world = await on('private_questions'), { member, account } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); world.lose('consent/sensitive'); await at.pressPrivate(member); assert.deepEqual([text(member), account.sensitive!.state], [OWN.unknown, 'accepted']);
+  world.answers(); account.sensitive = { ...account.sensitive!, version: account.sensitive!.version + 1, state: 'withdrawn' };
+  await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.sensitive.state, account.fields.orientation], ['private_questions', changed(`${WORDS.orientation}: ${WORDS.not_answered}`), 'withdrawn', undefined]);
+  await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.sensitive.state, account.fields.orientation!.value_ids], ['whom_to_meet', null, 'accepted', ['queer']]);
+});
+test('genders are compared in any order: "Woman" and then "man" are chosen here, Glow has come to hold the same two in another order, and nothing stops the press', async () => {
+  for (const [first, second] of [['woman', 'man'], ['man', 'woman']] as const) {
+    const world = await at_('whom_to_meet', 'whom_to_meet'), { member, account } = world; at.chooseGender(member, first); at.chooseGender(member, second); assert.deepEqual(at.chosenGenders(member.getSeen()), [first, second]);
+    sets(account, 'gender', second, first); await returns(world, 'whom_to_meet'); await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member)], ['birth', null], first);
+  }
+});
+test('an upper age that was emptied is a choice too: another phone chooses another one, the page names it, and nothing goes over it until the next press', async () => {
+  const world = await at_('whom_to_meet', 'whom_to_meet'), { member, account } = world, upTo = (most: number) => { account.preferences.maximum_age = most; account.preferences.version += 1; };
+  upTo(45); await returns(world, 'whom_to_meet'); assert.equal(at.chosenAges(member.getSeen()).to, '45'); at.edit(member, { to: '' }); upTo(50); await returns(world, 'whom_to_meet'); const start = names(world).length;
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), names(world).length, account.preferences.maximum_age], ['whom_to_meet', changed(OWN.held_ages(18, 50)), start, 50]);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.preferences.maximum_age], ['birth', null, null]);
+});
+test('a choice that came and went between two looks of the store: another phone chose what is typed here, which the page then had shown, and by the store\'s next look has chosen what stood there before; that is news', async () => {
+  const world = await at_('whom_to_meet', 'whom_to_meet'), { member, account, meddle } = world, start = names(world).length; at.edit(member, { from: '25' }); let reads = 0;
+  // A reading is on its way as the button is pressed. It brings 25, and the press's own reading 18 again, as at the press.
+  meddle.on = (method, path) => { if (method === 'GET' && path === 'profile/filters' && (reads += 1) <= 2) aged(account, reads === 1 ? 25 : 18); };
+  void member.read('filters'); await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), names(world).length, account.preferences.minimum_age, reads], ['whom_to_meet', changed(OWN.held_ages(18, null)), start, 18, 2]);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.preferences.minimum_age], ['birth', null, 25]);
+});

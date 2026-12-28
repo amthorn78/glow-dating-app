@@ -28,6 +28,14 @@ test('with nothing chosen any more there was nothing to save, and the page that 
   world.answers(); at.tickPrivate(member); at.edit(member, { orientation: null }); looksFor(account, 'friendship'); await at.pressPrivate(member);
   assert.deepEqual([page(member), text(member)], ['whom_to_meet', null]);
 });
+test('the box alone is nothing to save: it is ticked and no answer is chosen, the page loses its reason while the press reads, and the page that takes its place says nothing', async () => {
+  for (const arrived of [true, false]) {
+    // After a lost answer the press reads. The answer is then taken off again, and the box stays ticked.
+    const world = await on('private_questions'), { member, account, meddle } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] }); if (arrived) world.lose('consent/sensitive'); else meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressPrivate(member);
+    world.answers(); at.edit(member, { orientation: null }); assert.equal(at.agreedPrivately(member.getSeen()), true); looksFor(account, 'friendship'); const start = names(world).length; await at.pressPrivate(member);
+    assert.deepEqual([page(member), text(member), names(world).length], ['whom_to_meet', null, start], String(arrived));
+  }
+});
 /** Another phone changes a private answer right before its save arrives, and with `gone` what they are looking for too: the first of two answers, or the second, once the first was saved. */
 const stopped = async (which: 'orientation' | 'relationship_status', gone: boolean, given: boolean) => {
   const world = await on('private_questions'), { member, account, meddle } = world, value = which === 'orientation' ? 'straight' : 'separated-or-divorcing', start = names(world).length; let fields = 0;
