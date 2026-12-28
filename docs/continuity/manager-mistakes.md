@@ -406,8 +406,25 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-02 | 28 Dec 2026 | accuracy | The trial's form of C4's Part 5, which keeps a page with an error open, kept it by the mark of a way back. A finished member who meets a new consent text and presses once without the tick is then led through seven more pages. The form was tried against first sign-ups alone. Breaks PF02-R54, a repeat | The first of C4's two sessions, by an independent read inside it |
 | AM19-03 | 28 Dec 2026 | accuracy | C4's prompt was run in two sessions, 38 minutes apart. Its start gate asks whether C4 is merged, and not whether another session has it, so the second one passed. Breaks PF02-R22, which gains the case | The manager, on an unknown branch among the remote ones |
 | AM19-04 | 28 Dec 2026 | accuracy | A line of progress to Nathan gave the walks of a trial as 6,600 with 118,000 presses, before they were counted. They were 5,700 and 114,031. Breaks PF02-R53, a repeat | The manager, with the count a minute later |
+| AM19-05 | 28 Dec 2026 | process | DM-142's relay message asked the Dev Manager to merge the manager branch into `claude/dev-manager`. The charter has it the other way: that branch only adds report files, and the manager merges it. Breaks PF02-R31, a repeat | The Dev Manager, who did not do it (DM-142) |
+| AM19-06 | 28 Dec 2026 | accuracy | DM-142 says that all of its rows come out right on the manager's trial. Row e rested on a case of build 2's in which another phone's save leaves step 4 open. The server ends the step there, so the person was still led past their choice. And nobody who had gone back had tried the trial. Breaks PF02-R54, a repeat | The Dev Manager, in DM-142 (CC3, CC4) |
 
 ## App Manager 19
+
+### AM19-06 — A session's case taken for what the server does (accuracy)
+
+- **What happened:** the manager judged row e by build 2's own test, and did not read whether the server would answer so. A save of the genders ends step 4 (`show_me_saved`), so after a new consent text the way goes on, and the person's choice is left behind without a word. The trial also asked whether the mark of a way back was set, which can be left over from an earlier one.
+- **Caught by:** the Dev Manager, who read the server's code and tried it with somebody who had gone back.
+- **Effect:** none on code. DM-142's answer has the rule for both, and it reaches further: the gap was on every page that saves, since `0a00732`.
+- **Correction:** the trial is made anew by CC2 to CC4. The manager then tried each of the seven pages that save, and not only the three that the report names.
+- **Prevention:** PF02-R54 stands, with who tries it (DM-142). A case that has another phone act is held against the server's own code before a row rests on it.
+
+### AM19-05 — The Dev Manager asked to merge the wrong way (process)
+
+- **What happened:** the relay message of DM-142 was written from memory, and not beside the charter's "Integration" or an earlier message.
+- **Caught by:** the Dev Manager, who read the commit by its number and merged nothing.
+- **Effect:** none.
+- **Prevention:** PF02-R31 stands: how the last consultation was sent is read before the next one is written.
 
 ### AM19-04 — Walks given before they were counted (accuracy)
 
@@ -422,7 +439,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **Caught by:** the manager, at the verification of the second one's report: the list of remote branches had one more than any report named.
 - **Effect:** a whole session's work done twice, with two CI runs each. Neither build is merged. Held against each other they showed faults that neither session, nor the manager's trial, had met alone.
 - **Correction:** DM-142 asks which build is taken.
-- **Prevention:** PF02-R22 gains it. The gate lists each remote `claude/**` branch that holds the start commit, and stops if one is there beside the managers' own and the session's. Run on C4's start commit, it names both branches.
+- **Prevention:** PF02-R22 gains it. The gate lists each remote `claude/**` branch that holds the start commit, and stops if one is there beside the managers' own and the session's. Run on C4's start commit, it names both branches. The first session made its first commit ten minutes after its start and pushed 35 minutes after it, so the prompt also has each session push with its first commit (DM-142).
 
 ### AM19-02 — A form that was tried on first sign-ups alone (accuracy)
 
@@ -430,7 +447,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **Caught by:** the first of the two sessions, whose first form was the same. The second one's build has it.
 - **Effect:** nothing is merged or served. The prompt pointed to the trial, as no specification.
 - **Correction:** the hold is a mark of its own, as in the first session's build (DM-142).
-- **Prevention:** PF02-R54 stands, and its list of what is tried gains who tries it: also somebody who has finished and comes back to a page. C5's walks go on after sign-up.
+- **Prevention:** PF02-R54 stands, and its list of what is tried gains who tries it: also somebody who has gone back to an earlier page, and somebody who has finished and comes back to one (DM-142). C5's walks go on after sign-up.
 
 ### AM19-01 — Two figures of a scorer's text, sent before they were counted (accuracy)
 
