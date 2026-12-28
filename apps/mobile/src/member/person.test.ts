@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS, type Reply } from '../account/testing.ts';
+import type { OwnFieldValue } from '../contracts/generated/gapp-api-v1.ts';
 import { syntheticSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
+import { OWN } from './copy.ts';
 import { ROMANCE } from './held.ts';
-import { memberWorld, quiet } from './testing.ts';
+import { Member as Store, type PageMember, type Saves } from './member.ts';
+import * as at from './press.ts';
+import { memberWorld, quiet, type Account } from './testing.ts';
+import { backTo, meddledWorld, on, page, text, type World as Pages } from './walking.ts';
+import { newWay } from './way.ts';
 
 /**
  * A request belongs to the person at the press, and to nobody else (DM-136, P1). Two answers are held back: the one
@@ -61,6 +67,77 @@ for (const [name, { shows, hold, after = 0, before, press }] of Object.entries(P
     const [own, ...more] = intents().slice(sent.length);
     assert.deepEqual([more, keys.includes(own!.meta.idempotency_key), second.applied], [[], false, ['profile']], at);
   }
+});
+
+// -- The pages' own presses, which can wait for a reading before they save (D4; the review's finding 1) ---------
+
+/** Somebody else who has come as far as the private page, with what stands there still to be answered. */
+function atThatPage(glow: Pages['glow']): Account {
+  const second = glow.of(SECOND), value = (...value_ids: string[]): OwnFieldValue => ({ version: 1, value_ids, own_words: null, shown: false, choose_again: false });
+  second.consent = { version: 1, state: 'accepted', policy_version: glow.catalog.consents.onboarding.policy_version }; second.age = { version: 2, birth_date: '1988-08-08' };
+  second.profile = { kind: 'own_profile', profile_id: '00000000-0000-4000-8000-000000000802', version: 1, display_name: 'The Second', summary: '', visibility: 'incomplete' }; second.fields = { gender: value('man'), looking_for: value(ROMANCE) };
+  return second;
+}
+type Waiting = Readonly<{ /** The first person, on their page after an answer that was lost. */ begin: () => Promise<Awaited<ReturnType<typeof on>>>; hold: string; press: (member: Store) => Promise<void> }>;
+const WAITING: Record<string, Waiting> = {
+  '"Change the date", after a lost date': { hold: 'eligibility/adult', press: at.pressNewDate, begin: async () => {
+    const world = await on('area', { world: meddledWorld() }), { member, account } = world; account.corrections = 3; backTo(member, 'birth'); await member.read('limits'); at.open(member, 'change_date');
+    world.lose('eligibility/adult'); at.edit(member, { new_date: 'March 3, 1994' }); await at.pressNewDate(member); assert.deepEqual([page(member), text(member)], ['change_date', OWN.unknown]); world.answers();
+    // What was held before is typed again: the press makes sure of it first.
+    at.edit(member, { new_date: 'March 2, 1994' }); return world;
+  } },
+  'the private page, after a lost consent': { hold: 'consent/sensitive', press: at.pressPrivate, begin: async () => {
+    const world = await on('private_questions', { world: meddledWorld() }), { member } = world; at.tickPrivate(member); at.edit(member, { orientation: ['queer'] });
+    world.lose('consent/sensitive'); await at.pressPrivate(member); assert.deepEqual([page(member), text(member)], ['private_questions', OWN.unknown]); world.answers(); return world;
+  } },
+};
+/** Who comes, and what the second of the two steps is: their sign-in, or, where they stand at the page already, what they do there. */
+const NEXT: Record<string, Readonly<{ who: (glow: Pages['glow']) => Account | null; stands?: (member: Store) => void; only?: string }>> = {
+  'somebody new': { who: glow => glow.of(SECOND) }, 'somebody with a profile': { who: glow => glow.settled(SECOND) }, nobody: { who: () => null },
+  'somebody who stands at that page, with a tick and a choice of their own': { who: atThatPage, stands: member => { at.tickPrivate(member); at.edit(member, { orientation: ['straight'] }); }, only: 'consent/sensitive' },
+  'somebody who stands at that page, with nothing': { who: atThatPage, stands: member => { void member.refresh(); }, only: 'consent/sensitive' },
+};
+for (const [name, { begin, hold, press }] of Object.entries(WAITING)) for (const [next, { who, stands, only }] of Object.entries(NEXT)) if (!only || only === hold) test(`${name}: nothing of the press reaches whoever comes next (${next})`, async () => {
+  const reached: Record<string, string[]> = {}, meet = (order: string, ...what: string[]) => { reached[order] = [...(reached[order] ?? []), ...what]; };
+  for (const [n, answerFirst] of SCHEDULES) {
+    const world = await begin(), { member, server, glow, client: { account } } = world, second = who(glow), was = JSON.stringify(second), waits = gate(), arrives = gate(), order = `${n}, ${answerFirst ? 'the answer first' : 'the person first'}`;
+    server.upset(hold, waits.hold); const pressed = press(member); await quiet();
+    let left: Promise<unknown> = Promise.resolve(); const sent = world.sent().length;
+    if (second) { server.upset('auth/login', arrives.hold); left = account.signIn(SECOND, 'another password'); await quiet(2); }
+    if (stands) { arrives.go(); await left; await quiet(); assert.deepEqual([page(member), member.getSeen().way.pressing], ['private_questions', false], order); }
+    const comes = () => { if (stands) stands(member); else if (second) arrives.go(); else left = account.signOut(); }, steps = answerFirst ? [waits.go, comes] : [comes, waits.go];
+    steps[0]!(); for (let turn = 0; turn < n; turn++) await Promise.resolve(); steps[1]!();
+    await pressed; await left; await quiet();
+    if (second && JSON.stringify(second) !== was) meet(order, `Glow holds another thing of theirs: ${second.applied.join()}`);
+    if (stands && world.sent().length > sent) meet(order, 'a command went out');
+    // Their pages remember nothing but what they did there themselves, and what Glow holds of them.
+    const { of: _, last, first, shown, typed, ...way } = member.getSeen().way, { of: __, last: ___, first: ____, typed: _____, ...fresh } = newWay(); void [_, __, ___, ____, _____, last, first];
+    const own = next.endsWith('of their own') ? { agreed_private: 'consent.sensitive_profile.v1', orientation: ['straight'] } : {};
+    try { assert.deepEqual([{ said: way.said, at: way.at, check: way.check, passed: way.passed, looking_for: way.looking_for, pressing: way.pressing, done: way.done }, typed], [{ ...fresh, done: undefined }, own]); } catch { meet(order, `remembered: ${JSON.stringify({ ...way, typed })}`); }
+    if (JSON.stringify(shown ?? {}).match(/1994|queer|Made Up/)) meet(order, 'shown');
+    if (!second && Object.keys(member.getSnapshot().held).length > 0) meet(order, 'held');
+  }
+  assert.deepEqual(reached, {}, `${Object.keys(reached).length} of ${SCHEDULES.length} orders`);
+});
+
+test('with whoever asked gone, nothing is sure: a sign-out has emptied what was in doubt, and that is no answer', async () => {
+  for (const next of [SECOND, null]) {
+    const world = await WAITING['"Change the date", after a lost date']!.begin(), { member, server, client: { account } } = world, waits = gate(); assert.equal(member.doubts('age'), true);
+    server.upset('eligibility/adult', waits.hold); const sure = member.sure('age'); await quiet(); if (next) await account.signIn(next, 'another password'); else await account.signOut();
+    waits.go(); assert.deepEqual([await sure, member.doubts('age')], [false, false], String(next));
+  }
+});
+test('the types let no page reach a save but by its press, and a press has each of the store\'s: whoever they are bound to is asked for by none of them', async () => {
+  const none: [keyof PageMember & (keyof Saves | 'begin')] extends [never] ? true : false = true, all: [keyof Store & (`save${string}` | `add${string}`)] extends [keyof Saves] ? true : false = true; assert.ok(none && all);
+  const { member } = await memberWorld().visible(), { saves } = member.begin(), change = { do: 'area', area_id: '10100' } as const;
+  assert.deepEqual(Object.keys(saves).sort(), Object.getOwnPropertyNames(Store.prototype).filter(name => /^(save|add)/.test(name)).sort());
+  // @ts-expect-error a page's member saves nothing
+  const save: unknown = (member as PageMember).save; assert.equal(typeof save, 'function');
+  // @ts-expect-error nor can a press name somebody else
+  const given: Parameters<Saves['save']> = [change, undefined, {}]; assert.equal(given.length, 3);
+  // Once their person has gone, all of them are over, with nothing asked.
+  member.meet({}); const outcomes = [saves.save(change), saves.saveAboutYou({ display_name: 'A', looking_for: [ROMANCE], gender: ['man'] }), saves.savePrivateAnswers({ policy_version: null, orientation: ['queer'] }), saves.saveWhomToMeet({ minimum_age: 18, maximum_age: null, genders: ['man'] }), saves.addPhoto(syntheticSelection())];
+  assert.deepEqual(await Promise.all(outcomes), Array(5).fill({ kind: 'signed_out' }));
 });
 
 test('a listener that lets the second person in as a reading, a save or an upload is shown: nothing more of the first goes out', async () => {
