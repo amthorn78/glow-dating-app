@@ -83,8 +83,12 @@ export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date ==
 /** The profile shows, and nothing is left for anybody to do. */
 const isReady = (where: Where) => where.opens === 'own' && !where.open && where.shown === 'shown';
 
-/** The page of the server's own answer. */
+/** The page of the server's own answer. While an answer of step 2 waits, step 3 saves it before every later page, also where another phone has brought the person further; step 2 asks anew for one that is no longer offered (D11). */
 function serversPage(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
+  const page = pageBy(seen);
+  return page === 'closed' || seen.way.looking_for === null || !seen.held.catalog || place(page) <= place('about_you') ? page : waitingAnswer(seen) === null ? 'looking_for' : 'about_you';
+}
+function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
   const { where, way } = seen;
   if (where.opens === 'closed' || where.opens === 'waiting') return where.opens;
   // Until AC2-C has built the member's page, a step that is open opens in its place (D3).
@@ -97,8 +101,15 @@ function serversPage(seen: Seen & { where: Where }): StepView | 'waiting' | 'rea
     default: return page;
   }
 }
-/** The page that is open. A page that the person went back to stands only before the server's own, and what the server closes is closed. */
+/** The page that is open. The private page is open only with its reason, also for somebody who went back to it: else the next page on the path takes its place (D11). */
 export function pageOf(seen: Seen): View {
+  const page = pageAt(seen), { held, way } = seen;
+  if (page !== 'private_questions' || !held.catalog || (!held.fields && way.looking_for === null) || askedPrivately(seen).length > 0) return page;
+  const next = after(page, seen) ?? pageAt({ ...seen, way: { ...way, at: null } });
+  return next === page ? 'whom_to_meet' : next;
+}
+/** A page that the person went back to stands only before the server's own, and what the server closes is closed. */
+function pageAt(seen: Seen): View {
   const { where, way, held, trouble } = seen, { at } = way;
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
   if (!where) return at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening');
@@ -122,7 +133,7 @@ export function before(view: View, seen: Pick<Seen, 'held' | 'way'>): StepView |
 /** Where a page leads on: to the next one, or, once that is not before the server's own, to that. */
 export function after(view: StepView, seen: Seen): Way['at'] {
   const next = pathOf(seen).find(each => place(each) > place(view));
-  return next && seen.where && place(next) < place(serversPage({ ...seen, where: seen.where })) ? next : null;
+  return next && seen.where && place(next) < place(pageBy({ ...seen, where: seen.where })) ? next : null;
 }
 
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */

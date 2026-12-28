@@ -30,8 +30,9 @@ export async function press(member: Member, work: (seen: SeenState) => Promise<S
   finally {
     const stays = STAYS_WITH[from] ?? from, open = pageOf(member.getSeen());
     if (said && open !== from && isBefore(stays, open)) member.note(of, { at: stays });
-    const page = pageOf(member.getSeen());
-    member.note(of, { pressing: false, said: said && (page === from || page === stays) ? { ...said, page, id: ++said_ } : null });
+    const now = member.getSeen(), page = pageOf(now);
+    // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
+    member.note(of, { pressing: false, said: said && (page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0)) ? { ...said, page, id: ++said_ } : null });
   }
 }
 let said_ = 0;
@@ -49,7 +50,7 @@ export function edit(member: Member, typed: Typed): void { const seen = member.g
  * the interface standard, SU-5). `more` is what else is remembered once the page leads on.
  */
 async function leadOn(member: Member, of: object, view: StepView, how: 'saved' | 'held' | 'passed', more: Partial<Omit<Way, 'of' | 'typed'>> = {}): Promise<Said | null> {
-  const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more }, at = way.at === view ? after(view, { ...seen, way }) : null; return { at, page: pageOf({ ...seen, way: { ...way, at } }) }; };
+  const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more }, at = way.at !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null; return { at, page: pageOf({ ...seen, way: { ...way, at } }) }; };
   if (how !== 'passed') member.note(of, { ...more, done: view });
   if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await member.askNow() !== 'read') && next().page === view) return how === 'passed' ? wrong(OWN.not_next) : { kind: 'success', text: OWN.saved_on };
   member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at: next().at });
