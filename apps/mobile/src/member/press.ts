@@ -3,12 +3,12 @@ import type { SelectionResult } from '../media/picker-core.ts';
 import { FIXTURE_MEDIA_POLICY, type MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
-import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held, type Thing } from './held.ts';
+import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble } from './member.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, askedPrivately, before, beside, FORMS, isBefore, pageOf, unshown, without, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, askedPrivately, before, beside, FORMS, isBefore, nobodyAsks, pageOf, unshown, without, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
 export { changesLeft };
 
@@ -290,7 +290,7 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   const asked = (field: Private) => before.way.typed[field] === undefined ? before.held.fields?.[field].value_ids : before.way.typed[field] ?? [NOT_STATED];
   const holds = () => PRIVATE_FIELDS.flatMap(field => privateNow(member.getSeen(), field)), said = await unsettled(member, 'private_questions', ['sensitive', 'fields'], now => [[privateConsentHolds(now), agreedPrivately(before)], ...PRIVATE_FIELDS.map(field => [now.fields?.[field].value_ids, asked(field)] as const)], holds);
   // While the press ran, the page can have lost its reason. Then the next one on the path stands there, and `changed` asks to check a page that has gone (D11): so it says what they are looking for now.
-  const gone = (saved: readonly Change[]): Named | null => { const seen = member.getSeen(), { held: now } = seen; return now.fields && now.catalog && !answersFor(seen).includes(ROMANCE) ? named(member, 'looking_for', wrong(`${OWN.conflict}${nowHolds(holdsFor(now, ['looking_for']))}${savedAlready(saved)}`)) : none; };
+  const gone = (saved: readonly Change[]): Named | null => { const seen = member.getSeen(), { held: now } = seen; return nobodyAsks(seen) ? named(member, 'looking_for', wrong(`${OWN.conflict}${nowHolds(holdsFor(now, ['looking_for']))}${savedAlready(saved)}`)) : none; };
   // With nothing that would have gone out there is nothing to say.
   const wanted = Object.keys(beside('private_questions', before)).length > 0 || (!privateConsentHolds(before.held) && agreedPrivately(before) && PRIVATE_FIELDS.some(field => privateAnswer(before, field) !== null));
   const instead = said || wanted ? gone([]) ?? said : none;

@@ -8,7 +8,7 @@ import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule } from 
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type Sets } from './show-me.ts';
-import { follow, newWay, unshown, type StepView, type Way } from './way.ts';
+import { follow, newWay, nobodyAsks, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
 /** Why something could not be read: nobody answered, Glow cannot say now, or an answer was not one. */
@@ -390,7 +390,7 @@ export class Member {
   /**
    * Several changes, one after another. The first that is not saved ends it, and what was saved before it stands: `told` hears of each.
    * Before each of them the app looks whether anything that the press changes was changed elsewhere since the press, or since the page
-   * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. What was not read again after the save
+   * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. Nor does anything of the private page once nobody asks for it (D11). What was not read again after the save
    * before is read first. What the press has saved, or found as it is asked for, is held as asked from then on.
    */
   async #each(person: object | null, view: StepView, before: readonly Thing[], parts: readonly Part[], told?: Told): Promise<Outcome> {
@@ -401,7 +401,7 @@ export class Member {
       // What is held now is somebody else's, or nobody's.
       if (this.#person !== person) return SIGNED_OUT;
       if (read !== 'read') return { kind: 'unread' };
-      const seen = was ??= look(), moved = (): Outcome | null => unshown(view, this.#seen) || parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
+      const seen = was ??= look(), moved = (): Outcome | null => unshown(view, this.#seen) || (view === 'private_questions' && nobodyAsks(this.#seen)) || parts.some((part, each) => part.saw(this.#state.held).some(([now, asked], one) => ![seen[each]![one], JSON.stringify(asked)].includes(JSON.stringify(now ?? null)))) ? { kind: 'changed', gone: [] } : null, stops = moved();
       if (stops) return stops;
       const change = make(this.#state.held);
       if (change && 'kind' in change) return change;

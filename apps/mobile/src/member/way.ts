@@ -89,6 +89,8 @@ export const waitingAnswer = ({ held: { catalog }, way: { looking_for } }: Pick<
 export const answersFor = (seen: Pick<Seen, 'held' | 'way'>): readonly string[] => { const waits = waitingAnswer(seen); return waits === null ? seen.held.fields?.looking_for.value_ids ?? [] : [waits]; };
 /** The private questions that are asked: of whoever looks for romance, and only those that have answers to give (D12). */
 export const askedPrivately = (seen: Pick<Seen, 'held' | 'way'>): readonly (typeof PRIVATE_FIELDS[number])[] => answersFor(seen).includes(ROMANCE) ? PRIVATE_FIELDS.filter(field => (seen.held.catalog?.[field].values.length ?? 0) > 0) : [];
+/** Whether the app knows that they look for something else than romance, so that nobody asks for a private answer or its consent (D11). */
+export const nobodyAsks = (seen: Pick<Seen, 'held' | 'way'>): boolean => !!seen.held.fields && !!seen.held.catalog && !answersFor(seen).includes(ROMANCE);
 
 /** No more birth date can be given: none is held, and no correction is left. Where the number was not read, nobody is shut out (D9, D10). */
 export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date === null && limits?.birth_date.corrections_left === 0;

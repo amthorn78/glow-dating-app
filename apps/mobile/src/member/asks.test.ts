@@ -62,6 +62,38 @@ test('with the reason still there the private page stays, and names the answer t
   }
 });
 
+// -- Private answers that nobody asks for any more ------------------------------------------------
+
+/** Somebody at the private page, with an answer chosen: the consent was given before, or the box is ticked for the same press. */
+const answers = async (given: boolean) => {
+  const world = await on('private_questions'), { member, account } = world; if (given) { account.sensitive = { version: 1, state: 'accepted', policy_version: 'consent.sensitive_profile.v1' }; await member.read('sensitive'); } else at.tickPrivate(member);
+  at.edit(member, { orientation: ['queer'], relationship_status: ['single'] }); return { ...world, start: names(world).length };
+};
+const gone = (saved = '') => `${OWN.conflict} ${holdsNow('Label of friendship')}${saved}`, CONSENT_SAVED = ` ${OWN.saved_already(OWN.parts.sensitive_consent)}`;
+for (const given of [true, false]) test(`another phone changes what they are looking for, and the press's own reading brings it, with the consent ${given ? 'given before' : 'in the same press'}: nobody asks for the private answers any more, so nothing goes out, and the next page says that something else changed first`, async () => {
+  const world = await answers(given), { member, account, start } = world; looksFor(account, 'friendship'); await at.pressPrivate(member);
+  assert.deepEqual([names(world).slice(start), page(member), text(member), member.getSeen().way.said!.page, account.fields.orientation, account.sensitive?.state], [[], 'whom_to_meet', gone(), 'whom_to_meet', undefined, given ? 'accepted' : undefined]);
+  await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member)], ['birth', null]);
+});
+for (const given of [true, false]) test(`the app comes back to the front while the press runs, and that reading brings it between the look and the save, with the consent ${given ? 'given before' : 'in the same press'}: the save's own turn looks once more, and nothing goes out`, async () => {
+  const world = await answers(given), { member, account, client, meddle, start } = world; let reads = 0;
+  meddle.on = (method, path) => { if (method !== 'GET' || path !== 'profile/fields') return; reads += 1; if (reads === 1) { client.account.away(); void client.account.front(); } else if (reads === 2) looksFor(account, 'friendship'); };
+  await at.pressPrivate(member); world.answers();
+  assert.deepEqual([names(world).slice(start), page(member), text(member), account.fields.orientation, account.sensitive?.state], [[], 'whom_to_meet', gone(), undefined, given ? 'accepted' : undefined]);
+});
+test('it changes once the consent of the same press is saved: no answer follows it, and the next page says what is saved already; by the reading after that save, and between the look at the answer and its save', async () => {
+  for (const turn of [false, true]) {
+    const world = await answers(false), { member, account, client, meddle, start } = world; let reads = 0, sent = false;
+    meddle.on = (method, path) => { if (method !== 'GET') { sent = true; return; } if (!sent || path !== 'profile/fields') return; reads += 1; if (reads === 1 && turn) { client.account.away(); void client.account.front(); } else if (reads === (turn ? 2 : 1)) looksFor(account, 'friendship'); };
+    await at.pressPrivate(member); world.answers();
+    assert.deepEqual([names(world).slice(start), page(member), text(member), account.fields.orientation], [['sensitive_consent'], 'whom_to_meet', gone(CONSENT_SAVED), undefined], `in the save's own turn: ${turn}`);
+  }
+});
+test('they are looking for something else beside romance by now: the private questions are still asked, and the answers go out', async () => {
+  const world = await answers(false), { member, account } = world; looksFor(account, 'casual', 'romantic-relationship'); await at.pressPrivate(member);
+  assert.deepEqual([page(member), text(member), account.fields.orientation!.value_ids, account.fields.relationship_status!.value_ids], ['whom_to_meet', null, ['queer'], ['single']]);
+});
+
 // -- The same once more, after "Saved." -----------------------------------------------------------
 
 test('step 3 says that all is saved and what comes next could not be loaded; the same name is typed again: the press has sent nothing, so it asks before it says so once more, and with Glow answering it leads on', async () => {
