@@ -1,6 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, changesLeft, consentHolds, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held } from './held.ts';
 import { heldSets } from './show-me.ts';
 import { readAge } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
@@ -184,6 +184,11 @@ export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): P
 /** Whether a newer choice is among that, which the person was not shown. */
 export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => Object.entries(beside(view, seen)).some(([point, now]) => seen.way.shown?.[point as Point] !== now);
 
+/** What was typed, without a tick whose consent is held: it stood for that one alone, and is spent, also where the consent is taken back later (D12). */
+const unspent = ({ held, way: { typed } }: Pick<Seen, 'held' | 'way'>): Typed => {
+  const spent = ([['agreed', consentHolds(held)], ['agreed_private', privateConsentHolds(held)]] as const).flatMap(([tick, holds]) => holds && typed[tick] !== undefined ? [tick] : []);
+  return spent.length > 0 ? without(typed, ...spent) : typed;
+};
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */
 const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!photos && photos.items.every(({ state }) => state === 'upload_pending') && photos.version === photos.items.reduce((sum, { version }) => sum + version, 1));
 /**
@@ -191,7 +196,7 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
  */
 export function follow(seen: Seen): Way {
-  const { where, held } = seen, shown = shownBy(seen), way = shown && shown !== seen.way.shown ? { ...seen.way, shown } : seen.way;
+  const { where, held } = seen, shown = shownBy(seen), typed = unspent(seen), way = shown !== seen.way.shown || typed !== seen.way.typed ? { ...seen.way, ...(shown && { shown }), typed } : seen.way;
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;

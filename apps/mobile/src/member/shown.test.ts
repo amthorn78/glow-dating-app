@@ -175,3 +175,27 @@ test('a choice that came and went between two looks of the store: another phone 
   void member.read('filters'); await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), names(world).length, account.preferences.minimum_age, reads], ['whom_to_meet', changed(OWN.held_ages(18, null)), start, 18, 2]);
   await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member), account.preferences.minimum_age], ['birth', null, 25]);
 });
+
+// -- What the app reads under an open sheet -------------------------------------------------------
+
+/** The sheet of a private question opens. Another phone then chooses something else, or the same as is kept, and the app reads that under it. */
+const under = async (which: 'orientation' | 'relationship_status', theirs: readonly string[]) => {
+  const world = await at_('private_questions'), { member, account } = world, sheet = at.openQuestion(member.getSeen(), which);
+  field(account, which, ...theirs); await member.read(...at.SHOWS.private_questions!); assert.deepEqual(member.getSeen().held.fields![which].value_ids, theirs); return { ...world, sheet, start: names(world).length };
+};
+test('the sheet of a private question is open, and the app reads a newer answer under it: whatever is kept there, the page names the newer one and nothing goes over it, and the next press saves', async () => {
+  for (const [which, opened, theirs, kept] of [['orientation', ['queer'], ['straight'], ['queer']], ['orientation', ['queer'], ['straight'], ['bisexual']], ['orientation', ['queer'], ['straight'], null], ['relationship_status', ['single'], ['separated-or-divorcing'], ['single']]] as const) {
+    const what = `${which}: ${String(kept)}`, world = await under(which, theirs), { member, account, sheet, start } = world; assert.deepEqual(sheet.chosen, opened, what); at.keepAnswer(member, sheet, kept);
+    await at.pressPrivate(member); assert.deepEqual([page(member), text(member), names(world).length, account.fields[which]!.value_ids], ['private_questions', changed(`${WORDS[which]}: Label of ${theirs[0]}`), start, theirs], what);
+    await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.fields[which]!.value_ids], ['whom_to_meet', null, kept ?? ['not-stated']], what);
+  }
+});
+test('under an open sheet nothing changes, or another phone chooses the very answer that is kept, or the sheet is closed without keeping one: nothing stops the press', async () => {
+  for (const [theirs, kept] of [[['queer'], ['bisexual']], [['bisexual'], ['bisexual']], [['straight'], undefined]] as const) {
+    const world = await under('orientation', theirs), { member, account, sheet } = world; if (kept) at.keepAnswer(member, sheet, kept);
+    await at.pressPrivate(member); assert.deepEqual([page(member), text(member), account.fields.orientation!.value_ids], ['whom_to_meet', null, kept ?? theirs], String(theirs));
+  }
+});
+test('while a press runs the sheet keeps nothing, as no field changes then', async () => {
+  const { member, sheet } = await under('orientation', ['straight']), { of } = member.getSeen().way; member.note(of, { pressing: true }); at.keepAnswer(member, sheet, ['bisexual']); assert.equal(member.getSeen().way.typed.orientation, undefined);
+});

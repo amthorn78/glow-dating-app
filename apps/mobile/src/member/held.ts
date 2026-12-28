@@ -22,7 +22,7 @@ export const ROMANCE = 'romantic-relationship';
 /** Whether the sensitive-fields consent holds for the text that stands now. An older text is no consent (DM-55). */
 export const privateConsentHolds = ({ sensitive, catalog }: Held): boolean => sensitive?.state === 'accepted' && sensitive.policy_version === catalog?.consents.sensitive_profile.policy_version;
 /** Whether the onboarding consent holds by what the app holds. The server's own word is completion's. */
-const consentHolds = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
+export const consentHolds = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
 
 /** Those of them that Glow still offers. */
 export const live = ({ catalog }: Held, field: Field, values: readonly string[]): string[] => values.filter(value => catalog?.[field].values.some(({ id }) => id === value));

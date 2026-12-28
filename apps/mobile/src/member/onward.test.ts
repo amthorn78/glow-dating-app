@@ -6,6 +6,7 @@ import { ALL, ROMANCE, type Field } from './held.ts';
 import * as at from './press.ts';
 import type { Account } from './testing.ts';
 import { AREA, backTo, FILL, names, on, ORDER, page, PHOTO, PRESS, text, type Step } from './walking.ts';
+import { without } from './way.ts';
 
 /** One way on from every page (D5's third rule; M1; the exact-head review's F2; DM-139, BZ3's 5 and BZ4). */
 const NEXT: Record<Exclude<Step, 'looking_for'>, string> = { date: 'consent', consent: 'looking_for', about_you: 'private_questions', private_questions: 'whom_to_meet', whom_to_meet: 'birth', birth: 'area', area: 'photo', photo: 'waiting' };
@@ -13,7 +14,9 @@ const NEXT: Record<Exclude<Step, 'looking_for'>, string> = { date: 'consent', co
 const WHERE = ['profile/completion', 'profile/starting-point'], LAST: Partial<Record<Step, string>> = { date: 'eligibility/adult', consent: 'consent', about_you: 'profile/fields', private_questions: 'profile/fields', whom_to_meet: 'profile/preferences', birth: 'birth-input', area: 'profile/area', photo: 'photo-upload' };
 for (const view of Object.keys(NEXT) as (keyof typeof NEXT)[]) for (const all of view === 'photo' ? [false] : [false, true]) test(`${view}, with ${all ? 'every reading' : 'the reading of where the person is'} failing after the save: the page says that all is saved, the same button says so again, and once Glow answers it leads on; nothing goes out twice`, async () => {
   const world = await on(view, { skip: false }), { member, meddle } = world, start = names(world).length;
-  FILL[view](member); const typed = { ...member.getSeen().way.typed };
+  FILL[view](member);
+  // The tick stood for its consent alone, and is spent once that is held (D12). All else that was typed stays.
+  const typed = without(member.getSeen().way.typed, 'agreed', 'agreed_private');
   let last = view === 'about_you' ? 2 : 1, saved = false;
   meddle.on = (method, path) => { if (method !== 'GET') { if (path === LAST[view]) { last -= 1; if (last === 0) saved = true; } return undefined; } return (all ? saved : WHERE.includes(path)) ? 'never' : undefined; };
   if (view === 'photo') await at.addPhoto(member, PHOTO);

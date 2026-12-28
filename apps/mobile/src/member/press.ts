@@ -266,6 +266,14 @@ export function privateAnswer({ held, way }: Pick<SeenState, 'held' | 'way'>, fi
   const chosen = changesLeft(held, field).until === null ? way.typed[field] : undefined, values = chosen === undefined ? (held.fields?.[field].value_ids ?? []).filter(value => value !== NOT_STATED) : live(held, field, chosen ?? []);
   return values.length > 0 ? values : null;
 }
+/** The sheet of a private question as it opened: what is chosen in it, and what of Glow's answer the person had been shown by then. */
+export type Question = Readonly<{ field: Private; chosen: readonly string[]; shown: string | undefined }>;
+export const openQuestion = (seen: Pick<SeenState, 'held' | 'way'>, field: Private): Question => ({ field, chosen: privateAnswer(seen, field) ?? [], shown: seen.way.shown?.[field] });
+/** "Keep this answer", or null for "Leave this open". What the app has read under the sheet was not shown: the page still has what was, so the next press names a newer answer (D5). */
+export function keepAnswer(member: Member, { field, shown }: Question, answer: readonly string[] | null): void {
+  const seen = member.getSeen(); if (seen.way.pressing) return;
+  type(member, seen, { [field]: answer }, { said: null, done: undefined, shown: { ...seen.way.shown, [field]: shown } });
+}
 /** What Glow holds of a private answer, in words, where the page shows another one in its place. */
 const privateNow = (seen: Pick<SeenState, 'held' | 'way'>, field: Private): string[] => {
   const held = seen.held.fields?.[field].value_ids ?? [NOT_STATED];
