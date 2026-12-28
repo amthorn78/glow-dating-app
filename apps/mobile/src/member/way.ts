@@ -70,7 +70,7 @@ export type Way = Readonly<{
   /** That press only asks, by now: it has begun to read, and nothing is being saved. */
   asks?: boolean;
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. */
-  said: (Said & { page: View; id: number }) | null;
+  said: (Said & { page: View; id: number; /** The page stays for this error alone: without it the way would lead on. */ alone?: boolean }) | null;
   check: Check | null;
   /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
   done?: StepView | undefined;

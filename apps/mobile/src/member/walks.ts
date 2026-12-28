@@ -2,7 +2,7 @@
  * Random walks over the pages, on the stand-in (DM-139, BZ7): each step presses one of the page's own buttons, or types what a page can
  * take. Answers are lost, refused and unreadable. In the second kind another phone and Glow's lists act too, also between the requests of
  * one press, under an open sheet, and by putting back what a lost save had changed; and the app reads anew while a press runs. In the
- * third somebody else signs in while a press runs, and the walk ends there. "Try again" beside a page is left alone. For the pages' tests alone. No screen and no root imports this module.
+ * third somebody else signs in while a press runs, and the walk ends there. "Try again" beside a page is pressed only under an error, and never where a page has to lead on by its own button. For the pages' tests alone. No screen and no root imports this module.
  */
 import { ANSWERS, type Reply, type Upset } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
@@ -236,7 +236,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     if (words === OWN.details_changed && holds.details !== undefined) { shown.details = holds.details; shownAt.details = heldAt.details ?? 0; }
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const now = page(member), after = ofGlow(account), from = view ? ORDER.indexOf(view) : -1, to = ORDER.indexOf(now as Step);
-    if (asks && (to > from || ['waiting', 'own', 'ready'].includes(now)) && text(member) === null) for (const [key, asked] of Object.entries(asks)) if (after[key] !== asked && by[key] !== 'other') find('other', `${key}: ${after[key]} for ${asked}`);
+    if (asks && (to > from || ['waiting', 'own', 'ready'].includes(now)) && text(member) === null && !(view === 'private_questions' && askedPrivately(member.getSeen()).length === 0)) for (const [key, asked] of Object.entries(asks)) if (after[key] !== asked && by[key] !== 'other') find('other', `${key}: ${after[key]} for ${asked}`);
     look();
   };
   /** The page's own button, if it can be pressed. */
@@ -300,6 +300,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     if (check) { if (two && chance(0.2)) { act(); await front(); } else if (chance(0.7)) await ownButton(view); else at.keepEditing(member); }
     // What stood there before comes back, above all after a press that failed.
     else if (text(member) !== null && chance(0.5)) { putBack(view); await ownButton(view); }
+    else if (member.getSeen().way.said?.kind === 'error' && chance(0.12)) await press('try again', () => at.askAgain(member), ORDER.includes(view as Step) && !at.lacks(view, member.getSeen().held) ? view as Step : null);
     else if (roll < 0.32) await type(view);
     else if (roll < 0.44 && before(view, member.getSeen())) { at.back(member); trail.push(`back to ${page(member)}`); }
     else if (roll < 0.5 && view === 'birth') { if (at.correctionsLeft(member.getSeen().held) !== 0) { at.open(member, 'change_date'); trail.push('to the date'); } }

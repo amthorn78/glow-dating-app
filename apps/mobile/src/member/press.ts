@@ -43,13 +43,15 @@ export async function press(member: Member, work: Work): Promise<void> {
   finally {
     const stays = STAYS_WITH[from] ?? from, open = pageOf(member.getSeen());
     // A page that says an error stays until the person acts, also where a reading after the press has the server's own page a later one (D5). "Saved." goes on with it.
-    if (said && open === from && isStep(from) && said.kind === 'error') member.note(of, { at: from });
+    // `alone` where nothing but that keeps it: the person did not come to it by "Back".
+    const keeps = said?.kind === 'error' && open === from && isStep(from), alone = keeps && (seen.way.at === null || seen.way.said?.alone === true);
+    if (keeps) member.note(of, { at: from });
     if (said && open !== from && isBefore(stays, open)) member.note(of, { at: stays });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, view, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
     if (view && stands) member.settled(of, ...namedBy(view));
-    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_ } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
+    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(alone && { alone }) } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
   }
 }
 let said_ = 0;
@@ -547,7 +549,17 @@ export function aboutThePhotos(held: Held): string | null {
 // -- While Glow checks, and after ----------------------------------------------------------------
 
 /** The person asks, on any page. What could not be read then shows by the store's own sign. Once all of the page is saved it is the same as the page's own button. */
-export const askAgain = (member: Member) => press(member, async ({ way: { of, done } }) => { if (done) return leadOn(member, of, done, 'held'); await ask(member, of, () => member.askNow()); const seen = member.getSeen(); return seen.trouble && pageOf(seen) === 'waiting' ? wrong(troubleSaid(seen.trouble)) : none; });
+export const askAgain = (member: Member) => press(member, async before => {
+  const { way: { of, done, said } } = before, view = pageOf(before);
+  if (done) return leadOn(member, of, done, 'held');
+  // What the page shows can still be in doubt after that, and is read too.
+  const known = await ask(member, of, async () => { await member.askNow(); return said?.alone === true && member.sure(...SHOWS[view] ?? []); }), seen = still(member, of);
+  if (!seen) return none;
+  const { held, way, trouble } = seen, page = pageOf(seen);
+  // Where an error alone has kept the page open, and all of it is held as it stands there by now, such as after a save whose answer was lost, the way leads on. With anything else typed there it stays (D5).
+  if (known && page === view && isBefore(view, pageOf({ ...seen, way: { ...way, at: null } })) && !lacks(view, held) && Object.keys(beside(view, seen)).length === 0) return leadOn(member, of, view, 'held');
+  return trouble && page === 'waiting' ? wrong(troubleSaid(trouble)) : none;
+});
 /** Whether others see the profile, by `where.shown` alone: `visibility` keeps the old word while that is `unsaid` (D3). */
 export const whoSees = (where: Where | null): string => !where || where.shown === 'unsaid' ? OWN.unsaid : where.shown === 'shown' ? WORDS.shown : where.visibility === 'paused' ? WORDS.paused : OWN.hidden;
 export const troubleSaid = (trouble: Trouble): string => trouble === 'no_answer' ? OWN.cannot_reach : WORDS.not_checked;

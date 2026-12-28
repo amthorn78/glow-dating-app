@@ -171,6 +171,18 @@ test('a page with an error whose step is done on another phone stays too, on eac
     FILL[view](member); if (view === 'whom_to_meet') at.edit(member, { from: '30' }); for (let press = 0; press < 2 && page(member) === view; press += 1) await PRESS[view](member); assert.notEqual(page(member), view, view); assert.equal(text(member), null, view);
   }
 });
+// At step 3 the answer of step 2 waits, so that page stays in any case.
+test('"Try again" beside a line about a lost save: with all of the page held as it stands there the way leads on, as the page\'s own button does; with another choice typed there the page stays, and that is saved by the next press', async () => {
+  for (const [view, path] of [['private_questions', 'profile/fields'], ['whom_to_meet', 'profile/preferences'], ['birth', 'birth-input'], ['area', 'profile/area']] as const) {
+    const world = await on(view, { skip: false }), { member } = world; FILL[view](member); if (view === 'private_questions') at.edit(member, { relationship_status: null }); world.lose(path);
+    await PRESS[view](member); assert.deepEqual([page(member), member.getSeen().way.said?.kind], [view, 'error']); world.answers(); await at.askAgain(member); assert.deepEqual([page(member), text(member)], [NEXT[view], null], view);
+  }
+  const { member, account, ...world } = await on('whom_to_meet'); at.edit(member, { genders: ['woman'] }); world.lose('profile/preferences'); await at.pressWhomToMeet(member); world.answers(); at.edit(member, { genders: ['man'] }); await at.pressWhomToMeet(member); assert.equal(member.getSeen().way.said?.kind, 'error');
+  await at.askAgain(member); assert.deepEqual([page(member), text(member), at.chosenGenders(member.getSeen())], ['whom_to_meet', null, ['man']]); await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.sets.gender], ['birth', ['man']]);
+  // Whoever has gone back to a page stays there by it, as before: the gender that is held is offered to nobody any more, and the page's own button asks for another one.
+  const back_ = await on('area', { skip: false }); backTo(back_.member, 'about_you'); const { gender } = back_.glow.catalog; gender.retired_values.push(...gender.values.splice(0, 1)); back_.glow.catalog.policy_version = 'catalog-2'; await back_.member.read(...at.SHOWS.about_you!);
+  await at.pressAboutYou(back_.member); assert.equal(back_.member.getSeen().way.said?.kind, 'error'); await at.askAgain(back_.member); assert.deepEqual([page(back_.member), text(back_.member)], ['about_you', null]);
+});
 test('"Change the date" closes under an error, since a reading shows that the last correction is used: step 5 has the line then, and it goes with the next press', async () => {
   const world = await on('area'), { member, account, client } = world; backTo(member, 'birth'); await member.read('limits', 'age'); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 9, 1994' });
   world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressNewDate(member); assert.deepEqual([page(member), text(member)], ['change_date', OWN.unknown]); world.answers();
