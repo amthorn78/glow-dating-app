@@ -1,4 +1,4 @@
-# Current handoff — App Manager 18 (28 December 2026; DM-139, on AC2-B's review, is with Nathan)
+# Current handoff — App Manager 18 (28 December 2026; AC2-B's correction C1 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 18,** `session_01Q789u3Y88ieJYjzdoxvDR7`, created by App Manager 17 (OD-109). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
-- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from BZ.
+- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CA.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `80d7118` (PR79: AC2-A, the app's client); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 18 | Nathan, then Dev Manager 10 | [DM-139](../ephemeral/2026-12-28-dm-139-ac2-b-review.md) | Nothing until his words |
+| App Manager 18 | Nathan, then its session | [AC2-B C1](../ephemeral/2026-12-28-ac2-b-c1-prompt.md) | Nothing until his words |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **Now:** AC2-B, the pages from the welcome to a profile that is ready, is built ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)), and its exact-head review asks for changes; one finding blocks. DM-139 asks for the correction's scope and words. **Then:** the correction, C1; its exact-head review; the merge. Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **Now:** AC2-B, the pages from the welcome to a profile that is ready, is built ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)), and its exact-head review asks for changes; one finding blocks. DM-139 is answered, and the correction, C1, is with Nathan. **Then:** the manager's check; its exact-head review; the merge, on DM-139's terms (BZ7). Before AC2-C's prompt, the brand is asked for three things (its D15). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
    - **M10 is closed:** [its record](../testing/evidence/2026-12-27-m10-python-3-14.md). Its setup script is pasted into both app environments ([the inventory](../operations/environment-inventory.md)).
 2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
@@ -33,4 +33,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (28 December 2026)
 
 - **Open PRs:** PR80, a draft: AC2-B.
-- **Remote branches, seven:** `main` (`80d7118`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`5001fb8`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`, AC2-B's, merged into the manager's).
+- **Remote branches, seven:** `main` (`80d7118`); `claude/practical-maxwell-nw906f` (App Manager 18's); `claude/dev-manager` (`acabe1a`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`, AC2-B's, merged into the manager's).

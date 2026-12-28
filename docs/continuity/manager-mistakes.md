@@ -404,7 +404,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **Caught by:** the manager, on reading F12 of the review.
 - **Effect:** one finding of the review, which is settled, and which Nathan read as open.
 - **Correction:** the record and DM-139 say that it is settled. C1's review prompt names it.
-- **Prevention:** PF02-R30 stands: the search for what is known goes over every document that the changed files name, the CI policy and the item's earlier records included.
+- **Prevention:** PF02-R30 gains it (DM-139): a review's prompt takes what is known from the item's earlier records and the CI policy too, and says where each was settled.
 
 ### AM18-38 — "As the drawings have it", on a consent text of two words (accuracy)
 
