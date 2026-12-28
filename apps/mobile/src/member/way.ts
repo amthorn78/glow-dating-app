@@ -63,7 +63,7 @@ export type Way = Readonly<{
   /** The last page that the server's answers gave, for while they cannot be read. */
   last: StepView | 'waiting' | null;
   typed: Typed;
-  /** What of Glow's the person was last shown: it came while nothing stood typed in its place or while the same did, or a page has named it. One that cannot be read for a while stays (D5; DM-140). */
+  /** What of Glow's the person was last shown: it came while nothing stood typed in its place or while the same did, or a page has named it. What was read under the open sheet of a private question is not: that sheet hands back what had been shown as it opened. One that cannot be read for a while stays (D5; DM-140; DM-141). */
   shown?: Points;
   /** One press at a time. */
   pressing: boolean;

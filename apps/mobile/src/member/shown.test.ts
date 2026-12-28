@@ -246,6 +246,10 @@ test('step 5 stays with an error, and another phone gives the first birth detail
   const world = await five(), { member, account } = world, start = names(world).length; theirs(account); await front(world); assert.deepEqual([page(member), text(member), member.getSeen().where!.open!.page], ['birth', OWN.place_missing, 'area']);
   at.edit(member, { place: 'Synthetic Place' }); await at.pressBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check], ['birth', changed(NEWER), null]); await saves(world, start, world);
 });
+test('the details are typed and not saved, another phone gives the first ones, and the page leads on by itself: whoever goes back finds their own typed there, and the press names the newer ones before the sheet opens', async () => {
+  const world = await on('birth'), { member, account } = world, start = names(world).length; at.edit(member, { time: '4:13:27 am', precision: 'known', place: 'Synthetic Place' }); theirs(account); await front(world); assert.equal(page(member), 'area');
+  at.back(member); await member.read(...at.SHOWS.birth!); await at.pressBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check], ['birth', changed(NEWER), null]); await saves(world, start, world);
+});
 test('the app reads them under the open sheet of step 5, as the sheet stands or in the turn of its save: nothing goes over them, and the page names them', async () => {
   for (const late of [false, true]) {
     const world = await five(), { member, account, meddle } = world, start = names(world).length; at.edit(member, { place: 'Synthetic Place' }); await at.pressBirth(member); assert.notEqual(member.getSeen().way.check, null);
