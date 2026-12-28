@@ -4,7 +4,7 @@ import { OWN, WORDS } from './copy.ts';
 import { NOT_STATED } from './held.ts';
 import * as at from './press.ts';
 import type { Account } from './testing.ts';
-import { AREA, backTo, names, on, page, PRESS, text, type Member, type Step } from './walking.ts';
+import { AREA, backTo, names, on, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
 
 /** A press that finds nothing to send, after an answer that was lost (D5's second rule; DM-139, BZ3's 1 and BZ4): what the page takes for held can be older than what Glow holds. */
 const back = async (member: Member, view: Step) => { backTo(member, view); await member.read(...at.SHOWS[view]!); };
@@ -101,4 +101,22 @@ test('where every answer came, a page that finds nothing to send asks the server
   // Nor does one whose lost answer has been read since.
   backTo(member, 'area'); at.edit(member, { area: '10180' }); server.upset('profile/area', 'lost'); await PRESS.area(member); backTo(member, 'area');
   const asked = server.asked.length; await PRESS.area(member); assert.deepEqual([page(member), server.asked.length], ['photo', asked]);
+});
+test('another birth date is lost and unread, and the person goes back to step 1: the date that stands there is read before the page goes on', async () => {
+  const world = await on('area'), { member, account } = world; account.corrections = 3; await back(member, 'birth'); await member.read('limits'); at.open(member, 'change_date');
+  world.lose('eligibility/adult'); at.edit(member, { new_date: 'March 3, 1994' }); await at.pressNewDate(member); at.back(member); backTo(member, 'date');
+  await at.pressDate(member); assert.deepEqual([page(member), text(member)], ['date', OWN.unread]);
+  world.answers(); await at.pressDate(member); assert.deepEqual([page(member), text(member), account.age.birth_date], ['date', `${OWN.changed} ${OWN.now_holds('March 3, 1994')}`, '1994-03-03']);
+  await at.pressDate(member); assert.equal(page(member), 'consent');
+});
+test('the same details once more, where Glow could not work a chart out, with the answer lost and unread: they are held as they are asked for, and that says nothing of the new question', async () => {
+  const world = await on('area'), { member, account } = world; account.birth!.resolution = 'unavailable'; await member.refresh(); assert.equal(page(member), 'birth');
+  await at.pressBirth(member); world.lose('birth-input'); await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member), account.birth!.resolution], ['birth', OWN.unknown, 'pending']);
+  world.answers(); await at.pressBirth(member); if (member.getSeen().way.check) await at.saveBirth(member); assert.equal(page(member), 'area');
+});
+test('a photo\'s place whose answer was lost is asked for before the page says that no photo is added', async () => {
+  const world = await on('photo'), { member, account } = world; world.lose('media'); await at.addPhoto(member, PHOTO); assert.deepEqual([text(member), account.photos.length], [OWN.photo_unknown, 1]);
+  await at.pressPhoto(member); assert.equal(text(member), OWN.unread);
+  world.answers(); await at.pressPhoto(member); assert.deepEqual([page(member), text(member)], ['photo', WORDS.did_not_finish]);
 });

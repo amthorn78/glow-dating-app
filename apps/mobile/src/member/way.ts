@@ -84,11 +84,11 @@ export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date ==
 /** The profile shows, and nothing is left for anybody to do. */
 const isReady = (where: Where) => where.opens === 'own' && !where.open && where.shown === 'shown';
 
-/** While an answer of step 2 waits, step 3 saves it before every later page, also where another phone has brought the person further, and where it is not known how far they are. Step 2 asks anew for one that is no longer offered (D11). */
-const unlessItWaits = <Page extends View>(page: Page, seen: Pick<Seen, 'held' | 'way'>): Page | StepView =>
-  seen.way.looking_for === null || page === 'closed' || page === 'not_read' || page === 'opening' || place(page) <= place('about_you') ? page : seen.held.catalog && waitingAnswer(seen) === null ? 'looking_for' : 'about_you';
-/** The page of the server's own answer. */
-const serversPage = (seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' => unlessItWaits(pageBy(seen), seen);
+/** The page of the server's own answer. While an answer of step 2 waits, step 3 saves it before every later page, also where another phone has brought the person further. Step 2 asks anew for one that is no longer offered (D11). */
+function serversPage(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
+  const page = pageBy(seen);
+  return page === 'closed' || seen.way.looking_for === null || place(page) <= place('about_you') ? page : seen.held.catalog && waitingAnswer(seen) === null ? 'looking_for' : 'about_you';
+}
 function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
   const { where, way } = seen;
   if (where.opens === 'closed' || where.opens === 'waiting') return where.opens;
@@ -113,7 +113,7 @@ export function pageOf(seen: Seen): View {
 function pageAt(seen: Seen): View {
   const { where, way, held, trouble } = seen, { at } = way;
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
-  if (!where) return unlessItWaits(at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening'), seen);
+  if (!where) return at === 'under_18' || (at !== null && way.last !== null) ? at : way.last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
   if (at === null || own === 'closed') return own;
   if (at === 'under_18') return own === 'date' ? at : own;

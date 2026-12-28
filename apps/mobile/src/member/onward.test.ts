@@ -56,7 +56,9 @@ test('"Try again" beside "Saved." leads on as the same button does, and so does 
   for (const way of ['try again', 'the return to the front'] as const) {
     const world = await on('about_you'), { member, client: { account } } = world; at.edit(member, { name: 'Made Up', gender: ['woman'] });
     world.meddle.on = (method, path) => method === 'GET' && WHERE.includes(path) ? 'never' : undefined; await at.pressAboutYou(member);
-    assert.deepEqual([page(member), text(member)], ['about_you', OWN.saved_on]); world.answers();
+    assert.deepEqual([page(member), text(member)], ['about_you', OWN.saved_on]);
+    if (way === 'try again') { await at.askAgain(member); assert.deepEqual([page(member), text(member)], ['about_you', OWN.saved_on], 'it says so again while it still fails'); }
+    world.answers();
     if (way === 'try again') await at.askAgain(member); else { account.away(); await account.front(); }
     assert.deepEqual([page(member), member.getSeen().way.typed, member.getSeen().way.looking_for], ['private_questions', {}, null], way);
   }

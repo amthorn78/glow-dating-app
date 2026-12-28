@@ -54,3 +54,9 @@ test('a new person\'s step 3 is no change made elsewhere: where nothing was held
   at.edit(member, { name: 'Made Up', gender: ['woman'] }); await at.pressAboutYou(member);
   assert.deepEqual([names(world).slice(start), page(member), text(member)], [['profile', 'looking_for', 'gender'], 'private_questions', null]);
 });
+test('a reading that fails once after the first save is made again before the next one: with nothing changed elsewhere the press goes on', async () => {
+  for (const [view, from, after, type] of [['whom_to_meet', 'whom_to_meet', 'profile/filters', (member: Member) => at.edit(member, { genders: ['man'] })], ['about_you', 'area', 'profile', (member: Member) => at.edit(member, { name: 'Typed', gender: ['man'] })]] as const) {
+    const world = await on(from), { member } = world; await member.read(...at.SHOWS[view]!); backTo(member, view); type(member); world.between(after, () => undefined, true); await PRESSED[view]!(member);
+    assert.equal(text(member), null, view); assert.notEqual(page(member), view);
+  }
+});
