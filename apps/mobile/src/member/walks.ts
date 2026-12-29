@@ -282,7 +282,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     // Where the press itself ended, before anything that the app reads after it, and whether something was still typed on its page: a page that has led on has forgotten it.
     let ended = from_, rests = false;
     // The app has just come back to the front as the button is pressed, or does while the press runs.
-    const back = two && chance(0.15), ends = () => work().finally(() => { ended = page(member); const { typed } = member.getSeen().way; rests = of !== null && FORMS[of].some(name => typed[name] !== undefined); }), working = back && chance(0.5) ? (void member.refresh(), ends()) : ends(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
+    const back = two && chance(0.15), ends = () => work().finally(() => { arrives(); ended = page(member); const { typed } = member.getSeen().way; rests = of !== null && FORMS[of].some(name => typed[name] !== undefined); }), working = back && chance(0.5) ? (void member.refresh(), ends()) : ends(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
     await working; comes = Infinity;
     if (another) {
       await another.come; await quiet(); const { of: _, last: __, first: ___, shown: ____, ...way } = member.getSeen().way, fresh = { at: null, looking_for: null, passed: false, typed: {}, pressing: false, said: null, check: null }; void [_, __, ___, ____];
