@@ -409,10 +409,10 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
-/** `birthNow`, of one date: details that are not `missing` are of the date that Glow holds. Where the app has them of another, one of the two is old, and both are read first. What cannot be read names nothing (D10). */
+/** `birthNow`, of one date. Details that are not `missing` are of the date that Glow holds: where the app has them of another, one of the two is old, and both are read first. Those that are `missing` are of an older date by nature, so that nothing here tells whether the date beside them is Glow's: both are always read. What cannot be read names nothing (D10). */
 async function holdsBirth(member: Member, of: object): Promise<string[]> {
   const { birth, age } = member.getSeen().held;
-  if (birth && birth.resolution !== 'missing' && birth.input.birth_date !== age?.birth_date) await ask(member, of, () => member.moved('birth', 'age'));
+  if (birth && (birth.resolution === 'missing' || birth.input.birth_date !== age?.birth_date)) await ask(member, of, () => member.moved('birth', 'age'));
   return birthNow(member.getSeen().held);
 }
 /**
@@ -426,14 +426,17 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }
-/** Where the form is closed by the end of a press that was to save something, no line of step 5 asks to check, to save or to try again: it says that the correction is used, and what Glow holds (D10). What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`). */
+/**
+ * Where the form is closed by the end of any press here, no line of step 5 asks to check, to save or to try again: it says that the details stay as they are, and what Glow holds (D10). That is so whatever came of a save, which
+ * Glow can have taken before the other phone replaced it. Only where Glow has refused this very press for the limit does it say that that did not save. What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`).
+ */
 async function closedSaid(member: Member, of: object, said: Named | null): Promise<Named | null> {
   if (said?.kind !== 'error' || said.text === OWN.unread || !birthClosed(member.getSeen().held) || member.doubts('birth', 'age')) return said;
-  const now = await holdsBirth(member, of), used = wrong(`${OWN.limit}${nowHolds(now)}`);
-  return now.length > 0 ? named(member, 'birth', used) : used;
+  const now = await holdsBirth(member, of), closed = wrong(`${said.text === OWN.limit ? OWN.limit : OWN.details_closed}${nowHolds(now)}`);
+  return now.length > 0 ? named(member, 'birth', closed) : closed;
 }
-/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. A form that was closed from the start is pressed to save something only where something typed stands there that Glow does not hold. */
-export const pressBirth = (member: Member) => onward(member, 'birth', async before => { const said = await confirm(member, before); return birthClosed(before.held) && sameBirth(member.getSeen()) ? said : closedSaid(member, before.way.of, said); });
+/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
+export const pressBirth = (member: Member) => onward(member, 'birth', async before => closedSaid(member, before.way.of, await confirm(member, before)));
 async function confirm(member: Member, before: SeenState): Promise<Named | null> {
   const { of } = before.way;
   // The closed form, and details that stand as they are held, lead on without a save.
