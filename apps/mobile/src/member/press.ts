@@ -444,14 +444,13 @@ export const pressBirth = (member: Member) => onward(member, 'birth', async befo
   return none;
 });
 export const keepEditing = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { check: null }); };
-/** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read under the sheet, nothing goes out and the page shows it. */
+/** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read since the page showed them, nothing goes out and the page shows it. */
 export const saveBirth = (member: Member) => press(member, async (seen, { save }) => {
   const { held, way: { of, check } } = seen;
   if (!check) return none;
   const another = ({ age }: Held): Said | null => age?.birth_date && age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(age.birth_date))) : none, newer = () => unshown('birth', member.getSeen());
   if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : another(held) ?? wrong(OWN.details_changed); }
-  if (newer()) return newerBirth(member, of);
-  // A reading can be on its way, so it is looked at in the save's own turn too.
+  // A reading can be on its way, so it is looked at in the save's own turn.
   let sent = false; const outcome = await save(check.change, () => { sent = !newer(); return sent ? null : { kind: 'changed', gone: [] }; }), moved = another(member.getSeen().held);
   // After `stale_version` the number of corrections can be all that could not be read.
   if (!moved && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of, sent ? OWN.details_changed : OWN.changed);

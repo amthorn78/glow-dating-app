@@ -124,6 +124,17 @@ test('where nothing is left on the page that Glow does not hold, the way on past
   const unread = await backAt('area'); at.edit(unread.member, { area: '10180' }); unread.meddle.on = (method, path) => method !== 'GET' ? ANSWERS.error(409, 'state_conflict') : path === 'profile/area' ? 'never' : undefined; await PRESS.area(unread.member); assert.equal(unread.member.getSeen().held.area, undefined);
   newText(unread); await front(unread); unread.meddle.on = (method, path) => method === 'GET' && path === 'profile/area' ? 'never' : undefined; await agree(unread); assert.equal(page(unread.member), 'area', 'not read');
 });
+test('where the form of step 5 is closed, or "Change the date" can no more be opened, what was typed there stands nowhere: the way on past the consent does not lead back to it', async () => {
+  for (const name of ['step 5', '"Change the date"'] as const) {
+    const world = await backAt('birth'), { member, account, meddle } = world, { type, press = PRESS.birth } = PAGES[name]!; type(member); meddle.on = method => method === 'GET' ? undefined : 'never'; await press(member); world.answers(); assert.equal(text(member), OWN.unknown);
+    account.corrections = 0; newText(world); await front(world); await member.read('limits'); assert.equal(at.birthClosed(member.getSeen().held), true); await agree(world); assert.deepEqual([page(member), text(member)], ['photo', null], name);
+  }
+});
+test('two pages are held, and the first of them, the private page, has lost its reason: the way leads to the other one', async () => {
+  const world = await past('area'), { member, account, meddle } = world; await opens(world); assert.equal(at.back(member), true); account.consent = { version: 2, state: 'accepted', policy_version: world.glow.catalog.consents.onboarding.policy_version }; await front(world);
+  for (const view of ['date', 'consent', 'looking_for', 'about_you'] as const) { assert.equal(page(member), view); await PRESS[view](member); } at.edit(member, { orientation: ['bisexual'] }); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.private_questions(member); world.answers(); assert.equal(text(member), OWN.unknown);
+  await opens(world); account.fields.looking_for = { ...account.fields.looking_for!, version: 9, value_ids: ['friendship'] }; await member.read('fields'); await agree(world); assert.deepEqual([page(member), at.chosenArea(member.getSeen())], ['area', '10180']);
+});
 test('"Try again" looks at each page that is held: it lets the one go on which nothing is left, and keeps one whose thing could not be read', async () => {
   const world = await past('area'), { member, account, meddle } = world; account.area = '10180'; account.profile!.version += 1; meddle.on = (method, path) => method === 'GET' && path === 'profile/area' ? 'never' : undefined;
   await at.askAgain(member); assert.equal(page(member), 'area'); world.answers(); assert.equal(at.back(member), true); assert.equal(page(member), 'birth');
