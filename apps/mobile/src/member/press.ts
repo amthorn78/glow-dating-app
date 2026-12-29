@@ -412,11 +412,11 @@ const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && 
 /**
  * Newer details count as a newer choice (D10): the page says what Glow holds now, and reads the number of corrections again, since the other
  * phone can have used one. A number that cannot be read is not known any more, and holds back nothing. What the sheet asked for stands typed
- * from here on, so that the next press has the person's own.
+ * from here on, so that the next press has the person's own. `words` say how it came to light: before anything went out, or by the server's answer.
  */
-async function newerBirth(member: Member, of: object): Promise<Named> {
+async function newerBirth(member: Member, of: object, words: string = OWN.changed): Promise<Named> {
   await ask(member, of, () => member.moved('limits'));
-  const { held, way: { check, typed } } = member.getSeen(), said = named(member, 'birth', wrong(`${OWN.details_changed}${nowHolds(birthNow(held))}`));
+  const { held, way: { check, typed } } = member.getSeen(), said = named(member, 'birth', wrong(`${words}${nowHolds(birthNow(held))}`));
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }
@@ -453,9 +453,9 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
   if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : another(held) ?? wrong(OWN.details_changed); }
   if (newer()) return newerBirth(member, of);
   // A reading can be on its way, so it is looked at in the save's own turn too.
-  const outcome = await save(check.change, () => newer() ? { kind: 'changed', gone: [] } : null), moved = another(member.getSeen().held);
+  let sent = false; const outcome = await save(check.change, () => { sent = !newer(); return sent ? null : { kind: 'changed', gone: [] }; }), moved = another(member.getSeen().held);
   // After `stale_version` the number of corrections can be all that could not be read.
-  if (!moved && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of);
+  if (!moved && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of, sent ? OWN.details_changed : OWN.changed);
   member.note(of, { check: null });
   const { birth, age } = member.getSeen().held, asked = check.change, stands = !!birth && birth.resolution !== 'missing' && birth.input.birth_date === age?.birth_date && birth.input.birth_date === check.birth_date && birth.input.local_time === asked.local_time && birth.input.time_precision === asked.time_precision && birth.input.place_label === asked.place_label;
   // What is held by now tells more than an answer that was lost.

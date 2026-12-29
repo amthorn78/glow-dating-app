@@ -12,14 +12,14 @@ type State = OwnBirthInput['resolution'];
 const front = async ({ client: { account } }: On) => { account.away(); await account.front(); };
 /** Another phone gives details, and what it uses of the corrections is gone. */
 const gives = (account: Account, resolution: State = 'pending', { uses = 0, time = '01:02:03' } = {}) => { account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: (account.birth?.version ?? 0) + 1, resolution, input: { birth_date: account.age.birth_date!, local_time: time, time_precision: 'known', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } }; account.corrections -= uses; };
-const NEWER = 'March 2, 1994, at 1:02:03 AM, in Elsewhere', NAMED = `${OWN.details_changed} ${holdsNow(NEWER)}`;
+const NEWER = 'March 2, 1994, at 1:02:03 AM, in Elsewhere', NAMED = `${OWN.changed} ${holdsNow(NEWER)}`, STALE = `${OWN.details_changed} ${holdsNow(NEWER)}`;
 const type = (member: Member) => at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' });
 const holds = ({ account }: On) => [account.birth!.input.local_time, account.birth!.input.place_label];
 /** Somebody back at step 5, whose details are in this state. */
 const again = async (state: State, corrections = 1) => { const world = await on('photo'), { member, account } = world; Object.assign(account, { corrections }); account.birth!.resolution = state; await member.refresh(); await member.read('limits'); backTo(member, 'birth'); await member.read(...at.SHOWS.birth!); return world; };
 /** The page has named them, nothing went out, and what was typed stands. The next press opens the sheet for the person's own, and that is saved. */
-const named = async (world: On, sent: number, takes: string, mine: readonly string[] = ['6:40 am', 'Portland'], saved = ['06:40:00', 'Portland']) => {
-  const { member } = world, { time, place } = at.chosenBirth(member.getSeen()); assert.deepEqual([page(member), text(member), member.getSeen().way.check, names(world).length, time, place, holds(world)], ['birth', NAMED, null, sent, ...mine, ['01:02:03', 'Elsewhere']]);
+const named = async (world: On, sent: number, takes: string, mine: readonly string[] = ['6:40 am', 'Portland'], saved = ['06:40:00', 'Portland'], says = NAMED) => {
+  const { member } = world, { time, place } = at.chosenBirth(member.getSeen()); assert.deepEqual([page(member), text(member), member.getSeen().way.check, names(world).length, time, place, holds(world)], ['birth', says, null, sent, ...mine, ['01:02:03', 'Elsewhere']]);
   await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check?.local_time, at.whatItTakes(member.getSeen().held)], [null, saved[0], takes]); await at.saveBirth(member); assert.deepEqual([text(member), holds(world)], [null, saved]); assert.notEqual(page(member), 'birth');
 };
 
@@ -49,13 +49,14 @@ test('14. they are read between that press and the save\'s own turn: the same', 
 });
 test('15. the save is answered `stale_version`: the page says that they were changed, and then what Glow holds now; so it does where an own save, whose answer was lost, is what came between', async () => {
   const world = await again('unavailable'), { member, account } = world; type(member); await at.pressBirth(member); gives(account, 'unavailable'); const start = names(world).length;
-  await at.saveBirth(member); assert.equal(names(world).length, start + 1); await named(world, start + 1, `${WORDS.one_left} ${WORDS.free}`);
+  await at.saveBirth(member); assert.equal(names(world).length, start + 1); await named(world, start + 1, `${WORDS.one_left} ${WORDS.free}`, undefined, undefined, STALE);
   const lost = await on('birth'); type(lost.member); await at.pressBirth(lost.member); lost.lose('birth-input'); await at.saveBirth(lost.member); assert.equal(text(lost.member), OWN.unknown); lost.answers();
   at.edit(lost.member, { time: '7:00 am' }); await at.pressBirth(lost.member); await at.saveBirth(lost.member); assert.deepEqual([page(lost.member), text(lost.member)], ['birth', `${OWN.details_changed} ${holdsNow('March 2, 1994, at 6:40 AM, in Portland')}`]);
   // It is over then: the first time once more is a new command, and what Glow holds is that.
   at.edit(lost.member, { time: '6:40 am' }); await at.pressBirth(lost.member); assert.deepEqual([page(lost.member), text(lost.member)], ['area', null]);
 });
 for (const when of ['before the sheet opens', 'under the sheet', 'in the save\'s own turn', 'after `stale_version`'] as const) {
+  const says = when === 'after `stale_version`' ? STALE : NAMED;
   /** Newer details that have used the one correction; the app has not read the number again. */
   const used = async (state: State, limits = true) => {
     const world = await again(state), { member, account, meddle } = world; type(member); if (when !== 'before the sheet opens') await at.pressBirth(member); gives(account, state, { uses: 1 }); const press = when === 'before the sheet opens' ? at.pressBirth : at.saveBirth;
@@ -63,12 +64,12 @@ for (const when of ['before the sheet opens', 'under the sheet', 'in the save\'s
     if (when === 'in the save\'s own turn') void member.read('birth'); await press(member); world.answers(); return { ...world, start: names(world).length };
   };
   test(`16. the other phone has used the one correction, and the newer details are read ${when}: the number is read again as they are named; the sheet then says the right one, or the form is closed`, async () => {
-    const open = await used('unavailable'); assert.equal(at.correctionsLeft(open.member.getSeen().held), 0); await named(open, open.start, WORDS.used_check);
-    const { member, start, ...closed } = await used('pending'); assert.deepEqual([page(member), text(member), at.birthClosed(member.getSeen().held)], ['birth', NAMED, true]);
+    const open = await used('unavailable'); assert.equal(at.correctionsLeft(open.member.getSeen().held), 0); await named(open, open.start, WORDS.used_check, undefined, undefined, says);
+    const { member, start, ...closed } = await used('pending'); assert.deepEqual([page(member), text(member), at.birthClosed(member.getSeen().held)], ['birth', says, true]);
     await at.pressBirth(member); assert.deepEqual([member.getSeen().way.check, names(closed).length, holds({ member, ...closed })], [null, start, ['01:02:03', 'Elsewhere']]); assert.notEqual(page(member), 'birth');
   });
   test(`17. the number cannot be read, and the newer details are read ${when}: it holds back nothing; they are named, the sheet says that Glow cannot tell, and the person's own are saved`, async () => {
-    const world = await used('unavailable', false); assert.equal(at.correctionsLeft(world.member.getSeen().held), null); await named(world, world.start, OWN.corrections_unknown);
+    const world = await used('unavailable', false); assert.equal(at.correctionsLeft(world.member.getSeen().held), null); await named(world, world.start, OWN.corrections_unknown, undefined, undefined, says);
   });
 }
 test('nothing is news where nothing is: the same details from another phone, the same as are typed here, another state alone, or none at all; and nothing is asked again', async () => {
@@ -79,5 +80,5 @@ test('nothing is news where nothing is: the same details from another phone, the
 test('another date and newer details at once: the date is said first, and by the next press the details, before the sheet opens', async () => {
   const world = await again('unavailable', 2), { member, account } = world; type(member); await at.pressBirth(member); account.age = { version: account.age.version + 1, birth_date: '1994-03-03' }; gives(account, 'pending', { uses: 1 }); const start = names(world).length;
   await at.saveBirth(member); assert.deepEqual([page(member), text(member), names(world).length], ['birth', OWN.date_changed('March 3, 1994'), start]);
-  await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check, names(world).length], [`${OWN.details_changed} ${holdsNow('March 3, 1994, at 1:02:03 AM, in Elsewhere')}`, null, start]); await at.pressBirth(member); assert.notEqual(member.getSeen().way.check, null);
+  await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check, names(world).length], [`${OWN.changed} ${holdsNow('March 3, 1994, at 1:02:03 AM, in Elsewhere')}`, null, start]); await at.pressBirth(member); assert.notEqual(member.getSeen().way.check, null);
 });
