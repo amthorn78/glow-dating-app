@@ -131,6 +131,11 @@ test('14. a correction is left: each line stays as it is', async () => {
 test('14. no chart came out, so that the form is open with none left: the line stays as it is', async () => {
   const world = await goneBack(), { member } = world; type(member); await at.pressBirth(member); gives(world, OTHERS, 'unavailable'); await at.saveBirth(member); assert.deepEqual([at.birthClosed(member.getSeen().held), text(member)], [false, `${OWN.details_changed} ${holdsNow(said(OTHERS))}`]);
 });
+test('none was left as the press began, and the number cannot be read again: the form is closed all the same, and no line asks to try again', async () => {
+  const world = await noChart(), { member, meddle } = world; type(member); await at.pressBirth(member); let sent = false;
+  meddle.on = (method, path) => { if (method === 'GET') return path === 'profile/change-limits' ? ANSWERS.error(503, 'provider_unavailable', true) : undefined; if (sent) return undefined; sent = true; gives(world); return 'never'; };
+  await at.saveBirth(member); assert.deepEqual([text(member), member.doubts('limits'), at.birthClosed(member.getSeen().held)], [USED(said(OTHERS)), true, true]);
+});
 test('14. the number cannot be read: the line stays as it is', async () => {
   const world = await goneBack(), { member, meddle } = world; type(member); await at.pressBirth(member); let sent = false;
   meddle.on = (method, path) => { if (method === 'GET') return path === 'profile/change-limits' ? ANSWERS.error(503, 'provider_unavailable', true) : undefined; if (sent) return undefined; sent = true; gives(world); return 'never'; };
