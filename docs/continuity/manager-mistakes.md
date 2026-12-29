@@ -412,8 +412,16 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-08 | 28 Dec 2026 | accuracy | C5's prompt gives AC2-C "where somebody is led who had gone back when a new consent text came, **and had typed nothing**". The last four words are the manager's: DM-142 (CC5) has everybody who had gone back. So whoever had typed something without a press belonged to nobody, and is still led past it. Breaks PF02-R26, a repeat | C5's session, which reported the gap; the manager found where it came from |
 | AM19-09 | 29 Dec 2026 | accuracy | The verification of C5 passed over two of its faults: where another phone has given the very same birth details, the save stops, and the open sheet names a cost that there is not. Each new stop was tried with other details alone. Breaks PF02-R54, a repeat | The Dev Manager, in DM-143 (CD2), by every order of a few events |
 | AM19-10 | 29 Dec 2026 | accuracy | DM-143 proposed a sentence for the charter as new, and said that without it each repeat of a rule needs one more consultation before pull request 80 merges. PF02-R69 has had that rule since DM-112. Breaks PF02-R51, a repeat | The Dev Manager, in DM-143 (CD6) |
+| AM19-11 | 29 Dec 2026 | accuracy | The trial of C6's four forms passed over what one of them takes away. Where another phone changes the birth date and gives the same time and place again, C5 keeps the open sheet, and the save then says the new date. The form closes the sheet without a word. The trial tried the very same details on one date alone. Breaks PF02-R54, a repeat | C6's session, which kept C5's behaviour and reported it |
 
 ## App Manager 19
+
+### AM19-11 — A form tried without what it takes away (accuracy)
+
+- **What happened:** DM-143 gave four forms for C6. The manager built them on a copy, and tried each with the cases that it is for. By the second, an open sheet closes where Glow holds the very same time and place. That the date can be another one by then was tried by nobody.
+- **Caught by:** C6's session, which counts the date among the very same, and says that a person can notice it.
+- **Effect:** none in the code. C6's prompt points to the trial, which does not say so.
+- **Prevention:** PF02-R54 stands: a correction is tried also against what the form that it replaces did right. For step 5 the manager's script of every order now has a changed date among its events.
 
 ### AM19-10 — A rule proposed that stood already (accuracy)
 
