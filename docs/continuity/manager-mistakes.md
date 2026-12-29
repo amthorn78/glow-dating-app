@@ -414,8 +414,16 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-10 | 29 Dec 2026 | accuracy | DM-143 proposed a sentence for the charter as new, and said that without it each repeat of a rule needs one more consultation before pull request 80 merges. PF02-R69 has had that rule since DM-112. Breaks PF02-R51, a repeat | The Dev Manager, in DM-143 (CD6) |
 | AM19-11 | 29 Dec 2026 | accuracy | The trial of C6's four forms passed over what one of them takes away. Where another phone changes the birth date and gives the same time and place again, C5 keeps the open sheet, and the save then says the new date. The form closes the sheet without a word. The trial tried the very same details on one date alone. Breaks PF02-R54, a repeat | C6's session, which kept C5's behaviour and reported it |
 | AM19-12 | 29 Dec 2026 | accuracy | C5's prompt had step 5 say "Check all three, then save again" for newer birth details, also where the other phone has used the correction and the form is closed. The verifications of C5 and of C6 met that line on the closed form, and a wrong date beside Glow's details, and called both right. Breaks PF02-R54, a repeat | The review of C4 to C6 (its F2); the wrong date by the manager, on trying F2 |
+| AM19-13 | 29 Dec 2026 | accuracy | C7's prompt had step 5 say "That did not save, because you have used your correction" wherever its form is closed by the end of a press. Glow can have taken that save, and the other phone replaced it since. D5's table says that no line may claim that what was typed is not saved. The trial and the verification looked at whether the line asks for something, and not at whether it is so. C7's review prompt also said that an old date beside `missing` details needs more than one correction, which is not so. Breaks PF02-R54, a repeat | The delta review of C7 (its F1, and the fifth known point) |
 
 ## App Manager 19
+
+### AM19-13 — A true rule with a line that is not always true (accuracy)
+
+- **What happened:** the review of C4 to C6 found lines that ask to try again on a closed form. The manager gave one line for all of them, "That did not save, because you have used your correction. …", from the server's own refusal, where it is always so. In the other places nobody knows what came of the save, or knows that it was taken. The page has another line for a closed form, which is true whatever came of it. And the manager judged the fifth known point by reading, and gave its limit as known.
+- **Caught by:** the delta review of C7, by a second client that saves between the take and a lost answer.
+- **Effect:** an eighth correction. Nothing is served, and nothing was lost by it: the page names what Glow holds, and the next press leads on.
+- **Prevention:** PF02-R54 stands. The sentence that AM19-12 has for it, on a line that a correction brings or moves, covers this too: it is read in each state that can show it, **and against each thing that can have come of the save.** Both wait for the first batch after the merge, and the handoff names them. C8's prompt measures it: a line that says that something did not save, where Glow had taken it.
 
 ### AM19-12 — A line that is not true on the page that shows it (accuracy)
 
