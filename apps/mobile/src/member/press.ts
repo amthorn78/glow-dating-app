@@ -8,7 +8,7 @@ import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble }
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, pageOf, STAYS_WITH, unsaid, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, asAsked, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, pageOf, STAYS_WITH, unsaid, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
 export { birthClosed, changesLeft, correctionsLeft };
 
@@ -453,12 +453,12 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
   if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : another(held) ?? wrong(OWN.details_changed); }
   // A reading can be on its way, so it is looked at in the save's own turn.
   let sent = false; const outcome = await save(check.change, () => { sent = !newer(); return sent ? null : { kind: 'changed', gone: [] }; }), moved = another(member.getSeen().held);
+  // What is held by now tells more than an answer that was lost, and the very same details from another phone are no news.
+  const { held: now } = member.getSeen(), stands = asAsked(now, check) && now.birth?.resolution !== 'missing' && !member.doubts('birth');
   // After `stale_version` the number of corrections can be all that could not be read.
-  if (!moved && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of, sent ? OWN.details_changed : OWN.changed);
+  if (!moved && !stands && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of, sent ? OWN.details_changed : OWN.changed);
   member.note(of, { check: null });
-  const { birth, age } = member.getSeen().held, asked = check.change, stands = !!birth && birth.resolution !== 'missing' && birth.input.birth_date === age?.birth_date && birth.input.birth_date === check.birth_date && birth.input.local_time === asked.local_time && birth.input.time_precision === asked.time_precision && birth.input.place_label === asked.place_label;
-  // What is held by now tells more than an answer that was lost.
-  if (outcome.kind !== 'signed_out' && stands && !member.doubts('birth')) return leadOn(member, of, 'birth', 'saved');
+  if (outcome.kind !== 'signed_out' && stands) return leadOn(member, of, 'birth', 'saved');
   switch (outcome.kind) {
     case 'signed_out': return none;
     case 'saved': return leadOn(member, of, 'birth', 'saved');
@@ -551,7 +551,8 @@ function left(view: StepView, seen: SeenState): boolean {
   switch (view) {
     case 'date': return another(typed.date);
     // Step 5 speaks for "Change the date" too, for as long as that can open, once a press there has failed.
-    case 'birth': return Object.keys(beside(view, seen)).length > 0 || (dated === true && another(typed.new_date) && correctionsLeft(held) !== 0);
+    // The closed form holds no page: nothing that is typed there can be saved.
+    case 'birth': return (!birthClosed(held) && Object.keys(beside(view, seen)).length > 0) || (dated === true && another(typed.new_date) && correctionsLeft(held) !== 0);
     case 'private_questions': return Object.keys(beside(view, seen)).length > 0 || givesAnew(seen);
     // The app's own rule once more: with gender's switch off step 4 stands on everyone.
     case 'whom_to_meet': return Object.keys(beside(view, seen)).length > 0 || gendersOff(seen);
