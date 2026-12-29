@@ -94,6 +94,12 @@ test('a lost command is over once the line has named what Glow holds', async () 
 
 // -- Where the page must not say it ---------------------------------------------------------------
 
+test('the very same, sent by the other phone, and the date cannot be read after the refusal: Glow could not check, and nothing says that it did not save', async () => {
+  const world = await on('birth'), { member, account, meddle } = world; account.corrections = 0; type(member); await at.pressBirth(member); gives(world, MINE); let sent = false;
+  meddle.on = (method, path) => { if (method !== 'GET') sent = true; return method === 'GET' && sent && path === 'eligibility/adult' ? ANSWERS.error(503, 'provider_unavailable', true) : undefined; };
+  await at.saveBirth(member); assert.deepEqual([text(member), at.birthClosed(member.getSeen().held)], [OWN.unread, true]);
+  world.answers(); await at.pressOn(member, 'birth', at.pressBirth); await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([page(member), text(member)], ['area', null]);
+});
 test('12. their own save took effect, its answer is lost, and the details cannot be read while the number can: the form looks closed, and nobody knows yet', async () => {
   const world = await goneBack(), { member, account, meddle } = world; type(member); await at.pressBirth(member); world.lose('birth-input', false); const lost = meddle.on!;
   meddle.on = (method, path) => method === 'GET' && path === 'birth-input' ? 'never' : lost(method, path);

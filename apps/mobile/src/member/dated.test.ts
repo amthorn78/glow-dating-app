@@ -58,3 +58,10 @@ test('the date moved on and Glow asks for the details once more: the old ones ar
   await member.read('birth', 'age'); await at.saveBirth(member); assert.equal(text(member), OWN.date_changed('March 5, 1994'));
   await at.pressBirth(member); assert.equal(text(member), `${OWN.changed} ${holdsNow('March 5, 1994, at 1:02:03 AM, in Synthetic Place')}`); assert.ok(!text(member)!.includes(WORDS.used_check));
 });
+test('only the date is in doubt, and it has moved on with other details since: both are read, so that what is said pairs no details with a date that nobody gave them', async () => {
+  const world = await PEOPLE['somebody who has gone back, with two corrections'].begin(), { member, account, meddle } = world; account.corrections = 3; type(member); await at.pressBirth(member); let sent = false;
+  // The save takes effect and its answer is lost. The details can be read after it, and the date cannot.
+  meddle.on = (method, path) => { if (method !== 'GET') { if (sent || path !== 'birth-input') return undefined; sent = true; return 'lost'; } return sent && path === 'eligibility/adult' ? 'never' : undefined; };
+  await at.saveBirth(member); assert.deepEqual([page(member), text(member), member.doubts('birth'), member.doubts('age')], ['area', null, false, true]); world.answers(); moves(world); at.back(member);
+  await at.pressBirth(member); assert.equal(text(member), `${OWN.changed} ${holdsNow(HELD)}`);
+});

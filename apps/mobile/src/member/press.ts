@@ -409,10 +409,10 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
-/** `birthNow`, of one date: details that are not `missing` are of the date that Glow holds, so where the ones read are of another, the app's is old and is read first. One that cannot be read names nothing (D10). */
+/** `birthNow`, of one date: details that are not `missing` are of the date that Glow holds. Where the app has them of another, one of the two is old, and both are read first. What cannot be read names nothing (D10). */
 async function holdsBirth(member: Member, of: object): Promise<string[]> {
   const { birth, age } = member.getSeen().held;
-  if (birth && birth.resolution !== 'missing' && birth.input.birth_date !== age?.birth_date) await ask(member, of, () => member.moved('age'));
+  if (birth && birth.resolution !== 'missing' && birth.input.birth_date !== age?.birth_date) await ask(member, of, () => member.moved('birth', 'age'));
   return birthNow(member.getSeen().held);
 }
 /**
@@ -426,9 +426,9 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }
-/** Where the form is closed by the end of a press that was to save something, no line of step 5 asks to check, to save or to try again: it says that the correction is used, and what Glow holds (D10). What is still in doubt is not told. */
+/** Where the form is closed by the end of a press that was to save something, no line of step 5 asks to check, to save or to try again: it says that the correction is used, and what Glow holds (D10). What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`). */
 async function closedSaid(member: Member, of: object, said: Named | null): Promise<Named | null> {
-  if (said?.kind !== 'error' || !birthClosed(member.getSeen().held) || member.doubts('birth', 'age')) return said;
+  if (said?.kind !== 'error' || said.text === OWN.unread || !birthClosed(member.getSeen().held) || member.doubts('birth', 'age')) return said;
   const now = await holdsBirth(member, of), used = wrong(`${OWN.limit}${nowHolds(now)}`);
   return now.length > 0 ? named(member, 'birth', used) : used;
 }
