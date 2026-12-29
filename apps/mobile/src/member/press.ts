@@ -8,7 +8,7 @@ import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble }
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, pageOf, STAYS_WITH, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, pageOf, STAYS_WITH, unsaid, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
 export { birthClosed, changesLeft, correctionsLeft };
 
@@ -20,8 +20,8 @@ export { birthClosed, changesLeft, correctionsLeft };
 type Private = typeof PRIVATE_FIELDS[number];
 const wrong = (text: string, at?: Said['at']): Said => ({ kind: 'error', text, ...(at && { at }) });
 const none: Said | null = null;
-/** `names` is what the words say of what Glow holds: it counts as shown once they are said, and only then (D5; DM-140, CA2). */
-type Named = Said & Readonly<{ names?: Points }>;
+/** `names` is what the words say of what Glow holds: it counts as shown once they are said, and only then (D5; DM-140, CA2). `beside`: they stand beside words of something else, so that only what the person was not shown so before is news. */
+type Named = Said & Readonly<{ names?: Points; beside?: boolean }>;
 /** The kind of command that saves each of these. */
 const savedBy = (point: string): Slot => point === 'name' ? 'profile' : point === 'ages' ? 'filters' : point.startsWith('set ') ? 'preferences' : point as Slot;
 /** What each page saves, by the kinds of its commands. A lost one is over once the page has led on with all of it held as asked (D5). */
@@ -44,8 +44,8 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
     if (unsaved) member.note(of, { held: hold(way, stays), ...(!went && { at: null }), ...(from === 'change_date' && { dated: true }) });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
-    const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
-    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(names && { news: Object.entries(names).filter(([point, held]) => now.way.shown?.[point as Point] !== held).map(([point]) => point) }) } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
+    const { names, beside: other, ...words } = said ?? {}, news = Object.entries(names ?? {}).filter(([point, held]) => !other || now.way.shown?.[point as Point] !== held).map(([point]) => point), stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
+    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(names && { news }) } : null, ...(names && { shown: stands ? { ...now.way.shown, ...names } : unsaid(now.way.shown, news) }) });
     // A lost command for any of them is over too. A lost consent is none of them: it stays the command that it was, and is never given anew by itself.
     if (names && stands) member.over(of, ...Object.keys(names).map(savedBy));
   }
@@ -484,7 +484,7 @@ export const pressArea = (member: Member, shown: readonly { id: string }[]) => o
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || member.getSeen().held.area?.area_id === area_id) return leadOn(member, of, 'area', 'saved');
   const now = holds(), said = wrong(`${wordsFor(outcome)}${nowHolds(now)}`, outcome.kind === 'invalid' ? 'area' : undefined);
-  return now.length > 0 ? named(member, 'area', said) : said;
+  return now.length > 0 ? { ...named(member, 'area', said), beside: outcome.kind !== 'changed' } : said;
 });
 
 // -- Step 7 --------------------------------------------------------------------------------------

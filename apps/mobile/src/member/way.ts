@@ -81,7 +81,7 @@ export type Way = Readonly<{
   pressing: boolean;
   /** That press only asks, by now: it has begun to read, and nothing is being saved. */
   asks?: boolean;
-  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `news` are the things of Glow's that it names and that the person had not been shown so before. */
+  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `news` are the things of Glow's that it names as new. */
   said: (Said & { page: View; id: number; news?: readonly string[] }) | null;
   check: Check | null;
   /** A press of "Change the date" has failed, so that what is typed there did not save. */
@@ -202,6 +202,8 @@ function shownBy(seen: Pick<Seen, 'held' | 'way'>): Points | undefined {
   const { shown } = seen.way, now = pointsOf(seen).filter(([point, held, stands]) => (stands === null || stands === held) && shown?.[point] !== held);
   return now.length > 0 ? { ...shown, ...Object.fromEntries(now) } : shown;
 }
+/** What counts as shown without these, which nothing has told the person after all. */
+export const unsaid = (shown: Points | undefined, news: readonly string[]): Points => Object.fromEntries(Object.entries(shown ?? {}).filter(([point]) => !news.includes(point)));
 /** What each page saves of them. What is typed on another page stays there, and counts for that one alone. */
 const POINTS: Partial<Record<View, readonly Point[]>> = { looking_for: ['looking_for'], about_you: ['name', 'gender', 'looking_for'], private_questions: PRIVATE_FIELDS, whom_to_meet: ['ages', ...FIELDS.map(field => `set ${field}` as const)], birth: ['birth_input'], area: ['area'] };
 /** What Glow holds of a page where something else stands on it. At step 3 what they are looking for is the answer that waits, and not one that is only typed at step 2. */
@@ -226,7 +228,7 @@ export function follow(seen: Seen): Way {
   const way = followed(seen), { said } = way, page = pageOf({ ...seen, way });
   if (!said || said.page === page) return way;
   if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
-  return { ...way, said: null, ...(said.news && { shown: Object.fromEntries(Object.entries(way.shown ?? {}).filter(([point]) => !said.news?.includes(point))) }) };
+  return { ...way, said: null, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
 }
 function followed(seen: Seen): Way {
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;

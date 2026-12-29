@@ -33,6 +33,7 @@ export type Who = typeof WHO[number];
 /** What a walk may still meet, and is no fault (DM-141, CB4 and CB6). Each is counted by its name, and stops nothing. */
 export const NO_FAULTS = {
   came_and_went: 'a choice that came and went between two readings', typed_else: 'a choice that was put back while something else was typed here', old_tick: 'a consent was given on a tick from before it was taken back, and the app had never held it', corrections: 'a birth date, where the setting gives more than one correction',
+  reason: 'a way back to the private page, whose reason went meanwhile, led on page by page',
 } as const;
 export type NoFault = keyof typeof NO_FAULTS;
 export type Kind = 'one phone' | 'a second phone and the lists' | 'somebody else signs in';
@@ -151,9 +152,9 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** The pages that a press of theirs left with an error, or before which another one opened during it, until they go on or back from there by themselves. */
   const failed = new Set<Step>(); let dated = false;
   /** Whoever comes to the server's own page, and not by "Back", is not back any more. */
-  let stood: View = page(member); const arrives = () => { const now = page(member); if (now === stood) return; stood = now; if (ORDER.indexOf(now as Step) === serversStep(member.getSeen(), false) && !(helped && now === 'birth')) went = helped = false; };
+  let stood: View = page(member), reason = false; const arrives = () => { const now = page(member); if (now === stood) return; reason = stood === 'private_questions' && (went || reason) && askedPrivately(member.getSeen()).length === 0 || (reason && !(ORDER.indexOf(now as Step) === serversStep(member.getSeen()))); stood = now; if (ORDER.indexOf(now as Step) === serversStep(member.getSeen(), false) && !(helped && now === 'birth')) went = helped = false; };
   /** Nobody stands past a page that did not save, while something stands there that Glow does not hold. Where nothing does as the person goes on, it is over. */
-  const passes = (how: string, on = false) => { const now = page(member), to = ORDER.includes(now as Step) ? ORDER.indexOf(now as Step) : ['waiting', 'ready', 'own'].includes(now) ? ORDER.length : -1; for (const view of [...failed]) { const { is, told } = unsavedOn(view, member.getSeen(), member, account, dated), past = to > ORDER.indexOf(view); if (past && is) find('left', `${view}, on ${now}, ${how}`); if ((past && is) || (on && !told)) failed.delete(view); } };
+  const passes = (how: string, over: readonly Step[] = []) => { const now = page(member), to = ORDER.includes(now as Step) ? ORDER.indexOf(now as Step) : ['waiting', 'ready', 'own'].includes(now) ? ORDER.length : -1; for (const view of [...failed]) { const { is } = unsavedOn(view, member.getSeen(), member, account, dated), past = to > ORDER.indexOf(view); if (past && is) find('left', `${view}, on ${now}, ${how}`); if ((past && is) || over.includes(view)) failed.delete(view); } };
   const back = () => { const from = page(member); at.back(member); failed.delete(from as Step); if (from === 'change_date' || from === 'time_help') helped = true; else went = true; stood = page(member); };
   /** The question whose sheet stands open: what the app reads of it is not shown. */
   let under: string | null = null;
@@ -274,15 +275,15 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** One of the page's buttons, with all that a press is measured by. */
   const press = async (name: string, work: () => Promise<void>, view: Step | null = null) => {
     const seen = member.getSeen(), asks = view && (seen.way.done === view ? saved : askedBy(view, seen)); if (asks) saved = asks; pressed += 1;
-    arrives(); const from_ = page(member), of: Step | null = view ?? (from_ === 'change_date' ? 'birth' : ORDER.includes(from_ as Step) ? from_ as Step : null), free = went || helped;
+    arrives(); const from_ = page(member), of: Step | null = view ?? (from_ === 'change_date' ? 'birth' : ORDER.includes(from_ as Step) ? from_ as Step : null), free = went || helped, reasoned = reason;
     spent = { consent: ticks.agreed.held, sensitive_consent: ticks.agreed_private.held }; theirs = {}; ticked = seen.way.typed.agreed_private !== undefined; sheet = seen.way.check && word([seen.way.check.local_time, seen.way.check.time_precision, seen.way.check.place_label]);
     held = seen.held.sensitive?.state === 'accepted'; trail.push(`${page(member)}: ${name}${asks ? ` ${word(asks)}` : ''}${held ? ', agreed' : ''}`);
     // Above all where the press has to make sure of something first.
     const doubts = (['age', 'birth', 'area', 'fields', 'profile', 'sensitive', 'consent'] as const).some(thing => member.doubts(thing)); comes = other && chance(doubts ? 0.6 : 0.05) ? Math.floor(random() * (doubts ? 2 : 6)) : Infinity;
     // Where the press itself ended, before anything that the app reads after it, and whether something was still typed on its page: a page that has led on has forgotten it.
-    let ended = from_, rests = false;
+    let ended = from_, rests = false, over: Step[] = [];
     // The app has just come back to the front as the button is pressed, or does while the press runs.
-    const back = two && chance(0.15), ends = () => work().finally(() => { arrives(); ended = page(member); const { typed } = member.getSeen().way; rests = of !== null && FORMS[of].some(name => typed[name] !== undefined); }), working = back && chance(0.5) ? (void member.refresh(), ends()) : ends(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
+    const back = two && chance(0.15), ends = () => work().finally(() => { arrives(); ended = page(member); const { typed } = member.getSeen().way; over = [...failed].filter(view => !unsavedOn(view, member.getSeen(), member, account, dated).told); rests = from_ === 'change_date' ? typed.new_date !== undefined : of !== null && FORMS[of].some(name => typed[name] !== undefined); }), working = back && chance(0.5) ? (void member.refresh(), ends()) : ends(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
     await working; comes = Infinity;
     if (another) {
       await another.come; await quiet(); const { of: _, last: __, first: ___, shown: ____, ...way } = member.getSeen().way, fresh = { at: null, looking_for: null, passed: false, typed: {}, pressing: false, said: null, check: null }; void [_, __, ___, ____];
@@ -294,11 +295,11 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     if (words?.includes(OWN.now_holds('').split(':')[0]!)) for (const name of [...(SAID[standing as Step] ?? []), ...(view === 'private_questions' ? ['looking_for'] : [])]) if (holds[name] !== undefined && words.includes(wordsOf(name, holds[name]))) { shown[name] = holds[name]; shownAt[name] = heldAt[name] ?? 0; }
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const said = member.getSeen().way.said, stands = page(member), step = serversStep(member.getSeen()), index = ORDER.indexOf(stands as Step);
-    if (from_ === 'change_date' && said?.kind === 'error') dated = true;
+    if (from_ === 'change_date' && (said?.kind === 'error' || (ended !== from_ && rests))) dated = true;
     if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) failed.add(of); else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
     if (!failed.has('birth') || (from_ === 'birth' && stands !== from_ && member.getSeen().way.typed.time === undefined)) dated = false;
-    if (index >= 0 && step !== null && index < step && stands !== from_ && !free && said === null && !unsavedOn(stands as Step, member.getSeen(), member, account, dated).told && from_ !== 'change_date') find('again', `${from_} to ${stands}, and Glow has them at ${ORDER[step] ?? 'the end'}`);
-    passes('by a press', name === 'ask again' || said?.kind === 'success' || (said === null && stands === from_ && view !== null && !member.getSeen().way.check) || (of !== null && index > ORDER.indexOf(of))); arrives();
+    if (index >= 0 && step !== null && index < step && stands === ended && stands !== from_ && !free && said === null && !unsavedOn(stands as Step, member.getSeen(), member, account, dated).told && from_ !== 'change_date') (reasoned ? (how: string) => allow('reason', how) : (how: string) => find('again', how))(`${from_} to ${stands}, and Glow has them at ${ORDER[step] ?? 'the end'}`);
+    passes('by a press', name === 'ask again' || said?.kind === 'success' || (said === null && stands === from_ && view !== null && !member.getSeen().way.check) || (of !== null && stands !== from_ && (index < 0 || index > ORDER.indexOf(of))) ? over : []); arrives();
     const now = page(member), after = ofGlow(account), from = view ? ORDER.indexOf(view) : -1, to = ORDER.indexOf(now as Step);
     if (asks && (to > from || ['waiting', 'own', 'ready'].includes(now)) && text(member) === null) for (const [key, asked] of Object.entries(asks)) if (after[key] !== asked && by[key] !== 'other') find('other', `${key}: ${after[key]} for ${asked}`);
     look();
