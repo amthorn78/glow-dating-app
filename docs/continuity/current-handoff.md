@@ -1,4 +1,4 @@
-# Current handoff — App Manager 19 (29 December 2026; C9's prompt is with Nathan)
+# Current handoff — App Manager 19 (29 December 2026; the review of C8 and C9 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,17 +19,17 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 19 | Nathan, then C9's session | [C9's prompt](../ephemeral/2026-12-29-ac2-b-c9-prompt.md), and then its report | Look for a branch with a C9 section, then ask Nathan |
+| App Manager 19 | Nathan, then the review's session | [Its prompt](../ephemeral/2026-12-29-ac2-b-c9-review-prompt.md), and then its report | Ask Nathan: a review pushes nothing |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C1 to C8 are in. **Now:** C9. **Then:** the review of C8 and C9; the merge, on CD7's terms. Before AC2-C's prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C1 to C9 are in. **Now:** the review of C8 and C9. **Then:** the merge, on CD7's terms. Before AC2-C's prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **Manager records:** PF02 is at revision 1.10. After the merge: AM19-12's to AM19-14's words in R54. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
-**Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
+**Carried follow-ups:** [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs (29 December 2026)
 
 - **Open PRs:** PR80, a draft: AC2-B.
-- **Remote branches, sixteen:** `main` (`80d7118`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`6ae4d82`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`), `claude/dazzling-fermi-xwwu1j` (`e5d61e2`), `claude/compassionate-clarke-slpkl3` (`80eadb3`), `claude/tender-gauss-jonzdv` (`3dc020f`), `claude/gifted-keller-2mhqpz` (`10c89f0`), `claude/pensive-lamport-h6qsgb` (`54933ff`), `claude/focused-bohr-u17k26` (`012a2fc`), `claude/funny-sagan-c2yt41` (`4273c26`) and `claude/charming-feynman-z7lzct` (`415e8cb`), AC2-B's, merged here; `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, **not merged,** kept until PR80 merges.
+- **Remote branches, seventeen:** `main` (`80d7118`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`6ae4d82`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`), `claude/dazzling-fermi-xwwu1j` (`e5d61e2`), `claude/compassionate-clarke-slpkl3` (`80eadb3`), `claude/tender-gauss-jonzdv` (`3dc020f`), `claude/gifted-keller-2mhqpz` (`10c89f0`), `claude/pensive-lamport-h6qsgb` (`54933ff`), `claude/focused-bohr-u17k26` (`012a2fc`), `claude/funny-sagan-c2yt41` (`4273c26`), `claude/charming-feynman-z7lzct` (`415e8cb`) and `claude/exciting-sagan-heay7o` (`51ff6a8`), AC2-B's, merged here; `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, **not merged,** kept until PR80 merges.
