@@ -3,14 +3,14 @@ import type { SelectionResult } from '../media/picker-core.ts';
 import { FIXTURE_MEDIA_POLICY, type MediaSelection } from '../media/policy.ts';
 import type { Change, Slot } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
-import { ALL, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held, type Thing } from './held.ts';
+import { ALL, ASKS_AGAIN, birthClosed, changesLeft, correctionsLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble } from './member.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
 import { after, answersFor, askedPrivately, before, beside, FORMS, hold, isStep, leave, pageOf, STAYS_WITH, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
-export { changesLeft };
+export { birthClosed, changesLeft, correctionsLeft };
 
 /**
  * What each page shows of what is held and typed, and what each of its buttons does. No page decides more than this:
@@ -138,8 +138,6 @@ export function dateLine(typed: string | undefined, now: number): { text: string
   return age === null ? { text: `${date} ${WORDS.not_come}`, wrong: true } : { text: `${date} ${WORDS.makes(age)}`, wrong: false };
 }
 const DATE_WRONG = { nothing: OWN.date_missing, unclear: OWN.date_unclear, no_such: OWN.no_such_date } as const;
-/** How many corrections are left, or null where the number could not be read. */
-export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;
 
 async function giveDate(member: Member, seen: SeenState, { save }: Saves, typed: string | undefined, forget: 'date' | 'new_date', view: 'date' | 'birth'): Promise<Said | null> {
   const read = readDate(typed ?? ''), { of } = seen.way;
@@ -376,9 +374,6 @@ export const pressWhomToMeet = (member: Member) => onward(member, 'whom_to_meet'
 
 // -- Step 5 --------------------------------------------------------------------------------------
 
-const ASKS_AGAIN = ['missing', 'ambiguous', 'unsupported', 'unavailable'];
-/** With none left the form is closed, but only while a chart is asked for or held (D10). Where the number is not known it stays open. */
-export const birthClosed = (held: Held): boolean => !!held.birth && !ASKS_AGAIN.includes(held.birth.resolution) && correctionsLeft(held) === 0;
 export type Birth = Readonly<{ time: string; precision: 'known' | 'approximate' | null; place: string }>;
 export function chosenBirth({ held: { birth }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): Birth {
   const input = birth?.input, precision = typed.precision ?? input?.time_precision;
@@ -414,6 +409,17 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
+/**
+ * Newer details count as a newer choice (D10): the page says what Glow holds now, and reads the number of corrections again, since the other
+ * phone can have used one. A number that cannot be read is not known any more, and holds back nothing. What the sheet asked for stands typed
+ * from here on, so that the next press has the person's own.
+ */
+async function newerBirth(member: Member, of: object): Promise<Named> {
+  await ask(member, of, () => member.moved('limits'));
+  const { held, way: { check, typed } } = member.getSeen(), said = named(member, 'birth', wrong(`${OWN.details_changed}${nowHolds(birthNow(held))}`));
+  if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
+  return said;
+}
 /** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
 export const pressBirth = (member: Member) => onward(member, 'birth', async before => {
   const { of } = before.way;
@@ -430,6 +436,7 @@ export const pressBirth = (member: Member) => onward(member, 'birth', async befo
   if (!precision) return wrong(WORDS.nothing_chosen, 'precision');
   if (!label) return wrong(OWN.place_missing, 'place');
   if ([...label].length > 200) return wrong(OWN.place_long, 'place');
+  if (unshown('birth', seen)) return newerBirth(member, of);
   const same = sameBirth(seen);
   // The same six again ask for no other chart, but where Glow could not work one out at all or the date has moved on (`change_limits.py`, `ON_THE_DATE_HELD`).
   if (same && birth && (birth.resolution === 'pending' || birth.resolution === 'resolved')) return leadOn(member, of, 'birth', 'held');
@@ -438,13 +445,17 @@ export const pressBirth = (member: Member) => onward(member, 'birth', async befo
   return none;
 });
 export const keepEditing = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { check: null }); };
-/** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, nothing goes out and the page shows it. */
+/** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read under the sheet, nothing goes out and the page shows it. */
 export const saveBirth = (member: Member) => press(member, async (seen, { save }) => {
   const { held, way: { of, check } } = seen;
   if (!check) return none;
-  const said = (now: Held): Said => now.age?.birth_date && now.age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(now.age.birth_date))) : wrong(OWN.details_changed);
-  if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : said(held); }
-  const outcome = await save(check.change);
+  const another = ({ age }: Held): Said | null => age?.birth_date && age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(age.birth_date))) : none, newer = () => unshown('birth', member.getSeen());
+  if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : another(held) ?? wrong(OWN.details_changed); }
+  if (newer()) return newerBirth(member, of);
+  // A reading can be on its way, so it is looked at in the save's own turn too.
+  const outcome = await save(check.change, () => newer() ? { kind: 'changed', gone: [] } : null), moved = another(member.getSeen().held);
+  // After `stale_version` the number of corrections can be all that could not be read.
+  if (!moved && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of);
   member.note(of, { check: null });
   const { birth, age } = member.getSeen().held, asked = check.change, stands = !!birth && birth.resolution !== 'missing' && birth.input.birth_date === age?.birth_date && birth.input.birth_date === check.birth_date && birth.input.local_time === asked.local_time && birth.input.time_precision === asked.time_precision && birth.input.place_label === asked.place_label;
   // What is held by now tells more than an answer that was lost.
@@ -452,7 +463,7 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
   switch (outcome.kind) {
     case 'signed_out': return none;
     case 'saved': return leadOn(member, of, 'birth', 'saved');
-    case 'changed': return said(member.getSeen().held);
+    case 'changed': return moved;
     case 'limit': return wrong(OWN.limit);
     case 'invalid': return wrong(wordsFor(outcome), outcome.why === 'place_blank' ? 'place' : outcome.why === 'time_missing' ? 'time' : undefined);
     default: return wrong(wordsFor(outcome));
@@ -539,7 +550,7 @@ function left(view: StepView, seen: SeenState): boolean {
   switch (view) {
     case 'date': return another(typed.date);
     // Step 5 speaks for "Change the date" too, for as long as that can open.
-    case 'birth': return !sameBirth(seen) || (another(typed.new_date) && correctionsLeft(held) !== 0);
+    case 'birth': return Object.keys(beside(view, seen)).length > 0 || (another(typed.new_date) && correctionsLeft(held) !== 0);
     case 'private_questions': return Object.keys(beside(view, seen)).length > 0 || givesAnew(seen);
     case 'photo': return typed.photo !== undefined;
     default: return Object.keys(beside(view, seen)).length > 0;
