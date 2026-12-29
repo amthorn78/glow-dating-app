@@ -30,7 +30,7 @@ const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
 };
 const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()) });
 
-/** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press. An error holds that page, also where the server's own page is a later one by then. Where one before it has opened meanwhile, that says by itself why it is there, and whatever stands unsaved here holds this one: nobody goes past something that was not saved without being told (`Way.held`). */
+/** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press. An error holds that page, also where the server's own page is a later one by then. Where one before it has opened meanwhile, that says by itself why it is there, and whatever stands unsaved here holds this one: nobody goes past something that was not saved without being told (`Way.held`), but on the private page whose reason has gone. */
 export async function press(member: Member, work: (seen: SeenState, saves: Saves) => Promise<Named | null> | Named | null): Promise<void> {
   const { seen, saves } = (member as Store).begin(), { of } = seen.way, from = pageOf(seen), stays = STAYS_WITH[from] ?? from;
   // Whether the person went back to it is told by the page, and not by the mark, which can be left over from an earlier way back: another page would stand without it. An answer of step 2 that waits has step 3 stand for the app's own reason, and says nothing of that.
@@ -106,12 +106,12 @@ export function open(member: Member, at: 'change_date' | 'time_help'): void { co
  * says something, because of what is held, that is read again. What is to be said if it could not be read, or if Glow holds something
  * else than it did and than is asked for; null where the press can go by what is held now. With nothing in doubt nothing is asked.
  */
-async function unsettled(member: Member, view: StepView, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[]): Promise<Named | null> {
+async function unsettled(member: Member, view: StepView, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[] | Promise<readonly string[]>): Promise<Named | null> {
   if (!member.doubts(...things)) return none;
   const { held, way: { of } } = member.getSeen(), was = stands(held);
   if (!await sure(member, of, ...things)) return wrong(OWN.unread);
   const same = (one: unknown, two: unknown) => JSON.stringify(one ?? null) === JSON.stringify(two ?? null);
-  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : named(member, view, wrong(`${OWN.changed}${nowHolds(holds())}`));
+  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : named(member, view, wrong(`${OWN.changed}${nowHolds(await holds())}`));
 }
 const nowHolds = (held: readonly string[]): string => held.length > 0 ? ` ${OWN.now_holds(held.join(', '))}` : '';
 /** The labels of these choices, also of one that is no longer offered. */
@@ -173,7 +173,8 @@ export const pressDate = (member: Member) => onward(member, 'date', async (seen,
 });
 /** From the page after a date under 18, back to an empty form. */
 export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, held: leave(way, 'date'), said: null, typed: without(way.typed, 'date', 'new_date') }); };
-export const pressNewDate = (member: Member) => press(member, (seen, saves) => giveDate(member, seen, saves, seen.way.typed.new_date, 'new_date', 'birth'));
+// To be told that Glow has that date already is no save.
+export const pressNewDate = (member: Member) => press(member, async (seen, saves) => { const said = await giveDate(member, seen, saves, seen.way.typed.new_date, 'new_date', 'birth'); return said?.text === OWN.same_date ? said : closedSaid(member, seen.way.of, said); });
 
 /** The box holds for the text that stood there when it was ticked. */
 export const agreed = ({ held: { catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => !!catalog && typed.agreed === catalog.consents.onboarding.policy_version;
@@ -408,6 +409,12 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
+/** `birthNow`, of one date: details that are not `missing` are of the date that Glow holds. Where the app has them of another, one of the two is old, and both are read first. What cannot be read names nothing (D10). */
+async function holdsBirth(member: Member, of: object): Promise<string[]> {
+  const { birth, age } = member.getSeen().held;
+  if (birth && birth.resolution !== 'missing' && birth.input.birth_date !== age?.birth_date) await ask(member, of, () => member.moved('birth', 'age'));
+  return birthNow(member.getSeen().held);
+}
 /**
  * Newer details count as a newer choice (D10): the page says what Glow holds now, and reads the number of corrections again, since the other
  * phone can have used one. A number that cannot be read is not known any more, and holds back nothing. What the sheet asked for stands typed
@@ -415,17 +422,23 @@ const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && 
  */
 async function newerBirth(member: Member, of: object, words: string = OWN.changed): Promise<Named> {
   await ask(member, of, () => member.moved('limits'));
-  const { held, way: { check, typed } } = member.getSeen(), now = birthNow(held), changed = wrong(`${words}${nowHolds(now)}`), said = now.length > 0 ? named(member, 'birth', changed) : changed;
+  const now = await holdsBirth(member, of), { way: { check, typed } } = member.getSeen(), changed = wrong(`${words}${nowHolds(now)}`), said = now.length > 0 ? named(member, 'birth', changed) : changed;
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }
-/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
-export const pressBirth = (member: Member) => onward(member, 'birth', before => confirm(member, before));
+/** Where the form is closed by the end of a press that was to save something, no line of step 5 asks to check, to save or to try again: it says that the correction is used, and what Glow holds (D10). What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`). */
+async function closedSaid(member: Member, of: object, said: Named | null): Promise<Named | null> {
+  if (said?.kind !== 'error' || said.text === OWN.unread || !birthClosed(member.getSeen().held) || member.doubts('birth', 'age')) return said;
+  const now = await holdsBirth(member, of), used = wrong(`${OWN.limit}${nowHolds(now)}`);
+  return now.length > 0 ? named(member, 'birth', used) : used;
+}
+/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. A form that was closed from the start is pressed to save something only where something typed stands there that Glow does not hold. */
+export const pressBirth = (member: Member) => onward(member, 'birth', async before => { const said = await confirm(member, before); return birthClosed(before.held) && sameBirth(member.getSeen()) ? said : closedSaid(member, before.way.of, said); });
 async function confirm(member: Member, before: SeenState): Promise<Named | null> {
   const { of } = before.way;
   // The closed form, and details that stand as they are held, lead on without a save.
   if (birthClosed(before.held) || sameBirth(before)) {
-    const said = await unsettled(member, 'birth', ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => birthNow(member.getSeen().held));
+    const said = await unsettled(member, 'birth', ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => holdsBirth(member, of));
     if (said) return said;
   }
   const seen = member.getSeen(), { held } = seen, { age, birth } = held, { time, precision, place } = chosenBirth(seen), read = readTime(time), label = place.normalize('NFC').trim();
@@ -448,15 +461,16 @@ async function confirm(member: Member, before: SeenState): Promise<Named | null>
 /** The sheet closes. Where step 5 was done elsewhere meanwhile, nothing but the sheet held the page: it stays all the same, with what is typed there. */
 export const keepEditing = (member: Member) => { const seen = member.getSeen(), { way } = seen, closed = { ...way, check: null }; if (!way.pressing) member.note(way.of, { check: null, ...(pageOf({ ...seen, way: closed }) !== 'birth' && { held: hold(way, 'birth') }) }); };
 /** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read since the page showed them, nothing goes out and the page shows it. */
-export const saveBirth = (member: Member) => press(member, async (seen, { save }) => {
+export const saveBirth = (member: Member) => press(member, async (seen, saves) => closedSaid(member, seen.way.of, await saveSheet(member, seen, saves)));
+async function saveSheet(member: Member, seen: SeenState, { save }: Saves): Promise<Named | null> {
   const { held, way: { of, check } } = seen;
   if (!check) return none;
   const another = ({ age }: Held): Said | null => age?.birth_date && age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(age.birth_date))) : none, newer = () => unshown('birth', member.getSeen());
   if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : another(held) ?? wrong(OWN.details_changed); }
   // A reading can be on its way, so it is looked at in the save's own turn.
   let sent = false; const outcome = await save(check.change, () => { sent = !newer(); return sent ? null : { kind: 'changed', gone: [] }; }), moved = another(member.getSeen().held);
-  // What is held by now tells more than an answer that was lost, and the very same details from another phone are no news.
-  const stands = () => { const { held: now } = member.getSeen(); return asAsked(now, check) && now.birth?.resolution !== 'missing' && !member.doubts('birth'); };
+  // What is held by now tells more than an answer that was lost, and the very same details from another phone are no news. Details of the version held at the press say nothing of what came of it.
+  const stands = () => { const { held: now } = member.getSeen(); return asAsked(now, check) && now.birth?.version !== held.birth?.version && now.birth?.resolution !== 'missing' && !member.doubts('birth'); };
   // After `stale_version` the number of corrections can be all that could not be read.
   if (!moved && !stands() && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) { const said = await newerBirth(member, of, sent ? OWN.details_changed : OWN.changed); if (!stands()) return said; }
   member.note(of, { check: null });
@@ -469,7 +483,7 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
     case 'invalid': return wrong(wordsFor(outcome), outcome.why === 'place_blank' ? 'place' : outcome.why === 'time_missing' ? 'time' : undefined);
     default: return wrong(wordsFor(outcome));
   }
-});
+}
 
 // -- Step 6 --------------------------------------------------------------------------------------
 

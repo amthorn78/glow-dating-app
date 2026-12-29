@@ -80,7 +80,7 @@ test('the very same, and then the date was changed and changed back, so that Glo
   const world = await noChart(), { member, account } = world; type(member); await at.pressBirth(member); gives(world, SAME, 'missing'); await at.saveBirth(member);
   assert.deepEqual([page(member), text(member), at.chosenBirth(member.getSeen()).time], ['birth', `${OWN.details_changed} ${holdsNow('March 2, 1994, at 6:40 AM, in Portland')}`, '6:40 am']); await PRESS.birth(member); assert.deepEqual([page(member), account.birth!.resolution], ['waiting', 'pending']);
 });
-test('the same details are sent again since Glow could not work a chart out, and neither the answer nor a reading comes: what the app holds is no word on that, and nothing is called saved', async () => {
+test('the same details are sent again since Glow could not work a chart out, the save takes effect, and neither its answer nor a reading comes: the page says that it cannot tell, and once Glow answers the next press leads to the page that waits', async () => {
   const world = await noChart(), { member } = world; await at.pressBirth(member); world.lose('birth-input'); await at.saveBirth(member); assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]); world.answers(); await PRESS.birth(member); assert.equal(page(member), 'waiting');
 });
 test('"about right" where the other phone has said "exact" is another answer: the sheet stays, and the other one is named', async () => {

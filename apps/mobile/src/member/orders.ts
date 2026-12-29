@@ -1,6 +1,6 @@
 /**
  * Every order of a few events at step 5 (DM-143, CD7), on the stand-in: no chance, and nothing left out but the orders in which an event
- * could not happen or would change nothing. Run it by hand, from `apps/mobile`: `node src/member/orders.ts`, or with the number of events
+ * could not happen or would change nothing. C7 added "Keep editing", a date that the other phone changes, and the three faults of its last line in `FAULTS`. Run it by hand, from `apps/mobile`: `node src/member/orders.ts`, or with the number of events
  * (5) and of workers (4) after it. It is no part of `npm test`. No screen and no root imports this module.
  */
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
@@ -8,14 +8,18 @@ import { OWN } from './copy.ts';
 import { ROMANCE } from './held.ts';
 import * as at from './press.ts';
 import { BIRTH } from './testing.ts';
-import { sayTime } from './typed.ts';
+import { sayDate, sayTime } from './typed.ts';
 import { AREA, backTo, meddledWorld, ORDER, page, PRESS, text, type Step } from './walking.ts';
+import { asAsked } from './way.ts';
 
-export const EVENTS = ['something is typed', 'the page\'s own button', '"Back"', 'another phone gives other details', 'another phone gives the very same', 'the app reads', 'a new consent text', 'no chart', 'the next answer is lost', 'the next save does not arrive'] as const;
+export const EVENTS = ['something is typed', 'the page\'s own button', '"Back"', 'another phone gives other details', 'another phone gives the very same', 'the app reads', 'a new consent text', 'no chart', 'the next answer is lost', 'the next save does not arrive', '"Keep editing"', 'another phone changes the date'] as const;
 type Event = typeof EVENTS[number];
 export const PEOPLE = ['somebody new', 'somebody who has gone back', 'somebody whose details gave no chart'] as const;
 type Person = typeof PEOPLE[number];
-export const FAULTS = { same: 'a stop for the very same details', cost: 'the open sheet names a cost that there is not', over: 'newer details written over unsaid', past: 'somebody led past what they typed' } as const;
+export const FAULTS = {
+  same: 'a stop for the very same details', cost: 'the open sheet names a cost that there is not', over: 'newer details written over unsaid', past: 'somebody led past what they typed',
+  unsaved: 'a save that Glow had not taken was called saved, or counted as saved without a word', shut: 'a line asked to save or to try again on a closed form', dated: 'a date stood beside Glow\'s details that was never theirs',
+} as const;
 type Fault = keyof typeof FAULTS;
 type Six = readonly [time: string, place: string];
 
@@ -39,6 +43,12 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
   const find = (fault: Fault, what: string) => { met.add(fault); trail.push(`!! ${fault}: ${what}`); };
   /** What the person was last shown of the details, told from what is held, typed and said alone. */
   let shown: Six | null = null; const looks = () => { const { held } = member.getSeen(), stands = mine(); if (held.birth !== undefined && (stands === null || same(stands, app()))) shown = app(); }; looks(); member.subscribe(looks);
+  /** Each state of the details that Glow has held, as a line names it, and with its version. */
+  const states: { version: number; missing: boolean; date: string; six: string; said: string }[] = [];
+  const six = ({ local_time, time_precision, place_label }: { local_time: string | null; time_precision: string; place_label: string }) => `${local_time} ${time_precision} ${place_label}`;
+  const had = () => { const { birth, age } = account; if (!birth?.input.local_time) return; const { input, version } = birth, missing = birth.resolution === 'missing'; for (const date of [input.birth_date, ...(missing && age.birth_date ? [age.birth_date] : [])]) states.push({ version, missing, date: input.birth_date, six: six(input), said: OWN.together(sayDate(date), sayTime(input.local_time!), input.time_precision === 'approximate', input.place_label).slice(0, -1) }); };
+  /** Whether Glow has answered a birth save of this press that it took it. */
+  let took = false; const own_ = world.server.own!; world.server.own = (request, session) => { const answer = own_(request, session); had(); if (request.method === 'POST' && request.path.endsWith('birth-input') && answer?.status === 200) took = true; return answer; }; had();
   let typings = 0, unread = false, armed: 'lost' | 'never' | null = null, version = 1, theirs = false, lostOwn = false;
   /** They stood at step 5, or on a page that it opens, before the server's own page or under the sheet, with something typed there, when an earlier page opened; until an event ends with them back there, or they leave it by "Back". A press can pass over it on its way. */
   let owed = false, stood = page(member), before = beyond(); let backing = false;
@@ -51,14 +61,22 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
   let open: string | null = null; const opened = async () => { while (open !== page(member)) { open = page(member); await member.read(...at.SHOWS[page(member)] ?? []); } };
   await opened();
   const button = async () => {
-    const view = page(member), sent = intents().length, held = own(), asked = mine();
+    const view = page(member), sent = intents().length, held = own(), asked = mine(), { check, typed: _ } = member.getSeen().way, start = member.getSeen().held; void _;
+    const first = start.birth?.version ?? 0, closedFirst = at.birthClosed(start), dateAsked = check?.birth_date ?? start.age?.birth_date; took = false;
+    const was5 = !!check && !!account.birth && account.birth.input.birth_date === check.birth_date && six(account.birth.input) === six(check) && going();
     if (view === 'consent' && !at.agreed(member.getSeen())) at.tick(member); if (view === 'area' && !at.chosenArea(member.getSeen())) at.edit(member, { area: AREA });
     if (view === 'birth' && member.getSeen().way.check) await at.saveBirth(member); else if (view === 'birth') await at.pressBirth(member); else await PRESS[view as Step](member);
     if (blind) { blind = false; armed = null; }
-    const words = text(member), went = intents().slice(sent).some(({ operation }) => operation === 'birth_input');
+    const words = text(member), went = intents().slice(sent).some(({ operation }) => operation === 'birth_input'), now = page(member), { held: app_, way: { said } } = member.getSeen();
+    // Counted as saved: it says so, or the sheet has closed, no earlier page stands, and nothing is said. The very same from another phone, not read, counts as done.
+    if (check && !took && !was5 && (words?.includes('Saved.') || (words === null && (now === 'waiting' || ORDER.indexOf(now as Step) >= ORDER.indexOf('birth')))) && !states.some(each => each.version > first && !each.missing && each.date === check.birth_date && each.six === six(check))) find('unsaved', `${now}: ${words}`);
+    // Where Glow could not be asked, the line says so: that is in doubt too. A save of their own that got through, and could not be read, is named on the closed form as a change (carried).
+    if (words && words !== OWN.unread && said?.kind === 'error' && said.page === 'birth' && /(try|save) again/i.test(words) && at.birthClosed(app_) && !member.doubts('birth', 'age') && !(closedFirst && same(mine(), own()))) find('shut', words);
+    const named = said?.page === 'birth' && app_.birth?.resolution !== 'missing' ? words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1) : undefined;
+    if (named && !states.some(each => each.said === named)) find('dated', named);
     if (went && theirs && !same(held, own()) && !same(held, shownAt)) find('over', `${held?.join()} by ${own()?.join()}`);
     if (went && !same(held, own())) theirs = false;
-    if (view === 'birth' && asked && words && (words.startsWith(OWN.changed) || words.startsWith(OWN.details_changed)) && !lostOwn && same(app(), asked)) find('same', words);
+    if (view === 'birth' && asked && words && (words.startsWith(OWN.changed) || words.startsWith(OWN.details_changed)) && !lostOwn && same(app(), asked) && dateAsked === account.age.birth_date) find('same', words);
     if (view === 'birth' && words?.includes(OWN.now_holds('').slice(0, -1)) && app() && words.includes(sayTime(app()![0]))) shown = app();
   };
   let shownAt: Six | null = shown;
@@ -77,15 +95,18 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
     'a new consent text': [agreed, () => { glow.catalog.consents.onboarding = { policy_version: `consent.onboarding.v${++version}`, text: 'New.' }; account.recompute(glow.catalog); unread = true; }],
     'no chart': [going, () => { account.birth!.resolution = 'unavailable'; account.recompute(glow.catalog); unread = true; }],
     'the next answer is lost': [() => armed === null, () => { armed = 'lost'; }], 'the next save does not arrive': [() => armed === null, () => { armed = 'never'; }],
+    '"Keep editing"': [() => member.getSeen().way.check !== null, () => at.keepEditing(member)],
+    // It takes a correction, and leaves the details `missing`.
+    'another phone changes the date': [() => account.corrections > 0, () => { account.corrections -= 1; account.age = { version: account.age.version + 1, birth_date: account.age.birth_date === BIRTH.date ? '1994-03-05' : BIRTH.date }; if (account.birth) account.birth.resolution = 'missing'; unread = true; account.recompute(glow.catalog); }],
   };
   for (const [index, event] of events.entries()) {
     // The last event of an order is no answer to come: nothing would ask for it.
     can.push(EVENTS.filter(each => DOES[each][0]() && !(index === events.length - 1 && each.startsWith('the next')))); if (!can[index]!.includes(event)) break;
-    shownAt = shown; await DOES[event][1]();
+    shownAt = shown; await DOES[event][1](); had();
     await opened();
     const { held, way: { check } } = member.getSeen(), now = page(member);
     trail.push(`${event}: ${now}${check ? ', the sheet' : ''}${text(member) ? `: ${text(member)}` : ''}`);
-    if (check && held.birth && ['pending', 'resolved'].includes(held.birth.resolution) && same(app(), mine())) find('cost', at.whatItTakes(held));
+    if (check && held.birth && ['pending', 'resolved'].includes(held.birth.resolution) && asAsked(held, check)) find('cost', at.whatItTakes(held));
     if (now === 'birth') owed = false; else if (owed && (now === 'waiting' || ORDER.indexOf(now as Step) > ORDER.indexOf('birth'))) { owed = false; if (mine() && !same(mine(), own()) && !at.birthClosed(held)) find('past', `${mine()!.join()} on ${now}, and Glow holds ${own()?.join()}`); }
   }
   return { met: [...met], can, trail };
@@ -97,7 +118,7 @@ type Count = { who: Person; orders: number; met: Record<Fault, number>; first: s
 async function counts(length: number, worker: number, workers: number): Promise<Count[]> {
   const all: Count[] = [];
   for (const who of PEOPLE) {
-    const count: Count = { who, orders: 0, met: { same: 0, cost: 0, over: 0, past: 0 }, first: [] }, first = EVENTS[0]; all.push(count);
+    const count: Count = { who, orders: 0, met: { same: 0, cost: 0, over: 0, past: 0, unsaved: 0, shut: 0, dated: 0 }, first: [] }, first = EVENTS[0]; all.push(count);
     /** All that begin with these. The shares part at the second event. */
     const all_ = async (begin: readonly Event[]): Promise<void> => {
       const { can } = await order(who, [...begin, ...Array<Event>(length - begin.length).fill(first)]); let share = 0;

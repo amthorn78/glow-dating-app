@@ -57,6 +57,14 @@ test('it is step 4 that opens before the page: the way leads back to what was ty
 test('a time was typed at step 5, and "Change the date" stood open with a date that was never pressed: the way leads back to step 5', async () => {
   const world = await backAt('birth'), { member } = world; time.type(member); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 3, 1994' }); assert.deepEqual(member.getSeen().way.held ?? [], [], 'no earlier page has opened yet'); await opens(world); await agree(world); assert.deepEqual([page(member), time.stands(member)], ['birth', '6:40 am']); await PRESS.birth(member); assert.equal(page(member), 'photo');
 });
+test('somebody on their way, whose press said no error: an earlier page opens during it, and what they typed is not held: they come back to it', async () => {
+  const world = await on('area'), { member, account } = world;
+  // Something could not be read, so the page has "Try again". Before that press reads, there is a new consent text, and another phone does step 6.
+  world.server.upset('profile/area', 'never'); await member.read('area'); at.edit(member, { area: '10180' });
+  account.area = '35620'; account.profile!.version += 1; world.glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' };
+  await at.askAgain(member); assert.deepEqual([page(member), text(member), member.getSeen().way.at], ['consent', null, null]);
+  await agree(world); assert.deepEqual([page(member), at.chosenArea(member.getSeen())], ['area', '10180']);
+});
 test('what is typed is what Glow holds by then: nothing leads back', async () => {
   const world = await backAt('area'), { member, account } = world; at.edit(member, { area: '10180' }); account.area = '10180'; account.profile!.version += 1; await opens(world); await member.read('area'); await agree(world); assert.equal(page(member), 'photo');
   const same = await backAt('whom_to_meet'); at.edit(same.member, { genders: [ALL] }); await opens(same); await agree(same); assert.equal(page(same.member), 'photo');

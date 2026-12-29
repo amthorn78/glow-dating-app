@@ -12,7 +12,7 @@ type State = OwnBirthInput['resolution'];
 const front = async ({ client: { account } }: On) => { account.away(); await account.front(); };
 /** Another phone gives details, and what it uses of the corrections is gone. */
 const gives = (account: Account, resolution: State = 'pending', { uses = 0, time = '01:02:03' } = {}) => { account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: (account.birth?.version ?? 0) + 1, resolution, input: { birth_date: account.age.birth_date!, local_time: time, time_precision: 'known', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } }; account.corrections -= uses; };
-const NEWER = 'March 2, 1994, at 1:02:03 AM, in Elsewhere', NAMED = `${OWN.changed} ${holdsNow(NEWER)}`, STALE = `${OWN.details_changed} ${holdsNow(NEWER)}`;
+const NEWER = 'March 2, 1994, at 1:02:03 AM, in Elsewhere', NAMED = `${OWN.changed} ${holdsNow(NEWER)}`, STALE = `${OWN.details_changed} ${holdsNow(NEWER)}`, USED = `${OWN.limit} ${holdsNow(NEWER)}`;
 const type = (member: Member) => at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' });
 const holds = ({ account }: On) => [account.birth!.input.local_time, account.birth!.input.place_label];
 /** Somebody back at step 5, whose details are in this state. */
@@ -52,7 +52,7 @@ test('13. for whoever is there for the first time, or once more since the detail
 });
 test('13. the number was read with them, and none is left, so that the form is closed under the open sheet: nothing goes out, and they are named', async () => {
   const world = await again('pending'), { member, account } = world; type(member); await at.pressBirth(member); gives(account, 'pending', { uses: 1 }); await member.read('birth', 'limits'); const start = names(world).length;
-  await at.saveBirth(member); assert.deepEqual([page(member), text(member), names(world).length, at.birthClosed(member.getSeen().held)], ['birth', NAMED, start, true]);
+  await at.saveBirth(member); assert.deepEqual([page(member), text(member), names(world).length, at.birthClosed(member.getSeen().held)], ['birth', USED, start, true]);
 });
 test('14. they are read between that press and the save\'s own turn: the same', async () => {
   const world = await again('unavailable'), { member, account } = world; type(member); await at.pressBirth(member); gives(account, 'unavailable'); const start = names(world).length;
@@ -76,7 +76,7 @@ for (const when of ['before the sheet opens', 'under the sheet', 'in the save\'s
   };
   test(`16. the other phone has used the one correction, and the newer details are read ${when}: the number is read again as they are named; the sheet then says the right one, or the form is closed`, async () => {
     const open = await used('unavailable'); assert.equal(at.correctionsLeft(open.member.getSeen().held), 0); await named(open, open.start, WORDS.used_check, undefined, undefined, says);
-    const { member, start, ...closed } = await used('pending'); assert.deepEqual([page(member), text(member), at.birthClosed(member.getSeen().held)], ['birth', says, true]);
+    const { member, start, ...closed } = await used('pending'); assert.deepEqual([page(member), text(member), at.birthClosed(member.getSeen().held)], ['birth', USED, true]);
     await at.pressBirth(member); assert.deepEqual([member.getSeen().way.check, names(closed).length, holds({ member, ...closed })], [null, start, ['01:02:03', 'Elsewhere']]); assert.notEqual(page(member), 'birth');
   });
   test(`17. the number cannot be read, and the newer details are read ${when}: it holds back nothing; they are named, the sheet says that Glow cannot tell, and the person's own are saved`, async () => {
