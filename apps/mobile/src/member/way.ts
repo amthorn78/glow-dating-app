@@ -54,6 +54,8 @@ export type Way = Readonly<{
   of: object;
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
+  /** Where the person stood as another page opened this one, as `at` had it: the time help, "Change the date" and "Read the new text" end there. It is left out for a page that they went back to by themselves. */
+  from?: StepView | null | undefined;
   /**
    * The pages that a press left with an error, or before which another one opened, during a press or while something stood typed there that no press had saved, in their order.
    * The way leads to the first of them that stands before the server's own page: nobody goes past what did not save, also where the consent's page opened before it meanwhile.
@@ -157,6 +159,13 @@ function pageAt(seen: Seen): View {
 
 /** Whether a page of a step stands before another page. */
 export const isBefore = (view: View, other: View): view is StepView => isStep(view) && place(view) < place(other);
+
+/** The page that opened this one, or null where none did. */
+export const opener = (view: View, { way: { at, from } }: Pick<Seen, 'way'>): StepView | null => view === 'change_date' || view === 'time_help' ? 'birth' : view === 'private_questions' && at === view && from !== undefined ? 'whom_to_meet' : null;
+/** The page of a step that the person went back to, or null. A page that another one opened is none, nor is the one that it leads back to: there they stand as they did when it opened. */
+export const wentBackTo = ({ at, from }: Way): Way['at'] => at === null || from === undefined ? at === 'change_date' || at === 'time_help' ? null : at : from;
+/** The way back to that page, as the person stood on it. Where another page would stand there by now, it stands all the same, since what they typed is there, and leads on to where Glow has them. */
+export const returns = (seen: Seen, to: StepView): Pick<Way, 'at' | 'from'> => { const { from = null } = seen.way; return pageOf({ ...seen, way: { ...seen.way, at: from, from: undefined } }) === to ? { at: from, from: undefined } : { at: to, from }; };
 
 /** The steps of this person, in their order. */
 const pathOf = (seen: Pick<Seen, 'held' | 'way'>): readonly StepView[] => ORDER.filter(view => view !== 'private_questions' || askedPrivately(seen).length > 0);

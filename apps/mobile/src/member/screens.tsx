@@ -25,8 +25,7 @@ type Props = Readonly<{ member: Member; seen: SeenState; frame: Frame }>;
 type Private = typeof PRIVATE_FIELDS[number];
 
 export function MemberScreen({ kept, signOut }: Frame) {
-  // From here on it saves nothing by itself: only a press does.
-  const { member, seen }: Omit<Props, 'frame'> = useMember(), page = pageOf(seen), Shown = PAGES[page];
+  const { member, seen } = useMember(), page = pageOf(seen), Shown = PAGES[page];
   // Another page is another screen, so the focus goes to its title.
   return <Shown key={page} member={member} seen={seen} frame={{ kept, signOut }} />;
 }

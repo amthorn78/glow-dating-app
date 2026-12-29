@@ -1,6 +1,6 @@
 /**
  * Every order of a few events at step 5 (DM-143, CD7), on the stand-in: no chance, and nothing left out but the orders in which an event
- * could not happen or would change nothing. C7 added "Keep editing", a date that the other phone changes, and the three faults of the second line in `FAULTS`; C8 its last event and `denied`; C9 the last fault, which is looked for after each event, and not only after a press. Run it by hand, from `apps/mobile`: `node src/member/orders.ts`, or with the number of events
+ * could not happen or would change nothing. C7 added "Keep editing", a date that the other phone changes, and the three faults of the second line in `FAULTS`; C8 the event after those and `denied`; C9 the last fault, which is looked for after each event, and not only after a press; AC2-C the last two events, in which one reading fails each time that a press asks for it. Run it by hand, from `apps/mobile`: `node src/member/orders.ts`, or with the number of events
  * (5) and of workers (4) after it. It is no part of `npm test`. No screen and no root imports this module.
  */
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
@@ -12,7 +12,7 @@ import { sayDate, sayTime } from './typed.ts';
 import { AREA, backTo, meddledWorld, ORDER, page, PRESS, text, type Step } from './walking.ts';
 import { asAsked } from './way.ts';
 
-export const EVENTS = ['something is typed', 'the page\'s own button', '"Back"', 'another phone gives other details', 'another phone gives the very same', 'the app reads', 'a new consent text', 'no chart', 'the next answer is lost', 'the next save does not arrive', '"Keep editing"', 'another phone changes the date', 'the next birth save is answered as another phone gives other details, and that answer is lost'] as const;
+export const EVENTS = ['something is typed', 'the page\'s own button', '"Back"', 'another phone gives other details', 'another phone gives the very same', 'the app reads', 'a new consent text', 'no chart', 'the next answer is lost', 'the next save does not arrive', '"Keep editing"', 'another phone changes the date', 'the next birth save is answered as another phone gives other details, and that answer is lost', 'the date cannot be read in the next press', 'the details cannot be read in the next press'] as const;
 type Event = typeof EVENTS[number];
 export const PEOPLE = ['somebody new', 'somebody who has gone back', 'somebody whose details gave no chart'] as const;
 type Person = typeof PEOPLE[number];
@@ -44,11 +44,15 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
   const mine = (): Six | null => { const { typed, check } = member.getSeen().way; return check ? [check.local_time, check.place_label] : typed.time === undefined ? null : [TIMES[typed.time]!, typed.place!]; };
   const find = (fault: Fault, what: string) => { met.add(fault); trail.push(`!! ${fault}: ${what}`); };
   /** What the person was last shown of the details, told from what is held, typed and said alone. */
-  let shown: Six | null = null; const looks = () => { const { held } = member.getSeen(), stands = mine(); if (held.birth !== undefined && (stands === null || same(stands, app()))) shown = app(); }; looks(); member.subscribe(looks);
+  let shown: Six | null = null; const looks = () => { const { held } = member.getSeen(), stands = mine(); if (held.birth !== undefined && (stands === null || same(stands, app()))) shown = app(); }; looks(); member.subscribe(looks); member.subscribe(() => { const { birth } = member.getSeen().held; if (birth) read.add(birth.version); });
   /** Each state of the details that Glow has held, as a line names it, and with its version. */
   const states: { version: number; missing: boolean; date: string; six: string; names: (date: string) => string }[] = [];
   /** Each date that Glow has held during this press. */
   let dates: string[] = [];
+  /** The first of `states` that it has held during it. */
+  let from = 0;
+  /** The versions of them that the app has held during it. */
+  const read = new Set<number>();
   const six = ({ local_time, time_precision, place_label }: { local_time: string | null; time_precision: string; place_label: string }) => `${local_time} ${time_precision} ${place_label}`;
   const had = () => { const { birth, age } = account; if (age.birth_date) dates.push(age.birth_date); if (!birth?.input.local_time) return; const { input, version, resolution } = birth; states.push({ version, missing: resolution === 'missing', date: input.birth_date, six: six(input), names: date => OWN.together(sayDate(date), sayTime(input.local_time!), input.time_precision === 'approximate', input.place_label).slice(0, -1) }); };
   /** Whether Glow has answered a birth save of this press that it took it, or refused it for the limit; what it held right after its answer; and each of the details, with its date, that it has taken from this phone. */
@@ -63,7 +67,9 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
   function beyond(): boolean { const { where, way } = member.getSeen(); return way.check !== null || (!!where && (!where.open || ORDER.indexOf(where.open.page as Step) > ORDER.indexOf('birth') || where.opens === 'waiting')); }
   const moves = () => { const now = page(member), index = ORDER.indexOf(now as Step); if (now !== stood) { if (!backing && ['birth', 'time_help'].includes(stood) && index >= 0 && index < ORDER.indexOf('birth') && before && member.getSeen().way.typed.time !== undefined) owed = true; stood = now; } if (now === 'birth') before = beyond(); };
   member.subscribe(moves);
-  meddle.on = (method, path) => { if (armed === null) return undefined; if (method !== 'GET') {
+  /** What cannot be read for as long as the next press runs. */
+  let deaf: string | null = null, pressing = false;
+  meddle.on = (method, path) => { if (pressing && method === 'GET' && path === deaf) return 'never'; if (armed === null) return undefined; if (method !== 'GET') {
     if (path !== 'consent' && path !== 'birth-input') return undefined; if (armed === 'never') { armed = null; return 'never'; }
     if (armed === 'replaced') { if (path !== 'birth-input') return undefined; armed = null; lostOwn = true; return () => { if (takes(OTHERS)) { gives(OTHERS); had(); } throw new TypeError('the connection closed'); }; }
     blind = true; if (path === 'birth-input') lostOwn = true; return 'lost'; } return blind ? 'never' : undefined; };
@@ -73,22 +79,22 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
   await opened();
   const button = async () => {
     const view = page(member), sent = intents().length, held = own(), asked = mine(), { check, typed: _ } = member.getSeen().way, start = member.getSeen().held; void _;
-    const first = start.birth?.version ?? 0, dateAsked = check?.birth_date ?? start.age?.birth_date, theirsFirst = theirs; took = limited = false; gave = held; dates = [account.age.birth_date!];
+    const first = start.birth?.version ?? 0, dateAsked = check?.birth_date ?? start.age?.birth_date, theirsFirst = theirs; took = limited = false; gave = held; dates = [account.age.birth_date!]; from = Math.max(0, states.length - 1); read.clear(); pressing = true;
     // Whether Glow had taken what the press asks for from this phone before, and whether it had nothing to save. All that is typed here is exact.
     const before5 = asked !== null && taken.has(`${dateAsked} ${asked[0]} known ${asked[1]}`), nothing = !check && (asked === null || (same(asked, held) && account.birth?.input.birth_date === account.age.birth_date));
     const was5 = !!check && !!account.birth && account.birth.input.birth_date === check.birth_date && six(account.birth.input) === six(check) && going();
     if (view === 'consent' && !at.agreed(member.getSeen())) at.tick(member); if (view === 'area' && !at.chosenArea(member.getSeen())) at.edit(member, { area: AREA });
     if (view === 'birth' && member.getSeen().way.check) await at.saveBirth(member); else if (view === 'birth') await at.pressBirth(member); else await PRESS[view as Step](member);
-    if (blind) { blind = false; armed = null; }
+    if (blind) { blind = false; armed = null; } pressing = false; deaf = null;
     const words = text(member), went = intents().slice(sent).some(({ operation }) => operation === 'birth_input'), now = page(member), { held: app_, way: { said } } = member.getSeen();
     // Counted as saved: it says so, or the sheet has closed, no earlier page stands, and nothing is said. The very same from another phone, not read, counts as done.
-    if (check && !took && !was5 && (words?.includes('Saved.') || (words === null && (now === 'waiting' || ORDER.indexOf(now as Step) >= ORDER.indexOf('birth')))) && !states.some(each => each.version > first && !each.missing && each.date === check.birth_date && each.six === six(check))) find('unsaved', `${now}: ${words}`);
+    if (check && !took && !was5 && (words?.includes('Saved.') || (words === null && (now === 'waiting' || ORDER.indexOf(now as Step) >= ORDER.indexOf('birth')))) && !states.some(each => each.version > first && !each.missing && each.date === check.birth_date && each.six === six(check) && (account.birth?.version === each.version || read.has(each.version)))) find('unsaved', `${now}: ${words}`);
     // Where Glow could not be asked, the line says so: that is in doubt too.
     if (words && words !== OWN.unread && said?.kind === 'error' && said.page === 'birth' && /(try|save) again/i.test(words) && at.birthClosed(app_) && !member.doubts('birth', 'age')) find('shut', words);
     if (view === 'birth' && words && said?.page === 'birth' && /did not save/i.test(words) && !limited && (took || (words !== OWN.unread && (before5 || nothing)))) find('denied', words);
-    // Details that are `missing` are of an older date by nature: beside them stands one that Glow held during the press.
+    // Details that are `missing` are of an older date by nature: they and the date beside them are what Glow held during the press.
     const named = said?.page === 'birth' ? words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1) : undefined, missing = app_.birth?.resolution === 'missing';
-    if (named && !states.some(({ names, date }) => (missing ? dates : [date]).some(each => names(each) === named))) find('dated', named);
+    if (named && !states.slice(missing ? from : 0).some(({ names, date }) => (missing ? dates : [date]).some(each => names(each) === named))) find('dated', named);
     // What this phone's own save wrote over: the other phone can have acted since.
     if (went && theirsFirst && !same(held, gave) && !same(held, shownAt)) find('over', `${held?.join()} by ${gave?.join()}`);
     if (went && !same(held, gave) && same(gave, own())) theirs = false;
@@ -112,13 +118,14 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
     'no chart': [going, () => { account.birth!.resolution = 'unavailable'; account.recompute(glow.catalog); unread = true; }],
     'the next answer is lost': [() => armed === null, () => { armed = 'lost'; }], 'the next save does not arrive': [() => armed === null, () => { armed = 'never'; }],
     'the next birth save is answered as another phone gives other details, and that answer is lost': [() => armed === null, () => { armed = 'replaced'; }],
+    'the date cannot be read in the next press': [() => deaf === null, () => { deaf = 'eligibility/adult'; }], 'the details cannot be read in the next press': [() => deaf === null, () => { deaf = 'birth-input'; }],
     '"Keep editing"': [() => member.getSeen().way.check !== null, () => at.keepEditing(member)],
     // It takes a correction, and leaves the details `missing`.
     'another phone changes the date': [() => account.corrections > 0, () => { account.corrections -= 1; account.age = { version: account.age.version + 1, birth_date: account.age.birth_date === BIRTH.date ? '1994-03-05' : BIRTH.date }; if (account.birth) account.birth.resolution = 'missing'; unread = true; account.recompute(glow.catalog); }],
   };
   for (const [index, event] of events.entries()) {
     // The last event of an order is no answer to come: nothing would ask for it.
-    can.push(EVENTS.filter(each => DOES[each][0]() && !(index === events.length - 1 && each.startsWith('the next')))); if (!can[index]!.includes(event)) break;
+    can.push(EVENTS.filter(each => DOES[each][0]() && !(index === events.length - 1 && /^the (next|.*in the next press$)/.test(each)))); if (!can[index]!.includes(event)) break;
     shownAt = shown; await DOES[event][1](); had();
     await opened();
     const { held, way: { check } } = member.getSeen(), now = page(member);

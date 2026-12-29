@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS } from '../account/testing.ts';
 import type { OwnBirthInput } from '../contracts/generated/gapp-api-v1.ts';
-import { OWN } from './copy.ts';
+import { OWN, WORDS } from './copy.ts';
 import * as at from './press.ts';
 import { backTo, holdsNow, names, on, page, PHOTO, text, type Member } from './walking.ts';
 
@@ -226,6 +226,11 @@ const THEIRS = said(OTHERS, 'March 5, 1994');
 for (const [name, sheet] of [['3. the sheet is open; "Save birth details"', true], ['4. somebody who has gone back, typed and not pressed; "Continue"', false]] as const) test(`C9, ${name}: the app has the other phone's details and not its date, the date cannot be read the first time, and the chart fails before the details are read again`, async () => {
   const world = await goneBack(), { member } = world; type(member); if (sheet) await at.pressBirth(member); const read = await partly(world, 1, true), start = names(world).length;
   await (sheet ? at.saveBirth : at.pressBirth)(member); read(); world.answers(); assert.equal(names(world).length, start); await opens(world, THEIRS, '1994-03-05');
+});
+test('while the page reads again what it is to name, the button says "Checking.": the number of corrections, and each time that the details and their date are read', async () => {
+  const world = await goneBack(), { member, meddle } = world; type(member); await at.pressBirth(member); await partly(world, 1, false); const { on: upsets } = meddle, said: string[] = [];
+  meddle.on = (method, path) => { if (method === 'GET') said.push(`${path}: ${at.busy(member.getSeen())}`); return upsets!(method, path); };
+  await at.saveBirth(member); assert.deepEqual(said, ['profile/change-limits', 'birth-input', 'eligibility/adult', 'birth-input', 'eligibility/adult'].map(path => `${path}: ${WORDS.checking}`));
 });
 test('C9, 6. the date cannot be read in the press at all: nothing can be named, and the page could not load; it says that the details stay as they are, and the next press reads the date', async () => {
   for (const sheet of [true, false]) {

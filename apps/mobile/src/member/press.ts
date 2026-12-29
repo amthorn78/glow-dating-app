@@ -8,7 +8,7 @@ import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble }
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, asAsked, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, pageOf, STAYS_WITH, unsaid, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, asAsked, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, opener, pageOf, returns, STAYS_WITH, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
 export { birthClosed, changesLeft, correctionsLeft };
 
@@ -41,7 +41,7 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
   try { said = await work(seen, saves); }
   finally {
     const { way } = member.getSeen(), unsaved = isStep(stays) && (said?.kind === 'error' || (isBefore(pageOf(member.getSeen()), stays) && FORMS[stays].some(name => way.typed[name] !== undefined) && left(stays, member.getSeen())));
-    if (unsaved) member.note(of, { held: hold(way, stays), ...(!went && { at: null }), ...(from === 'change_date' && { dated: true }) });
+    if (unsaved) member.note(of, { held: hold(way, stays), ...(!went && { at: null, from: undefined }), ...(from === 'change_date' && { dated: true }) });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, beside: other, ...words } = said ?? {}, news = Object.entries(names ?? {}).filter(([point, held]) => !other || now.way.shown?.[point as Point] !== held).map(([point]) => point), stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
@@ -69,15 +69,15 @@ export function edit(member: Member, typed: Typed): void { const seen = member.g
  * the interface standard, SU-5). `more` is what else is remembered once the page leads on.
  */
 async function leadOn(member: Member, of: object, view: StepView, how: 'saved' | 'held' | 'passed', more: Partial<Omit<Way, 'of' | 'typed'>> = {}): Promise<Said | null> {
-  const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more, held: leave(seen.way, view).filter(each => keeps(member, each)) }, at = way.at !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null; return { at, held: way.held, page: pageOf({ ...seen, way: { ...way, at } }) }; };
+  const next = () => { const seen = member.getSeen(), way = { ...seen.way, ...more, held: leave(seen.way, view).filter(each => keeps(member, each)) }, opened = opener(view, seen), to = opened ? returns({ ...seen, way }, opened) : { at: wentBackTo(way) !== null && pageOf(seen) === view ? after(view, { ...seen, way }) : null, from: undefined }; return { to, held: way.held, page: pageOf({ ...seen, way: { ...way, ...to } }) }; };
   if (how !== 'passed') { member.over(of, ...SAVES[view]); member.note(of, { ...more, done: view }); }
   if (next().page === view && ((how === 'saved' && !member.getSeen().where) || await ask(member, of, () => member.askNow()) !== 'read') && next().page === view) {
     if (how === 'passed') return wrong(OWN.not_next);
     // An earlier error has held the page. With all of it saved nothing does any more, and it moves on by itself once the app can read where to.
-    const { at, held } = next(); member.note(of, { at, held });
+    const { to, held } = next(); member.note(of, { ...to, held });
     return { kind: 'success', text: OWN.saved_on };
   }
-  const { at, held } = next(); member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, at, held });
+  const { to, held } = next(); member.note(of, { ...more, typed: without(member.getSeen().way.typed, ...FORMS[view]), done: undefined, ...to, held });
   return none;
 }
 /** A press of a page's own button. Once all of the page is saved it only leads on. */
@@ -89,17 +89,17 @@ export const pressOn = (member: Member, view: View, own: (member: Member) => Pro
 };
 /** "Back", and Android's own button on such a page. False where there is no page before, and then that button leaves the app. */
 export function back(member: Member): boolean {
-  const seen = member.getSeen(), to = before(pageOf(seen), seen);
+  const seen = member.getSeen(), from = pageOf(seen), opened = opener(from, seen), to = opened ?? before(from, seen);
   // Nothing on a page moves while it saves (SU-5).
   if (seen.way.pressing) return true;
   // The sheet of step 5 is over the page.
   if (seen.way.check) { keepEditing(member); return true; }
   if (!to) return false;
-  member.note(seen.way.of, { at: to, held: leave(seen.way, pageOf(seen)), said: null, done: undefined });
+  member.note(seen.way.of, { ...(opened ? returns(seen, opened) : { at: to, from: undefined }), held: leave(seen.way, from), said: null, done: undefined });
   return true;
 }
 /** To a page that a page of step 5 opens. */
-export function open(member: Member, at: 'change_date' | 'time_help'): void { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at, said: null, done: undefined }); }
+export function open(member: Member, at: 'change_date' | 'time_help'): void { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at, from: way.at === at ? way.from : way.at as StepView | null, said: null, done: undefined }); }
 
 /**
  * After an answer that did not tell, what the page takes for held can be older than what Glow holds (D5). So before a press goes on, or
@@ -138,6 +138,8 @@ export function dateLine(typed: string | undefined, now: number): { text: string
 }
 const DATE_WRONG = { nothing: OWN.date_missing, unclear: OWN.date_unclear, no_such: OWN.no_such_date } as const;
 
+/** Back to step 5 from "Change the date", whose field is empty again. */
+const toStep5 = (member: Member, of: object, forget: 'date' | 'new_date') => { member.note(of, { typed: without(member.getSeen().way.typed, forget), ...returns(member.getSeen(), 'birth') }); };
 async function giveDate(member: Member, seen: SeenState, { save }: Saves, typed: string | undefined, forget: 'date' | 'new_date', view: 'date' | 'birth'): Promise<Said | null> {
   const read = readDate(typed ?? ''), { of } = seen.way;
   if (read.kind !== 'read') return wrong(DATE_WRONG[read.kind], 'date');
@@ -146,7 +148,7 @@ async function giveDate(member: Member, seen: SeenState, { save }: Saves, typed:
     const held = member.getSeen().held.age?.birth_date;
     if (held === read.value) return wrong(OWN.same_date, 'date');
     // An earlier press has changed it after all, or somebody else has: step 5 has the date that is held now, as text.
-    if (held) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return wrong(OWN.date_changed(sayDate(held))); }
+    if (held) { toStep5(member, of, forget); return wrong(OWN.date_changed(sayDate(held))); }
   }
   const outcome = await save({ do: 'adult_check', birth_date: read.value });
   const now = member.getSeen().held.age?.birth_date;
@@ -154,13 +156,13 @@ async function giveDate(member: Member, seen: SeenState, { save }: Saves, typed:
   switch (now === read.value ? 'saved' : outcome.kind) {
     case 'signed_out': return none;
     // After another date the details are asked for once more, on step 5's own page.
-    case 'saved': if (view === 'date') return leadOn(member, of, view, 'saved'); member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return none;
+    case 'saved': if (view === 'date') return leadOn(member, of, view, 'saved'); toStep5(member, of, forget); return none;
     // Glow did not keep the date, and neither does the app: the way back leads to an empty form (D9).
-    case 'not_allowed': member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'under_18' }); return none;
+    case 'not_allowed': member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'under_18', from: undefined }); return none;
     case 'invalid': return wrong(wordsFor(outcome as Unsaved), 'date');
     case 'limit': return wrong(OWN.limit);
     // Step 5 has the date that is held now, as text. A second press would take another correction.
-    case 'changed': if (view === 'birth' && now) { member.note(of, { typed: without(member.getSeen().way.typed, forget), at: 'birth' }); return wrong(OWN.date_changed(sayDate(now))); }
+    case 'changed': if (view === 'birth' && now) { toStep5(member, of, forget); return wrong(OWN.date_changed(sayDate(now))); }
     // falls through
     default: return wrong(wordsFor(outcome as Unsaved));
   }
@@ -172,7 +174,7 @@ export const pressDate = (member: Member) => onward(member, 'date', async (seen,
   return await unsettled(member, 'date', ['age'], held => [[date(held), date(seen.held)]], () => { const now = date(member.getSeen().held); return now ? [sayDate(now)] : []; }) ?? leadOn(member, seen.way.of, 'date', 'held');
 });
 /** From the page after a date under 18, back to an empty form. */
-export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, held: leave(way, 'date'), said: null, typed: without(way.typed, 'date', 'new_date') }); };
+export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, from: undefined, held: leave(way, 'date'), said: null, typed: without(way.typed, 'date', 'new_date') }); };
 // To be told that Glow has that date already is no save.
 export const pressNewDate = (member: Member) => press(member, async (seen, saves) => { const said = await giveDate(member, seen, saves, seen.way.typed.new_date, 'new_date', 'birth'); return said?.text === OWN.same_date ? said : closedSaid(member, seen.way.of, said); });
 
@@ -339,7 +341,7 @@ export function standInTheWay(seen: Pick<SeenState, 'held' | 'way'>): readonly I
 /** Whether accepting the new text there would clear the way: it goes out only with an answer, so one has to be held. */
 export const canReadAnew = (seen: Pick<SeenState, 'held' | 'way'>): boolean => askedPrivately(seen).some(field => privateAnswer(seen, field) !== null);
 /** To the private questions, whose text is a new one: the way on beside everyone (D12). */
-export const readPrivateText = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at: 'private_questions', said: null }); };
+export const readPrivateText = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { at: 'private_questions', from: way.at as StepView | null, said: null }); };
 export const putBack = (member: Member, field: Field) => { const { typed } = member.getSeen().way; edit(member, { everyone: [...new Set([...typed.everyone ?? [], field])] }); };
 /** A held choice of genders with one that Glow no longer offers (D12). */
 const gone = ({ held }: Pick<SeenState, 'held'>): boolean => held.catalog?.gender.narrowable === true && (heldSets(held)?.gender ?? []).some(id => id !== ALL && live(held, 'gender', [id]).length === 0);
@@ -427,7 +429,7 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
   return said;
 }
 /**
- * Where the form is closed by the end of any press here, no line of step 5 asks to check, to save or to try again: it says what Glow holds, and nothing before it (D10).
+ * Where the form is closed by the end of any press here, what Glow holds takes the place of each error but four, also of one that asks for nothing (D10): a refusal of this very press for the limit, whose line comes first; what is in doubt; what Glow could not be asked (`unread`); and where nothing can be named. A line that is no error stays, such as that all is saved.
  * The line stands until the person acts, and the form can open again before that; the text under the date says each time what can still be changed. So it is whatever came of a save, which
  * Glow can have taken before the other phone replaced it. Only where Glow has refused this very press for the limit does it say that that did not save, and only where nothing can be named that the
  * details stay as they are. What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`).
@@ -514,7 +516,7 @@ export const pressArea = (member: Member, shown: readonly { id: string }[]) => o
 export const livePhotos = ({ photos }: Held) => (photos?.items ?? []).filter(({ state }) => state !== 'removed' && state !== 'removal_pending');
 /** One chosen photo goes up. The page stays, and shows what became of it, until the person goes on. */
 export const addPhoto = (member: Member, photo: MediaSelection, instead?: string) => press(member, async (seen, saves) => {
-  type(member, seen, { photo }, { at: 'photo', done: undefined });
+  type(member, seen, { photo }, { at: 'photo', from: undefined, done: undefined });
   const outcome = await saves.addPhoto(photo, instead);
   switch (outcome.kind) {
     case 'signed_out': return none;

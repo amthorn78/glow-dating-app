@@ -11,12 +11,12 @@ import { ANSWERS, type Upset } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
 import type { OwnFieldValue } from '../contracts/generated/gapp-api-v1.ts';
 import { OWN, WORDS } from './copy.ts';
-import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held } from './held.ts';
 import type { SeenState } from './member.ts';
 import * as at from './press.ts';
 import { quiet, type Account } from './testing.ts';
 import { readAge, readDate, readTime, sayDate, sayTime } from './typed.ts';
-import { answersFor, askedPrivately, before, FORMS, noDateLeft, type View } from './way.ts';
+import { answersFor, askedPrivately, before, FORMS, noDateLeft, pageOf, type View } from './way.ts';
 import { AREAS, meddledWorld, on, ORDER, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
 
 /** What a walk met, by what it looks for. */
@@ -113,10 +113,12 @@ function unsavedOn(view: Step, seen: SeenState, member: Member, account: Account
   if (view === 'photo') return both(typed.photo !== undefined || at.livePhotos(held).some(({ state }) => state === 'upload_pending'));
   if (view === 'date') return both(another(typed.date));
   const date = view === 'birth' && dated && another(typed.new_date) && at.correctionsLeft(held) !== 0, names = (SAID[view] ?? []).filter(name => (name !== 'looking_for' || view === 'looking_for') && typing[name] !== undefined && !(view === 'birth' && at.birthClosed(held))), known = (name: string) => typing[name] === app[name] && !member.doubts(thingOf(name));
+  // A tick for a text that is not agreed to yet, beside an answer: what it asks for did not go out.
+  const tick = view === 'private_questions' && askedPrivately(seen).length > 0 && typed.agreed_private !== undefined && typed.agreed_private === held.catalog?.consents.sensitive_profile.policy_version && !privateConsentHolds(held) && askedPrivately(seen).some(field => at.privateAnswer(seen, field) !== null);
   // With gender's switch off step 4 stands on everyone by itself.
   if (view === 'whom_to_meet' && at.gendersOff(seen)) return { is: glow['set gender'] !== set([ALL]), told: true };
   // An answer of step 2 is left behind by no page: step 3 has it wait (`behind`). A private page without its reason has nobody who asks.
-  return { is: date || (names.some(name => typing[name] !== glow[name] && !known(name)) && view !== 'looking_for' && !(view === 'private_questions' && askedPrivately(seen).length === 0)), told: date || names.some(name => !known(name)) || at.lacks(view, held) || (at.SHOWS[view] ?? []).some(thing => thing !== 'limits' && member.doubts(thing)) };
+  return { is: date || tick || (names.some(name => typing[name] !== glow[name] && !known(name)) && view !== 'looking_for' && !(view === 'private_questions' && askedPrivately(seen).length === 0)), told: date || tick || names.some(name => !known(name)) || at.lacks(view, held) || (at.SHOWS[view] ?? []).some(thing => thing !== 'limits' && member.doubts(thing)) };
 }
 
 const TIMES = ['4:13:27 am', '6:40 am'], PLACES = ['Synthetic Place', 'Another Place'], DATES = ['1994-03-02', '1994-03-03', '1994-03-04'], GENDERS = ['woman', 'man', 'non-binary'], LISTS: Readonly<Partial<Record<Field, readonly string[]>>> = { orientation: ['straight', 'bisexual', 'queer'], relationship_status: ['single', 'separated-or-divorcing'], gender: GENDERS };
@@ -146,14 +148,18 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   const held5: { version: number; date: string; six: string; moved: boolean; names: (date: string) => string }[] = [];
   /** Each date that Glow has held during this press. */
   let dates5: string[] = [];
+  /** The first of `held5` that Glow has held during this press. */
+  let from5 = 0;
+  /** The versions of the details that the app has held during this press. */
+  const read5 = new Set<number>();
   const had = () => {
     const { birth, age } = account; if (age.birth_date) dates5.push(age.birth_date); if (!birth?.input.local_time) return;
     const { input } = birth, moved = birth.resolution === 'missing', names = (date: string) => OWN.together(sayDate(date), sayTime(input.local_time!), input.time_precision === 'approximate', input.place_label).slice(0, -1);
     held5.push({ version: birth.version, date: input.birth_date, six: detailsOf(input), moved, names });
   };
   had();
-  /** Whether Glow answered a birth save of this press that it took it, or a save of the date; whether it refused one for the limit; and whether this press has asked Glow for anything. */
-  let took = false, tookDate = false, limited = false, requested = false;
+  /** Whether Glow answered a birth save of this press that it took it, or a save of the date; whether it refused one for the limit, or since it has no consent for it; and whether this press has asked Glow for anything. */
+  let took = false, tookDate = false, limited = false, refused5 = false, requested = false;
   /** Each of the details, with its date, that Glow has taken from this phone. */
   const taken5 = new Set<string>();
 
@@ -165,26 +171,28 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   const shown: Values = {};
   /** When, by one count of all that happens at Glow: each value was changed there by the other phone, and by this one, and to what; the answer was given that the app holds of it, and the one that was shown. */
   let count = 0; const theirsAt: Record<string, number> = {}, oursAt: Record<string, number> = {}, ours: Values = {}, answeredAt: Record<string, number> = {}, heldAt: Record<string, number> = {}, shownAt: Record<string, number> = {}, lastHeld: Record<string, unknown> = {};
-  /** Whether the person has gone back, by themselves, to a page before the server's own: from there they go on one page at a time. The time help and "Change the date" lead on from step 5 as a way back does (AC2-C). */
-  let went = who === 'somebody who has gone back' || who === 'somebody who has used the time help', helped = who === 'somebody who has used the time help';
+  /** Whether the person has gone back, by themselves, to the page where they stand: the app's own mark says it, where another page would stand without that. From there they go on one page at a time. */
+  const back_ = (seen = member.getSeen()) => { const { way } = seen; return way.at !== null && pageOf({ ...seen, way: { ...way, at: null, held: [], check: null, looking_for: null } }) !== pageOf(seen); };
+  /** Whether they have pressed "Back" on a page of a step, and the app has a way back for them since: the time help and "Change the date" are none (AC2-C). */
+  let went = (who === 'somebody who has gone back' || who === 'somebody who has used the time help') && member.getSeen().way.at !== null;
   /** The pages that a press of theirs left with an error, or before which another one opened during it, until they go on or back from there by themselves. So are those before which another one opened while something typed there had never been pressed, for whoever had gone back, and under the sheet of step 5. */
   const failed = new Set<Step>(); let dated = false;
   /** Where they stood as the store was last heard, and whether the sheet was open there; and that they are going back by themselves just now. */
-  let before_: Readonly<{ view: View; sheet: boolean }> = { view: page(member), sheet: false }, backing = false;
+  let before_: Readonly<{ view: View; sheet: boolean; went: boolean }> = { view: page(member), sheet: false, went: back_() }, backing = false;
   /** The page that has taken the place of a private one without its reason, while it stands; and those of `failed` that were such a page, and that no press has left. */
   let instead: View | null = null; const replaced = new Set<Step>();
-  const opensBefore = () => { const now = page(member), { view, sheet } = before_, from: View = ['time_help', 'change_date'].includes(view) ? 'birth' : view; before_ = { view: now, sheet: member.getSeen().way.check !== null }; if (!backing && (went || helped || sheet) && ORDER.includes(from as Step) && ORDER.includes(now as Step) && ORDER.indexOf(now as Step) < ORDER.indexOf(from as Step) && FORMS[from as Step].some(name => member.getSeen().way.typed[name] !== undefined) && !failed.has(from as Step)) { failed.add(from as Step); if (instead === view) replaced.add(from as Step); } if (now !== view) instead = view === 'private_questions' && !backing && askedPrivately(member.getSeen()).length === 0 ? now : null; };
-  /** Whoever comes to the server's own page, and not by "Back", is not back any more. */
-  let stood: View = page(member), reason = false; const arrives = () => { const now = page(member); if (now === stood) return; reason = stood === 'private_questions' && (went || reason) && askedPrivately(member.getSeen()).length === 0 || (reason && !(ORDER.indexOf(now as Step) === serversStep(member.getSeen()))); stood = now; if (ORDER.indexOf(now as Step) === serversStep(member.getSeen(), false) && !(helped && now === 'birth')) went = helped = false; };
+  const opensBefore = () => { const now = page(member), { view, sheet, went } = before_, from: View = ['time_help', 'change_date'].includes(view) ? 'birth' : view; before_ = { view: now, sheet: member.getSeen().way.check !== null, went: back_() }; if (!backing && (went || from !== view || sheet) && ORDER.includes(from as Step) && ORDER.includes(now as Step) && ORDER.indexOf(now as Step) < ORDER.indexOf(from as Step) && FORMS[from as Step].some(name => member.getSeen().way.typed[name] !== undefined) && !failed.has(from as Step)) { failed.add(from as Step); if (instead === view) replaced.add(from as Step); } if (now !== view) instead = view === 'private_questions' && !backing && askedPrivately(member.getSeen()).length === 0 ? now : null; };
+  /** A page that took the place of a private one without its reason, for whoever had gone back to that one, until they come to the server's own page. */
+  let stood: View = page(member), was_ = back_(), reason = false; const arrives = () => { const now = page(member); if (now !== stood) { reason = stood === 'private_questions' && (was_ || reason) && askedPrivately(member.getSeen()).length === 0 || (reason && !(ORDER.indexOf(now as Step) === serversStep(member.getSeen()))); stood = now; } was_ = back_(); if (member.getSeen().way.at === null) went = false; };
   /** Nobody stands past a page that did not save, while something stands there that Glow does not hold. Where nothing does as the person goes on, it is over. */
   const passes = (how: string, over: readonly Step[] = []) => { const now = page(member), to = ORDER.includes(now as Step) ? ORDER.indexOf(now as Step) : ['waiting', 'ready', 'own'].includes(now) ? ORDER.length : -1; for (const view of [...failed]) { const { is } = unsavedOn(view, member.getSeen(), member, account, dated), past = to > ORDER.indexOf(view); if (past && is) (replaced.has(view) ? (what: string) => allow('reason', what) : (what: string) => find('left', what))(`${view}, on ${now}, ${how}`); if ((past && is) || over.includes(view)) { failed.delete(view); replaced.delete(view); } } };
-  const back = () => { const from = page(member); backing = true; at.back(member); backing = false; failed.delete(from as Step); if (from === 'change_date' || from === 'time_help') helped = true; else went = true; stood = page(member); };
+  const back = () => { const from = page(member); backing = true; at.back(member); backing = false; failed.delete(from as Step); if (from !== 'change_date' && from !== 'time_help') went = true; stood = page(member); was_ = back_(); };
   /** The question whose sheet stands open: what the app reads of it is not shown. */
   let under: string | null = null;
   /** For each consent: whether the box was ticked, and whether the app has held that consent since, or has read that it was taken back. */
   const ticks = { agreed: { held: false, taken: false, version: 0 }, agreed_private: { held: false, taken: false, version: 0 } };
   const note = () => {
-    opensBefore(); const seen = member.getSeen(), typed = typedBy(seen);
+    opensBefore(); const seen = member.getSeen(), typed = typedBy(seen); if (seen.held.birth) read5.add(seen.held.birth.version);
     for (const [thing, names] of Object.entries(OF)) if (seen.held[thing as keyof Held] !== lastHeld[thing]) { lastHeld[thing] = seen.held[thing as keyof Held]; for (const name of names) heldAt[name] = answeredAt[thing] ?? 0; }
     for (const [name, held] of Object.entries(ofApp(seen.held))) if (name !== under && (typed[name] === undefined || typed[name] === held)) { shown[name] = held; shownAt[name] = heldAt[name] ?? 0; }
     for (const [tick, thing] of [['agreed', 'consent'], ['agreed_private', 'sensitive']] as const) { const now = seen.held[thing]; if (now?.state === 'accepted' && now.policy_version === boxes[tick]) ticks[tick].held = true; if (now?.state === 'withdrawn' && now.version !== ticks[tick].version) ticks[tick].taken = true; }
@@ -209,7 +217,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     const gave = (intent.operation === 'consent' ? account.consent : account.sensitive)?.version;
     const old = { name: account.profile?.display_name, area: account.area, fields: structuredClone(account.fields), sets: structuredClone(account.sets), ages: [account.preferences.minimum_age, account.preferences.maximum_age] as const };
     count += 1; const answer = own(request, session); had(); if (intent.operation === 'birth_input' && answer?.status === 200) { took = true; taken5.add(`${intent.input.birth_date} ${detailsOf(intent.input)}`); }
-    if (intent.operation === 'adult_check' && answer?.status === 200) tookDate = true; if (['birth_input', 'adult_check'].includes(intent.operation) && answer?.status === 429) limited = true;
+    if (intent.operation === 'adult_check' && answer?.status === 200) tookDate = true; if (['birth_input', 'adult_check'].includes(intent.operation) && answer?.status === 429) limited = true; if (intent.operation === 'birth_input' && answer?.status === 403) refused5 = true;
     const now = ofGlow(account), changed = Object.keys(now).filter(name => now[name] !== was[name]); if (thing) answeredAt[thing] = count;
     // One that the server knows already gives nothing anew.
     const given = intent.operation === 'consent' ? account.consent : intent.operation === 'sensitive_consent' ? account.sensitive : null, { taken, held: once } = ticks[intent.operation === 'consent' ? 'agreed' : 'agreed_private'];
@@ -266,7 +274,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       else if (name === 'name') { if (value) { account.profile.display_name = String(value); account.profile.version += 1; } } else if (name === 'area') { account.area = String(value); account.profile.version += 1; }
       else if (name === 'ages') { const [from, to] = value as [unknown, unknown]; if (typeof from === 'number' && (to === null || typeof to === 'number')) { account.preferences.minimum_age = from; account.preferences.maximum_age = to; account.preferences.version += 1; } }
       else if (name.startsWith('set ')) { if (ids.length > 0) { account.sets[name.slice(4) as Field] = ids; account.preferences.version += 1; } }
-      else if (ids.length > 0 && (account.sensitive?.state === 'accepted' || !(PRIVATE_FIELDS as readonly string[]).includes(name))) field(name as Field, ...ids);
+      // No page offers "not stated" as a gender, and none asks for it.
+      else if (ids.length > 0 && !(name === 'gender' && ids.includes(NOT_STATED)) && (account.sensitive?.state === 'accepted' || !(PRIVATE_FIELDS as readonly string[]).includes(name))) field(name as Field, ...ids);
     }
   };
   let version = 1; const next = () => { glow.catalog.policy_version = `catalog-${++version}`; };
@@ -278,7 +287,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** Somebody else signs in, or this person signs out, once the press has sent this many requests: the answer to that one waits for it, and then for as many promises as chance has it. */
   let another: { address: string | null; was: string; now: () => string; come: Promise<unknown> } | null = null, comes = Infinity;
   const two = kind === 'a second phone and the lists', upsets = () => {
-    const share = two ? 0.2 : 0.25, bad = !calm && chance(0.4), blind = bad && chance(other ? 0.9 : 0.6); let broken = false;
+    const share = two ? 0.2 : 0.25, bad = !calm && chance(0.4), blind = bad && chance(other ? 0.9 : 0.6), deaf = !calm && !other && chance(0.12) ? one(['eligibility/adult', 'birth-input', 'profile/fields', 'consent', 'profile/completion']) : null; let broken = false;
     meddle.on = (method, path) => {
       if (!another && (comes -= 1) < 0) {
         const address = one([SECOND, SECOND, null]), second = address && (chance(0.5) ? glow.settled(address) : glow.of(address)), now = () => JSON.stringify(second), promises = Math.floor(random() * 46);
@@ -287,6 +296,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       }
       if (another) return undefined;
       if (two && chance(0.2)) act(); else if (!calm && chance(0.02)) { acts('a new consent text', elsewhere.consented!); if (chance(0.5)) void member.refresh(); }
+      // One thing that cannot be read once more in the same press, nor a third time.
+      if (deaf !== null && method === 'GET' && path === deaf) { trail.push(`   ${method} ${path}: never, in all of this press`); return 'never'; }
       if (!bad || !(chance(share) || (blind && broken))) return undefined;
       broken = true; const upset = method === 'GET' ? one<Upset>(['never', ANSWERS.error(503, 'provider_unavailable', true)]) : other && chance(0.6) ? 'lost' : one(wrongs); trail.push(`   ${method} ${path}: ${typeof upset === 'string' ? upset : typeof upset === 'function' ? 'no answer that tells' : (upset.body as { code: string }).code}`); return upset;
     };
@@ -314,11 +325,11 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** One of the page's buttons, with all that a press is measured by. */
   const press = async (name: string, work: () => Promise<void>, view: Step | null = null) => {
     const seen = member.getSeen(), asks = view && (seen.way.done === view ? saved : askedBy(view, seen)); if (asks) saved = asks; pressed += 1;
-    arrives(); const wants = typedBy(seen), from_ = page(member), of: Step | null = view ?? (from_ === 'change_date' ? 'birth' : ORDER.includes(from_ as Step) ? from_ as Step : null), free = went || helped, reasoned = reason;
+    arrives(); const wants = typedBy(seen), from_ = page(member), of: Step | null = view ?? (from_ === 'change_date' ? 'birth' : ORDER.includes(from_ as Step) ? from_ as Step : null), free = went, reasoned = reason;
     spent = { consent: ticks.agreed.held, sensitive_consent: ticks.agreed_private.held }; theirs = {}; ticked = seen.way.typed.agreed_private !== undefined; sheet = seen.way.check && word([seen.way.check.local_time, seen.way.check.time_precision, seen.way.check.place_label]);
     // At step 5: what the sheet asked, what Glow held as it was pressed, and whether the form was closed then.
     const { check } = seen.way, first = seen.held.birth?.version ?? 0, asked5 = check && word([check.local_time, check.time_precision, check.place_label]), closedFirst = at.birthClosed(seen.held), dateAsked = check?.birth_date ?? seen.held.age?.birth_date;
-    const was5 = !!account.birth && !!check && account.birth.input.birth_date === check.birth_date && detailsOf(account.birth.input) === asked5 && ['pending', 'resolved'].includes(account.birth.resolution); took = tookDate = limited = requested = false; dates5 = account.age.birth_date ? [account.age.birth_date] : [];
+    const was5 = !!account.birth && !!check && account.birth.input.birth_date === check.birth_date && detailsOf(account.birth.input) === asked5 && ['pending', 'resolved'].includes(account.birth.resolution); took = tookDate = limited = refused5 = requested = false; dates5 = account.age.birth_date ? [account.age.birth_date] : []; from5 = Math.max(0, held5.length - 1); read5.clear();
     // What the press asks for, and whether Glow had taken just that from this phone before; and whether it had nothing to save: nothing stands typed there that Glow does not hold. Those that Glow holds and has no chart for are asked for anew, and that is a save of its own.
     const mine5 = asked5 ?? wants.details, anew5 = !!account.birth && !['pending', 'resolved'].includes(account.birth.resolution) && detailsOf(account.birth.input) === mine5, before5 = from_ !== 'change_date' && mine5 !== undefined && !anew5 && taken5.has(`${dateAsked} ${mine5}`), nothing5 = from_ === 'birth' && !check && (wants.details === undefined || (wants.details === ofGlow(account).details && account.birth?.input.birth_date === account.age.birth_date));
     held = seen.held.sensitive?.state === 'accepted'; trail.push(`${page(member)}: ${name}${asks ? ` ${word(asks)}` : ''}${held ? ', agreed' : ''}`);
@@ -343,8 +354,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const said = member.getSeen().way.said, stands = page(member), step = serversStep(member.getSeen()), index = ORDER.indexOf(stands as Step);
     if (of === 'birth' && name !== 'ask again') {
-      // Glow has taken the save where it answered that, where it held the very same already and was working on it, or where another phone has given the very same since the app last read.
-      const theirs5 = !!check && held5.some(each => each.version > first && !each.moved && each.date === check.birth_date && each.six === asked5);
+      // Glow has taken the save where it answered that, where it held the very same already and was working on it, or where another phone has given the very same since the app last read, and it holds just those, as the app has read them in this press, or now.
+      const theirs5 = !!check && held5.some(each => each.version > first && !each.moved && each.date === check.birth_date && each.six === asked5 && (account.birth?.version === each.version || read5.has(each.version)));
       // Counted as saved: it says so, or the sheet has closed, no earlier page stands, and nothing is said.
       if (name === 'save' && !took && !was5 && (words?.includes('Saved.') || (words === null && (index < 0 || index >= ORDER.indexOf('birth'))))) {
         if (!theirs5) find('unsaved', `${stands}: ${words}`); else if (!['pending', 'resolved'].includes(account.birth!.resolution)) allow('very_same', `${words}`);
@@ -353,11 +364,11 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       if (words && words !== OWN.unread && standing === 'birth' && said?.kind === 'error' && /(try|save) again/i.test(words) && shut) {
         if (!closedFirst && !requested) allow('late', words); else find('shut', words);
       }
-      // Glow's own refusal for the limit says so rightly. That Glow could not be asked is untrue only of a save that it took by this very press.
-      if (words && ['birth', 'change_date'].includes(standing ?? '') && /did not save/i.test(words) && !limited && (took || tookDate || (words !== OWN.unread && (before5 || nothing5)))) find('denied', words);
-      // Details that are `missing` are of an older date by nature: beside them stands one that Glow held during the press. The others stand beside their own.
+      // Glow's own refusal says so rightly, for the limit and for a new consent text. That Glow could not be asked is untrue only of a save that it took by this very press.
+      if (words && ['birth', 'change_date'].includes(standing ?? '') && /did not save/i.test(words) && !limited && (took || tookDate || (words !== OWN.unread && ((before5 && !refused5) || nothing5)))) find('denied', words);
+      // Details that are `missing` are of an older date by nature: they and the date beside them are what Glow held during the press. The others stand beside their own date.
       const named5 = standing === 'birth' ? words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1) : undefined, missing5 = now_.held.birth?.resolution === 'missing';
-      if (named5 && !held5.some(({ names, date }) => (missing5 ? dates5 : [date]).some(each => names(each) === named5))) find('dated', named5);
+      if (named5 && !held5.slice(missing5 ? from5 : 0).some(({ names, date }) => (missing5 ? dates5 : [date]).some(each => names(each) === named5))) find('dated', named5);
     }
     if (from_ === 'change_date' && (said?.kind === 'error' || (ended !== from_ && rests))) dated = true;
     if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) { failed.add(of); replaced.delete(of); } else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
@@ -428,7 +439,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     else if (text(member) !== null && chance(0.5)) { putBack(view); await ownButton(view); }
     else if (roll < 0.32) await type(view);
     else if (roll < 0.44 && before(view, member.getSeen())) { back(); trail.push(`back to ${page(member)}`); }
-    else if (roll < (other ? 0.8 : 0.5) && view === 'birth') { if (at.correctionsLeft(member.getSeen().held) !== 0) { at.open(member, chance(0.7) ? 'change_date' : 'time_help'); helped = true; stood = page(member); trail.push(`to ${page(member)}`); } }
+    else if (roll < (other ? 0.8 : 0.5) && view === 'birth') { if (at.correctionsLeft(member.getSeen().held) !== 0) { at.open(member, chance(0.7) ? 'change_date' : 'time_help'); stood = page(member); trail.push(`to ${page(member)}`); } }
     else if (roll < 0.54 && view === 'private_questions') await press('skip', () => at.skipPrivate(member));
     else if (roll < 0.6 && view === 'photo') { if (at.livePhotos(member.getSeen().held).length < 2) await press('a photo', () => at.addPhoto(member, { ...PHOTO, selectionId: `photo-${step}` })); }
     else if (roll < 0.57) { meddle.on = null; await reads(); trail.push('   the app comes back to the front'); }
