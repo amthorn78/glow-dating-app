@@ -427,12 +427,14 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
   return said;
 }
 /**
- * Where the form is closed by the end of any press here, no line of step 5 asks to check, to save or to try again: it says that the details stay as they are, and what Glow holds (D10). That is so whatever came of a save, which
- * Glow can have taken before the other phone replaced it. Only where Glow has refused this very press for the limit does it say that that did not save. What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`).
+ * Where the form is closed by the end of any press here, no line of step 5 asks to check, to save or to try again: it says what Glow holds, and nothing before it (D10).
+ * The line stands until the person acts, and the form can open again before that; the text under the date says each time what can still be changed. So it is whatever came of a save, which
+ * Glow can have taken before the other phone replaced it. Only where Glow has refused this very press for the limit does it say that that did not save, and only where nothing can be named that the
+ * details stay as they are. What is still in doubt is not told, and nothing is where Glow could not be asked (`unread`).
  */
 async function closedSaid(member: Member, of: object, said: Named | null): Promise<Named | null> {
   if (said?.kind !== 'error' || said.text === OWN.unread || !birthClosed(member.getSeen().held) || member.doubts('birth', 'age')) return said;
-  const now = await holdsBirth(member, of), closed = wrong(`${said.text === OWN.limit ? OWN.limit : OWN.details_closed}${nowHolds(now)}`);
+  const now = await holdsBirth(member, of), closed = wrong(said.text === OWN.limit ? `${OWN.limit}${nowHolds(now)}` : nowHolds(now).trim() || OWN.details_closed);
   return now.length > 0 ? named(member, 'birth', closed) : closed;
 }
 /** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */

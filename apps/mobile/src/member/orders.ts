@@ -1,6 +1,6 @@
 /**
  * Every order of a few events at step 5 (DM-143, CD7), on the stand-in: no chance, and nothing left out but the orders in which an event
- * could not happen or would change nothing. C7 added "Keep editing", a date that the other phone changes, and the three faults of the second line in `FAULTS`; C8 its last event and its last fault. Run it by hand, from `apps/mobile`: `node src/member/orders.ts`, or with the number of events
+ * could not happen or would change nothing. C7 added "Keep editing", a date that the other phone changes, and the three faults of the second line in `FAULTS`; C8 its last event and `denied`; C9 the last fault, which is looked for after each event, and not only after a press. Run it by hand, from `apps/mobile`: `node src/member/orders.ts`, or with the number of events
  * (5) and of workers (4) after it. It is no part of `npm test`. No screen and no root imports this module.
  */
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
@@ -20,6 +20,7 @@ export const FAULTS = {
   same: 'a stop for the very same details', cost: 'the open sheet names a cost that there is not', over: 'newer details written over unsaid', past: 'somebody led past what they typed',
   unsaved: 'a save that Glow had not taken was called saved, or counted as saved without a word', shut: 'a line asked to save or to try again on a closed form', dated: 'a date stood beside Glow\'s details that was never theirs',
   denied: 'a line said that something did not save, where Glow had taken it or there was nothing to save',
+  stays: 'a line said that the details stay as they are, on an open form',
 } as const;
 type Fault = keyof typeof FAULTS;
 type Six = readonly [time: string, place: string];
@@ -123,6 +124,8 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
     const { held, way: { check } } = member.getSeen(), now = page(member);
     trail.push(`${event}: ${now}${check ? ', the sheet' : ''}${text(member) ? `: ${text(member)}` : ''}`);
     if (check && held.birth && ['pending', 'resolved'].includes(held.birth.resolution) && asAsked(held, check)) find('cost', at.whatItTakes(held));
+    // A line stands until the person acts, and the form can open again before that.
+    if (now === 'birth' && text(member)?.includes(OWN.details_closed) && held.birth && held.age?.birth_date && !at.birthClosed(held)) find('stays', at.aboutTheDate(held));
     if (now === 'birth') owed = false; else if (owed && (now === 'waiting' || ORDER.indexOf(now as Step) > ORDER.indexOf('birth'))) { owed = false; if (mine() && !same(mine(), own()) && !at.birthClosed(held)) find('past', `${mine()!.join()} on ${now}, and Glow holds ${own()?.join()}`); }
   }
   return { met: [...met], can, trail };
@@ -134,7 +137,7 @@ type Count = { who: Person; orders: number; met: Record<Fault, number>; first: s
 async function counts(length: number, worker: number, workers: number): Promise<Count[]> {
   const all: Count[] = [];
   for (const who of PEOPLE) {
-    const count: Count = { who, orders: 0, met: { same: 0, cost: 0, over: 0, past: 0, unsaved: 0, shut: 0, dated: 0, denied: 0 }, first: [] }, first = EVENTS[0]; all.push(count);
+    const count: Count = { who, orders: 0, met: { same: 0, cost: 0, over: 0, past: 0, unsaved: 0, shut: 0, dated: 0, denied: 0, stays: 0 }, first: [] }, first = EVENTS[0]; all.push(count);
     /** All that begin with these. The shares part at the second event. */
     const all_ = async (begin: readonly Event[]): Promise<void> => {
       const { can } = await order(who, [...begin, ...Array<Event>(length - begin.length).fill(first)]); let share = 0;

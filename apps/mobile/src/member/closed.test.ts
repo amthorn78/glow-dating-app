@@ -8,7 +8,8 @@ import { backTo, holdsNow, names, on, page, PHOTO, text, type Member } from './w
 
 /**
  * Where the form of step 5 is closed by the end of a press there or at "Change the date", no line asks to check, to save or to try again: the
- * page says that the details stay as they are, and what Glow holds, and nothing of what came of a save (D5's table; D10). "That did not save" stands only where
+ * page says what Glow holds, with nothing before it and nothing of what came of a save (D5's table; D10). The line stands until the person acts, and the form can open again before that:
+ * the text under the date says what can still be changed. That the details stay as they are is said only where nothing can be named, and "That did not save" only where
  * Glow has refused that very press for the limit. What is in doubt, and what Glow could not be asked, is said as it is. The next press leads on.
  */
 type On = Awaited<ReturnType<typeof on>>;
@@ -35,7 +36,7 @@ const noChart = async (corrections = 0) => { const world = await on('photo'), { 
 const fresh = () => on('birth');
 
 const said = (six: Six, date = 'March 2, 1994') => `${date}, at ${six[0] === OTHERS[0] ? '1:02:03 AM' : '6:40 AM'}, in ${six[1]}`;
-const CLOSED = (holds: string) => `${OWN.details_closed} ${holdsNow(holds)}`, USED = (holds: string) => `${OWN.limit} ${holdsNow(holds)}`;
+const CLOSED = (holds: string) => holdsNow(holds), USED = (holds: string) => `${OWN.limit} ${holdsNow(holds)}`;
 /** The page says so at step 5, with this many commands of this press's own; then nothing goes out again, and the next press leads on. */
 const closed = async (world: On, holds: string, start: number, sent: number, line = CLOSED) => {
   const { member } = world;
@@ -195,4 +196,41 @@ test('C8, 9. the date alone is in doubt, on a form that is closed: UNKNOWN stays
 });
 test('C8, 9. Glow could not be asked, also on a closed form: UNREAD stays', async () => {
   const world = await goneBack(), { member } = world; await unread(world, 'never'); world.blind(); await at.pressBirth(member); assert.deepEqual([at.birthClosed(member.getSeen().held), text(member)], [true, OWN.unread]);
+});
+
+// -- C9: the line stands until the person acts, and the form can open again before that -------------
+
+/** The form is open, with what they typed, and no line on the page says that the details stay as they are; the next press opens the sheet for the person's own. */
+const opens = async ({ member }: On, holds: string, date = '1994-03-02') => {
+  const { held } = member.getSeen(), { time, place } = at.chosenBirth(member.getSeen());
+  assert.deepEqual([page(member), text(member), at.birthClosed(held), at.lacks('birth', held), time, place], ['birth', holdsNow(holds), false, false, '6:40 am', 'Portland']);
+  for (const line of [text(member)!, at.aboutTheDate(held), at.whatItTakes(held)]) assert.ok(!line.includes(OWN.details_closed), line);
+  await at.pressBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check?.local_time, member.getSeen().way.check?.birth_date], ['birth', null, '06:40:00', date]);
+};
+/** Each of them after a press that has closed the form. */
+const PRESSED: Readonly<Record<string, () => Promise<On>>> = {
+  'somebody new': async () => { const world = await fresh(), { member } = world; type(member); await at.pressBirth(member); TAKEN['the answer is lost']!(world, () => gives(world)); await at.saveBirth(member); return world; },
+  ...Object.fromEntries(Object.entries({ 'somebody who has gone back': () => goneBack(), 'somebody whose details had given no chart': () => noChart() }).map(([who, begin]) => [who, async () => { const world = await begin(), { member } = world; type(member); await at.pressBirth(member); gives(world); await at.saveBirth(member); return world; }])),
+};
+for (const [who, pressed] of Object.entries(PRESSED)) for (const state of ['unavailable', 'ambiguous', 'unsupported'] as const) test(`C9, 2. ${who}: after the press the other phone's details turn out \`${state}\`, and the app comes back to the front: what Glow holds stands, and nothing says that the details stay as they are`, async () => {
+  const world = await pressed(), { member } = world; assert.deepEqual([text(member), at.birthClosed(member.getSeen().held)], [holdsNow(said(OTHERS)), true]);
+  becomes(world, state); await front(world); await opens(world, said(OTHERS));
+});
+/** The app has read the other phone's details and not their date. In the press the date cannot be read the first `times`, and the chart fails, if it does, right before the details are read for the second time. */
+const partly = async (world: On, times: number, fails: boolean) => {
+  const { member, meddle } = world; moves(world); await member.read('birth'); assert.deepEqual([member.getSeen().held.birth?.input.birth_date, member.getSeen().held.age?.birth_date], ['1994-03-05', '1994-03-02']); let dates = 0, details = 0;
+  meddle.on = (method, path) => { if (method !== 'GET') return undefined; if (path === 'birth-input' && ++details === 2 && fails) becomes(world, 'unavailable'); return path === 'eligibility/adult' && ++dates <= times ? 'never' : undefined; };
+  return () => assert.deepEqual([dates, details], [2, 2]);
+};
+const THEIRS = said(OTHERS, 'March 5, 1994');
+for (const [name, sheet] of [['3. the sheet is open; "Save birth details"', true], ['4. somebody who has gone back, typed and not pressed; "Continue"', false]] as const) test(`C9, ${name}: the app has the other phone's details and not its date, the date cannot be read the first time, and the chart fails before the details are read again`, async () => {
+  const world = await goneBack(), { member } = world; type(member); if (sheet) await at.pressBirth(member); const read = await partly(world, 1, true), start = names(world).length;
+  await (sheet ? at.saveBirth : at.pressBirth)(member); read(); world.answers(); assert.equal(names(world).length, start); await opens(world, THEIRS, '1994-03-05');
+});
+test('C9, 6. the date cannot be read in the press at all: nothing can be named, and the page could not load; it says that the details stay as they are, and the next press reads the date', async () => {
+  for (const sheet of [true, false]) {
+    const world = await goneBack(), { member } = world; type(member); if (sheet) await at.pressBirth(member); const read = await partly(world, 2, false), start = names(world).length;
+    await (sheet ? at.saveBirth : at.pressBirth)(member); read(); assert.deepEqual([page(member), text(member), at.lacks('birth', member.getSeen().held), at.birthClosed(member.getSeen().held)], ['birth', OWN.details_closed, true, true]); world.answers();
+    await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([page(member), text(member), member.getSeen().held.age?.birth_date, names(world).length], ['birth', null, '1994-03-05', start]);
+  }
 });

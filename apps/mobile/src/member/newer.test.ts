@@ -12,7 +12,7 @@ type State = OwnBirthInput['resolution'];
 const front = async ({ client: { account } }: On) => { account.away(); await account.front(); };
 /** Another phone gives details, and what it uses of the corrections is gone. */
 const gives = (account: Account, resolution: State = 'pending', { uses = 0, time = '01:02:03' } = {}) => { account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: (account.birth?.version ?? 0) + 1, resolution, input: { birth_date: account.age.birth_date!, local_time: time, time_precision: 'known', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } }; account.corrections -= uses; };
-const NEWER = 'March 2, 1994, at 1:02:03 AM, in Elsewhere', NAMED = `${OWN.changed} ${holdsNow(NEWER)}`, STALE = `${OWN.details_changed} ${holdsNow(NEWER)}`, CLOSED = `${OWN.details_closed} ${holdsNow(NEWER)}`;
+const NEWER = 'March 2, 1994, at 1:02:03 AM, in Elsewhere', NAMED = `${OWN.changed} ${holdsNow(NEWER)}`, STALE = `${OWN.details_changed} ${holdsNow(NEWER)}`, CLOSED = holdsNow(NEWER);
 const type = (member: Member) => at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' });
 const holds = ({ account }: On) => [account.birth!.input.local_time, account.birth!.input.place_label];
 /** Somebody back at step 5, whose details are in this state. */
