@@ -1,4 +1,4 @@
-# Current handoff — App Manager 19 (29 December 2026; AC2-B's last review is with Nathan)
+# Current handoff — App Manager 19 (29 December 2026; C7's prompt is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,13 +19,13 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 19 | Nathan, then the review's session | [The review's prompt](../ephemeral/2026-12-29-ac2-b-last-review-prompt.md), and then its report | Ask Nathan: a review pushes nothing |
+| App Manager 19 | Nathan, then C7's session | [C7's prompt](../ephemeral/2026-12-29-ac2-b-c7-prompt.md), and then its report | Look for a `claude/**` branch with a C7 section in AC2-B's record, then ask Nathan |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C4 (its build 1), C5 and C6 are in. **Now:** one review of the three, by somebody who built nothing of it. **Then:** the merge, on CD7's terms. Before AC2-C's prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. Three sessions. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C4 to C6 are in. Their review asked for a small C7. **Now:** C7. **Then:** its delta review; the merge, on CD7's terms. Before AC2-C's prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
-2. **Manager records:** PF02 is at revision 1.10, approved in DM-114 and DM-115. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
+2. **Manager records:** PF02 is at revision 1.10. After the merge: AM19-12's sentence in R54. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
 **Carried follow-ups** live in their owning homes: [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 

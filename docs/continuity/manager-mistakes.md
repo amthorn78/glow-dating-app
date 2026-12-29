@@ -413,8 +413,16 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-09 | 29 Dec 2026 | accuracy | The verification of C5 passed over two of its faults: where another phone has given the very same birth details, the save stops, and the open sheet names a cost that there is not. Each new stop was tried with other details alone. Breaks PF02-R54, a repeat | The Dev Manager, in DM-143 (CD2), by every order of a few events |
 | AM19-10 | 29 Dec 2026 | accuracy | DM-143 proposed a sentence for the charter as new, and said that without it each repeat of a rule needs one more consultation before pull request 80 merges. PF02-R69 has had that rule since DM-112. Breaks PF02-R51, a repeat | The Dev Manager, in DM-143 (CD6) |
 | AM19-11 | 29 Dec 2026 | accuracy | The trial of C6's four forms passed over what one of them takes away. Where another phone changes the birth date and gives the same time and place again, C5 keeps the open sheet, and the save then says the new date. The form closes the sheet without a word. The trial tried the very same details on one date alone. Breaks PF02-R54, a repeat | C6's session, which kept C5's behaviour and reported it |
+| AM19-12 | 29 Dec 2026 | accuracy | C5's prompt had step 5 say "Check all three, then save again" for newer birth details, also where the other phone has used the correction and the form is closed. The verifications of C5 and of C6 met that line on the closed form, and a wrong date beside Glow's details, and called both right. Breaks PF02-R54, a repeat | The review of C4 to C6 (its F2); the wrong date by the manager, on trying F2 |
 
 ## App Manager 19
+
+### AM19-12 — A line that is not true on the page that shows it (accuracy)
+
+- **What happened:** C5 names newer birth details before anything goes over them. The prompt gave the words, case by case, and one case where the form closes. Nobody asked whether the words are true there: a closed form has nothing to check, and nothing to save again. The manager's verification of C5 lists the case as "Named, and nothing goes out; then on", and that of C6 has a script with a changed date, which looks at no words.
+- **Caught by:** the review of C4 to C6, whose focus asks of each line whether it is true.
+- **Effect:** a seventh correction. Nothing is served, and nothing was lost by it: the next press leads on.
+- **Prevention:** PF02-R54 stands, and lacks this: a line that a correction brings or moves is read in each state of the page that can show it. By PF02-R69 that sentence waits for the first batch after the merge, and the handoff names it. C7's prompt and the manager's script have it already: each line is measured against whether the form is open, and against Glow's own date.
 
 ### AM19-11 — A form tried without what it takes away (accuracy)
 
