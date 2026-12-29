@@ -1,4 +1,4 @@
-# Current handoff — App Manager 19 to App Manager 20 (29 December 2026; AC2-B is merged, and the brand is asked for what AC2-C lacks)
+# Current handoff — App Manager 20 (29 December 2026; AC2-C's prompt is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -6,7 +6,7 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 20,** created by App Manager 19 (OD-120). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 19 (`session_01Q789tzHbvoLwYiC3T6WZA5`) then pushes and edits nothing.
+- **Manager: App Manager 20** (`session_01Q789u2mfwbywhfnRn1LoeN`; OD-120). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 19 has ended.
 - **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CE.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
 - **`main`** is at `e74d376` (PR80: AC2-B, the pages of sign-up); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 20 | Nathan and the brand's session | [The third request](../ephemeral/2026-12-29-brand-what-ac2-c-lacks-prompt.md), given to Nathan at `71bbbea`. The session list shows "Glow brand session three" (`session_01Q789u3nyM4LJdFS5vtwbPp`) since 20:43 UTC. Its report, which will name App Manager 19 | AC2-C's prompt waits. Ask Nathan; nothing else runs |
+| App Manager 20 | Nathan, and the session he starts | [AC2-C's prompt](../ephemeral/2026-12-29-ac2-c-prompt.md), revision 1, given to him with the commit that holds it. The session's report, which he relays | Ask Nathan. A second branch that holds that commit means two sessions (the prompt's start gate) |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). **Now:** the brand's third request; its part A comes before AC2-C's prompt. **Then:** its words, read in glow-docs at the merged commit; and AC2-C, the member's own page. Its brief is approved, so no read comes before the prompt; what it takes up is in the carried-items file. The walks' and the tests' own points come before AC2-C's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). **The brand's third request** is answered (glow-docs `8dbd2aa`; the brief's D17, which the Dev Manager has not read). **Now: AC2-C,** the member's own page, by its prompt; it may stop after Part 5, and then has a second prompt for Parts 6 to 8. **Then:** the manager's verification, a pull request, one exact-head review ("Review plan"), corrections, the pre-merge read with D17, the merge. After it AC3's brief. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **Manager records:** PF02 is at revision 1.10; R54's two new sentences wait for the next consultation (the review log, "What the next consultation holds"). Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 

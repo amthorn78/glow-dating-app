@@ -13,6 +13,7 @@ The [store, legal and safety requirements matrix](store-legal-safety-requirement
 ## Carried to P07 (safety, WordPress operations and support)
 
 - **From DM-45 9.1** (the SV1 brief's D7): the interactions design keeps unmatch "reachable … for valid-session suspended or deletion-pending actors" (`interactions-fixtures.md`), and the mobile guard lets them open `/matches`, but neither `glow_chat`'s `open_session` nor SV1 gives such an actor a session. SV1 keeps that fail-closed default. P07's brief decides whether a suspended or deletion-pending member gets a restricted cleanup session, and puts it to Nathan if it changes what members can do. P07's moderation route also holds F01's `suspend` rule (from `active` only, role `moderator`, policy A05): `glow_chat`'s `suspend` checks only that the account is not being deleted.
+- **From AC2's brief, D17** (29 December 2026; P08 too): two of the app's sheets, before a pause and before the onboarding consent is taken back, say that the member can still read their conversations. That is so while `chat.history` names the launch consent text and says `read_only` (`glow_chat/reads.py`, `readable`). Whoever publishes another value, or another text there, changes those sheets first.
 - **WordPress for staff** (DM-02 B5; recorded as A4 under OD-19, "the Dev Manager's safeguards go to the P07 brief"): if WordPress stays for staff, the brief names its hosting, update policy, staff multi-factor authentication and plugin allowlist.
 - **Stream's terms, section 6.2** (the customer's access and moderation duty; DM-07 item 5): Glow meets it with its own terms and moderation. Before the brief relies on that, it reads the clause in Stream's exact words.
 - **The history read's policy question** (DM-22 3.1; the [P11 plan](../testing/p11-deferred-acceptance.md)): **answered in OD-60** (H): a setting per cause, hidden or read-only, read-only for every cause at launch. P07's moderation tools add case-specific hiding, such as hiding a whole conversation, and a message removed from a readable conversation triggers the standing guard below.
@@ -236,6 +237,8 @@ SV2-L2 closed with PR72's merge at `ff444fc`. The section as it stood is [at tha
 
 ## Carried to AC2-B's and AC2-C's prompts (AC2-A's exact-head review, 27 December 2026)
 
+**Every point for AC2-C is in [its prompt](../ephemeral/2026-12-29-ac2-c-prompt.md)** (29 December 2026): the walks' and the tests' own in its Part 1, those of sign-up in Part 2, and the rest with the page they belong to. The brand has answered all that was asked of it (AC2's brief, D17). Four are not taken, and stand as they are: "Saving." at step 3; a page that stands once more with nothing unsaved; the number on an open sheet; and somebody with nothing typed who is led to the server's page. What AC2-C closes goes from here with its merge.
+
 From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last section: what the review says that the pages need.
 
 - `context.tsx` hands out the account alone, so AC2-B adds the member.
@@ -248,7 +251,7 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 - **For AC2-C, where a consent is taken back,** the page takes the version of its text from the consent that is held, and not from the catalog (DM-138).
 - **For AC2-C, if a page gives a birth date among the details:** `birth_input` with a date still waits for the age state, as DM-138 names only the limits. AC2-B gives a date at the age check alone ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)).
 - **For AC2-C:** the member's page says something true to a paused member with no step open, and promises no profile that shows by itself.
-- **Asked of the brand first** (29 December 2026, [its third request](../ephemeral/2026-12-29-brand-what-ac2-c-lacks-prompt.md)): the words, or a drawing, for the private page that goes while its save gets no answer; for step 5 where what Glow holds cannot be read; for "Change the date" with no correction left; and for what the sheet of step 5 says it costs. Each stands below with its case.
+- **Asked of the brand first** (29 December 2026, [its third request](https://github.com/amthorn78/glow-dating-app/blob/e019d81978e5844d6f2cb1d64d0118fc2b0a9d9b/docs/ephemeral/2026-12-29-brand-what-ac2-c-lacks-prompt.md)): the words, or a drawing, for the private page that goes while its save gets no answer; for step 5 where what Glow holds cannot be read; for "Change the date" with no correction left; and for what the sheet of step 5 says it costs. Each stands below with its case.
 - **For AC2-C, from the review of AC2-B's corrections** (DM-141):
   - **step 3 with nothing to send says "Saving." while it reads,** since a press does not know yet whether a save will come;
   - **the private page goes while its save gets no answer, or `provider_unavailable`:** the next page still says "Your answers are kept" and "try again". It needs words of the brand: it is not known yet whether the last answer was saved; then what they are looking for now; then what is saved already.
@@ -464,6 +467,9 @@ Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exa
 
 - **From AC2's brief** (revision 1, D2; its first read is DM-130): **the samples go here, all of them at once.** `fixture` mode, its screens and its rendered suite stay whole until AC3 replaces the last of them. So AC3 also takes C-10, the API tests named for the samples, and "Before a button that repeats a tab goes" ("Carried to AC2's brief"); and it puts the tab bar around the member's page of `server` mode, which AC2 builds without one (its D13).
 - **From DM-135:** a member whose accepted consent text is no longer the current one is shown to nobody, and discovery's pages answer them `forbidden` (`predicates.consent`), while their profile still says `visible`. AC3's pages then show the new text, and not an empty list.
+- **From the brand's third request** (29 December 2026; glow-docs pull request 879, merged at `8dbd2aa`):
+  - **Some of the approved drawings for AC3 split words** at 320 points with text at 200%: the view of a match, the pages of people and the resonance screen. Nothing is cut off. The brand puts them right before AC3 builds them, so AC3's brief asks for that first.
+  - **The order of a member's photos** has no control: the server and the app's client can save one, and nothing is drawn (AC2's brief, D17). A card shows the first photo, so AC3's brief says whether members can choose it, and asks the brand.
 
 ## Carried to P10 (pre-integration readiness evidence)
 
