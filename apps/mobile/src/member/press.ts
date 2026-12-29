@@ -420,7 +420,8 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
   return said;
 }
 /** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
-export const pressBirth = (member: Member) => onward(member, 'birth', async before => {
+export const pressBirth = (member: Member) => onward(member, 'birth', before => confirm(member, before));
+async function confirm(member: Member, before: SeenState): Promise<Named | null> {
   const { of } = before.way;
   // The closed form, and details that stand as they are held, lead on without a save.
   if (birthClosed(before.held) || sameBirth(before)) {
@@ -435,14 +436,15 @@ export const pressBirth = (member: Member) => onward(member, 'birth', async befo
   if (!precision) return wrong(WORDS.nothing_chosen, 'precision');
   if (!label) return wrong(OWN.place_missing, 'place');
   if ([...label].length > 200) return wrong(OWN.place_long, 'place');
-  if (unshown('birth', seen)) return newerBirth(member, of);
+  // Once the number is read, the very same can be held: then nothing is news, and the page goes by that.
+  if (unshown('birth', seen)) { const said = await newerBirth(member, of), now = member.getSeen(); return now.way.of !== of || unshown('birth', now) ? said : confirm(member, now); }
   const same = sameBirth(seen);
   // The same six again ask for no other chart, but where Glow could not work one out at all or the date has moved on (`change_limits.py`, `ON_THE_DATE_HELD`).
   if (same && birth && (birth.resolution === 'pending' || birth.resolution === 'resolved')) return leadOn(member, of, 'birth', 'held');
   if (same && birth && (birth.resolution === 'ambiguous' || birth.resolution === 'unsupported')) return wrong(WORDS.nothing_changed);
   member.note(of, { check: { birth_date: age.birth_date, local_time: read.value, time_precision: precision, place_label: label, change: { do: 'birth_input', local_time: read.value, time_precision: precision, place_label: label } } });
   return none;
-});
+}
 /** The sheet closes. Where step 5 was done elsewhere meanwhile, nothing but the sheet held the page: it stays all the same, with what is typed there. */
 export const keepEditing = (member: Member) => { const seen = member.getSeen(), { way } = seen, closed = { ...way, check: null }; if (!way.pressing) member.note(way.of, { check: null, ...(pageOf({ ...seen, way: closed }) !== 'birth' && { held: hold(way, 'birth') }) }); };
 /** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read since the page showed them, nothing goes out and the page shows it. */
@@ -454,11 +456,11 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
   // A reading can be on its way, so it is looked at in the save's own turn.
   let sent = false; const outcome = await save(check.change, () => { sent = !newer(); return sent ? null : { kind: 'changed', gone: [] }; }), moved = another(member.getSeen().held);
   // What is held by now tells more than an answer that was lost, and the very same details from another phone are no news.
-  const { held: now } = member.getSeen(), stands = asAsked(now, check) && now.birth?.resolution !== 'missing' && !member.doubts('birth');
+  const stands = () => { const { held: now } = member.getSeen(); return asAsked(now, check) && now.birth?.resolution !== 'missing' && !member.doubts('birth'); };
   // After `stale_version` the number of corrections can be all that could not be read.
-  if (!moved && !stands && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) return newerBirth(member, of, sent ? OWN.details_changed : OWN.changed);
+  if (!moved && !stands() && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) { const said = await newerBirth(member, of, sent ? OWN.details_changed : OWN.changed); if (!stands()) return said; }
   member.note(of, { check: null });
-  if (outcome.kind !== 'signed_out' && stands) return leadOn(member, of, 'birth', 'saved');
+  if (outcome.kind !== 'signed_out' && stands()) return leadOn(member, of, 'birth', 'saved');
   switch (outcome.kind) {
     case 'signed_out': return none;
     case 'saved': return leadOn(member, of, 'birth', 'saved');

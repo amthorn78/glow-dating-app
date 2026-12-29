@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { OwnBirthInput } from '../contracts/generated/gapp-api-v1.ts';
 import { OWN, WORDS } from './copy.ts';
 import * as at from './press.ts';
-import { BIRTH } from './testing.ts';
+import { BIRTH, quiet } from './testing.ts';
 import { backTo, holdsNow, names, on, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
 
 /** Another phone gives birth details too: the very same ones are no news, and other ones are named at any number of corrections (D10; DM-143, CD1 and CD2). */
@@ -86,6 +86,24 @@ test('the save waits for its turn, and two readings come before it: the same det
   meddle.on = (method, path) => { if (method === 'GET' && path === 'birth-input' && ++births === 2) { gives(world, OTHERS); account.corrections = 1; } return undefined; };
   void member.read('birth'); void member.read('birth'); await at.saveBirth(member); world.answers();
   assert.deepEqual([page(member), text(member), names(world).length, holds(world), at.chosenBirth(member.getSeen()).place], ['birth', NAMED, start, ['01:02:03', 'Elsewhere'], BIRTH.place_label]);
+});
+test('other details come first, and the very same ones while the page reads the number of corrections: nothing is named that is typed here, and the save leads on', async () => {
+  const world = await noChart(), { member, account, meddle } = world; type(member); await at.pressBirth(member); gives(world, OTHERS, 'unavailable'); let births = 0;
+  meddle.on = (method, path) => { if (method !== 'GET' || path !== 'birth-input') return undefined; births += 1; if (births === 1) void member.read('birth', 'completion'); if (births === 2) gives(world, SAME); return undefined; };
+  await at.saveBirth(member); world.answers(); assert.deepEqual([page(member), text(member), holds(world), account.corrections], ['waiting', null, ['06:40:00', 'Portland'], 1]); assert.equal(births, 2);
+});
+test('the same before the sheet opens: other details were read, and the very same ones come while the page reads the number: step 5\'s button leads on, and no sheet opens', async () => {
+  for (const { begin, on: leads } of [{ begin: noChart, on: 'waiting' }, { begin: async () => { const world = await back(); becomes(world, 'unavailable'); world.member.note(world.member.getSeen().way.of, { at: 'birth' }); await front(world); return world; }, on: 'area' }]) {
+    const world = await begin(), { member, account, meddle } = world; type(member); gives(world, OTHERS, 'unavailable'); await front(world); assert.equal(page(member), 'birth'); const start = names(world).length;
+    meddle.on = (method, path) => { if (method === 'GET' && path === 'birth-input') gives(world, SAME); return undefined; };
+    void member.read('birth', 'completion'); await at.pressBirth(member); world.answers(); assert.deepEqual([page(member), text(member), member.getSeen().way.check, names(world).length, account.corrections], [leads, null, null, start, 1]);
+  }
+});
+test('somebody else signs in while the page reads the number: nothing of the press goes on with what is theirs', async () => {
+  const world = await noChart(), { member, meddle, client } = world; type(member); gives(world, OTHERS, 'unavailable'); await front(world); world.glow.settled('another@example.invalid'); let go = () => undefined as void; const until = new Promise<void>(resolve => { go = resolve; });
+  meddle.on = (method, path) => { if (method !== 'GET' || path !== 'profile/change-limits') return undefined; meddle.on = null; return async answer => { await until; return answer; }; };
+  const pressed = at.pressBirth(member); await quiet(); await client.account.signIn('another@example.invalid', 'another password'); await quiet(); at.edit(member, { time: '9:00 am' }); const theirs = structuredClone({ ...member.getSeen().way, of: null }); go(); await pressed; await quiet();
+  assert.equal(page(member), 'own'); assert.deepEqual({ ...member.getSeen().way, of: null }, theirs);
 });
 test('after an own save whose answer was lost, and that another phone has overtaken with the very same details, the next save leads on', async () => {
   const world = await on('birth'), { member, account } = world; type(member); await at.pressBirth(member); world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.saveBirth(member); assert.equal(text(member), OWN.unknown); world.answers();
