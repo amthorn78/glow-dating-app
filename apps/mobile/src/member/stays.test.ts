@@ -107,3 +107,11 @@ test('the waiting page holds nobody: it says that Glow could not check, and once
   meddle.on = () => 'never'; await at.askAgain(member); assert.deepEqual([page(member), text(member)], ['waiting', OWN.cannot_reach]); world.answers(); glow.work();
   await front(world); await quiet(); assert.deepEqual([page(member), member.getSeen().way.said], ['ready', null]);
 });
+test('"Change the date" closes under an error, since the app reads that the last correction is used: step 5 has the line, and it goes with the next press; "Back" to step 5 takes no line along', async () => {
+  for (const act of ['a press', '"Back"'] as const) {
+    const world = await on('area'), { member, account } = world; at.back(member); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 3, 1994' }); world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressNewDate(member); world.answers();
+    const said = text(member); assert.equal(page(member), 'change_date'); assert.ok(said!.startsWith(OWN.unknown)); if (act === '"Back"') { at.back(member); assert.deepEqual([page(member), text(member)], ['birth', null]); continue; }
+    account.corrections = 0; await member.read('limits'); assert.deepEqual([page(member), text(member)], ['birth', said]);
+    await member.refresh(); assert.equal(text(member), said, 'until the person acts'); await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['area', null]);
+  }
+});

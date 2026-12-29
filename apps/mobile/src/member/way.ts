@@ -215,11 +215,12 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
 /**
  * What the server's answers change of it, each time that something new is held. "Once" (D11): the page that says that
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
- * What was said of a press goes with its page (D5). Whatever the person does ends it first, so one that goes here has gone by itself: what it had named counts as shown no more, and is named again.
+ * What was said of a press goes with its page (D5). Whatever the person does ends it first, so one that goes here has gone by itself: what it had named counts as shown no more, and is named again. Where "Change the date" closes, step 5 says it.
  */
 export function follow(seen: Seen): Way {
-  const way = followed(seen), { said } = way;
-  if (!said || said.page === pageOf({ ...seen, way })) return way;
+  const way = followed(seen), { said } = way, page = pageOf({ ...seen, way });
+  if (!said || said.page === page) return way;
+  if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
   return { ...way, said: null, ...(said.was && { shown: Object.fromEntries(Object.entries({ ...way.shown, ...said.was }).filter(([, held]) => held !== null)) }) };
 }
 function followed(seen: Seen): Way {
