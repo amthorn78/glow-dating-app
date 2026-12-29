@@ -409,10 +409,10 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
-/** `birthNow`, of one date: details that are not `missing` are of the date that Glow holds. Where the app has them of another, one of the two is old, and both are read first. What cannot be read names nothing (D10). */
+/** `birthNow`, of one date. Details that are not `missing` are of the date that Glow holds: where the app has them of another, one of the two is old, and both are read first. Those that are `missing` are of an older date by nature, so that nothing here tells whether the date beside them is Glow's: both are always read. What cannot be read names nothing (D10). */
 async function holdsBirth(member: Member, of: object): Promise<string[]> {
   const { birth, age } = member.getSeen().held;
-  if (birth && birth.resolution !== 'missing' && birth.input.birth_date !== age?.birth_date) await ask(member, of, () => member.moved('birth', 'age'));
+  if (birth && (birth.resolution === 'missing' || birth.input.birth_date !== age?.birth_date)) await ask(member, of, () => member.moved('birth', 'age'));
   return birthNow(member.getSeen().held);
 }
 /**

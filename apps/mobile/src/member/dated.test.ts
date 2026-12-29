@@ -65,3 +65,27 @@ test('only the date is in doubt, and it has moved on with other details since: b
   await at.saveBirth(member); assert.deepEqual([page(member), text(member), member.doubts('birth'), member.doubts('age')], ['area', null, false, true]); world.answers(); moves(world); at.back(member);
   await at.pressBirth(member); assert.equal(text(member), `${OWN.changed} ${holdsNow(HELD)}`);
 });
+
+// -- C8: details that Glow asks for once more are of an older date by nature ------------------------
+
+/** Somebody new, whose sheet is open: the other phone gives the first details and then changes the date, and the app comes back to the front, where the age state alone cannot be read. */
+const older = async () => {
+  const world = await on('birth'), { member, account, glow, meddle, client } = world; type(member); await at.pressBirth(member);
+  account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: 1, resolution: 'missing', input: { birth_date: '1994-03-02', local_time: '11:11:00', time_precision: 'known', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } };
+  account.corrections -= 1; account.age = { version: account.age.version + 1, birth_date: '1994-03-05' }; account.recompute(glow.catalog);
+  meddle.on = (method, path) => method === 'GET' && path === 'eligibility/adult' ? 'never' : undefined; client.account.away(); await client.account.front();
+  const { held, way } = member.getSeen(); assert.deepEqual([page(member), held.birth?.resolution, held.age?.birth_date, way.check?.birth_date], ['birth', 'missing', '1994-03-02', '1994-03-02']); return { ...world, start: names(world).length };
+};
+test('C8, 10. somebody new: the app has the `missing` details and the older date; "Save birth details" reads both, and names the date that Glow holds; the next sheet asks on it, and its save goes through', async () => {
+  const world = await older(), { member, account, start } = world; world.answers(); await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member), member.getSeen().way.check, names(world).length], ['birth', `${OWN.changed} ${holdsNow(HELD)}`, null, start]);
+  await at.pressBirth(member); assert.equal(member.getSeen().way.check?.birth_date, '1994-03-05');
+  await at.saveBirth(member); assert.deepEqual([text(member), account.birth!.input.birth_date, account.birth!.input.local_time, names(world).length], [null, '1994-03-05', '06:40:00', start + 1]);
+});
+test('C8, 11. the same, and the age state cannot be read in the press either: something changed, and nothing is named; the next presses read it, name it, and then open the sheet', async () => {
+  const world = await older(), { member, start } = world; await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member), member.getSeen().held.age, member.getSeen().way.check, names(world).length], ['birth', OWN.changed, undefined, null, start]); world.answers();
+  await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([text(member), member.getSeen().way.check, member.getSeen().held.age?.birth_date], [null, null, '1994-03-05']);
+  await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([text(member), member.getSeen().way.check], [`${OWN.changed} ${holdsNow(HELD)}`, null]);
+  await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([text(member), member.getSeen().way.check?.birth_date, names(world).length], [null, '1994-03-05', start]);
+});
