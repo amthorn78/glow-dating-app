@@ -1,4 +1,4 @@
-# Current handoff — App Manager 19 (29 December 2026; the review of C8 and C9 is with Nathan)
+# Current handoff — App Manager 19 (29 December 2026; AC2-B is reviewed, and PR80 merges once its last run has passed)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,11 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 19 | Nathan, then the review's session | [Its prompt](../ephemeral/2026-12-29-ac2-b-c9-review-prompt.md), and then its report | Ask Nathan: a review pushes nothing |
+| App Manager 19 | GitHub | The run on PR80's last head, and Codex's answer | The manager looks itself, and merges |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C1 to C9 are in. **Now:** the review of C8 and C9. **Then:** the merge, on CD7's terms. Before AC2-C's prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C1 to C9 are in, and their last review approves with nits. **Now:** the merge, on CD7's terms. **Then:** AC2-C. Before its prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **Manager records:** PF02 is at revision 1.10. After the merge: AM19-12's to AM19-14's words in R54. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
 
