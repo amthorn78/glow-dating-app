@@ -106,12 +106,12 @@ export function open(member: Member, at: 'change_date' | 'time_help'): void { co
  * says something, because of what is held, that is read again. What is to be said if it could not be read, or if Glow holds something
  * else than it did and than is asked for; null where the press can go by what is held now. With nothing in doubt nothing is asked.
  */
-async function unsettled(member: Member, view: StepView, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[]): Promise<Named | null> {
+async function unsettled(member: Member, view: StepView, things: readonly Thing[], stands: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[], holds: () => readonly string[] | Promise<readonly string[]>): Promise<Named | null> {
   if (!member.doubts(...things)) return none;
   const { held, way: { of } } = member.getSeen(), was = stands(held);
   if (!await sure(member, of, ...things)) return wrong(OWN.unread);
   const same = (one: unknown, two: unknown) => JSON.stringify(one ?? null) === JSON.stringify(two ?? null);
-  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : named(member, view, wrong(`${OWN.changed}${nowHolds(holds())}`));
+  return stands(member.getSeen().held).every(([now, asked], at) => same(now, was[at]![0]) || same(now, asked)) ? none : named(member, view, wrong(`${OWN.changed}${nowHolds(await holds())}`));
 }
 const nowHolds = (held: readonly string[]): string => held.length > 0 ? ` ${OWN.now_holds(held.join(', '))}` : '';
 /** The labels of these choices, also of one that is no longer offered. */
@@ -408,6 +408,12 @@ function sameBirth(seen: Pick<SeenState, 'held' | 'way'>): boolean {
 }
 /** The three as Glow holds them, in words. */
 const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && age?.birth_date ? [OWN.together(sayDate(age.birth_date), sayTime(birth.input.local_time), birth.input.time_precision === 'approximate', birth.input.place_label).slice(0, -1)] : [];
+/** `birthNow`, of one date: details that are not `missing` are of the date that Glow holds, so where the ones read are of another, the app's is old and is read first. One that cannot be read names nothing (D10). */
+async function holdsBirth(member: Member, of: object): Promise<string[]> {
+  const { birth, age } = member.getSeen().held;
+  if (birth && birth.resolution !== 'missing' && birth.input.birth_date !== age?.birth_date) await ask(member, of, () => member.moved('age'));
+  return birthNow(member.getSeen().held);
+}
 /**
  * Newer details count as a newer choice (D10): the page says what Glow holds now, and reads the number of corrections again, since the other
  * phone can have used one. A number that cannot be read is not known any more, and holds back nothing. What the sheet asked for stands typed
@@ -415,7 +421,7 @@ const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && 
  */
 async function newerBirth(member: Member, of: object, words: string = OWN.changed): Promise<Named> {
   await ask(member, of, () => member.moved('limits'));
-  const { held, way: { check, typed } } = member.getSeen(), now = birthNow(held), changed = wrong(`${words}${nowHolds(now)}`), said = now.length > 0 ? named(member, 'birth', changed) : changed;
+  const now = await holdsBirth(member, of), { way: { check, typed } } = member.getSeen(), changed = wrong(`${words}${nowHolds(now)}`), said = now.length > 0 ? named(member, 'birth', changed) : changed;
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }
@@ -425,7 +431,7 @@ async function confirm(member: Member, before: SeenState): Promise<Named | null>
   const { of } = before.way;
   // The closed form, and details that stand as they are held, lead on without a save.
   if (birthClosed(before.held) || sameBirth(before)) {
-    const said = await unsettled(member, 'birth', ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => birthNow(member.getSeen().held));
+    const said = await unsettled(member, 'birth', ['birth', 'age'], ({ birth, age }) => [[birth?.input, before.held.birth?.input], [age?.birth_date, before.held.age?.birth_date]], () => holdsBirth(member, of));
     if (said) return said;
   }
   const seen = member.getSeen(), { held } = seen, { age, birth } = held, { time, precision, place } = chosenBirth(seen), read = readTime(time), label = place.normalize('NFC').trim();
