@@ -158,3 +158,29 @@ if len(sys.argv)>2:
     r=json.load(open(sys.argv[2]))["text"]; rows=re.findall(r"^\| (OD-\d+) \|",r,re.M); repo=re.findall(r"^\| (OD-\d+) \|",open("docs/continuity/owner-directions.md").read(),re.M)
     print("REGISTER",len(rows),len(repo),rows==repo)
 ```
+
+## Prune an item's prompts at its merge
+
+The manager workflow, step 7. It deletes the ephemeral files whose own deletion condition names the merge, and pins every link to them at the merge commit. Save it outside the checkout, set the first two lines, and run it at the repository's root with `python3 -I`; then the records check above, which shows a link that was missed. A file whose condition it does not find is named and kept, and is read by hand.
+
+```python
+MERGE = "<the full SHA of the merge commit>"
+CONDITION = r"prune after (AC2-B's pull request merges|(PR|pull request )80 merges)"
+import glob, os, re, subprocess
+
+gone = []
+for path in sorted(glob.glob("docs/ephemeral/20*.md")):
+    header = open(path).read().split("\n---\n")[0]
+    if re.search(CONDITION, header):
+        gone.append(os.path.basename(path))
+print(len(gone), *gone, sep="\n")
+subprocess.run(["git", "rm", "-q", *("docs/ephemeral/" + name for name in gone)], check=True)
+link = re.compile(r"\]\((?:\.\./)*(?:docs/)?(?:ephemeral/)?(" + "|".join(map(re.escape, gone)) + r")(#[^)]*)?\)")
+for path in subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True, check=True).stdout.split("\n"):
+    if path and os.path.exists(path):
+        text = open(path).read()
+        new, count = link.subn(lambda m: f"](https://github.com/amthorn78/glow-dating-app/blob/{MERGE}/docs/ephemeral/{m[1]}{m[2] or ''})", text)
+        if count:
+            open(path, "w").write(new)
+            print(count, path)
+```
