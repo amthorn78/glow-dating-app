@@ -409,8 +409,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-05 | 28 Dec 2026 | process | DM-142's relay message asked the Dev Manager to merge the manager branch into `claude/dev-manager`. The charter has it the other way: that branch only adds report files, and the manager merges it. Breaks PF02-R31, a repeat | The Dev Manager, who did not do it (DM-142) |
 | AM19-06 | 28 Dec 2026 | accuracy | DM-142 says that all of its rows come out right on the manager's trial. Row e rested on a case of build 2's in which another phone's save leaves step 4 open. The server ends the step there, so the person was still led past their choice. And nobody who had gone back had tried the trial. Breaks PF02-R54, a repeat | The Dev Manager, in DM-142 (CC3, CC4) |
 | AM19-07 | 28 Dec 2026 | execution | `c069b79` was pushed with the handoff at 5,007 bytes. The count was printed by the same command that committed, so nothing stopped on it. Breaks PF02-R07, a repeat. No effect: the next commit, minutes later, cut it | The manager, on reading the output |
+| AM19-08 | 28 Dec 2026 | accuracy | C5's prompt gives AC2-C "where somebody is led who had gone back when a new consent text came, **and had typed nothing**". The last four words are the manager's: DM-142 (CC5) has everybody who had gone back. So whoever had typed something without a press belonged to nobody, and is still led past it. Breaks PF02-R26, a repeat | C5's session, which reported the gap; the manager found where it came from |
 
 ## App Manager 19
+
+### AM19-08 — An item narrowed on its way into a prompt (accuracy)
+
+- **What happened:** CC5 gives AC2-C everybody who had gone back when a new consent text came. The manager wrote it into C5's prompt with "and had typed nothing", to keep it apart from C5's own rule, and did not see that a third group stands between the two: whoever typed something that no press had saved.
+- **Caught by:** C5's session, whose report says that these belong to nobody. The manager held the prompt beside CC5, and found the sheet of step 5 as one case more.
+- **Effect:** no fault that was not there before. The case waits for DM-143, and not for C5's own review.
+- **Correction:** DM-143 asks for the item's words, with what is typed in them.
+- **Prevention:** PF02-R26 stands: an item that goes from a report into a prompt keeps the report's words, and a limit that the manager adds is marked "(this prompt)", as its other additions are.
 
 ### AM19-06 — A session's case taken for what the server does (accuracy)
 
