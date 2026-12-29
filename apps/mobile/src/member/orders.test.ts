@@ -6,7 +6,7 @@ import { EVENTS, order, PEOPLE } from './orders.ts';
 const [types, button, , others, same, reads, newText, , , never, , date] = EVENTS, [first, back, noChart] = PEOPLE;
 for (const [who, events, ends] of [
   [first, [types, same, button, button], 'area'], [noChart, [types, button, same, reads], 'waiting'], [back, [types, newText, reads, button], 'birth'],
-  [noChart, [button, never, button], 'birth'], [back, [types, button, others, button], 'birth'], [noChart, [date, button, others, reads, button], 'birth'],
+  [noChart, [button, never, button], 'birth(: .*)?'], [back, [types, button, others, button], 'birth(: .*)?'], [noChart, [date, button, others, reads, button], 'birth(: .*)?'],
 ] as const) test(`${who}: ${events.join('; ')}. They stand where they belong, and none of the script's faults is met`, async () => {
-  const { met, can, trail } = await order(who, events); assert.deepEqual([met, can.length, trail.length], [[], events.length, events.length], trail.join('\n')); assert.match(trail.at(-1)!, new RegExp(`: ${ends}(: .*)?$`));
+  const { met, can, trail } = await order(who, events); assert.deepEqual([met, can.length, trail.length], [[], events.length, events.length], trail.join('\n')); assert.match(trail.at(-1)!, new RegExp(`: ${ends}$`));
 });
