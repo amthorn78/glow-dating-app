@@ -183,6 +183,10 @@ test('whoever went back to a page goes on one page at a time, also after an erro
     for (const next of ['private_questions', 'whom_to_meet', 'birth', 'area', 'photo'] as const) { await PRESS[page(member) as Step](member); assert.deepEqual([page(member), text(member)], [next, null], `${errors}`); }
   }
 });
+test('the same at step 5, where the save goes out from the open sheet', async () => {
+  const world = await backAt('birth'), { member } = world; at.edit(member, { time: '6:40 am' }); world.meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.birth(member); assert.equal(text(member), OWN.unknown); world.answers();
+  for (const next of ['area', 'photo'] as const) { await PRESS[page(member) as Step](member); assert.deepEqual([page(member), text(member)], [next, null]); }
+});
 test('a line has gone with its page, and by then Glow holds again what stood there before that: the line was the last word that the person had, so that is named too', async () => {
   const world = await backAt('area'), { member, account } = world, lives = (area: string) => { account.area = area; account.profile!.version += 1; }; at.edit(member, { area: '10180' }); lives('10100'); await PRESS.area(member); assert.equal(text(member), `${OWN.changed} ${holdsNow('Area 10100')}`);
   lives(AREA); newText(world); await front(world); await member.read('area'); await agree(world); assert.equal(page(member), 'area'); await PRESS.area(member); assert.deepEqual([page(member), text(member), account.area], ['area', `${OWN.changed} ${holdsNow(`Area ${AREA}`)}`, AREA]);
