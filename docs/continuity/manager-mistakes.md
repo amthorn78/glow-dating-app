@@ -410,8 +410,24 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-06 | 28 Dec 2026 | accuracy | DM-142 says that all of its rows come out right on the manager's trial. Row e rested on a case of build 2's in which another phone's save leaves step 4 open. The server ends the step there, so the person was still led past their choice. And nobody who had gone back had tried the trial. Breaks PF02-R54, a repeat | The Dev Manager, in DM-142 (CC3, CC4) |
 | AM19-07 | 28 Dec 2026 | execution | `c069b79` was pushed with the handoff at 5,007 bytes. The count was printed by the same command that committed, so nothing stopped on it. Breaks PF02-R07, a repeat. No effect: the next commit, minutes later, cut it | The manager, on reading the output |
 | AM19-08 | 28 Dec 2026 | accuracy | C5's prompt gives AC2-C "where somebody is led who had gone back when a new consent text came, **and had typed nothing**". The last four words are the manager's: DM-142 (CC5) has everybody who had gone back. So whoever had typed something without a press belonged to nobody, and is still led past it. Breaks PF02-R26, a repeat | C5's session, which reported the gap; the manager found where it came from |
+| AM19-09 | 29 Dec 2026 | accuracy | The verification of C5 passed over two of its faults: where another phone has given the very same birth details, the save stops, and the open sheet names a cost that there is not. Each new stop was tried with other details alone. Breaks PF02-R54, a repeat | The Dev Manager, in DM-143 (CD2), by every order of a few events |
+| AM19-10 | 29 Dec 2026 | accuracy | DM-143 proposed a sentence for the charter as new, and said that without it each repeat of a rule needs one more consultation before pull request 80 merges. PF02-R69 has had that rule since DM-112. Breaks PF02-R51, a repeat | The Dev Manager, in DM-143 (CD6) |
 
 ## App Manager 19
+
+### AM19-10 — A rule proposed that stood already (accuracy)
+
+- **What happened:** the manager had met the question of a place that is folded in after the last read, and wrote a sentence for the charter. It did not search PF02 for the thing itself, and R69 says it: such an entry is folded in at once, and the next read confirms it.
+- **Caught by:** the Dev Manager.
+- **Effect:** none on the work. Nathan carried a question that was answered already, and the message to him gave it as one of the three that matter most.
+- **Prevention:** PF02-R51 stands: "new" is said only after a search of the repository for the thing itself.
+
+### AM19-09 — A new stop, tried only with what it is for (accuracy)
+
+- **What happened:** C5 names newer birth details before anything goes over them. The manager tried that with other details, in five ways, and by walks that look for a needless stop only where there is one phone. That the other phone gives what stands typed here was tried by nobody.
+- **Caught by:** the Dev Manager, who ran every order of five events at step 5 for three people. A and B came at once, 122 and 217 times.
+- **Effect:** a sixth correction, before the review and not after it.
+- **Prevention:** PF02-R54 stands: each stop that a correction brings is tried where nothing is to be stopped, too. For C6 the manager runs every order of a few events beside its walks.
 
 ### AM19-08 — An item narrowed on its way into a prompt (accuracy)
 
