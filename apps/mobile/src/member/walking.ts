@@ -10,9 +10,9 @@ import { pageOf, type View } from './way.ts';
 
 /** The world of the store's tests. `on` hears of each request to Glow's own routes before it goes, by its method and its path, and can say what becomes of it, or have another phone act first. */
 export function meddledWorld() {
-  const world = memberWorld(), real = world.server.fetch, meddle = { on: null as ((method: string, path: string) => Upset | void) | null };
+  const world = memberWorld(), real = world.server.fetch, meddle = { on: null as ((method: string, path: string, body?: string) => Upset | void) | null };
   Object.assign(world.server, { fetch: async (url: string, init: RequestInit) => {
-    const { pathname } = new URL(url), upset = pathname.startsWith('/api/') ? meddle.on?.(init.method!, pathname.replace('/api/v1/', '')) : undefined;
+    const { pathname } = new URL(url), upset = pathname.startsWith('/api/') ? meddle.on?.(init.method!, pathname.replace('/api/v1/', ''), init.body as string | undefined) : undefined;
     if (upset) world.server.upset(pathname, upset);
     return real(url, init);
   } });

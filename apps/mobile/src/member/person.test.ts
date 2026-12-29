@@ -7,10 +7,11 @@ import type { Change } from './change.ts';
 import { OWN, WORDS } from './copy.ts';
 import { ROMANCE } from './held.ts';
 import { Member as Store, type PageMember, type Saves } from './member.ts';
+import * as own from './own.ts';
 import * as at from './press.ts';
 import { memberWorld, quiet, type Account } from './testing.ts';
 import { backTo, meddledWorld, on, page, text, type World as Pages } from './walking.ts';
-import { newWay } from './way.ts';
+import { newWay, type View } from './way.ts';
 
 /**
  * A request belongs to the person at the press, and to nobody else (DM-136, P1). Two answers are held back: the one
@@ -97,7 +98,7 @@ const WAITING: Record<string, Waiting> = {
   } },
 };
 /** The first person at home, on a page that hangs from their own. */
-const athome = async (view: 'your_consent' | 'photos' | null, second = false) => {
+const athome = async (view: View | null, second = false) => {
   const world = await on('photo', { world: meddledWorld() }), { member, glow } = world; await at.addPhoto(member, syntheticSelection()); await at.pressPhoto(member); if (second) await at.addPhoto(member, { ...syntheticSelection(), selectionId: 'two' }); glow.work(); await member.refresh(); at.goHome(member);
   if (view) { at.openPage(member, view); await member.read(...at.SHOWS[view]!); } return world;
 };
@@ -106,6 +107,9 @@ const OWN_PRESSES: Record<string, Waiting> = {
   'the consent given again, after a lost answer': { hold: 'v1/consent', press: at.pressGive, begin: async () => { const world = await athome('your_consent'), { member } = world; await at.pressWithdraw(member); at.openPage(member, 'your_consent'); at.tick(member); world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressGive(member); assert.equal(text(member), WORDS.saved_unknown); world.answers(); return world; } },
   'a photo that shows, removed beside another one': { hold: 'api/v1/media', press: member => at.askToRemove(member, member.getSeen().held.photos!.items[0]!.asset_id), begin: () => athome('photos', true) },
   'a pause': { hold: 'profile/visibility', press: at.pressPause, begin: () => athome(null) },
+  'an answer with own words, after a lost answer': { hold: 'profile/fields', press: own.pressField, begin: async () => { const world = await athome('field_gender'), { member } = world; at.edit(member, { gender: ['man'], words: 'my words', shows: true }); world.lose('profile/fields'); await own.pressField(member); assert.equal(text(member), OWN.unknown); world.answers(); return world; } },
+  'whom they see by gender': { hold: 'profile/preferences', press: own.pressSet, begin: async () => { const world = await athome('see_gender'); own.chooseSet(world.member, 'man'); return world; } },
+  'the consent for the two private fields, taken back': { hold: 'consent/sensitive', press: own.pressWithdrawPrivate, begin: async () => { const world = await athome('field_orientation'); at.openSheet(world.member, 'withdraw_private'); return world; } },
 };
 /** The same, as far as step 5. */
 function atStep5(glow: Pages['glow']): Account { const second = atThatPage(glow); second.fields.looking_for!.value_ids = ['friendship']; Object.assign(second.preferences, { saved: true, version: 2 }); return second; }

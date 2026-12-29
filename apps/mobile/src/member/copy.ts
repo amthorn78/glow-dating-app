@@ -70,6 +70,14 @@ export const WORDS = {
   consent_asked: 'Glow has not answered yet. Checking whether it has your consent.', consent_unknown: 'Glow cannot tell yet whether it has your consent. Check again when you are connected.',
   // -- photos
   photos: 'Your photos.', choose_another: 'You can choose another.', removing: 'Removing', remove_only: 'Remove your only shown photo?', remove_only_text: 'Your profile stops showing, and nobody can send new messages in your conversations, until another photo is approved.', keep_photo: 'Keep photo', photo_still: 'That did not save. Your photo is still here. Try again.', loading_photos: 'Loading your photos.', photos_not_loaded: 'Your photos could not load. Nothing changed. Try again.',
+  // -- the profile, field by field
+  profile: 'Your profile.', few_words: 'A few words about you', not_added: 'Not added', looking: 'Looking for', home_area: 'Home area', birth_details: 'Birth details', never_shown: 'Private. Never shown.', private_gone: 'Your consent is taken back. Glow removed your two private answers.',
+  gender_title: 'Gender.', orientation_title: 'Sexual orientation.', own_words: 'In your own words', own_words_hint: 'Up to 40 characters. You can leave this empty.', show: 'Show on your profile', show_off: 'Off. Others do not see this answer.', show_on: 'On. People who see your profile see this answer.', your_gender: 'Your gender', save_gender: 'Save gender', save_answer: 'Save answer',
+  looking_title: 'What you are\nlooking for.', looking_text: 'These show on your profile. They change who can see you. They also change who you see, unless you set that yourself.', comes_first: 'Comes first', finer: 'About the relationship you want', finer_text: 'Choose any that fit, or none.', save_choices: 'Save choices', keep_one: 'Nothing is chosen. Keep at least one.',
+  withdraw_private: 'Glow removes your sexual orientation, your own words for it and your relationship status. If you chose to see only some answers to these, you see everyone again. People who chose that will no longer see you. If you answer again, it counts as a change.',
+  no_change_until: (field: string, time: string) => `You have no change left for ${field} until ${time}. You could not answer it again before then.`, nothing_removed: 'That did not save. Nothing was removed. Try again.',
+  // -- the page that offers the rest
+  ready_text: 'Others can see it now. Add more if you like, now or later.', words_show: 'They show on your profile.', another_kind: 'Another kind of connection', another_kind_text: 'A second answer to what you are looking for.', the_relationship: 'The relationship you want', the_relationship_text: 'Long-term, short-term, casual or still figuring it out.', two_questions: 'Two private questions', two_questions_text: 'Sexual orientation and relationship status.', distance: 'Distance', distance_text: 'How far away the people you see can be.', added: 'Added',
   // -- what is missing: whether the profile shows, what it is and why, and when a paused one can be resumed
   not_shown: 'Your profile is not shown.', is_paused: 'Your profile is paused.', resume_when: 'You can resume when nothing is missing.', these_missing: 'These things are missing.', add_a_photo: 'Add a photo',
   age_ended: 'A date under 18 ended the age check. Glow needs your birth date again, and then your birth time and place. The date uses a correction.', age_over: 'A date under 18 ended the age check. Glow cannot take another date here, because you have used your correction. Glow support can help with this.',
@@ -85,9 +93,9 @@ export const WORDS = {
 const SETS: Readonly<Record<Field, string>> = { gender: 'gender', orientation: 'sexual orientation', looking_for: 'what people look for', relationship_status: 'relationship status' };
 /** One whole sentence for each reason that a set stands in the way of a save (the copy drafts, section 10). */
 const IN_THE_WAY = {
-  not_narrowable: (field: string) => `Glow no longer offers a choice of who you see by ${field}. Your genders cannot be saved until you end that choice.`,
-  retired_value: (field: string) => `Part of your choice of who you see by ${field} is no longer offered. Your genders cannot be saved until you end that choice.`,
-  consent: (field: string) => `The consent text for ${field} has changed. Your genders cannot be saved until you agree to the new text, or end your choice of who you see by it.`,
+  not_narrowable: (field: string, saves: string) => `Glow no longer offers a choice of who you see by ${field}. ${saves} cannot be saved until you end that choice.`,
+  retired_value: (field: string, saves: string) => `Part of your choice of who you see by ${field} is no longer offered. ${saves} cannot be saved until you end that choice.`,
+  consent: (field: string, saves: string) => `The consent text for ${field} has changed. ${saves} cannot be saved until you agree to the new text, or end your choice of who you see by it.`,
 } as const;
 export const OWN = {
   loading: 'Loading this page.', not_loaded: 'This page could not load. Nothing was lost. Try again.', opening: 'Opening Glow.', not_read: 'That did not load.',
@@ -119,9 +127,10 @@ export const OWN = {
   genders_both_ways: 'Your genders work both ways. People outside them do not see you either. Your ages set only who you see.', ages_one_way: 'Your ages set only who you see.',
   genders_off: 'Glow does not offer a choice of genders any more, so this page now saves Everyone. Check it, then press Continue.',
   ages_wrong: 'Those ages do not fit. Use ages from 18 to 150, with the lower one first.',
-  in_the_way: (field: Field, why: 'not_narrowable' | 'retired_value' | 'consent') => IN_THE_WAY[why](SETS[field]),
+  /** `saves` is the set that the page is about: the approved sentences speak of the genders. */
+  in_the_way: (field: Field, why: 'not_narrowable' | 'retired_value' | 'consent', saves: Field = 'gender') => IN_THE_WAY[why](SETS[field], saves === 'gender' ? 'Your genders' : 'This choice'),
   held_ages: (from: number, to: number | null) => to === null ? `ages from ${from}` : `ages from ${from} to ${to}`, held_set: (field: Field, choices: string) => `who you see by ${SETS[field]}, ${choices}`,
-  back_to_everyone: 'End this choice', put_back: (field: Field) => `Your choice of who you see by ${SETS[field]} ends when you press Continue.`, read_text: 'Read the new text',
+  back_to_everyone: 'End this choice', put_back: (field: Field, button: string = WORDS.go_on) => `Your choice of who you see by ${SETS[field]} ends when you press ${button}.`, read_text: 'Read the new text',
   // -- step 5
   says_time: (time: string) => `That is ${time}. Check it before you go on.`, time_unclear: 'Glow cannot read that as a time. Write the hour and the minutes, with AM or PM.', place_missing: 'The place is missing. Enter the city or town where you were born.', place_long: 'That place is too long. Use up to 200 characters.',
   together: (date: string, time: string, about: boolean, place: string) => `${date}, ${about ? 'about' : 'at'} ${time}, in ${place}.`,
@@ -140,7 +149,12 @@ export const OWN = {
   remove_nth: (n: number) => `Remove photo ${n}`, again_nth: (n: number) => `Try photo ${n} again`,
   // -- while Glow checks, and after
   cannot_reach: 'Glow cannot be reached right now. Nothing was lost. Check your connection, then check again.', another_check: 'One more check',
-  ready_text: 'Others can see it now.', unsaid: 'Glow cannot tell yet whether others can see your profile.', not_saved: 'That did not save. Try again.', not_now: 'Glow could not finish that just now. Wait a few minutes, then try again.',
+  // -- the profile, and whom they want to see
+  name_title: 'Your name.', words_title: 'A few words\nabout you.', words_hint: 'Up to 500 characters. You can leave this empty.', words_long: 'That is too long. Use up to 500 characters.', own_words_long: 'Those words are too long. Use up to 40 characters.', status_title: 'Relationship status.', save_name: 'Save name', save_words: 'Save words', always_shown: 'Always shown.', is_shown: 'Shown.', is_not_shown: 'Not shown.',
+  answer_first: 'No answer is chosen yet. Choose one, and your own words and the switch go with it.', words_still_show: 'Your own words still show while the switch is on.', looking_text_alone: 'These show on your profile.', no_change_now: 'That did not save, because you have no change left for now.', changes_unknown: 'Glow cannot tell right now whether you have a change left. A change may be the last one for now.',
+  private_consent_text: 'Glow needs your consent before you can answer sexual orientation or relationship status, or choose who you see by them.', holds_words: (words: string) => `your own words, ${words}`, holds_shown: 'shown on your profile', holds_not_shown: 'not shown on your profile', holds_no_words: 'no words',
+  preferences: 'Preferences.', by_looking: 'What people look for', by: { gender: 'Genders.', orientation: 'Sexual orientation.', looking_for: 'What people\nlook for.', relationship_status: 'Relationship status.' }, ages_title: 'Ages.', distance_title: 'Distance.', goes_together: 'If you choose exactly what you are looking for yourself, the two go together from then on.', only_everyone: 'Glow no longer offers this choice, so this page now saves Everyone.', nobody_chosen: 'Nothing is chosen yet. Choose one, or Everyone.',
+  unsaid: 'Glow cannot tell yet whether others can see your profile.', not_saved: 'That did not save. Try again.', not_now: 'Glow could not finish that just now. Wait a few minutes, then try again.',
   again_unless: 'If you agree again, Glow shows your profile when nothing else is missing, unless it is paused.', text_not_loaded: 'The text could not load. You can take back your consent all the same, or try again.',
   consent_needed: 'Glow can only show your profile with your consent.', not_given: 'It is not given yet.', birth_none: 'Your birth time and place are missing.', one_more: 'one more thing', closed: 'Not right now.', closed_text: 'This account cannot be used now.',
 } as const;

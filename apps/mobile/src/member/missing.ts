@@ -41,7 +41,7 @@ export function whatIsMissing(where: Where, held: Held): Missing | null {
   const who = !told || where.shown === 'shown' ? '' : `${paused ? WORDS.is_paused : WORDS.not_shown} `, date = lacks('adult_check'), moved = ASKS_AGAIN.includes(held.birth?.resolution ?? 'missing');
   const things: One[] = [
     ...(lacks('consent') ? [theConsent(held, paused, told)] : []), ...(date ? [theDate(held)] : lacks('chart') && moved ? [theBirth(held)] : []),
-    ...(lacks('profile_fields') || lacks('area') ? [{ item: { thing: 'answer', label: WORDS.your_profile, reason: WORDS.one_missing, opens: PROFILE }, text: WORDS.answer_missing, button: PROFILE && WORDS.open_profile } as const] : []),
+    ...(lacks('profile_fields') || lacks('area') ? [{ item: { thing: 'answer', label: WORDS.your_profile, reason: WORDS.one_missing, opens: PROFILE }, text: WORDS.answer_missing, button: WORDS.open_profile } as const] : []),
     ...(lacks('photo') ? [thePhoto(held)] : []),
   ];
   const works = glows.filter(thing => !(thing === 'chart' && date)), checks: Item[] = works.map(thing => ({ thing: 'checking', label: thing === 'chart' ? WORDS.your_birth : thing === 'photo' ? WORDS.your_photo : OWN.another_check, reason: WORDS.being_checked, opens: null, checking: true }));
@@ -61,7 +61,7 @@ export function whatIsMissing(where: Where, held: Held): Missing | null {
 /** Whether others see the profile, by `where.shown` alone: `visibility` keeps the old word while that is `unsaid` (D3). */
 export const whoSees = (where: Where | null): string => !where || where.shown === 'unsaid' ? OWN.unsaid : where.shown === 'shown' ? WORDS.shown : where.visibility === 'paused' ? WORDS.paused : WORDS.not_shown;
 /** The page of the profile by its fields. */
-const PROFILE: View | null = null;
+const PROFILE: View = 'profile';
 
 export type OwnPage = Readonly<{
   /** A short line with a mark: who sees the profile, or what is being done. */

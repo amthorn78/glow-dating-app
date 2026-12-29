@@ -99,13 +99,21 @@ export function Choice({ label, selected, onPress, disabled = false, edged = fal
 }
 
 /** One thing that is on or off. The spoken label may be shorter than the text beside the mark. */
-export function Checkbox({ text, label = text, checked, onPress, disabled = false, edged = false, testID }: {
-  text: string; label?: string; checked: boolean; onPress: () => void; disabled?: boolean; edged?: boolean; testID?: string;
+export function Checkbox({ text, line, label = line ? `${text}: ${line}` : text, checked, onPress, disabled = false, edged = false, testID }: {
+  text: string; /** Under the text, for what this one means beside the others. */ line?: string; label?: string; checked: boolean; onPress: () => void; disabled?: boolean; edged?: boolean; testID?: string;
 }) {
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }} aria-checked={checked}
     testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, checked && styles.choiceSelected, edged && styles.edged, edged && checked && styles.edgedOn]}>
     <View style={[styles.mark, styles.box, checked && styles.markOn, checked && styles.boxOn]} aria-hidden>{checked && <Tick />}</View>
-    <Text style={edged ? styles.edgedText : styles.choiceText}>{text}</Text>
+    {line ? <View style={styles.flex}><Text style={styles.fieldLabel}>{text}</Text><Text style={styles.small}>{line}</Text></View> : <Text style={edged ? styles.edgedText : styles.choiceText}>{text}</Text>}
+  </Pressable>;
+}
+
+/** On or off, with a line that says what the present position means (interface standard, 6.1). */
+export function Switch({ label, line, on, onPress, disabled = false, testID }: { label: string; line: string; on: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
+  return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={line} accessibilityState={{ checked: on, disabled }} aria-checked={on} testID={testID} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.notice, styles.switchRow, disabled && styles.disabled, pressed && styles.pressed]}>
+    <View style={styles.switchWords}><Text style={styles.fieldLabel}>{label}</Text><Text style={styles.small}>{line}</Text></View>
+    <View style={[styles.track, on && styles.trackOn]} aria-hidden><View style={[styles.knob, on && styles.knobOn]} /></View>
   </Pressable>;
 }
 
@@ -234,6 +242,12 @@ export const styles = StyleSheet.create({
   edgedOn: { padding: space[3] - border.focus, paddingRight: space[2] - border.focus, borderWidth: border.focus, borderColor: color.text.primary, backgroundColor: color.bg.raised },
   // A word that is wider than the choice breaks inside it, and does not leave it.
   edgedText: { ...type.label, color: color.text.primary, flex: 1, minWidth: 0 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  switchWords: { flex: 1, minWidth: 0, gap: space[1] },
+  track: { width: size.touchMin, height: space[8] - space[1], padding: space[1], borderRadius: radius.pill, borderWidth: border.width, borderColor: color.line.control, backgroundColor: color.bg.raised, justifyContent: 'center' },
+  trackOn: { backgroundColor: color.action.primary.bg, borderColor: color.action.primary.bg },
+  knob: { width: space[5], height: space[5], borderRadius: radius.pill, backgroundColor: color.text.secondary },
+  knobOn: { alignSelf: 'flex-end', backgroundColor: color.action.primary.text },
   behind: { flex: 1, justifyContent: 'flex-end' },
   dimmed: { backgroundColor: color.bg.base, opacity: opacity.pressed },
   sheet: { maxHeight: '100%', width: '100%', maxWidth: size.contentMax, alignSelf: 'center', backgroundColor: color.bg.raised, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },

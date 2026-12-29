@@ -13,10 +13,12 @@ import { OWN, WORDS } from './copy';
 import { ALL, privateConsentHolds, type PRIVATE_FIELDS } from './held';
 import type { PageMember as Member, SeenState } from './member';
 import { ownPage } from './missing';
+import { offers } from './own';
+import { Answers, OWN_PAGES, TakeBack, useRead } from './own-screens';
 import { at, ConsentText, Entrance, Entry, Fact, Go, Group, Line, MemberPage, Notice, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
-import { askedPrivately, before, emptied, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
+import { askedPrivately, before, emptied, inside, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
 import { STEPS } from './where';
 
 /**
@@ -32,21 +34,11 @@ export function MemberScreen({ kept, signOut }: Frame) {
   return <Shown key={page} member={member} seen={seen} frame={{ kept, signOut }} />;
 }
 
-/** A page reads what it shows before it shows it. False until that has come, or has failed. */
-function useRead(member: Member, page: PageName): boolean {
-  const [read, setRead] = useState(false);
-  useEffect(() => {
-    let here = true;
-    void member.read(...(press.SHOWS[page] ?? [])).then(() => { if (here) setRead(true); });
-    return () => { here = false; };
-  }, [member, page]);
-  return read;
-}
 /** One page of a step, in each of its states: waiting while it is read, an error where that failed, and ready. `spots` are the parts that say by themselves what is said about them. */
 function StepPage({ member, seen, frame, page, step, title, lines, spots = [], onGo, label, choices = false, wide, below, always, children }: PropsWithChildren<Props & { page: PageName; step: number; title: string; lines?: readonly string[]; spots?: readonly Spot[]; onGo?: (member: Member) => Promise<void>; label?: string; choices?: boolean; wide?: boolean; /** Under what scrolls, always in view. */ below?: ReactNode; /** Beside the page, whatever its state. */ always?: ReactNode }>) {
   const read = useRead(member, page), { way, held, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, again = () => void press.askAgain(member);
   // From the member's own page it is the same page, with an arrow back in the header in place of the step (D17).
-  const { home } = way, goesBack = !home && before(page, seen) !== null;
+  const home = inside(way), goesBack = !home && before(page, seen) !== null;
   return <MemberPage name={page.replaceAll('_', '-')} step={home ? undefined : step} onBack={home ? () => { press.back(member); } : undefined} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} below={home ? undefined : below}
     buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void press.pressOn(member, page, onGo))} label={label} busy={way.pressing} waiting={press.busy(seen)} closed={!read} />}>
     {!ready ? <NotYet failed={read && lacking} choices={choices} busy={way.pressing} onAgain={again} /> : <>
@@ -57,20 +49,11 @@ function StepPage({ member, seen, frame, page, step, title, lines, spots = [], o
   </MemberPage>;
 }
 
-/** The answers of one list, in the server's order: one of them, or as many as it allows. */
-function Answers({ values, limit, chosen, onChange, disabled, testID }: { values: readonly { id: string; label: string }[]; limit: number | null; chosen: readonly string[]; onChange: (chosen: readonly string[]) => void; disabled: boolean; testID: string }) {
-  return values.map(({ id, label }) => {
-    const on = chosen.includes(id);
-    if (limit === 1) return <Choice key={id} label={label} selected={on} edged disabled={disabled} onPress={() => onChange([id])} testID={`${testID}-${id}`} />;
-    return <Checkbox key={id} text={label} checked={on} edged disabled={disabled || (!on && limit !== null && chosen.length >= limit)} onPress={() => onChange(on ? chosen.filter(each => each !== id) : [...chosen, id])} testID={`${testID}-${id}`} />;
-  });
-}
-
 // -- Step 1 --------------------------------------------------------------------------------------
 
 function DatePage(props: Props) {
   const { member, seen, frame } = props, { held, way } = seen, given = held.age?.birth_date;
-  if (noDateLeft(held)) return <MemberPage name="no-date" {...(way.home ? { onBack: () => { press.back(member); } } : { step: STEPS.age_and_consent, signOutFirst: true })} title={WORDS.adults} lines={[WORDS.no_date]} frame={frame} said={way.said} />;
+  if (noDateLeft(held)) return <MemberPage name="no-date" {...(inside(way) ? { onBack: () => { press.back(member); } } : { step: STEPS.age_and_consent, signOutFirst: true })} title={WORDS.adults} lines={[WORDS.no_date]} frame={frame} said={way.said} />;
   return <StepPage {...props} page="date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.adults_text]} spots={['date']} onGo={press.pressDate}>
     {given ? <View style={styles.fieldGroup}><Fact label={WORDS.birth_date} testID="birth-date">{sayDate(given)}</Fact><Under>{press.heldDateLine(held)}</Under></View> : <>
       {(held.age?.version ?? 1) > 1 && <Standing>{OWN.date_again}</Standing>}
@@ -82,7 +65,7 @@ function DatePage(props: Props) {
 /** After a date under 18: sign-out first, and the way back in a quieter line (AG-1 to AG-5). */
 function Under18Page({ member, seen, frame }: Props) {
   const { held, way } = seen, counts = (held.age?.version ?? 1) > 1;
-  return <MemberPage name="under-18" title={WORDS.adults} lines={[WORDS.under_18]} frame={frame} said={way.said} signOutFirst onBack={way.home ? () => { press.back(member); } : undefined} aside={noDateLeft(held) ? <Text style={styles.small}>{WORDS.no_date}</Text> : <>
+  return <MemberPage name="under-18" title={WORDS.adults} lines={[WORDS.under_18]} frame={frame} said={way.said} signOutFirst onBack={inside(way) ? () => { press.back(member); } : undefined} aside={noDateLeft(held) ? <Text style={styles.small}>{WORDS.no_date}</Text> : <>
     <Text style={styles.small} testID="typed-wrong">{counts ? WORDS.typed_wrong_counts : WORDS.typed_wrong}{counts && press.correctionsLeft(held) === null ? ` ${OWN.corrections_unknown}` : ''}</Text>
     <Go label={WORDS.enter_again} onPress={() => press.enterAgain(member)} testID="enter-again" />
   </>} />;
@@ -307,13 +290,18 @@ function WaitingPage({ member, seen, frame }: Props) {
     {trouble && !way.said && <Standing kind="error" testID="not-checked">{press.troubleSaid(trouble)}</Standing>}
   </MemberPage>;
 }
-/** Once, when the profile becomes ready in the run in which the person finished the steps (D11). */
-const ReadyPage = ({ member, frame }: Props) => <MemberPage name="ready" title={WORDS.ready} lines={[OWN.ready_text]} frame={frame} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />} />;
+/** Once, when the profile becomes ready in the run in which the person finished the steps (D11). It offers what they can add, and one press goes on without any. */
+function ReadyPage({ member, seen, frame }: Props) {
+  useRead(member, 'profile');
+  return <MemberPage name="ready" title={WORDS.ready} lines={[WORDS.ready_text]} frame={frame} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />}>
+    <Panel>{offers(seen).map(({ opens, label, line, added }, index) => <Entrance key={label} first={index === 0} label={label} line={line} done={added} onPress={() => press.openPage(member, opens)} testID={`offer-${index}`} />)}</Panel>
+  </MemberPage>;
+}
 
 // -- The member's own page, and what hangs from it -----------------------------------------------
 
 /** What each row opens. */
-const ROWS: readonly (readonly { label: string; opens: PageName }[])[] = [[{ label: WORDS.row_photos, opens: 'photos' }], [{ label: WORDS.your_consent, opens: 'your_consent' }, { label: WORDS.help, opens: 'help' }]];
+const ROWS: readonly (readonly { label: string; opens: PageName }[])[] = [[{ label: WORDS.row_profile, opens: 'profile' }, { label: WORDS.row_photos, opens: 'photos' }, { label: WORDS.row_preferences, opens: 'preferences' }], [{ label: WORDS.your_consent, opens: 'your_consent' }, { label: WORDS.help, opens: 'help' }]];
 /** Who sees the profile, or what is missing and how to put it right; the rows; the pause; and the way out (the interface standard, 12). `ownPage` says all of it. */
 function OwnPage({ member, seen, frame }: Props) {
   const { where, way, trouble } = seen, { line, missing, unsure, pause, loaded } = ownPage(seen), said = way.said?.at === 'missing' ? null : way.said, busy = way.pressing, does = way.pressing ? way.doing : undefined, works = (where?.glows.length ?? 0) > 0;
@@ -393,17 +381,6 @@ function YourConsentPage({ member, seen, frame }: Props) {
     <TakeBack open={sheet} seen={seen} member={member} lines={press.whatWithdrawingDoes(seen)} onTake={() => void press.pressWithdraw(member)} />
   </MemberPage>;
 }
-/** Before a consent is taken back: all that follows from it. The safe button is the main one, and the other says what it does (the interface standard, 12.3 and 12.4). */
-function TakeBack({ open, member, seen, lines, onTake, children }: PropsWithChildren<{ open: boolean; member: Member; seen: SeenState; lines: readonly string[]; onTake: () => void }>) {
-  const { pressing, said } = seen.way;
-  return <Sheet open={open} title={WORDS.take_back_title} onClose={() => press.closeSheet(member)} testID="take-back-sheet">
-    {lines.map(line => <Text key={line} style={styles.body}>{line}</Text>)}
-    {children}
-    <Notice said={open ? said : null} />
-    <Button label={WORDS.keep_consent} disabled={pressing} onPress={() => press.closeSheet(member)} testID="keep-consent" />
-    <Button label={WORDS.take_back} destructive waiting={pressing ? WORDS.saving : undefined} onPress={onTake} testID="take-back-now" />
-  </Sheet>;
-}
 /** Its words wait for P07: it says no more than that the account cannot be used now (D3). */
 const ClosedPage = ({ frame }: Props) => <MemberPage name="closed" title={OWN.closed} lines={[OWN.closed_text]} frame={frame} signOutFirst />;
 const OpeningPage = ({ member, seen, frame }: Props) => <MemberPage name="member-opening" title={OWN.opening} frame={frame}><NotYet failed={false} busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
@@ -411,7 +388,7 @@ const NotReadPage = ({ member, seen, frame }: Props) => <MemberPage name="not-re
 
 const PAGES: Readonly<Record<PageName, ComponentType<Props>>> = {
   date: DatePage, under_18: Under18Page, consent: ConsentPage, looking_for: LookingForPage, about_you: AboutYouPage, private_questions: PrivatePage, whom_to_meet: WhomPage, birth: BirthPage, change_date: ChangeDatePage, time_help: TimeHelpPage, area: AreaPage, photo: PhotoPage,
-  waiting: WaitingPage, ready: ReadyPage, own: OwnPage, help: HelpPage, your_consent: YourConsentPage, photos: PhotosPage, closed: ClosedPage, opening: OpeningPage, not_read: NotReadPage,
+  waiting: WaitingPage, ready: ReadyPage, own: OwnPage, help: HelpPage, your_consent: YourConsentPage, photos: PhotosPage, ...OWN_PAGES, closed: ClosedPage, opening: OpeningPage, not_read: NotReadPage,
 };
 
 const { color, radius, border, size, space } = theme;

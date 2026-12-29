@@ -155,3 +155,11 @@ test('somebody who stands at a page that Glow has them at, and has typed somethi
   const other = await on('area'); newText(other); await front(other); other.account.area = AREA; other.account.profile!.version += 1; other.account.recompute(other.glow.catalog); await agree(other); assert.equal(page(other.member), 'photo');
 });
 test('the page before the private one is step 3, for whoever comes to it by the way', async () => { const { member } = await on('private_questions', { answer: ROMANCE }); assert.equal(before('private_questions', member.getSeen()), 'about_you'); at.back(member); assert.equal(page(member), 'about_you'); });
+test('the sheet of step 5 alone held its page, since Glow had all of it by then and asks once more by now: what its save says stands there, and nobody is led to their own page past it', async () => {
+  const world = await on('photo'), { member, account, glow } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); account.birth!.resolution = 'unavailable'; account.recompute(glow.catalog); await member.refresh(); assert.equal(page(member), 'birth');
+  at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' }); await at.pressBirth(member); assert.ok(member.getSeen().way.check);
+  // The other phone has done it, and the profile shows; then it changes the date.
+  account.birth = { ...account.birth!, version: account.birth!.version + 1, resolution: 'resolved' }; glow.work(); await front(world); assert.deepEqual([page(member), member.getSeen().where!.shown], ['birth', 'shown']);
+  account.age = { version: account.age.version + 1, birth_date: '1994-03-04' }; account.birth.resolution = 'missing'; account.recompute(glow.catalog); await front(world); await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member)?.startsWith(OWN.date_changed('March 4, 1994')), at.chosenBirth(member.getSeen()).place], ['birth', true, 'Portland']);
+});
