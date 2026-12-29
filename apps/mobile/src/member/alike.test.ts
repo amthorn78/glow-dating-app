@@ -30,8 +30,10 @@ const PEOPLE: Record<string, Readonly<{ begin: () => Promise<On>; on: Step | 'wa
 
 for (const [number, [who, { begin, on: leads, closed }]] of Object.entries(PEOPLE).entries()) {
   test(`${number + 1}. ${who}: another phone has given the very same details, and the app has not read that; "Save birth details" leads on as after a save, nothing is written twice, and no correction is used`, async () => {
-    const world = await begin(), { member, account } = world; type(member); await at.pressBirth(member); assert.notEqual(member.getSeen().way.check, null); gives(world, SAME); const { corrections, birth } = account, { version } = birth!;
+    const world = await begin(), { member, account } = world; type(member); await at.pressBirth(member); assert.notEqual(member.getSeen().way.check, null); gives(world, SAME); const { corrections, birth } = account, { version } = birth!, asked = world.server.asked.length;
     await at.saveBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check, member.getSeen().way.typed, account.birth!.version, account.corrections], [leads, null, null, {}, version, corrections]);
+    // It is known by then that nothing is news, so the number, which `stale_version` has read again, is not read once more for it.
+    assert.equal(world.server.asked.slice(asked).filter(({ path }) => path.endsWith('/change-limits')).length, 1);
     // Whoever had gone back goes on one page at a time.
     if (closed === 'birth') { await PRESS.area(member); assert.deepEqual([page(member), text(member)], ['photo', null]); }
   });
@@ -73,6 +75,13 @@ test('the same time and place on another date are not the same details: the shee
     const world = await begin(), { member, account } = world; type(member); await at.pressBirth(member); account.age = { version: account.age.version + 1, birth_date: '1994-03-03' }; account.corrections -= 1; if (account.birth) account.birth.resolution = 'missing'; gives(world, SAME); await front(world); await member.read('age'); const start = names(world).length;
     assert.deepEqual([page(member), member.getSeen().way.check?.birth_date], ['birth', BIRTH.date]); await at.saveBirth(member); assert.deepEqual([page(member), text(member), names(world).length], ['birth', OWN.date_changed('March 3, 1994'), start]);
   }
+});
+test('the very same, and then the date was changed and changed back, so that Glow asks for them once more: they are not done, and the page says so', async () => {
+  const world = await noChart(), { member, account } = world; type(member); await at.pressBirth(member); gives(world, SAME, 'missing'); await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member), at.chosenBirth(member.getSeen()).time], ['birth', `${OWN.details_changed} ${holdsNow('March 2, 1994, at 6:40 AM, in Portland')}`, '6:40 am']); await PRESS.birth(member); assert.deepEqual([page(member), account.birth!.resolution], ['waiting', 'pending']);
+});
+test('the same details are sent again since Glow could not work a chart out, and neither the answer nor a reading comes: what the app holds is no word on that, and nothing is called saved', async () => {
+  const world = await noChart(), { member } = world; await at.pressBirth(member); world.lose('birth-input'); await at.saveBirth(member); assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]); world.answers(); await PRESS.birth(member); assert.equal(page(member), 'waiting');
 });
 test('"about right" where the other phone has said "exact" is another answer: the sheet stays, and the other one is named', async () => {
   const world = await on('birth'), { member } = world; at.edit(member, { ...MINE, precision: 'approximate' }); await at.pressBirth(member); gives(world, SAME); await front(world); assert.notEqual(member.getSeen().way.check, null);

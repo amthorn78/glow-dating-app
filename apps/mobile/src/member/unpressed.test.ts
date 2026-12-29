@@ -37,11 +37,8 @@ for (const [name, { view, type, stands, own, holds, saves = PRESS[view], over = 
   await saves(member); assert.deepEqual([page(member), text(member), holds(world)], ['photo', null, own]);
 });
 for (const [how, agrees] of Object.entries(AGREES)) {
-  test(`19. the same with nothing typed: they agree ${how}, and are led to where Glow has them, also where the page had not been read yet`, async () => {
-    for (const view of ['looking_for', 'about_you', 'private_questions', 'whom_to_meet', 'birth', 'area'] as const) for (const read of [true, false]) {
-      const world = await on('photo', { skip: false }), { member } = world; backTo(member, view); if (read) await member.read(...at.SHOWS[view]!); else { world.meddle.on = (method, path) => method === 'GET' && path === 'profile/area' ? 'never' : undefined; await member.moved('area'); assert.equal(member.getSeen().held.area, undefined); world.answers(); }
-      await opens(world); await agrees(world); assert.deepEqual([page(member), text(member)], ['photo', null], view);
-    }
+  test(`19. the same with nothing typed: they agree ${how}, and are led to where Glow has them`, async () => {
+    for (const view of ['looking_for', 'about_you', 'private_questions', 'whom_to_meet', 'birth', 'area'] as const) { const world = await backAt(view), { member } = world; await opens(world); await agrees(world); assert.deepEqual([page(member), text(member)], ['photo', null], view); }
   });
   test(`20. a date was typed at "Change the date" and never pressed: they agree ${how}, and are led to where Glow has them, from there and from step 5`, async () => {
     for (const back of [true, false]) { const world = await backAt('birth'), { member } = world; at.open(member, 'change_date'); at.edit(member, { new_date: 'March 3, 1994' }); if (back) at.back(member); await opens(world); await agrees(world); assert.deepEqual([page(member), text(member)], ['photo', null]); }
@@ -50,12 +47,15 @@ for (const [how, agrees] of Object.entries(AGREES)) {
 
 // -- What else opens before a page, and what leads nowhere -----------------------------------------
 
+test('nothing is typed at step 6, and the area cannot be read: nothing of theirs stands there, and they are led to where Glow has them', async () => {
+  const world = await backAt('area'), { member } = world; world.meddle.on = (method, path) => method === 'GET' && path === 'profile/area' ? 'never' : undefined; await member.moved('area'); await opens(world); assert.equal(member.getSeen().held.area, undefined); await agree(world); assert.equal(page(member), 'photo');
+});
 test('it is step 4 that opens before the page: the way leads back to what was typed at step 6 all the same', async () => {
   const world = await backAt('area'), { member, account, glow } = world; at.edit(member, { area: '10180' }); Object.assign(account.preferences, { saved: false, version: account.preferences.version + 1 }); account.recompute(glow.catalog); await front(world); assert.equal(page(member), 'whom_to_meet');
   await member.read(...at.SHOWS.whom_to_meet!); await PRESS.whom_to_meet(member); assert.deepEqual([page(member), at.chosenArea(member.getSeen())], ['area', '10180']); await PRESS.area(member); assert.deepEqual([page(member), account.area], ['photo', '10180']);
 });
 test('a time was typed at step 5, and "Change the date" stood open with a date that was never pressed: the way leads back to step 5', async () => {
-  const world = await backAt('birth'), { member } = world; time.type(member); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 3, 1994' }); await opens(world); await agree(world); assert.deepEqual([page(member), time.stands(member)], ['birth', '6:40 am']); await PRESS.birth(member); assert.equal(page(member), 'photo');
+  const world = await backAt('birth'), { member } = world; time.type(member); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 3, 1994' }); assert.deepEqual(member.getSeen().way.held ?? [], [], 'no earlier page has opened yet'); await opens(world); await agree(world); assert.deepEqual([page(member), time.stands(member)], ['birth', '6:40 am']); await PRESS.birth(member); assert.equal(page(member), 'photo');
 });
 test('what is typed is what Glow holds by then: nothing leads back', async () => {
   const world = await backAt('area'), { member, account } = world; at.edit(member, { area: '10180' }); account.area = '10180'; account.profile!.version += 1; await opens(world); await member.read('area'); await agree(world); assert.equal(page(member), 'photo');

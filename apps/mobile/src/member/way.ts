@@ -143,9 +143,9 @@ export function pageOf(seen: Seen): View {
 /** The pages that an error holds, with this one among them, or without it. */
 export const hold = ({ held = [] }: Way, view: StepView): readonly StepView[] => ORDER.filter(each => each === view || held.includes(each));
 export const leave = ({ held = [] }: Way, view: View): readonly StepView[] => held.filter(each => each !== view);
-/** A page that the person went back to stands only before the server's own, and what the server closes is closed. The open sheet of step 5 holds its page as an error does, for as long as it still asks for something: what comes under it is named as it is confirmed (D10). */
+/** A page that the person went back to stands only before the server's own, and what the server closes is closed. The open sheet of step 5 holds its page as an error does: what comes under it is named as it is confirmed (D10). Where it has nothing left to ask it closes (`followed`). */
 function pageAt(seen: Seen): View {
-  const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => (asking(seen) ? hold(way, 'birth') : way.held)?.find(view => own === null || place(view) < place(own));
+  const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => (way.check ? hold(way, 'birth') : way.held)?.find(view => own === null || place(view) < place(own));
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
   if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : stopped(last) ?? last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
