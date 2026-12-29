@@ -56,6 +56,12 @@ for (const [name, corrections, takes] of [['8. no correction is left', 0, WORDS.
   await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check?.local_time, at.whatItTakes(member.getSeen().held)], [null, '06:40:00', takes]);
   await at.saveBirth(member); assert.deepEqual([text(member), holds(world)], [null, ['06:40:00', 'Portland']]);
 });
+for (const together of [false, true]) test(`10. somebody new, the sheet open: step 5 is done on another phone with other details, and then there is a new consent text${together ? ', which the app reads with them' : ''}; they agree, and are back at step 5; the next press names the other phone's details, and then their own are saved`, async () => {
+  const world = await on('birth'), { member, account, glow } = world; type(member); await at.pressBirth(member); gives(world, OTHERS); if (!together) { await front(world); assert.deepEqual([page(member), member.getSeen().way.check?.local_time], ['birth', '06:40:00']); }
+  glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.equal(page(member), 'consent'); at.tick(member); await at.pressConsent(member);
+  assert.deepEqual([page(member), text(member), at.chosenBirth(member.getSeen()).time, holds(world)], ['birth', null, '6:40 am', ['01:02:03', 'Elsewhere']]);
+  await at.pressBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check], ['birth', NAMED, null]); await PRESS.birth(member); assert.deepEqual([page(member), text(member), holds(world), account.corrections], ['area', null, ['06:40:00', 'Portland'], 0]);
+});
 
 // -- What the sheet still has to ask --------------------------------------------------------------
 

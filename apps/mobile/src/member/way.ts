@@ -55,10 +55,10 @@ export type Way = Readonly<{
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
   /**
-   * The pages that a press left with an error, or before which another one opened during it, in their order. The way leads to the first of them that stands before the server's own page:
-   * nobody goes past what did not save, also where the consent's page opened before it meanwhile. One goes by its own way on, by "Back" from
-   * it, or where a way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the
-   * next of them or to the server's page, and not one page on (D5).
+   * The pages that a press left with an error, or before which another one opened, during a press or while something stood typed there that no press had saved, in their order.
+   * The way leads to the first of them that stands before the server's own page: nobody goes past what did not save, also where the consent's page opened before it meanwhile.
+   * The second is so for whoever had gone back to the page, and under the sheet of step 5 and the pages that it opens. One goes by its own way on, by "Back" from it, or where a
+   * way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the next of them or to the server's page, and not one page on (D5).
    */
   held?: readonly StepView[];
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
@@ -245,5 +245,7 @@ function followed(seen: Seen): Way {
   const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
   // So does the form of a page of which all is saved.
   const left = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
-  return left.check && (page !== 'birth' || !asking({ held, way: left })) ? { ...left, check: null } : left;
+  // An earlier page has opened before the one that they went back to, or before the sheet of step 5 or a page that it opens: with something typed there, the way leads back to it (D5).
+  const { at, check, typed } = left, stood = check || at === 'time_help' || at === 'change_date' ? 'birth' : at, back = stood !== null && isStep(stood) && isBefore(page, stood) && !left.held?.includes(stood) && FORMS[stood].some(name => typed[name] !== undefined);
+  return { ...left, ...(back && { held: hold(left, stood) }), ...(check && (page !== 'birth' || !asking({ held, way: left })) && { check: null }) };
 }
