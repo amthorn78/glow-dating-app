@@ -72,6 +72,11 @@ for (const when of ['before the sheet opens', 'under the sheet', 'in the save\'s
     const world = await used('unavailable', false); assert.equal(at.correctionsLeft(world.member.getSeen().held), null); await named(world, world.start, OWN.corrections_unknown, undefined, undefined, says);
   });
 }
+test('after `stale_version` the date could not be read, so what Glow holds cannot be said: the page says that the details were changed, and once the date is there, the next press names them before the sheet opens', async () => {
+  const world = await again('unavailable'), { member, account, meddle } = world; type(member); await at.pressBirth(member); gives(account, 'unavailable'); let sent = false; meddle.on = (method, path) => { if (method !== 'GET') sent = true; return sent && path === 'eligibility/adult' ? 'never' : undefined; };
+  await at.saveBirth(member); world.answers(); assert.deepEqual([page(member), text(member), member.getSeen().held.age], ['birth', OWN.details_changed, undefined]); const start = names(world).length;
+  await at.pressOn(member, 'birth', at.pressBirth); assert.equal(text(member), null); await at.pressOn(member, 'birth', at.pressBirth); await named(world, start, `${WORDS.one_left} ${WORDS.free}`);
+});
 test('nothing is news where nothing is: the same details from another phone, the same as are typed here, another state alone, or none at all; and nothing is asked again', async () => {
   for (const act of [(account: Account) => { account.birth!.version += 1; }, (account: Account) => { gives(account, 'unavailable', { time: '06:40:00' }); account.birth!.input.place_label = ' Portland '; }, (account: Account) => { account.birth!.resolution = 'ambiguous'; }, () => undefined]) {
     const world = await again('unavailable'), { member, account } = world; type(member); act(account); await front(world); await at.pressBirth(member); assert.equal(text(member), null); if (member.getSeen().way.check) await at.saveBirth(member); assert.deepEqual([text(member), account.birth!.input.local_time], [null, '06:40:00']);

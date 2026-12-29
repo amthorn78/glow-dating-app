@@ -8,7 +8,7 @@ import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble }
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, askedPrivately, before, beside, FORMS, hold, isStep, leave, pageOf, STAYS_WITH, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, askedPrivately, before, beside, FORMS, hold, isBefore, isStep, leave, pageOf, STAYS_WITH, unshown, without, type Point, type Points, type Said, type StepView, type Typed, type View, type Way } from './way.ts';
 import type { Where } from './where.ts';
 export { birthClosed, changesLeft, correctionsLeft };
 
@@ -30,7 +30,7 @@ const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
 };
 const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()) });
 
-/** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press. An error holds that page, also where the server's own page is a later one by then, and where one before it has opened meanwhile, which says by itself why it is there: nobody goes past something that was not saved without being told (`Way.held`). */
+/** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press. An error holds that page, also where the server's own page is a later one by then. Where one before it has opened meanwhile, that says by itself why it is there, and whatever stands unsaved here holds this one: nobody goes past something that was not saved without being told (`Way.held`). */
 export async function press(member: Member, work: (seen: SeenState, saves: Saves) => Promise<Named | null> | Named | null): Promise<void> {
   const { seen, saves } = (member as Store).begin(), { of } = seen.way, from = pageOf(seen), stays = STAYS_WITH[from] ?? from;
   // Whether the person went back to it is told by the page, and not by the mark, which can be left over from an earlier way back: another page would stand without it. An answer of step 2 that waits has step 3 stand for the app's own reason, and says nothing of that.
@@ -40,13 +40,12 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
   let said: Named | null = wrong(OWN.fault);
   try { said = await work(seen, saves); }
   finally {
-    const { way } = member.getSeen();
-    // Nobody asks for the answers of a private page without its reason, and so nothing holds that.
-    if (said?.kind === 'error' && isStep(stays) && !(stays === 'private_questions' && askedPrivately(member.getSeen()).length === 0)) member.note(of, { held: hold(way, stays), ...(!went && { at: null }) });
+    const { way } = member.getSeen(), unsaved = isStep(stays) && (said?.kind === 'error' || (isBefore(pageOf(member.getSeen()), stays) && FORMS[stays].some(name => way.typed[name] !== undefined) && left(stays, member.getSeen())));
+    if (unsaved) member.note(of, { held: hold(way, stays), ...(!went && { at: null }) });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
-    const { names, ...words } = said ?? {}, was = names && Object.fromEntries(Object.keys(names).map(point => [point, now.way.shown?.[point as Point] ?? null])), stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
-    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(was && { was }) } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
+    const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
+    member.note(of, { pressing: false, said: said && stands ? { ...words as Said, page, id: ++said_, ...(names && { news: Object.entries(names).filter(([point, held]) => now.way.shown?.[point as Point] !== held).map(([point]) => point) }) } : null, ...(names && stands && { shown: { ...now.way.shown, ...names } }) });
     // A lost command for any of them is over too. A lost consent is none of them: it stays the command that it was, and is never given anew by itself.
     if (names && stands) member.over(of, ...Object.keys(names).map(savedBy));
   }
@@ -416,7 +415,7 @@ const birthNow = ({ birth, age }: Held): string[] => birth?.input.local_time && 
  */
 async function newerBirth(member: Member, of: object, words: string = OWN.changed): Promise<Named> {
   await ask(member, of, () => member.moved('limits'));
-  const { held, way: { check, typed } } = member.getSeen(), said = named(member, 'birth', wrong(`${words}${nowHolds(birthNow(held))}`));
+  const { held, way: { check, typed } } = member.getSeen(), now = birthNow(held), changed = wrong(`${words}${nowHolds(now)}`), said = now.length > 0 ? named(member, 'birth', changed) : changed;
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }

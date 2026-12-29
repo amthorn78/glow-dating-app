@@ -55,7 +55,7 @@ export type Way = Readonly<{
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
   /**
-   * The pages that a press left with an error, in their order. The way leads to the first of them that stands before the server's own page:
+   * The pages that a press left with an error, or before which another one opened during it, in their order. The way leads to the first of them that stands before the server's own page:
    * nobody goes past what did not save, also where the consent's page opened before it meanwhile. One goes by its own way on, by "Back" from
    * it, or where a way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the
    * next of them or to the server's page, and not one page on (D5).
@@ -81,8 +81,8 @@ export type Way = Readonly<{
   pressing: boolean;
   /** That press only asks, by now: it has begun to read, and nothing is being saved. */
   asks?: boolean;
-  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `was` is what counted as shown of each thing that it names before it was named, or null for nothing. */
-  said: (Said & { page: View; id: number; was?: Readonly<Partial<Record<Point, string | null>>> }) | null;
+  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `news` are the things of Glow's that it names and that the person had not been shown so before. */
+  said: (Said & { page: View; id: number; news?: readonly string[] }) | null;
   check: Check | null;
   /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
   done?: StepView | undefined;
@@ -153,6 +153,9 @@ function pageAt(seen: Seen): View {
   return place(at) < place(own) ? at : own;
 }
 
+/** Whether a page of a step stands before another page. */
+export const isBefore = (view: View, other: View): view is StepView => isStep(view) && place(view) < place(other);
+
 /** The steps of this person, in their order. */
 const pathOf = (seen: Pick<Seen, 'held' | 'way'>): readonly StepView[] => ORDER.filter(view => view !== 'private_questions' || askedPrivately(seen).length > 0);
 /** The page before, or null where there is none. */
@@ -221,7 +224,7 @@ export function follow(seen: Seen): Way {
   const way = followed(seen), { said } = way, page = pageOf({ ...seen, way });
   if (!said || said.page === page) return way;
   if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
-  return { ...way, said: null, ...(said.was && { shown: Object.fromEntries(Object.entries({ ...way.shown, ...said.was }).filter(([, held]) => held !== null)) }) };
+  return { ...way, said: null, ...(said.news && { shown: Object.fromEntries(Object.entries(way.shown ?? {}).filter(([point]) => !said.news?.includes(point))) }) };
 }
 function followed(seen: Seen): Way {
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;

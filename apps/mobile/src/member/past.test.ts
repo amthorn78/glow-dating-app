@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS } from '../account/testing.ts';
 import { OWN, WORDS } from './copy.ts';
-import { ALL } from './held.ts';
+import { ALL, ROMANCE } from './held.ts';
 import * as at from './press.ts';
 import { AREA, backTo, holdsNow, names, on, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
 
@@ -137,12 +137,29 @@ test('a tick for a new private text beside an answer that is held is something t
     await opens(world); await member.read('sensitive', 'fields'); await agree(world); assert.deepEqual([page(member), account.sensitive?.policy_version], [leads, answered ? 'consent.sensitive_profile.v1' : undefined]);
   }
 });
+test('the private page loses its reason as its press fails, and has it again later: what they had answered there did not save, and the way leads back to it', async () => {
+  const world = await backAt('private_questions'), { member, account, meddle } = world, looks = (id: string) => { account.fields.looking_for = { ...account.fields.looking_for!, version: account.fields.looking_for!.version + 1, value_ids: [id] }; }; at.edit(member, { orientation: ['bisexual'] });
+  meddle.on = (method, path) => { if (method === 'GET' || path !== 'profile/fields') return undefined; looks('friendship'); return ANSWERS.error(409, 'state_conflict'); }; await at.pressPrivate(member); world.answers(); assert.deepEqual([page(member), text(member)!.startsWith(OWN.conflict)], ['whom_to_meet', true]);
+  await PRESS.whom_to_meet(member); assert.equal(page(member), 'birth'); looks(ROMANCE); newText(world); await front(world); await agree(world); assert.deepEqual([page(member), at.privateAnswer(member.getSeen(), 'orientation'), account.fields.orientation!.value_ids], ['private_questions', ['bisexual'], ['queer']]);
+  await PRESS.private_questions(member); assert.deepEqual([page(member), account.fields.orientation!.value_ids], ['photo', ['bisexual']]);
+});
+test('a press that only asks says no error, and a new consent text opens during it: what stands typed on the page did not save all the same, and the way leads back to it; with nothing typed it does not', async () => {
+  for (const typed of [true, false]) {
+    const world = await backAt('area'), { member, account } = world; if (typed) at.edit(member, { area: '10180' }); newText(world); await at.askAgain(member); assert.equal(page(member), 'consent'); await agree(world);
+    assert.deepEqual([page(member), text(member), at.chosenArea(member.getSeen()), account.area], [typed ? 'area' : 'photo', null, typed ? '10180' : AREA, AREA]);
+  }
+});
 test('whoever went back to a page goes on one page at a time, also after an error there, and after two', async () => {
   for (const errors of [1, 2]) {
     const world = await backAt('about_you'), { member } = world; at.edit(member, { name: 'Typed' }); world.meddle.on = method => method === 'GET' ? undefined : 'never';
     for (let press = 0; press < errors; press += 1) { await PRESS.about_you(member); assert.equal(text(member), OWN.unknown); } world.answers();
     for (const next of ['private_questions', 'whom_to_meet', 'birth', 'area', 'photo'] as const) { await PRESS[page(member) as Step](member); assert.deepEqual([page(member), text(member)], [next, null], `${errors}`); }
   }
+});
+test('a line has gone with its page, and by then Glow holds again what stood there before that: the line was the last word that the person had, so that is named too', async () => {
+  const world = await backAt('area'), { member, account } = world, lives = (area: string) => { account.area = area; account.profile!.version += 1; }; at.edit(member, { area: '10180' }); lives('10100'); await PRESS.area(member); assert.equal(text(member), `${OWN.changed} ${holdsNow('Area 10100')}`);
+  lives(AREA); newText(world); await front(world); await member.read('area'); await agree(world); assert.equal(page(member), 'area'); await PRESS.area(member); assert.deepEqual([page(member), text(member), account.area], ['area', `${OWN.changed} ${holdsNow(`Area ${AREA}`)}`, AREA]);
+  await PRESS.area(member); assert.deepEqual([page(member), account.area], ['photo', '10180']);
 });
 test('a line that has gone with its page counts as not said only where it named something and the person did nothing: after they have typed, or gone back, nothing is named twice', async () => {
   for (const act of [(member: Member) => at.edit(member, { genders: ['man', 'woman'] }), (member: Member) => { at.back(member); }]) {
