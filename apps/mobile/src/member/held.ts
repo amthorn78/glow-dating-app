@@ -34,6 +34,12 @@ export function changesLeft({ fields, limits }: Held, field: 'gender' | typeof P
   return { last: limit.changes_left === 1, until: limit.changes_left === 0 ? limit.next_change_at : null };
 }
 
+/** How many corrections of the birth details are left, or null where the number could not be read. */
+export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;
+export const ASKS_AGAIN: readonly string[] = ['missing', 'ambiguous', 'unsupported', 'unavailable'];
+/** With none left the form is closed, but only while a chart is asked for or held (D10). Where the number is not known it stays open. */
+export const birthClosed = (held: Held): boolean => !!held.birth && !ASKS_AGAIN.includes(held.birth.resolution) && correctionsLeft(held) === 0;
+
 /** What an answer can show to be old, and what is then read once more. `held` is with the answers, `was` without them. */
 export type Finding = Readonly<{ found: (held: Held, was: Held, read: (thing: Thing) => boolean) => boolean; again: (held: Held) => readonly Thing[] }>;
 /**

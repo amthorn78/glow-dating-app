@@ -174,6 +174,9 @@ export class Member {
   read(...things: Thing[]): Promise<Reading> { return this.#reading(this.#person, things); }
   #reading(from: object | null, things: readonly Thing[]): Promise<Reading> { return this.#inTurn(from, person => this.#told(person, () => this.#read(person, things, 'person')), 'signed_out'); }
 
+  /** Reads again what another phone has moved by what was just read: one that cannot be read goes, since what is held of it is old. */
+  moved(...things: Thing[]): Promise<Reading> { return this.#inTurn(this.#person, person => this.#told(person, () => this.#read(person, things, 'person', { moved: true })), 'signed_out'); }
+
   /** Whether any of these can be older than what Glow holds, since a change whose answer did not tell. */
   doubts(...things: Thing[]): boolean { return things.some(thing => this.#unsure.has(thing)); }
   /** Reads again all that can be, and says whether these are sure by then, for whoever asked: with them gone nothing is in doubt any more, and nothing is sure. With none in doubt it asks nothing. */

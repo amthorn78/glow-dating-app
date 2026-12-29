@@ -354,7 +354,7 @@ test('a save that failed keeps the person on its page with its words, also where
   server.upset('api/v1/birth-input', 'lost', 'never'); server.upset('profile/completion', 'never'); await save('6:40 am');
   assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]);
   await save('7:00 am');
-  assert.deepEqual([page(member), text(member), account.birth!.input.local_time, at.chosenBirth(member.getSeen()).time], ['birth', OWN.details_changed, '06:40:00', '7:00 am']);
+  assert.deepEqual([page(member), text(member), account.birth!.input.local_time, at.chosenBirth(member.getSeen()).time], ['birth', `${OWN.details_changed} ${OWN.now_holds('March 2, 1994, at 6:40 AM, in Portland')}`, '06:40:00', '7:00 am']);
   // One correction would now be used, and the sheet says so before anything goes out.
   await at.pressBirth(member); assert.equal(at.whatItTakes(member.getSeen().held), OWN.uses_one); await at.saveBirth(member);
   assert.deepEqual([page(member), account.birth!.input.local_time], ['area', '07:00:00']);
@@ -373,7 +373,7 @@ test('details that were saved on another phone while the sheet stood: the person
   at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' }); await at.pressBirth(member);
   account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: 1, resolution: 'pending', input: { birth_date: BIRTH.date, local_time: '01:02:03', time_precision: 'approximate', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } };
   await at.saveBirth(member);
-  assert.deepEqual([page(member), text(member), account.birth.input.local_time, sent().length - start], ['birth', OWN.details_changed, '01:02:03', 1]);
+  assert.deepEqual([page(member), text(member), account.birth.input.local_time, sent().length - start], ['birth', `${OWN.details_changed} ${OWN.now_holds('March 2, 1994, about 1:02:03 AM, in Elsewhere')}`, '01:02:03', 1]);
 });
 test('the second of two private answers fails: the person stays, and reads what is saved already', async () => {
   const { member, server, account } = await on('private_questions');
