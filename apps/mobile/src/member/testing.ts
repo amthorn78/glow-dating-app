@@ -106,6 +106,9 @@ export class PlayGlow {
     return null;
   }
 
+  /** Whether a value that is held is offered to nobody anew: it is asked for again, and to replace it is free (`contract.py`, `own_field`; `change_limits.py`, `left`). */
+  #retired(account: Account, field: Field): boolean { return !!account.fields[field]?.value_ids.some(value => this.catalog[field].retired_values.some(({ id }) => id === value)); }
+
   #read(account: Account, path: string): { kind: string } | Refusal {
     const { catalog: offered } = this, { profile, preferences } = account, missing = account.missing(offered);
     const read = (latest: Consent) => ({ version: (latest?.version ?? 0) + 1, policy_version: latest?.policy_version ?? null });
@@ -117,8 +120,8 @@ export class PlayGlow {
       'eligibility/adult': () => ({ kind: 'own_age_state', version: account.age.version, state: account.age.birth_date ? 'self_declared_adult' : 'unknown', birth_date: account.age.birth_date }),
       'birth-input': () => account.birth && { kind: 'birth_input', ...account.birth, mapping_version: account.birth.resolution === 'resolved' ? 1 : null },
       profile: () => profile && { ...profile, media_ids: account.photos.filter(({ state }) => state === 'approved').map(({ asset_id }) => asset_id) },
-      'profile/fields': () => profile && { kind: 'own_profile_fields', policy_version: offered.policy_version, ...Object.fromEntries(FIELDS.map(field => [field, { ...(account.fields[field] ?? { version: 0, value_ids: field === 'orientation' || field === 'relationship_status' ? [NOT_STATED] : [], own_words: null, shown: field === 'looking_for', choose_again: false }) }])) },
-      'profile/change-limits': () => ({ kind: 'own_change_limits', ...structuredClone(account.limits), birth_date: { corrections_left: account.corrections } }),
+      'profile/fields': () => profile && { kind: 'own_profile_fields', policy_version: offered.policy_version, ...Object.fromEntries(FIELDS.map(field => [field, { ...(this.#retired(account, field) ? { ...account.fields[field]!, choose_again: true } : account.fields[field] ?? { version: 0, value_ids: field === 'orientation' || field === 'relationship_status' ? [NOT_STATED] : [], own_words: null, shown: field === 'looking_for', choose_again: false }) }])) },
+      'profile/change-limits': () => ({ kind: 'own_change_limits', ...Object.fromEntries((['gender', 'orientation', 'relationship_status'] as const).map(field => [field, this.#retired(account, field) && account.limits[field].changes_left === 0 ? { changes_left: 1, next_change_at: null } : { ...account.limits[field] }])), birth_date: { corrections_left: account.corrections } }),
       'profile/preferences': () => profile && { kind: 'own_preferences', version: preferences.version, policy_version: offered.policy_version, selections: FIELDS.map(dimension => ({ dimension, accepted_option_ids: [...account.sets[dimension]] })) },
       'profile/filters': () => profile && { kind: 'own_filters', version: preferences.version, policy_version: offered.policy_version, minimum_age: preferences.minimum_age, maximum_age: preferences.maximum_age, distance_choice: preferences.distance_choice },
       'profile/starting-point': () => profile && { kind: 'own_starting_point', version: preferences.version, show_me_saved: preferences.saved, looking_for_follows: preferences.follows, priorities_from: account.fields.looking_for?.value_ids[0] ?? null },
@@ -161,7 +164,8 @@ export class PlayGlow {
         account.age = { version: account.age.version + 1, birth_date: intent.birth_date };
         break;
       case 'birth_input': {
-        if (account.consent?.state !== 'accepted') return refuse(403, 'forbidden');
+        // An older text is no consent (`requirements.py`, `onboarding_current`).
+        if (account.consent?.state !== 'accepted' || account.consent.policy_version !== offered.consents.onboarding.policy_version) return refuse(403, 'forbidden');
         if (expected_version !== (account.birth?.version ?? 0)) return stale;
         const { input } = intent, { birth } = account, moved = input.birth_date !== account.age.birth_date;
         if (input.local_time === null || !input.place_label.trim()) return refuse(400, 'invalid_request');
@@ -184,7 +188,7 @@ export class PlayGlow {
         if (expected_version !== (held?.version ?? 0)) return stale;
         if (value_ids.some(value => value !== NOT_STATED && !live.some(({ id }) => id === value))) return refuse(400, 'invalid_request');
         if ((field === 'orientation' || field === 'relationship_status') && !sensitiveHolds) return refuse(403, 'forbidden');
-        if (field !== 'looking_for' && held && held.value_ids.join() !== value_ids.join()) {
+        if (field !== 'looking_for' && held && held.value_ids.join() !== value_ids.join() && !this.#retired(account, field)) {
           const { changes_left } = account.limits[field];
           if (changes_left === 0) return refuse(429, 'rate_limited');
           account.limits[field] = { changes_left: changes_left - 1, next_change_at: changes_left === 1 ? '2027-01-26T10:00:00Z' : null };

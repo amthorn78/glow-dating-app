@@ -220,6 +220,58 @@ for (const next of ['nobody', 'another person'] as const) for (const says of ['y
   }
 });
 
+test('the pages before an account open for a start with no session and no code, and in that run not again: after a sign-in, a sign-out, an end or a recovery', async () => {
+  const made = world(), { account, sessions } = await made.open(), at = () => account.getSnapshot().welcome;
+  assert.deepEqual([account.getSnapshot().step, at(), account.back()], ['signed_out', 'welcome', false], 'Android\'s own button leaves the app from the first of them');
+  account.getStarted(); assert.equal(at(), 'how_it_works');
+  assert.deepEqual([account.back(), at()], [true, 'welcome']);
+  account.getStarted(); account.enter('create'); assert.deepEqual([at(), account.known, account.back()], [null, false, false]);
+  account.enter('sign_in'); assert.equal(account.known, false, 'once they are passed, their buttons do nothing');
+  await account.signIn(EMAIL, PASSWORD); assert.deepEqual([account.getSnapshot().step, at()], ['signed_in', null]);
+  await account.signOut(); assert.deepEqual([account.getSnapshot().step, at()], ['signed_out', null]);
+  account.recover(); await account.leave(); assert.equal(at(), null);
+  await account.signIn(EMAIL, PASSWORD); made.server.end(made.server.sessions.at(-1)!); await sessions.ask('access'); assert.deepEqual([account.getSnapshot().step, at()], ['signed_out', null]);
+  const ended = await made.open(); assert.equal(ended.account.getSnapshot().welcome, 'welcome', 'after a restart they are there again');
+  ended.account.enter('sign_in'); assert.deepEqual([ended.account.getSnapshot().welcome, ended.account.known], [null, true]);
+  await account.front(); assert.equal(at(), null);
+});
+test('neither page opens for whoever has a session, a code that waits or an entry that cannot be read; one whose sign-out has not finished meets the welcome, which says so', async () => {
+  const code = world(); await AT.verify!(code); assert.deepEqual([(await code.open()).account.getSnapshot().step, (await code.open()).account.getSnapshot().welcome], ['verify', null]);
+  const session = world(); await session.signedIn(); const { account } = await session.open(); assert.deepEqual([account.getSnapshot().step, account.getSnapshot().welcome], ['signed_in', null]);
+  session.store.refuses = act => act === 'read'; const unread = (await session.open()).account; assert.deepEqual([unread.getSnapshot().step, unread.getSnapshot().welcome], ['unread', null]);
+  unread.signInInstead(); assert.deepEqual([unread.getSnapshot().step, unread.getSnapshot().welcome], ['signed_out', null]);
+  session.store.refuses = () => false; session.server.away = true; await account.signOut();
+  const { step, welcome, leaving } = (await session.open()).account.getSnapshot(); assert.deepEqual([step, welcome, leaving], ['signed_out', 'welcome', 'waiting']);
+});
+
+/** An app that opens on a stored sign-in, and what happens right after the server's yes, before the account goes by it. */
+async function rightAfterTheYes(between: (client: ReturnType<typeof createClient>, server: World['server']) => Promise<void>) {
+  const { server, store, clock, signedIn } = world(); await signedIn();
+  const client = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock }), { sessions } = client, ask = sessions.ask.bind(sessions);
+  let first = true;
+  sessions.ask = (async (...asked: Parameters<typeof ask>) => { const answer = await ask(...asked); if (first) { first = false; assert.equal(answer.kind, 'data'); await between(client, server); } return answer; }) as typeof sessions.ask;
+  await client.account.start();
+  return client;
+}
+test('a refresh that is refused right after the server\'s yes ends the session: the step is not signed in, though no sign-out came between', async () => {
+  const { account, sessions } = await rightAfterTheYes(async (client, server) => {
+    server.end(server.sessions[0]!);
+    assert.deepEqual(await client.sessions.ask('access', 'person'), { kind: 'signed_out' });
+  });
+  assert.deepEqual([...said(account), sessions.open], ['signed_out', 'sign_in_again', false]);
+});
+test('a sign-out and another person\'s sign-in right after the server\'s yes: its answer opens nothing for them, though a session is open', async () => {
+  let answer = () => undefined as void, signing = Promise.resolve();
+  const { account, sessions } = await rightAfterTheYes(async (client, server) => {
+    void client.account.signOut();
+    server.upset('account/access', async reply => { await new Promise<void>(resolve => { answer = resolve; }); return reply; });
+    signing = client.account.signIn('another@example.invalid', PASSWORD); await settle(); await settle();
+  });
+  assert.deepEqual([account.getSnapshot().step, account.getSnapshot().doing, sessions.open], ['opening', 'signing_in', true]);
+  answer(); await signing;
+  assert.deepEqual(said(account), ['signed_in', undefined]);
+});
+
 test('from an entry that cannot be read the person can sign in anew, and the old one is ended once it can', async () => {
   const { server, store, open, signedIn, entries } = world();
   await signedIn();

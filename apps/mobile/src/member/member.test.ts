@@ -95,6 +95,13 @@ test('the waiting page asks after 2, 4, 8 and 16 seconds and then every 30, whil
   await asked(0); assert.equal(await asked(600), 0);
 });
 
+test('a waiting page that opens before the one before it has closed starts its own two minutes', async () => {
+  const { clock, signedIn } = memberWorld(), { member } = await signedIn(); await walk(member);
+  const first = member.wait(); for (let turn = 0; turn < 6; turn++) { clock.move(30_000); await quiet(); }
+  assert.equal(member.getSnapshot().long, true);
+  const second = member.wait(); first();
+  assert.equal(member.getSnapshot().long, false); second();
+});
 test('a question that was on its way as the app left the front is the last one until it is back', async () => {
   const { server, clock, signedIn } = memberWorld(), { member, account } = await signedIn(), held = gate();
   await walk(member); member.wait();
@@ -202,9 +209,13 @@ test('... with something changed that the person saw, nothing is sent again: wha
 });
 test('... never for a birth detail or a consent; one whose text is new is shown anew', async () => {
   const { glow, visible, intents } = memberWorld(), { member } = await visible(), account = glow.of(), before = intents().length;
-  account.age.version += 1; account.birth!.version += 1; account.consent!.version += 1; account.sensitive = { version: 1, state: 'withdrawn', policy_version: 'consent.sensitive_profile.v1' };
+  account.age.version += 1; account.consent!.version += 1; account.sensitive = { version: 1, state: 'withdrawn', policy_version: 'consent.sensitive_profile.v1' };
   const seen: unknown[] = [];
-  for (const change of [{ do: 'adult_check', birth_date: '1994-03-03' }, { do: 'birth_input', place_label: 'Another Place' }, { do: 'consent', decision: 'withdrawn', policy_version: 'consent.onboarding.v1' }, { do: 'sensitive_consent', decision: 'accepted', policy_version: 'consent.sensitive_profile.v1' }] as const) seen.push(await member.save(change));
+  for (const change of [{ do: 'adult_check', birth_date: '1994-03-03' }, { do: 'birth_input', place_label: 'Another Place' }, { do: 'consent', decision: 'withdrawn', policy_version: 'consent.onboarding.v1' }, { do: 'sensitive_consent', decision: 'accepted', policy_version: 'consent.sensitive_profile.v1' }] as const) {
+    // The details are read again after a date that was refused (N5), so theirs moves only now.
+    if (change.do === 'birth_input') account.birth!.version += 1;
+    seen.push(await member.save(change));
+  }
   assert.deepEqual([seen, intents().length], [Array(4).fill({ kind: 'changed', gone: [] }), before + 4]);
   glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'A new text.' };
   assert.deepEqual(await member.save({ do: 'consent', decision: 'accepted', policy_version: 'consent.onboarding.v1' }), { kind: 'new_text' });

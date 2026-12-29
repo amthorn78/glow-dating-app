@@ -26,6 +26,8 @@ export type AccountState = Readonly<{
   leaving: 'waiting' | 'unsaved' | null;
   /** Whether the sign-in will outlive the app. */
   kept: boolean;
+  /** Which of the two pages before an account is open. Only a start of the app with no session and no code waiting opens them, and once they are passed nothing in this run does (AC2's brief, D14). */
+  welcome: 'welcome' | 'how_it_works' | null;
 }>;
 
 /** The server sends an address one message to confirm it in ten seconds. */
@@ -39,7 +41,7 @@ export class Account {
   readonly #clock: Clock;
   readonly #member: Member;
   readonly #listeners = new Set<() => void>();
-  #state: AccountState = { step: 'opening', doing: null, notice: null, address: '', leaving: null, kept: false };
+  #state: AccountState = { step: 'opening', doing: null, notice: null, address: '', leaving: null, kept: false, welcome: null };
   /** The step that waits for a mailed code. Its entry goes when the step is done, given up or over. */
   #code: CodeEntry | null = null;
   /** The code that was found right, held until the new password goes with it: the server asks for it again. */
@@ -61,7 +63,7 @@ export class Account {
   getSnapshot = () => this.#state;
 
   #show({ notice, ...changed }: Partial<Omit<AccountState, 'notice'>> & { notice?: NoticeKey | null }): void {
-    this.#state = { ...this.#state, ...changed, ...(notice !== undefined && { notice: notice && { key: notice, id: ++this.#notices } }), leaving: this.#sessions.leaving, kept: this.#sessions.kept };
+    this.#state = { ...this.#state, ...(changed.step && { welcome: null }), ...changed, ...(notice !== undefined && { notice: notice && { key: notice, id: ++this.#notices } }), leaving: this.#sessions.leaving, kept: this.#sessions.kept };
     // As in the member's store: one that throws stops neither a sign-out nor the listeners after it. Its error is raised by itself.
     for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
   }
@@ -112,7 +114,7 @@ export class Account {
       if (!all || code === 'failed') this.#show({ step: 'unread', notice: 'unread' });
       else if (this.#sessions.open) { await this.#dropCode(); await this.#check('app'); }
       else if (code) this.#show({ step: code.step === 'verify' ? 'verify' : 'recover_code' });
-      else this.#show({ step: 'signed_out' });
+      else this.#show({ step: 'signed_out', welcome: 'welcome' });
       void this.#sessions.finish();
     });
   }
@@ -133,6 +135,13 @@ export class Account {
     if (answer.kind === 'data' && answer.data.state === 'active' && answer.data.session_state === 'valid') { this.#show({ step: 'signed_in', notice: null }); void this.#member.opened(); }
     else this.#show({ step: 'unreachable', notice: answer.kind === 'no_answer' ? 'cannot_reach' : 'cannot_open' });
   }
+
+  // -- Before an account -----------------------------------------------------------------------
+
+  /** From the welcome to how it works. */
+  getStarted(): void { if (this.#state.welcome === 'welcome') this.#show({ welcome: 'how_it_works' }); }
+  /** Past both, to account entry. */
+  enter(to: 'create' | 'sign_in'): void { if (this.#state.welcome) { this.known = to === 'sign_in'; this.#show({ welcome: null }); } }
 
   // -- Sign-up, sign-in and the code that confirms the address ------------------------------
 
@@ -241,6 +250,7 @@ export class Account {
   }
   /** Android's own back button. False where it has no step to go back to, and then it leaves the app as ever. */
   back(): boolean {
+    if (this.#state.welcome === 'how_it_works') { this.#show({ welcome: 'welcome' }); return true; }
     if (['opening', 'unread', 'unreachable', 'signed_in', 'signed_out'].includes(this.#state.step)) return false;
     if (this.#state.step === 'verify_again' && this.#code) this.haveCode(); else void this.leave();
     return true;

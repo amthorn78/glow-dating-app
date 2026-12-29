@@ -10,9 +10,9 @@ export type NotAllowed = 'under_age' | 'no_pass' | 'no_consent' | 'no_private_co
 /** What became of something the person asked for: one kind for each row of D5's table, and none of them a text. */
 export type Outcome =
   | Readonly<{ kind: 'saved' }>
-  /** No answer: it is not known whether it was saved. The same change asked for again is the same command, with the same key. */
+  /** No answer: it is not known whether it was saved. The same change asked for again is the same command, with the same key, but for birth details that left the date alone, once that date has changed (D10). */
   | Readonly<{ kind: 'unknown' }>
-  /** `stale_version`: not saved, and what the server holds has been read again. Or a repeat that the server knew, and whose thing has been changed since. Or birth details that were not sent, since the date is another one than the page showed (D10). `gone` are choices of theirs that are no longer offered. */
+  /** `stale_version`: not saved, and what the server holds has been read again. Or a repeat that the server knew, and whose thing has been changed since. Or birth details that were not sent, since the date is another one than the page showed, or the page had none to show (D10). `gone` are choices of theirs that are no longer offered. */
   | Readonly<{ kind: 'changed'; gone: readonly string[] }>
   /** `stale_version` at a consent whose text is new: it is shown, and accepted anew. */
   | Readonly<{ kind: 'new_text' }>
@@ -28,7 +28,7 @@ export type Outcome =
   | Readonly<{ kind: 'fault' }>
   /** This change was not sent: these "show me" sets stand in the way (D12). */
   | Readonly<{ kind: 'in_the_way'; sets: readonly InTheWay[] }>
-  /** Not saved, and what the server holds could not be read. */
+  /** This press did not save the change, and the app could not see what Glow holds. An earlier press can have saved what was typed, so this never says that it is not saved (D5; DM-138). */
   | Readonly<{ kind: 'unread' }>
   /**
    * What became of a photo is told by the photos, read after its upload (D8). `saved` is one that arrived, and the photos

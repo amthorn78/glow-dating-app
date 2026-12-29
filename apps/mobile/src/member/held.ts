@@ -24,6 +24,22 @@ export const privateConsentHolds = ({ sensitive, catalog }: Held): boolean => se
 /** Whether the onboarding consent holds by what the app holds. The server's own word is completion's. */
 const consentHolds = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
 
+/** Those of them that Glow still offers. */
+export const live = ({ catalog }: Held, field: Field, values: readonly string[]): string[] => values.filter(value => catalog?.[field].values.some(({ id }) => id === value));
+export type Limited = Readonly<{ /** The last change for now. */ last: boolean; /** No change is left, until then. */ until: string | null }>;
+/** What is left of a field's changes, for whoever has given an answer. The first one is none, nor one that Glow asks for anew. */
+export function changesLeft({ fields, limits }: Held, field: 'gender' | typeof PRIVATE_FIELDS[number]): Limited {
+  const own = fields?.[field], limit = limits?.[field];
+  if (!own || own.version === 0 || own.choose_again || !limit) return { last: false, until: null };
+  return { last: limit.changes_left === 1, until: limit.changes_left === 0 ? limit.next_change_at : null };
+}
+
+/** How many corrections of the birth details are left, or null where the number could not be read. */
+export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;
+export const ASKS_AGAIN: readonly string[] = ['missing', 'ambiguous', 'unsupported', 'unavailable'];
+/** With none left the form is closed, but only while a chart is asked for or held (D10). Where the number is not known it stays open. */
+export const birthClosed = (held: Held): boolean => !!held.birth && !ASKS_AGAIN.includes(held.birth.resolution) && correctionsLeft(held) === 0;
+
 /** What an answer can show to be old, and what is then read once more. `held` is with the answers, `was` without them. */
 export type Finding = Readonly<{ found: (held: Held, was: Held, read: (thing: Thing) => boolean) => boolean; again: (held: Held) => readonly Thing[] }>;
 /**
