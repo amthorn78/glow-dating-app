@@ -54,8 +54,13 @@ export type Way = Readonly<{
   of: object;
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
-  /** The server's own page, as an error was said on it. It stands on while the server's page is a later one, until the person goes on or back. It is no way back: from here the way leads to the server's page, and not one page on (D5). */
-  held?: StepView | undefined;
+  /**
+   * The pages that a press left with an error, in their order. The way leads to the first of them that stands before the server's own page:
+   * nobody goes past what did not save, also where the consent's page opened before it meanwhile. One goes by its own way on, by "Back" from
+   * it, or where a way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the
+   * next of them or to the server's page, and not one page on (D5).
+   */
+  held?: readonly StepView[];
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
   looking_for: string | null;
   /** The private questions were passed over. */
@@ -76,8 +81,8 @@ export type Way = Readonly<{
   pressing: boolean;
   /** That press only asks, by now: it has begun to read, and nothing is being saved. */
   asks?: boolean;
-  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. */
-  said: (Said & { page: View; id: number }) | null;
+  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `was` is what counted as shown of each thing that it names before it was named, or null for nothing. */
+  said: (Said & { page: View; id: number; was?: Readonly<Partial<Record<Point, string | null>>> }) | null;
   check: Check | null;
   /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
   done?: StepView | undefined;
@@ -89,6 +94,8 @@ export type Seen = Readonly<{ held: Held; where: Where | null; trouble: unknown;
 
 const place = (view: View): number => { const at = (ORDER as readonly View[]).indexOf(view); return at < 0 ? ORDER.length : at; };
 export const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
+/** A page of a step's own that closes, and the page of that step that then says why. */
+export const STAYS_WITH: Partial<Record<View, StepView>> = { change_date: 'birth', under_18: 'date' };
 
 /** The answer of step 2 that waits, if Glow still offers it. */
 export const waitingAnswer = ({ held: { catalog }, way: { looking_for } }: Pick<Seen, 'held' | 'way'>): string | null => looking_for !== null && catalog?.looking_for_answers.some(({ id }) => id === looking_for) ? looking_for : null;
@@ -127,24 +134,24 @@ function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' |
 export function pageOf(seen: Seen): View {
   const page = pageAt(seen), { held, way } = seen;
   if (page !== 'private_questions' || !held.catalog || (!held.fields && way.looking_for === null) || askedPrivately(seen).length > 0) return page;
-  // From one that only an error held it is the server's own.
-  const next = (way.at === null ? null : after(page, seen)) ?? pageAt({ ...seen, way: { ...way, at: null, held: undefined } });
+  // From one that only an error held it is the next such page, or the server's own.
+  const next = (way.at === null ? null : after(page, seen)) ?? pageAt({ ...seen, way: { ...way, at: null, held: leave(way, page) } });
   return next === page ? 'whom_to_meet' : next;
 }
+/** The pages that an error holds, with this one among them, or without it. */
+export const hold = ({ held = [] }: Way, view: StepView): readonly StepView[] => ORDER.filter(each => each === view || held.includes(each));
+export const leave = ({ held = [] }: Way, view: View): readonly StepView[] => held.filter(each => each !== view);
 /** A page that the person went back to stands only before the server's own, and what the server closes is closed. */
 function pageAt(seen: Seen): View {
-  const { where, way, held, trouble } = seen, { at, last } = way;
+  const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => way.held?.find(view => own === null || place(view) < place(own));
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
-  if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : way.held && (!last || place(way.held) < place(last)) ? way.held : last ?? (trouble ? 'not_read' : 'opening');
+  if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : stopped(last) ?? last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
-  if (at === null || own === 'closed') return way.held && own !== 'closed' && place(way.held) < place(own) ? way.held : own;
+  if (at === null || own === 'closed') return (own === 'closed' ? undefined : stopped(own)) ?? own;
   if (at === 'under_18') return own === 'date' ? at : own;
   if (at === 'change_date' || at === 'time_help') return place(own) < place('birth') ? own : at === 'time_help' || (held.age?.birth_date && held.limits?.birth_date.corrections_left !== 0) ? at : own === 'birth' ? own : 'birth';
   return place(at) < place(own) ? at : own;
 }
-
-/** Whether a page of a step stands before another page. */
-export const isBefore = (view: View, other: View): view is StepView => isStep(view) && place(view) < place(other);
 
 /** The steps of this person, in their order. */
 const pathOf = (seen: Pick<Seen, 'held' | 'way'>): readonly StepView[] => ORDER.filter(view => view !== 'private_questions' || askedPrivately(seen).length > 0);
@@ -203,11 +210,12 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
 /**
  * What the server's answers change of it, each time that something new is held. "Once" (D11): the page that says that
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
- * What was said of a press goes with its page (D5).
+ * What was said of a press goes with its page (D5). Whatever the person does ends it first, so one that goes here has gone by itself: what it had named counts as shown no more, and is named again.
  */
 export function follow(seen: Seen): Way {
-  const way = followed(seen);
-  return way.said && way.said.page !== pageOf({ ...seen, way }) ? { ...way, said: null } : way;
+  const way = followed(seen), { said } = way;
+  if (!said || said.page === pageOf({ ...seen, way })) return way;
+  return { ...way, said: null, ...(said.was && { shown: Object.fromEntries(Object.entries({ ...way.shown, ...said.was }).filter(([, held]) => held !== null)) }) };
 }
 function followed(seen: Seen): Way {
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
