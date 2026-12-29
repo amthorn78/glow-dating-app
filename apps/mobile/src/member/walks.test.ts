@@ -3,7 +3,7 @@ import test from 'node:test';
 import { FAULTS, NO_FAULTS, walk, WHO, type Kind } from './walks.ts';
 
 /**
- * A small part of the random walks (DM-139, BZ7), with fixed seeds, so that nothing here is left to chance. The record of AC2-B, sections C1, C2, C4 and C5, has the many.
+ * A small part of the random walks (DM-139, BZ7), with fixed seeds, so that nothing here is left to chance. The record of AC2-B, sections C1, C2 and C4 to C6, has the many.
  * What a walk may still meet and is no fault is left out by its name (`NO_FAULTS`; DM-141, CB6).
  */
 for (const [kind, first] of [['one phone', 1000], ['a second phone and the lists', 5000], ['somebody else signs in', 9000]] as [Kind, number][]) test(`120 walks over the pages, ${kind}, by four kinds of people: none of ${Object.keys(FAULTS).length} faults is met`, async () => {

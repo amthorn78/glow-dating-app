@@ -1,6 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { ALL, birthClosed, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, ASKS_AGAIN, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
 import { anyOrder, heldSets } from './show-me.ts';
 import { readAge, readTime } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
@@ -55,10 +55,10 @@ export type Way = Readonly<{
   /** A page that the person went back to, or one that a page opened. It holds only while the server's own page is a later one. */
   at: StepView | Beside | null;
   /**
-   * The pages that a press left with an error, or before which another one opened during it, in their order. The way leads to the first of them that stands before the server's own page:
-   * nobody goes past what did not save, also where the consent's page opened before it meanwhile. One goes by its own way on, by "Back" from
-   * it, or where a way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the
-   * next of them or to the server's page, and not one page on (D5).
+   * The pages that a press left with an error, or before which another one opened, during a press or while something stood typed there that no press had saved, in their order.
+   * The way leads to the first of them that stands before the server's own page: nobody goes past what did not save, also where the consent's page opened before it meanwhile.
+   * The second is so for whoever had gone back to the page, and under the sheet of step 5 and the pages that it opens. One goes by its own way on, by "Back" from it, or where a
+   * way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the next of them or to the server's page, and not one page on (D5).
    */
   held?: readonly StepView[];
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
@@ -143,7 +143,7 @@ export function pageOf(seen: Seen): View {
 /** The pages that an error holds, with this one among them, or without it. */
 export const hold = ({ held = [] }: Way, view: StepView): readonly StepView[] => ORDER.filter(each => each === view || held.includes(each));
 export const leave = ({ held = [] }: Way, view: View): readonly StepView[] => held.filter(each => each !== view);
-/** A page that the person went back to stands only before the server's own, and what the server closes is closed. The open sheet of step 5 holds its page as an error does: what comes under it is named as it is confirmed (D10). */
+/** A page that the person went back to stands only before the server's own, and what the server closes is closed. The open sheet of step 5 holds its page as an error does: what comes under it is named as it is confirmed (D10). Where it has nothing left to ask it closes (`followed`). */
 function pageAt(seen: Seen): View {
   const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => (way.check ? hold(way, 'birth') : way.held)?.find(view => own === null || place(view) < place(own));
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
@@ -174,6 +174,12 @@ export function after(view: StepView, seen: Seen): Way['at'] {
 // -- What stands in the place of what Glow holds ---------------------------------------------------
 
 const text = (value: unknown): string => JSON.stringify(value ?? null);
+/** The birth details without their date, as they are compared. */
+const details = (time: string | null | undefined, precision: string | undefined, label: string | undefined) => [time ?? null, precision ?? null, (label ?? '').normalize('NFC').trim()];
+/** Whether Glow holds the very same as the sheet of step 5 asks for, on the date that it shows (D10). */
+export const asAsked = ({ birth, age }: Held, check: Check): boolean => !!birth && birth.input.birth_date === age?.birth_date && birth.input.birth_date === check.birth_date && text(details(birth.input.local_time, birth.input.time_precision, birth.input.place_label)) === text(details(check.local_time, check.time_precision, check.place_label));
+/** Whether the open sheet still asks for something. The very same details, given on another phone, leave it nothing while Glow works on them or has its chart. While a press runs it is the press that closes it. */
+const asking = ({ held, way: { check, pressing } }: Pick<Seen, 'held' | 'way'>): boolean => !!check && (pressing || !asAsked(held, check) || ASKS_AGAIN.includes(held.birth!.resolution));
 /** Each of these as Glow holds it, and as it stands here, or null where nothing is typed or what is typed does not count. One that is not held is left out. */
 function pointsOf({ held, way: { typed, looking_for, check } }: Pick<Seen, 'held' | 'way'>): readonly (readonly [point: Point, held: string, stands: string | null])[] {
   const { profile, fields, filters, birth, area, catalog } = held, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];
@@ -183,9 +189,9 @@ function pointsOf({ held, way: { typed, looking_for, check } }: Pick<Seen, 'held
   const own = (field: 'gender' | typeof PRIVATE_FIELDS[number]) => typed[field] === undefined || changesLeft(held, field).until !== null ? undefined : offered(field, typed[field] ?? []);
   const answer = [typed.looking_for, looking_for].find(id => id && (!catalog || catalog.looking_for_answers.some(each => each.id === id))), genders = typed.genders && (catalog?.gender.narrowable === false || typed.genders.includes(ALL) ? [ALL] : offered('gender', typed.genders));
   const age = (one: string | undefined, now: number | null) => one === undefined ? now : readAge(one) === undefined ? one : readAge(one);
-  // The birth details without their date, which no choice of these is. Under the open sheet what it asks for stands, also where the form is closed by then, and in the closed form what is held.
-  const details = (time: string | null | undefined, precision: string | undefined, label: string | undefined) => [time ?? null, precision ?? null, (label ?? '').normalize('NFC').trim()], input = birth?.input, read = readTime(typed.time ?? '');
-  const theirs = check ? details(check.local_time, check.time_precision, check.place_label) : birthClosed(held) ? undefined : typed.time === undefined && typed.precision === undefined && typed.place === undefined ? undefined
+  // The date is no choice of these. Under the open sheet what it asks for stands. What is typed stands in the closed form too, which says nothing of what the person was shown: it can open again (DM-143, C).
+  const input = birth?.input, read = readTime(typed.time ?? '');
+  const theirs = check ? details(check.local_time, check.time_precision, check.place_label) : typed.time === undefined && typed.precision === undefined && typed.place === undefined ? undefined
     : details(typed.time === undefined ? input?.local_time : read.kind === 'read' ? read.value : typed.time, typed.precision ?? input?.time_precision, typed.place ?? input?.place_label);
   return [
     ...(profile !== undefined ? [point('name', profile?.display_name, typed.name?.trim())] : []),
@@ -235,9 +241,11 @@ function followed(seen: Seen): Way {
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;
-  // The sheet of step 5 goes with its page.
+  // The sheet of step 5 goes with its page, and where it has nothing left to ask.
   const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
   // So does the form of a page of which all is saved.
   const left = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
-  return left.check && page !== 'birth' ? { ...left, check: null } : left;
+  // An earlier page has opened before the one that they went back to, or before the sheet of step 5 or a page that it opens: with something typed there, the way leads back to it (D5).
+  const { at, check, typed } = left, stood = check || at === 'time_help' || at === 'change_date' ? 'birth' : at, back = stood !== null && isStep(stood) && isBefore(page, stood) && !left.held?.includes(stood) && FORMS[stood].some(name => typed[name] !== undefined);
+  return { ...left, ...(back && { held: hold(left, stood) }), ...(check && (page !== 'birth' || !asking({ held, way: left })) && { check: null }) };
 }

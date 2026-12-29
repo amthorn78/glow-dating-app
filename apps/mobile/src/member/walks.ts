@@ -4,7 +4,7 @@
  * requests of one press, and the app reads anew while a press runs. That phone also puts back what stood there before a save whose answer was
  * lost, and acts while the sheet of a private question stands open. In the third kind somebody else signs in, or nobody, while a press runs, and the
  * walk ends there. Four kinds of people walk (`WHO`), and they go on after sign-up: Glow has a new consent text, also during a press, the details give
- * no chart, so that step 5 is open again, and another phone gives other ones (DM-142, CC6). For the pages' tests alone. No screen and no root imports this module.
+ * no chart, so that step 5 is open again, and another phone gives other ones (DM-142, CC6). Now and then that phone gives the very same that stands typed here (DM-143, CD5). For the pages' tests alone. No screen and no root imports this module.
  */
 import { ANSWERS, type Upset } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
@@ -24,7 +24,7 @@ export const FAULTS = {
   behind: 'an answer of step 2 was left behind', empty: 'a private page has no question', sheet: 'birth details went out that the sheet had not shown', early: 'a private answer, or its consent, went out without the person\'s own consent',
   back: 'a save took effect, another phone put back what stood there before, and the same was written over that unsaid', tick: 'a consent was given on a tick whose own consent had been held', line: 'what was said of a press stood on another page',
   details: 'newer birth details that were never shown were written over', again: 'somebody was led through a page once more, who had not gone back', left: 'somebody was led past what did not save, without a word',
-  past: 'a page that said an error went on by itself', unasked: 'a private answer, or its consent, went out that nobody asks for by what the app held', next: 'something of one person reached whoever came next',
+  alike: 'a page stopped for the very same that stood typed there', past: 'a page that said an error went on by itself', unasked: 'a private answer, or its consent, went out that nobody asks for by what the app held', next: 'something of one person reached whoever came next',
 } as const;
 export type Fault = keyof typeof FAULTS;
 /** Who walks (PF02-R54). Each of them can be in each kind. */
@@ -33,7 +33,7 @@ export type Who = typeof WHO[number];
 /** What a walk may still meet, and is no fault (DM-141, CB4 and CB6). Each is counted by its name, and stops nothing. */
 export const NO_FAULTS = {
   came_and_went: 'a choice that came and went between two readings', typed_else: 'a choice that was put back while something else was typed here', old_tick: 'a consent was given on a tick from before it was taken back, and the app had never held it', corrections: 'a birth date, where the setting gives more than one correction',
-  reason: 'a way back to the private page, whose reason went meanwhile, led on page by page',
+  reason: 'a way back to the private page, whose reason went meanwhile, led on page by page, or past what stood typed on the page that took its place',
 } as const;
 export type NoFault = keyof typeof NO_FAULTS;
 export type Kind = 'one phone' | 'a second phone and the lists' | 'somebody else signs in';
@@ -73,8 +73,8 @@ function typedBy({ held, way }: SeenState): Values {
   const listed = (chosen: readonly string[], raw: readonly string[] | null) => held.catalog ? chosen : raw ?? [];
   const answer = [typed.looking_for, way.looking_for].find(id => id && (!held.catalog || held.catalog.looking_for_answers.some(each => each.id === id))), { time, precision, place } = at.chosenBirth(seen), read = readTime(time), { check } = way;
   return {
-    // Under the sheet of step 5 what it asks for stands, and in the closed form what Glow holds.
-    ...((check || (!at.birthClosed(held) && (typed.time !== undefined || typed.precision !== undefined || typed.place !== undefined))) && { details: check ? word([check.local_time, check.time_precision, check.place_label]) : word([read.kind === 'read' ? read.value : time, precision, place.normalize('NFC').trim()]) }),
+    // Under the sheet of step 5 what it asks for stands. What is typed stands in the closed form too: that it is closed shows nobody what Glow holds.
+    ...((check || typed.time !== undefined || typed.precision !== undefined || typed.place !== undefined) && { details: check ? word([check.local_time, check.time_precision, check.place_label]) : word([read.kind === 'read' ? read.value : time, precision, place.normalize('NFC').trim()]) }),
     ...(typed.name !== undefined && { name: word(at.chosenName(seen).trim()) }), ...(typed.gender && { gender: open(listed(at.chosenGender(seen), typed.gender)) }), ...(answer && { looking_for: open([answer]) }), ...(typed.area && { area: word(typed.area) }),
     ...Object.fromEntries(PRIVATE_FIELDS.filter(field => typed[field] !== undefined).map(field => [field, open(listed(at.privateAnswer(seen, field) ?? [], typed[field]!))])),
     ...((typed.from !== undefined || typed.to !== undefined) && { ages: word([age(ages.from), age(ages.to)]) }), ...(typed.genders && { 'set gender': set(listed(at.chosenGenders(seen), typed.genders)) }), ...Object.fromEntries((typed.everyone ?? []).map(field => [`set ${field}`, set([ALL])])),
@@ -108,7 +108,7 @@ function unsavedOn(view: Step, seen: SeenState, member: Member, account: Account
   const both = (is: boolean) => ({ is, told: is });
   if (view === 'photo') return both(typed.photo !== undefined || at.livePhotos(held).some(({ state }) => state === 'upload_pending'));
   if (view === 'date') return both(another(typed.date));
-  const date = view === 'birth' && dated && another(typed.new_date) && at.correctionsLeft(held) !== 0, names = (SAID[view] ?? []).filter(name => (name !== 'looking_for' || view === 'looking_for') && typing[name] !== undefined), known = (name: string) => typing[name] === app[name] && !member.doubts(thingOf(name));
+  const date = view === 'birth' && dated && another(typed.new_date) && at.correctionsLeft(held) !== 0, names = (SAID[view] ?? []).filter(name => (name !== 'looking_for' || view === 'looking_for') && typing[name] !== undefined && !(view === 'birth' && at.birthClosed(held))), known = (name: string) => typing[name] === app[name] && !member.doubts(thingOf(name));
   // With gender's switch off step 4 stands on everyone by itself.
   if (view === 'whom_to_meet' && at.gendersOff(seen)) return { is: glow['set gender'] !== set([ALL]), told: true };
   // An answer of step 2 is left behind by no page: step 3 has it wait (`behind`). A private page without its reason has nobody who asks.
@@ -149,19 +149,24 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   let count = 0; const theirsAt: Record<string, number> = {}, oursAt: Record<string, number> = {}, ours: Values = {}, answeredAt: Record<string, number> = {}, heldAt: Record<string, number> = {}, shownAt: Record<string, number> = {}, lastHeld: Record<string, unknown> = {};
   /** Whether the person has gone back, by themselves, to a page before the server's own: from there they go on one page at a time. The time help and "Change the date" lead on from step 5 as a way back does (AC2-C). */
   let went = who === 'somebody who has gone back' || who === 'somebody who has used the time help', helped = who === 'somebody who has used the time help';
-  /** The pages that a press of theirs left with an error, or before which another one opened during it, until they go on or back from there by themselves. */
+  /** The pages that a press of theirs left with an error, or before which another one opened during it, until they go on or back from there by themselves. So are those before which another one opened while something typed there had never been pressed, for whoever had gone back, and under the sheet of step 5. */
   const failed = new Set<Step>(); let dated = false;
+  /** Where they stood as the store was last heard, and whether the sheet was open there; and that they are going back by themselves just now. */
+  let before_: Readonly<{ view: View; sheet: boolean }> = { view: page(member), sheet: false }, backing = false;
+  /** The page that has taken the place of a private one without its reason, while it stands; and those of `failed` that were such a page, and that no press has left. */
+  let instead: View | null = null; const replaced = new Set<Step>();
+  const opensBefore = () => { const now = page(member), { view, sheet } = before_, from: View = ['time_help', 'change_date'].includes(view) ? 'birth' : view; before_ = { view: now, sheet: member.getSeen().way.check !== null }; if (!backing && (went || helped || sheet) && ORDER.includes(from as Step) && ORDER.includes(now as Step) && ORDER.indexOf(now as Step) < ORDER.indexOf(from as Step) && FORMS[from as Step].some(name => member.getSeen().way.typed[name] !== undefined) && !failed.has(from as Step)) { failed.add(from as Step); if (instead === view) replaced.add(from as Step); } if (now !== view) instead = view === 'private_questions' && !backing && askedPrivately(member.getSeen()).length === 0 ? now : null; };
   /** Whoever comes to the server's own page, and not by "Back", is not back any more. */
   let stood: View = page(member), reason = false; const arrives = () => { const now = page(member); if (now === stood) return; reason = stood === 'private_questions' && (went || reason) && askedPrivately(member.getSeen()).length === 0 || (reason && !(ORDER.indexOf(now as Step) === serversStep(member.getSeen()))); stood = now; if (ORDER.indexOf(now as Step) === serversStep(member.getSeen(), false) && !(helped && now === 'birth')) went = helped = false; };
   /** Nobody stands past a page that did not save, while something stands there that Glow does not hold. Where nothing does as the person goes on, it is over. */
-  const passes = (how: string, over: readonly Step[] = []) => { const now = page(member), to = ORDER.includes(now as Step) ? ORDER.indexOf(now as Step) : ['waiting', 'ready', 'own'].includes(now) ? ORDER.length : -1; for (const view of [...failed]) { const { is } = unsavedOn(view, member.getSeen(), member, account, dated), past = to > ORDER.indexOf(view); if (past && is) find('left', `${view}, on ${now}, ${how}`); if ((past && is) || over.includes(view)) failed.delete(view); } };
-  const back = () => { const from = page(member); at.back(member); failed.delete(from as Step); if (from === 'change_date' || from === 'time_help') helped = true; else went = true; stood = page(member); };
+  const passes = (how: string, over: readonly Step[] = []) => { const now = page(member), to = ORDER.includes(now as Step) ? ORDER.indexOf(now as Step) : ['waiting', 'ready', 'own'].includes(now) ? ORDER.length : -1; for (const view of [...failed]) { const { is } = unsavedOn(view, member.getSeen(), member, account, dated), past = to > ORDER.indexOf(view); if (past && is) (replaced.has(view) ? (what: string) => allow('reason', what) : (what: string) => find('left', what))(`${view}, on ${now}, ${how}`); if ((past && is) || over.includes(view)) { failed.delete(view); replaced.delete(view); } } };
+  const back = () => { const from = page(member); backing = true; at.back(member); backing = false; failed.delete(from as Step); if (from === 'change_date' || from === 'time_help') helped = true; else went = true; stood = page(member); };
   /** The question whose sheet stands open: what the app reads of it is not shown. */
   let under: string | null = null;
   /** For each consent: whether the box was ticked, and whether the app has held that consent since, or has read that it was taken back. */
   const ticks = { agreed: { held: false, taken: false, version: 0 }, agreed_private: { held: false, taken: false, version: 0 } };
   const note = () => {
-    const seen = member.getSeen(), typed = typedBy(seen);
+    opensBefore(); const seen = member.getSeen(), typed = typedBy(seen);
     for (const [thing, names] of Object.entries(OF)) if (seen.held[thing as keyof Held] !== lastHeld[thing]) { lastHeld[thing] = seen.held[thing as keyof Held]; for (const name of names) heldAt[name] = answeredAt[thing] ?? 0; }
     for (const [name, held] of Object.entries(ofApp(seen.held))) if (name !== under && (typed[name] === undefined || typed[name] === held)) { shown[name] = held; shownAt[name] = heldAt[name] ?? 0; }
     for (const [tick, thing] of [['agreed', 'consent'], ['agreed_private', 'sensitive']] as const) { const now = seen.held[thing]; if (now?.state === 'accepted' && now.policy_version === boxes[tick]) ticks[tick].held = true; if (now?.state === 'withdrawn' && now.version !== ticks[tick].version) ticks[tick].taken = true; }
@@ -225,18 +230,30 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       // The first ones, and others after some that gave no chart, use no correction.
       if (!free) account.corrections -= 1; account.birth = birth ? { ...birth, version: birth.version + 1, resolution: free && chance(0.5) ? birth.resolution : 'pending', input: { ...birth.input, birth_date: age.birth_date, local_time } } : { input_id: '00000000-0000-4000-8000-000000000900', version: 1, resolution: one(['pending', 'unavailable']), input: { birth_date: age.birth_date, local_time, time_precision: 'known', place_label: 'Elsewhere', timezone_name: null, timezone_provenance: null } };
     },
-    chart: () => { if (account.birth && ['pending', 'resolved'].includes(account.birth.resolution)) account.birth.resolution = one(['unavailable', 'ambiguous', 'unsupported']); }, consented: () => { glow.catalog.consents.onboarding = { policy_version: `consent.onboarding.v${++version}`, text: `Text ${version}.` }; },
+    same: () => alike(), chart: () => { if (account.birth && ['pending', 'resolved'].includes(account.birth.resolution)) account.birth.resolution = one(['unavailable', 'ambiguous', 'unsupported']); }, consented: () => { glow.catalog.consents.onboarding = { policy_version: `consent.onboarding.v${++version}`, text: `Text ${version}.` }; },
     date: () => { if (account.age.birth_date && account.corrections > 0) { account.corrections -= 1; account.age = { version: account.age.version + 1, birth_date: one(DATES) }; if (account.birth) account.birth.resolution = 'missing'; } },
     consent: () => { account.sensitive = { version: (account.sensitive?.version ?? 0) + 1, state: account.sensitive?.state === 'accepted' ? 'withdrawn' : 'accepted', policy_version: glow.catalog.consents.sensitive_profile.policy_version }; if (account.sensitive.state === 'withdrawn') for (const name of PRIVATE_FIELDS) { if (account.fields[name]) field(name, NOT_STATED); account.sets[name] = [ALL]; } theirs = { ...theirs, sensitive: 'moved' }; },
     list: () => { const name = one(['gender', 'orientation', 'relationship_status'] as const), list = glow.catalog[name], gone = list.retired_values[0]; if (gone && chance(0.6)) list.values.push(...list.retired_values.splice(0, 1)); else if (list.values.length > 1) list.retired_values.push(...list.values.splice(Math.floor(random() * list.values.length), 1)); next(); },
     switch: () => { glow.catalog.gender.narrowable = !glow.catalog.gender.narrowable; next(); }, text: () => { const texts = glow.catalog.consents, name = one(['onboarding', 'sensitive_profile'] as const); texts[name] = { policy_version: `consent.${name}.v${++version}`, text: `Text ${version}.` }; },
     worker: () => glow.work(), onboarding: () => { if (account.consent?.state === 'accepted') { account.consent = { ...account.consent, version: account.consent.version + 1, state: 'withdrawn' }; } },
   };
+  /** The very same that stands typed on the open page, each of it that Glow does not hold, as the server would take it. */
+  const alike = () => {
+    const seen = member.getSeen(), typed = typedBy(seen), glow = ofGlow(account), view = page(member);
+    for (const name of SAID[view as Step] ?? []) {
+      const mine = typed[name]; if (mine === undefined || mine === glow[name] || !account.profile) continue; const value = JSON.parse(mine) as unknown, ids = value as string[];
+      if (name === 'details') { const { birth, age } = account, [local_time, time_precision, place_label] = value as [string, 'known' | 'approximate', string], free = !birth || !['pending', 'resolved'].includes(birth.resolution); if (!/^\d\d:/.test(local_time) || !place_label || !age.birth_date || account.consent?.state !== 'accepted' || (!free && account.corrections === 0)) continue; if (!free) account.corrections -= 1; account.birth = { input_id: '00000000-0000-4000-8000-000000000900', ...birth, version: (birth?.version ?? 0) + 1, resolution: 'pending', input: { ...birth?.input, birth_date: age.birth_date, local_time, time_precision, place_label, timezone_name: null, timezone_provenance: null } }; }
+      else if (name === 'name') { if (value) { account.profile.display_name = String(value); account.profile.version += 1; } } else if (name === 'area') { account.area = String(value); account.profile.version += 1; }
+      else if (name === 'ages') { const [from, to] = value as [unknown, unknown]; if (typeof from === 'number' && (to === null || typeof to === 'number')) { account.preferences.minimum_age = from; account.preferences.maximum_age = to; account.preferences.version += 1; } }
+      else if (name.startsWith('set ')) { if (ids.length > 0) { account.sets[name.slice(4) as Field] = ids; account.preferences.version += 1; } }
+      else if (ids.length > 0 && (account.sensitive?.state === 'accepted' || !(PRIVATE_FIELDS as readonly string[]).includes(name))) field(name as Field, ...ids);
+    }
+  };
   let version = 1; const next = () => { glow.catalog.policy_version = `catalog-${++version}`; };
   /** What the open page is about is changed more often than the rest. */
   const near: Readonly<Partial<Record<View, readonly string[]>>> = { about_you: ['name', 'gender', 'looking', 'list'], private_questions: ['orientation', 'status', 'consent', 'list', 'looking'], whom_to_meet: ['ages', 'genders', 'set', 'switch', 'list'], birth: ['details', 'details', 'details', 'date', 'worker', 'chart'], change_date: ['date', 'date', 'details'], area: ['area'] };
   const acts = (name: string, does: () => void) => { const was = ofGlow(account); does(); account.recompute(glow.catalog); count += 1; const now = ofGlow(account); for (const each of Object.keys(now)) if (now[each] !== was[each]) { by[each] = 'other'; theirs[each] = now[each]!; theirsAt[each] = count; } trail.push(`   elsewhere: ${name}`); };
-  const act = () => { const close = near[page(member)], name = one(close && chance(0.6) ? close : Object.keys(elsewhere)); acts(name, elsewhere[name]!); };
+  const act = () => { const close = near[page(member)], name = close && chance(0.25) ? 'same' : one(close && chance(0.6) ? close : Object.keys(elsewhere)); acts(name, elsewhere[name]!); };
   const wrongs: readonly Upset[] = ['never', 'lost', () => ({ status: 200, body: {} }), () => ANSWERS.error(503, 'provider_unavailable', true), ANSWERS.error(503, 'provider_unavailable', true), ANSWERS.error(409, 'policy_unresolved'), ANSWERS.error(409, 'state_conflict'), ANSWERS.error(409, 'stale_version')];
   /** Somebody else signs in, or this person signs out, once the press has sent this many requests: the answer to that one waits for it, and then for as many promises as chance has it. */
   let another: { address: string | null; was: string; now: () => string; come: Promise<unknown> } | null = null, comes = Infinity;
@@ -275,7 +292,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** One of the page's buttons, with all that a press is measured by. */
   const press = async (name: string, work: () => Promise<void>, view: Step | null = null) => {
     const seen = member.getSeen(), asks = view && (seen.way.done === view ? saved : askedBy(view, seen)); if (asks) saved = asks; pressed += 1;
-    arrives(); const from_ = page(member), of: Step | null = view ?? (from_ === 'change_date' ? 'birth' : ORDER.includes(from_ as Step) ? from_ as Step : null), free = went || helped, reasoned = reason;
+    arrives(); const wants = typedBy(seen), from_ = page(member), of: Step | null = view ?? (from_ === 'change_date' ? 'birth' : ORDER.includes(from_ as Step) ? from_ as Step : null), free = went || helped, reasoned = reason;
     spent = { consent: ticks.agreed.held, sensitive_consent: ticks.agreed_private.held }; theirs = {}; ticked = seen.way.typed.agreed_private !== undefined; sheet = seen.way.check && word([seen.way.check.local_time, seen.way.check.time_precision, seen.way.check.place_label]);
     held = seen.held.sensitive?.state === 'accepted'; trail.push(`${page(member)}: ${name}${asks ? ` ${word(asks)}` : ''}${held ? ', agreed' : ''}`);
     // Above all where the press has to make sure of something first.
@@ -293,10 +310,13 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     // What the page's words name of what the app holds is shown by them.
     const words = text(member), standing = member.getSeen().way.said?.page, holds = ofApp(member.getSeen().held);
     if (words?.includes(OWN.now_holds('').split(':')[0]!)) for (const name of [...(SAID[standing as Step] ?? []), ...(view === 'private_questions' ? ['looking_for'] : [])]) if (holds[name] !== undefined && words.includes(wordsOf(name, holds[name]))) { shown[name] = holds[name]; shownAt[name] = heldAt[name] ?? 0; }
+    // Nothing is news that the page's words name, where it is what the page still asks for, and the app holds it from the other phone by then. Details after which the date was changed are not the same: Glow asks for them once more. A save of this phone whose answer was lost can cost one stop too many (DM-142, CC5).
+    const news = words !== null && of && standing === of && words.includes(OWN.now_holds('').slice(0, -1)) ? words : null, now_ = member.getSeen(), asked: Partial<Values> = of === 'birth' ? account.birth?.resolution === 'missing' ? {} : { details: wants.details } : (of && asks) ?? {}, still: Partial<Values> = of === 'birth' ? typedBy(now_) : of ? askedBy(of, now_) : {};
+    for (const [name, each] of Object.entries(asked)) if (news && each !== undefined && still[name] === each && ofApp(now_.held)[name] === each && ofGlow(account)[name] === each && by[name] === 'other' && news.includes(wordsOf(name, each))) find('alike', `${name}, on ${of}: ${words}`);
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const said = member.getSeen().way.said, stands = page(member), step = serversStep(member.getSeen()), index = ORDER.indexOf(stands as Step);
     if (from_ === 'change_date' && (said?.kind === 'error' || (ended !== from_ && rests))) dated = true;
-    if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) failed.add(of); else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
+    if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) { failed.add(of); replaced.delete(of); } else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
     if (!failed.has('birth') || (from_ === 'birth' && stands !== from_ && member.getSeen().way.typed.time === undefined)) dated = false;
     if (index >= 0 && step !== null && index < step && stands === ended && stands !== from_ && !free && said === null && !unsavedOn(stands as Step, member.getSeen(), member, account, dated).told && from_ !== 'change_date') (reasoned ? (how: string) => allow('reason', how) : (how: string) => find('again', how))(`${from_} to ${stands}, and Glow has them at ${ORDER[step] ?? 'the end'}`);
     passes('by a press', name === 'ask again' || said?.kind === 'success' || (said === null && stands === from_ && view !== null && !member.getSeen().way.check) || (of !== null && stands !== from_ && (index < 0 || index > ORDER.indexOf(of))) ? over : []); arrives();
