@@ -553,7 +553,7 @@ function left(view: StepView, seen: SeenState): boolean {
   switch (view) {
     case 'date': return another(typed.date);
     // Step 5 speaks for "Change the date" too, for as long as that can open, once a press there has failed.
-    // The closed form holds no page: nothing that is typed there can be saved.
+    // Nothing that is typed in the closed form can be saved, so it holds the page no longer once the person goes on.
     case 'birth': return (!birthClosed(held) && Object.keys(beside(view, seen)).length > 0) || (dated === true && another(typed.new_date) && correctionsLeft(held) !== 0);
     case 'private_questions': return Object.keys(beside(view, seen)).length > 0 || givesAnew(seen);
     // The app's own rule once more: with gender's switch off step 4 stands on everyone.
