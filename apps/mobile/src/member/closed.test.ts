@@ -7,8 +7,9 @@ import * as at from './press.ts';
 import { backTo, holdsNow, names, on, page, PHOTO, text, type Member } from './walking.ts';
 
 /**
- * Where the form of step 5 is closed by the end of a press that was to save something, no line there asks to check, to save or to try
- * again: the page says that the correction is used, and what Glow holds. The next press leads on (D10).
+ * Where the form of step 5 is closed by the end of a press there or at "Change the date", no line asks to check, to save or to try again: the
+ * page says that the details stay as they are, and what Glow holds, and nothing of what came of a save (D5's table; D10). "That did not save" stands only where
+ * Glow has refused that very press for the limit. What is in doubt, and what Glow could not be asked, is said as it is. The next press leads on.
  */
 type On = Awaited<ReturnType<typeof on>>;
 type State = OwnBirthInput['resolution'];
@@ -34,11 +35,11 @@ const noChart = async (corrections = 0) => { const world = await on('photo'), { 
 const fresh = () => on('birth');
 
 const said = (six: Six, date = 'March 2, 1994') => `${date}, at ${six[0] === OTHERS[0] ? '1:02:03 AM' : '6:40 AM'}, in ${six[1]}`;
-const USED = (holds: string) => `${OWN.limit} ${holdsNow(holds)}`;
+const CLOSED = (holds: string) => `${OWN.details_closed} ${holdsNow(holds)}`, USED = (holds: string) => `${OWN.limit} ${holdsNow(holds)}`;
 /** The page says so at step 5, with this many commands of this press's own; then nothing goes out again, and the next press leads on. */
-const closed = async (world: On, holds: string, start: number, sent: number) => {
+const closed = async (world: On, holds: string, start: number, sent: number, line = CLOSED) => {
   const { member } = world;
-  assert.deepEqual([page(member), text(member), member.getSeen().way.said?.kind, member.getSeen().way.check, names(world).length - start, at.birthClosed(member.getSeen().held)], ['birth', USED(holds), 'error', null, sent, true]);
+  assert.deepEqual([page(member), text(member), member.getSeen().way.said?.kind, member.getSeen().way.check, names(world).length - start, at.birthClosed(member.getSeen().held)], ['birth', line(holds), 'error', null, sent, true]);
   await at.pressBirth(member); assert.deepEqual([page(member) === 'birth', text(member), member.getSeen().way.check, names(world).length - start], [false, null, null, sent]);
 };
 const PEOPLE = { 'somebody who has gone back, with one correction left': () => goneBack(), 'somebody whose details gave no chart, with none left': () => noChart() };
@@ -78,16 +79,16 @@ for (const [name, then] of Object.entries({
 });
 test('11. "Change the date", and the other phone has used the correction on the details alone: the date is refused, and what Glow holds is said with that', async () => {
   const world = await goneBack(), { member } = world; at.open(member, 'change_date'); at.edit(member, { new_date: 'March 4, 1994' }); gives(world); const start = names(world).length;
-  await at.pressNewDate(member); await closed(world, said(OTHERS), start, 1);
+  await at.pressNewDate(member); await closed(world, said(OTHERS), start, 1, USED);
 });
 test('what the line names counts as shown: once the form opens again, the next press opens the sheet for the person\'s own and names nothing', async () => {
-  const world = await goneBack(), { member, account } = world; type(member); await at.pressBirth(member); gives(world); await at.saveBirth(member); assert.equal(text(member), USED(said(OTHERS)));
+  const world = await goneBack(), { member, account } = world; type(member); await at.pressBirth(member); gives(world); await at.saveBirth(member); assert.equal(text(member), CLOSED(said(OTHERS)));
   becomes(world, 'unavailable'); await front(world); assert.deepEqual([page(member), at.birthClosed(member.getSeen().held)], ['birth', false]);
   await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check?.local_time], [null, '06:40:00']); await at.saveBirth(member); assert.equal(account.birth!.input.local_time, '06:40:00');
 });
 test('a lost command is over once the line has named what Glow holds', async () => {
   const world = await noChart(), { member, account } = world; type(member); await at.pressBirth(member); world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.saveBirth(member); world.answers();
-  await at.pressBirth(member); gives(world); await at.saveBirth(member); assert.equal(text(member), USED(said(OTHERS)));
+  await at.pressBirth(member); gives(world); await at.saveBirth(member); assert.equal(text(member), CLOSED(said(OTHERS)));
   // The same asked for once more is a new command, so that it meets what Glow holds by then.
   becomes(world, 'unavailable'); await front(world); await at.pressBirth(member); await at.saveBirth(member); assert.deepEqual([text(member), account.birth!.input.local_time], [null, '06:40:00']);
 });
@@ -121,7 +122,7 @@ test('the form was closed as the press began, and what they typed is not what Gl
 });
 test('the form was closed as the press began, and Glow holds what they typed, since their own save got through: nothing says that it did not save', async () => {
   const world = await goneBack(), { member } = world; await unread(world, 'lost');
-  await at.pressBirth(member); assert.equal(text(member), `${OWN.changed} ${holdsNow(said(MINE))}`);
+  await at.pressBirth(member); assert.equal(text(member), CLOSED(said(MINE)));
 });
 test('the form has closed, and the date typed at "Change the date" is the one that Glow has: that is said, and not that it did not save', async () => {
   const world = await goneBack(), { member, meddle } = world; at.open(member, 'change_date'); at.edit(member, { new_date: 'March 4, 1994' }); let sent = false;
@@ -140,10 +141,58 @@ test('14. no chart came out, so that the form is open with none left: the line s
 test('none was left as the press began, and the number cannot be read again: the form is closed all the same, and no line asks to try again', async () => {
   const world = await noChart(), { member, meddle } = world; type(member); await at.pressBirth(member); let sent = false;
   meddle.on = (method, path) => { if (method === 'GET') return path === 'profile/change-limits' ? ANSWERS.error(503, 'provider_unavailable', true) : undefined; if (sent) return undefined; sent = true; gives(world); return 'never'; };
-  await at.saveBirth(member); assert.deepEqual([text(member), member.doubts('limits'), at.birthClosed(member.getSeen().held)], [USED(said(OTHERS)), true, true]);
+  await at.saveBirth(member); assert.deepEqual([text(member), member.doubts('limits'), at.birthClosed(member.getSeen().held)], [CLOSED(said(OTHERS)), true, true]);
 });
 test('14. the number cannot be read: the line stays as it is', async () => {
   const world = await goneBack(), { member, meddle } = world; type(member); await at.pressBirth(member); let sent = false;
   meddle.on = (method, path) => { if (method === 'GET') return path === 'profile/change-limits' ? ANSWERS.error(503, 'provider_unavailable', true) : undefined; if (sent) return undefined; sent = true; gives(world); return 'never'; };
   await at.saveBirth(member); assert.deepEqual([text(member), member.doubts('limits')], [OWN.unknown, true]);
+});
+
+// -- C8: what came of the save, and what the form says ---------------------------------------------
+
+/** Glow takes this phone's next save; then the other phone acts, right then, and no answer comes that tells. */
+const TAKEN: Readonly<Record<string, (world: On, then: () => void) => void>> = {
+  'the answer is lost': ({ server }, then) => server.upset('api/v1/birth-input', () => { then(); throw new TypeError('the connection closed'); }),
+  'the answer cannot be read': ({ server }, then) => server.upset('api/v1/birth-input', () => { then(); return { status: 200, body: {} }; }),
+};
+const REPLACED: Readonly<Record<string, readonly [begin: () => Promise<On>, then: (world: On) => void]>> = {
+  'C8, 1. somebody new': [fresh, world => gives(world)],
+  'C8, 2. somebody whose details gave no chart, with one correction left': [() => noChart(1), world => gives(world)],
+  'C8, 2. somebody who has gone back, with one left, whose own save uses it and gives no chart': [() => goneBack(), world => { assert.equal(world.account.corrections, 0); becomes(world, 'unavailable'); gives(world); }],
+};
+for (const [who, [begin, then]] of Object.entries(REPLACED)) for (const [how, loses] of Object.entries(TAKEN)) test(`${who}: Glow takes the save, the other phone gives other details right then, and ${how}: nothing says that it did not save`, async () => {
+  const world = await begin(), { member, account } = world; type(member); await at.pressBirth(member); const start = names(world).length, applied = account.applied.length;
+  loses(world, () => then(world)); await at.saveBirth(member); assert.deepEqual(account.applied.slice(applied), ['birth_input']); await closed(world, said(OTHERS), start, 1);
+});
+test('C8, 3. somebody new: the save is taken, its answer is lost and nothing can be read; later the other phone gives other details; "Continue", and "Save birth details", which goes out once more', async () => {
+  const world = await fresh(), { member, account } = world; type(member); await at.pressBirth(member); world.lose('birth-input'); await at.saveBirth(member);
+  assert.deepEqual([page(member), text(member), account.birth!.input.local_time], ['birth', OWN.unknown, '06:40:00']); world.answers(); gives(world); const start = names(world).length;
+  await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check?.local_time], [null, '06:40:00']); await at.saveBirth(member); await closed(world, said(OTHERS), start, 1);
+});
+test('C8, 4. somebody who has gone back: "Change the date" is taken, its answer is lost and nothing can be read; the other phone gives details for the new date; "Back", and "Continue" with nothing typed', async () => {
+  const world = await goneBack(), { member, account } = world; at.open(member, 'change_date'); at.edit(member, { new_date: 'March 5, 1994' }); world.lose('eligibility/adult'); await at.pressNewDate(member);
+  assert.deepEqual([page(member), text(member), account.age.birth_date, account.corrections], ['change_date', OWN.unknown, '1994-03-05', 0]); world.answers(); gives(world); at.back(member); const start = names(world).length;
+  await at.pressBirth(member); await closed(world, said(OTHERS, 'March 5, 1994'), start, 0);
+});
+test('C8, 5. somebody who has gone back: the other phone gives the very same, this save never arrives and nothing can be read; the app then reads the number alone; "Continue"', async () => {
+  const world = await goneBack(), { member, meddle } = world; type(member); await at.pressBirth(member); let sent = false;
+  meddle.on = method => { if (method === 'GET') return sent ? 'never' : undefined; sent = true; gives(world, MINE); return 'never'; };
+  await at.saveBirth(member); assert.equal(text(member), OWN.unknown); world.answers(); await member.read('limits'); assert.equal(at.birthClosed(member.getSeen().held), true); const start = names(world).length;
+  await at.pressBirth(member); await closed(world, said(MINE), start, 0);
+});
+test('C8, 6. somebody who has gone back: their own save took effect, its answer is lost, and only the details cannot be read; "Continue" once they can, and the next press leads on', async () => {
+  const world = await goneBack(); await unread(world, 'lost'); const start = names(world).length; await at.pressBirth(world.member); await closed(world, said(MINE), start, 0);
+});
+test('C8, 8. Glow itself refuses the save at step 5 for the limit: that did not save, and the page says so', async () => {
+  const world = await goneBack(), { member, account } = world; type(member); await at.pressBirth(member); account.corrections = 0; const start = names(world).length;
+  await at.saveBirth(member); await closed(world, 'March 2, 1994, at 4:13:27 AM, in Synthetic Place', start, 1, USED);
+});
+test('C8, 9. the date alone is in doubt, on a form that is closed: UNKNOWN stays', async () => {
+  const world = await goneBack(), { member, meddle } = world; type(member); await at.pressBirth(member); let sent = false;
+  meddle.on = (method, path) => { if (method !== 'GET') { sent = true; gives(world); return 'never'; } return sent && path === 'eligibility/adult' ? 'never' : undefined; };
+  await at.saveBirth(member); assert.deepEqual([text(member), at.birthClosed(member.getSeen().held), member.doubts('birth'), member.doubts('age')], [OWN.unknown, true, false, true]);
+});
+test('C8, 9. Glow could not be asked, also on a closed form: UNREAD stays', async () => {
+  const world = await goneBack(), { member } = world; await unread(world, 'never'); world.blind(); await at.pressBirth(member); assert.deepEqual([at.birthClosed(member.getSeen().held), text(member)], [true, OWN.unread]);
 });
