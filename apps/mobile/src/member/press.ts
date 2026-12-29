@@ -455,8 +455,8 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
   if (held.age?.birth_date !== check.birth_date) { member.note(of, { check: null }); return held.age === undefined ? wrong(OWN.not_loaded) : another(held) ?? wrong(OWN.details_changed); }
   // A reading can be on its way, so it is looked at in the save's own turn.
   let sent = false; const outcome = await save(check.change, () => { sent = !newer(); return sent ? null : { kind: 'changed', gone: [] }; }), moved = another(member.getSeen().held);
-  // What is held by now tells more than an answer that was lost, and the very same details from another phone are no news.
-  const stands = () => { const { held: now } = member.getSeen(); return asAsked(now, check) && now.birth?.resolution !== 'missing' && !member.doubts('birth'); };
+  // What is held by now tells more than an answer that was lost, and the very same details from another phone are no news. Details that are as they were at the press say nothing of what came of it.
+  const stands = () => { const { held: now } = member.getSeen(); return asAsked(now, check) && JSON.stringify(now.birth) !== JSON.stringify(held.birth) && now.birth?.resolution !== 'missing' && !member.doubts('birth'); };
   // After `stale_version` the number of corrections can be all that could not be read.
   if (!moved && !stands() && (outcome.kind === 'changed' || (outcome.kind === 'unread' && newer()))) { const said = await newerBirth(member, of, sent ? OWN.details_changed : OWN.changed); if (!stands()) return said; }
   member.note(of, { check: null });
