@@ -15,7 +15,7 @@ import type { SeenState } from './member.ts';
 import * as at from './press.ts';
 import { quiet, type Account } from './testing.ts';
 import { readAge, readDate, readTime, sayDate, sayTime } from './typed.ts';
-import { answersFor, askedPrivately, before, noDateLeft, type View } from './way.ts';
+import { answersFor, askedPrivately, before, FORMS, noDateLeft, type View } from './way.ts';
 import { AREAS, meddledWorld, on, ORDER, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
 
 /** What a walk met, by what it looks for. */
@@ -73,7 +73,7 @@ function typedBy({ held, way }: SeenState): Values {
   const answer = [typed.looking_for, way.looking_for].find(id => id && (!held.catalog || held.catalog.looking_for_answers.some(each => each.id === id))), { time, precision, place } = at.chosenBirth(seen), read = readTime(time), { check } = way;
   return {
     // Under the sheet of step 5 what it asks for stands, and in the closed form what Glow holds.
-    ...(!at.birthClosed(held) && (check || typed.time !== undefined || typed.precision !== undefined || typed.place !== undefined) && { details: check ? word([check.local_time, check.time_precision, check.place_label]) : word([read.kind === 'read' ? read.value : time, precision, place.normalize('NFC').trim()]) }),
+    ...((check || (!at.birthClosed(held) && (typed.time !== undefined || typed.precision !== undefined || typed.place !== undefined))) && { details: check ? word([check.local_time, check.time_precision, check.place_label]) : word([read.kind === 'read' ? read.value : time, precision, place.normalize('NFC').trim()]) }),
     ...(typed.name !== undefined && { name: word(at.chosenName(seen).trim()) }), ...(typed.gender && { gender: open(listed(at.chosenGender(seen), typed.gender)) }), ...(answer && { looking_for: open([answer]) }), ...(typed.area && { area: word(typed.area) }),
     ...Object.fromEntries(PRIVATE_FIELDS.filter(field => typed[field] !== undefined).map(field => [field, open(listed(at.privateAnswer(seen, field) ?? [], typed[field]!))])),
     ...((typed.from !== undefined || typed.to !== undefined) && { ages: word([age(ages.from), age(ages.to)]) }), ...(typed.genders && { 'set gender': set(listed(at.chosenGenders(seen), typed.genders)) }), ...Object.fromEntries((typed.everyone ?? []).map(field => [`set ${field}`, set([ALL])])),
@@ -105,9 +105,11 @@ function unsavedOn(view: Step, seen: SeenState, member: Member, account: Account
   const { held, way: { typed } } = seen, glow = ofGlow(account), app = ofApp(held), typing = typedBy(seen), another = (text: string | undefined) => { const read = readDate(text ?? ''); return text !== undefined && read.kind === 'read' && read.value !== account.age.birth_date && read.value !== held.age?.birth_date; };
   const thingOf = (name: string) => Object.keys(OF).find(thing => OF[thing]!.includes(name)) as keyof Held;
   const both = (is: boolean) => ({ is, told: is });
-  if (view === 'photo') return both(typed.photo !== undefined);
+  if (view === 'photo') return both(typed.photo !== undefined || at.livePhotos(held).some(({ state }) => state === 'upload_pending'));
   if (view === 'date') return both(another(typed.date));
   const date = view === 'birth' && dated && another(typed.new_date) && at.correctionsLeft(held) !== 0, names = (SAID[view] ?? []).filter(name => (name !== 'looking_for' || view === 'looking_for') && typing[name] !== undefined), known = (name: string) => typing[name] === app[name] && !member.doubts(thingOf(name));
+  // With gender's switch off step 4 stands on everyone by itself.
+  if (view === 'whom_to_meet' && at.gendersOff(seen)) return { is: glow['set gender'] !== set([ALL]), told: true };
   // An answer of step 2 is left behind by no page: step 3 has it wait (`behind`). A private page without its reason has nobody who asks.
   return { is: date || (names.some(name => typing[name] !== glow[name] && !known(name)) && view !== 'looking_for' && !(view === 'private_questions' && askedPrivately(seen).length === 0)), told: date || names.some(name => !known(name)) || at.lacks(view, held) || (at.SHOWS[view] ?? []).some(thing => thing !== 'limits' && member.doubts(thing)) };
 }
@@ -277,10 +279,10 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     held = seen.held.sensitive?.state === 'accepted'; trail.push(`${page(member)}: ${name}${asks ? ` ${word(asks)}` : ''}${held ? ', agreed' : ''}`);
     // Above all where the press has to make sure of something first.
     const doubts = (['age', 'birth', 'area', 'fields', 'profile', 'sensitive', 'consent'] as const).some(thing => member.doubts(thing)); comes = other && chance(doubts ? 0.6 : 0.05) ? Math.floor(random() * (doubts ? 2 : 6)) : Infinity;
-    // Where the press itself ended, before anything that the app reads after it.
-    let ended = from_;
+    // Where the press itself ended, before anything that the app reads after it, and whether something was still typed on its page: a page that has led on has forgotten it.
+    let ended = from_, rests = false;
     // The app has just come back to the front as the button is pressed, or does while the press runs.
-    const back = two && chance(0.15), ends = () => work().finally(() => { ended = page(member); }), working = back && chance(0.5) ? (void member.refresh(), ends()) : ends(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
+    const back = two && chance(0.15), ends = () => work().finally(() => { ended = page(member); const { typed } = member.getSeen().way; rests = of !== null && FORMS[of].some(name => typed[name] !== undefined); }), working = back && chance(0.5) ? (void member.refresh(), ends()) : ends(); if (back) { for (let turn = Math.floor(random() * 30); turn > 0; turn -= 1) await Promise.resolve(); void member.refresh(); trail.push('   the app reads anew beside the press'); }
     await working; comes = Infinity;
     if (another) {
       await another.come; await quiet(); const { of: _, last: __, first: ___, shown: ____, ...way } = member.getSeen().way, fresh = { at: null, looking_for: null, passed: false, typed: {}, pressing: false, said: null, check: null }; void [_, __, ___, ____];
@@ -293,7 +295,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const said = member.getSeen().way.said, stands = page(member), step = serversStep(member.getSeen()), index = ORDER.indexOf(stands as Step);
     if (from_ === 'change_date' && said?.kind === 'error') dated = true;
-    if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) failed.add(of); else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
+    if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) failed.add(of); else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
     if (!failed.has('birth') || (from_ === 'birth' && stands !== from_ && member.getSeen().way.typed.time === undefined)) dated = false;
     if (index >= 0 && step !== null && index < step && stands !== from_ && !free && said === null && !unsavedOn(stands as Step, member.getSeen(), member, account, dated).told && from_ !== 'change_date') find('again', `${from_} to ${stands}, and Glow has them at ${ORDER[step] ?? 'the end'}`);
     passes('by a press', name === 'ask again' || said?.kind === 'success' || (said === null && stands === from_ && view !== null && !member.getSeen().way.check) || (of !== null && index > ORDER.indexOf(of))); arrives();

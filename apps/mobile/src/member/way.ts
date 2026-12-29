@@ -84,6 +84,8 @@ export type Way = Readonly<{
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `news` are the things of Glow's that it names and that the person had not been shown so before. */
   said: (Said & { page: View; id: number; news?: readonly string[] }) | null;
   check: Check | null;
+  /** A press of "Change the date" has failed, so that what is typed there did not save. */
+  dated?: boolean;
   /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
   done?: StepView | undefined;
 }>;
@@ -141,9 +143,9 @@ export function pageOf(seen: Seen): View {
 /** The pages that an error holds, with this one among them, or without it. */
 export const hold = ({ held = [] }: Way, view: StepView): readonly StepView[] => ORDER.filter(each => each === view || held.includes(each));
 export const leave = ({ held = [] }: Way, view: View): readonly StepView[] => held.filter(each => each !== view);
-/** A page that the person went back to stands only before the server's own, and what the server closes is closed. */
+/** A page that the person went back to stands only before the server's own, and what the server closes is closed. The open sheet of step 5 holds its page as an error does: what comes under it is named as it is confirmed (D10). */
 function pageAt(seen: Seen): View {
-  const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => way.held?.find(view => own === null || place(view) < place(own));
+  const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => (way.check ? hold(way, 'birth') : way.held)?.find(view => own === null || place(view) < place(own));
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
   if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : stopped(last) ?? last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
@@ -181,9 +183,9 @@ function pointsOf({ held, way: { typed, looking_for, check } }: Pick<Seen, 'held
   const own = (field: 'gender' | typeof PRIVATE_FIELDS[number]) => typed[field] === undefined || changesLeft(held, field).until !== null ? undefined : offered(field, typed[field] ?? []);
   const answer = [typed.looking_for, looking_for].find(id => id && (!catalog || catalog.looking_for_answers.some(each => each.id === id))), genders = typed.genders && (catalog?.gender.narrowable === false || typed.genders.includes(ALL) ? [ALL] : offered('gender', typed.genders));
   const age = (one: string | undefined, now: number | null) => one === undefined ? now : readAge(one) === undefined ? one : readAge(one);
-  // The birth details without their date, which no choice of these is. Under the open sheet what it asks for stands, and in the closed form what is held.
+  // The birth details without their date, which no choice of these is. Under the open sheet what it asks for stands, also where the form is closed by then, and in the closed form what is held.
   const details = (time: string | null | undefined, precision: string | undefined, label: string | undefined) => [time ?? null, precision ?? null, (label ?? '').normalize('NFC').trim()], input = birth?.input, read = readTime(typed.time ?? '');
-  const theirs = birthClosed(held) ? undefined : check ? details(check.local_time, check.time_precision, check.place_label) : typed.time === undefined && typed.precision === undefined && typed.place === undefined ? undefined
+  const theirs = check ? details(check.local_time, check.time_precision, check.place_label) : birthClosed(held) ? undefined : typed.time === undefined && typed.precision === undefined && typed.place === undefined ? undefined
     : details(typed.time === undefined ? input?.local_time : read.kind === 'read' ? read.value : typed.time, typed.precision ?? input?.time_precision, typed.place ?? input?.place_label);
   return [
     ...(profile !== undefined ? [point('name', profile?.display_name, typed.name?.trim())] : []),

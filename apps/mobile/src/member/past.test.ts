@@ -135,6 +135,22 @@ test('two pages are held, and the first of them, the private page, has lost its 
   for (const view of ['date', 'consent', 'looking_for', 'about_you'] as const) { assert.equal(page(member), view); await PRESS[view](member); } at.edit(member, { orientation: ['bisexual'] }); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.private_questions(member); world.answers(); assert.equal(text(member), OWN.unknown);
   await opens(world); account.fields.looking_for = { ...account.fields.looking_for!, version: 9, value_ids: ['friendship'] }; await member.read('fields'); await agree(world); assert.deepEqual([page(member), at.chosenArea(member.getSeen())], ['area', '10180']);
 });
+test('gender\'s switch goes off, and step 4 stands on everyone while Glow holds another choice: a press that did not save that is not passed by, after the consent and after "Try again"', async () => {
+  const off = async () => { const world = await backAt('whom_to_meet'), { member, account, glow, meddle } = world; account.sets.gender = ['man']; account.preferences.version += 1; Object.assign(glow.catalog, { policy_version: 'catalog-2' }).gender.narrowable = false; await member.read('catalog', 'preferences'); meddle.on = method => method === 'GET' ? undefined : 'never'; await PRESS.whom_to_meet(member); world.answers(); assert.ok(text(member)!.startsWith(OWN.unknown)); return world; };
+  const one = await off(); await opens(one); await one.member.read('filters', 'preferences'); await agree(one); assert.deepEqual([page(one.member), at.chosenGenders(one.member.getSeen())], ['whom_to_meet', [ALL]]); await PRESS.whom_to_meet(one.member); assert.deepEqual([page(one.member), one.account.sets.gender], ['photo', [ALL]]);
+  const two = await off(); await at.askAgain(two.member); await opens(two); await agree(two); assert.equal(page(two.member), 'whom_to_meet');
+});
+test('a photo whose upload could not be told, and that has arrived by then, holds nobody; one that did not finish does', async () => {
+  for (const arrives of [true, false]) {
+    const world = await on('photo'), { member, meddle } = world; await at.addPhoto(member, PHOTO); let sent = false; if (!arrives) world.server.upset('photo-upload', 'never');
+    meddle.on = (method, path) => { if (method !== 'GET') sent = true; return sent && method === 'GET' && path === 'media' ? 'never' : undefined; }; await at.addPhoto(member, second); assert.equal(text(member), OWN.photo_unknown); world.answers();
+    await opens(world); await agree(world); assert.deepEqual([page(member), at.livePhotos(member.getSeen().held).at(-1)!.state], arrives ? ['waiting', 'quarantined'] : ['photo', 'upload_pending']);
+  }
+});
+test('a new date that was typed at "Change the date" and never pressed holds nothing: step 5 is held for its own save alone', async () => {
+  const world = await backAt('birth'), { member, account } = world; account.corrections = 3; await member.read('limits'); at.open(member, 'change_date'); at.edit(member, { new_date: 'March 3, 1994' }); at.back(member);
+  at.edit(member, { time: '6:40 am' }); world.lose('birth-input'); await PRESS.birth(member); assert.equal(text(member), OWN.unknown); world.answers(); await opens(world); await member.read('birth', 'age'); await agree(world); assert.deepEqual([page(member), account.birth!.input.local_time], ['photo', '06:40:00']);
+});
 test('"Try again" looks at each page that is held: it lets the one go on which nothing is left, and keeps one whose thing could not be read', async () => {
   const world = await past('area'), { member, account, meddle } = world; account.area = '10180'; account.profile!.version += 1; meddle.on = (method, path) => method === 'GET' && path === 'profile/area' ? 'never' : undefined;
   await at.askAgain(member); assert.equal(page(member), 'area'); world.answers(); assert.equal(at.back(member), true); assert.equal(page(member), 'birth');

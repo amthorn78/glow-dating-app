@@ -34,14 +34,14 @@ const named = (member: Member, view: View, said: Said): Named => ({ ...said, nam
 export async function press(member: Member, work: (seen: SeenState, saves: Saves) => Promise<Named | null> | Named | null): Promise<void> {
   const { seen, saves } = (member as Store).begin(), { of } = seen.way, from = pageOf(seen), stays = STAYS_WITH[from] ?? from;
   // Whether the person went back to it is told by the page, and not by the mark, which can be left over from an earlier way back: another page would stand without it. An answer of step 2 that waits has step 3 stand for the app's own reason, and says nothing of that.
-  const went = seen.way.at !== null && pageOf({ ...seen, way: { ...seen.way, at: null, held: [], looking_for: null } }) !== from;
+  const went = seen.way.at !== null && pageOf({ ...seen, way: { ...seen.way, at: null, held: [], check: null, looking_for: null } }) !== from;
   if (seen.way.pressing) return;
   member.note(of, { pressing: true, asks: false, said: null });
   let said: Named | null = wrong(OWN.fault);
   try { said = await work(seen, saves); }
   finally {
     const { way } = member.getSeen(), unsaved = isStep(stays) && (said?.kind === 'error' || (isBefore(pageOf(member.getSeen()), stays) && FORMS[stays].some(name => way.typed[name] !== undefined) && left(stays, member.getSeen())));
-    if (unsaved) member.note(of, { held: hold(way, stays), ...(!went && { at: null }) });
+    if (unsaved) member.note(of, { held: hold(way, stays), ...(!went && { at: null }), ...(from === 'change_date' && { dated: true }) });
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, ...words } = said ?? {}, stands = page === from || page === stays || (from === 'private_questions' && askedPrivately(now).length === 0);
@@ -93,7 +93,7 @@ export function back(member: Member): boolean {
   // Nothing on a page moves while it saves (SU-5).
   if (seen.way.pressing) return true;
   // The sheet of step 5 is over the page.
-  if (seen.way.check) { member.note(seen.way.of, { check: null }); return true; }
+  if (seen.way.check) { keepEditing(member); return true; }
   if (!to) return false;
   member.note(seen.way.of, { at: to, held: leave(seen.way, pageOf(seen)), said: null, done: undefined });
   return true;
@@ -443,7 +443,8 @@ export const pressBirth = (member: Member) => onward(member, 'birth', async befo
   member.note(of, { check: { birth_date: age.birth_date, local_time: read.value, time_precision: precision, place_label: label, change: { do: 'birth_input', local_time: read.value, time_precision: precision, place_label: label } } });
   return none;
 });
-export const keepEditing = (member: Member) => { const { way } = member.getSeen(); if (!way.pressing) member.note(way.of, { check: null }); };
+/** The sheet closes. Where step 5 was done elsewhere meanwhile, nothing but the sheet held the page: it stays all the same, with what is typed there. */
+export const keepEditing = (member: Member) => { const seen = member.getSeen(), { way } = seen, closed = { ...way, check: null }; if (!way.pressing) member.note(way.of, { check: null, ...(pageOf({ ...seen, way: closed }) !== 'birth' && { held: hold(way, 'birth') }) }); };
 /** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read since the page showed them, nothing goes out and the page shows it. */
 export const saveBirth = (member: Member) => press(member, async (seen, { save }) => {
   const { held, way: { of, check } } = seen;
@@ -503,6 +504,8 @@ export const addPhoto = (member: Member, photo: MediaSelection, instead?: string
     // Only photos that count can fill the room there is: the server refuses one, and a removal, for other reasons too (`media.py`).
     case 'conflict': return wrong(livePhotos(member.getSeen().held).filter(({ state }) => state !== 'rejected').length >= FIXTURE_MEDIA_POLICY.maxPhotos ? OWN.photo_full : wordsFor(outcome), 'photo');
     case 'unknown': return wrong(OWN.photo_unknown, 'photo');
+    // Glow has a name for it by now, by which it stands there or not, and goes up once more.
+    case 'not_known': member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') }); return wrong(wordsFor(outcome), 'photo');
     default: return wrong(wordsFor(outcome), 'photo');
   }
 });
@@ -544,13 +547,15 @@ export function aboutThePhotos(held: Held): string | null {
 
 /** Whether something stands on this page that Glow does not hold. */
 function left(view: StepView, seen: SeenState): boolean {
-  const { held, way: { typed } } = seen, another = (date: string | undefined) => { const read = readDate(date ?? ''); return date !== undefined && (read.kind !== 'read' || read.value !== held.age?.birth_date); };
+  const { held, way: { typed, dated } } = seen, another = (date: string | undefined) => { const read = readDate(date ?? ''); return date !== undefined && (read.kind !== 'read' || read.value !== held.age?.birth_date); };
   switch (view) {
     case 'date': return another(typed.date);
-    // Step 5 speaks for "Change the date" too, for as long as that can open.
-    case 'birth': return Object.keys(beside(view, seen)).length > 0 || (another(typed.new_date) && correctionsLeft(held) !== 0);
+    // Step 5 speaks for "Change the date" too, for as long as that can open, once a press there has failed.
+    case 'birth': return Object.keys(beside(view, seen)).length > 0 || (dated === true && another(typed.new_date) && correctionsLeft(held) !== 0);
     case 'private_questions': return Object.keys(beside(view, seen)).length > 0 || givesAnew(seen);
-    case 'photo': return typed.photo !== undefined;
+    // The app's own rule once more: with gender's switch off step 4 stands on everyone.
+    case 'whom_to_meet': return Object.keys(beside(view, seen)).length > 0 || gendersOff(seen);
+    case 'photo': return typed.photo !== undefined || livePhotos(held).some(({ state }) => state === 'upload_pending');
     default: return Object.keys(beside(view, seen)).length > 0;
   }
 }

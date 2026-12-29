@@ -4,7 +4,7 @@ import type { OwnBirthInput } from '../contracts/generated/gapp-api-v1.ts';
 import { OWN, WORDS } from './copy.ts';
 import * as at from './press.ts';
 import { BIRTH, type Account } from './testing.ts';
-import { backTo, holdsNow, names, on, page, text, type Member } from './walking.ts';
+import { backTo, holdsNow, names, on, page, PHOTO, text, type Member } from './walking.ts';
 
 /** Newer birth details count as a newer choice, with one correction too (D10; DM-142, CC2). */
 type On = Awaited<ReturnType<typeof on>>;
@@ -42,6 +42,17 @@ test('13. the sheet stands open, and the app reads newer details under it: "Save
   // Closed again, the page shows what Glow holds where nothing is typed, and that is no news.
   const world = await again('unavailable'), { member, account } = world; await at.pressBirth(member); gives(account, 'unavailable'); await front(world); at.keepEditing(member); assert.equal(at.chosenBirth(member.getSeen()).place, 'Elsewhere');
   await at.pressBirth(member); assert.deepEqual([text(member), member.getSeen().way.check?.local_time], [null, '01:02:03']);
+});
+test('13. for whoever is there for the first time, or once more since the details gave no chart: the newer ones are being worked on, so that step 5 is done; the open sheet keeps its page, and "Save birth details" names them; so does the next press after "Keep editing", and after "Back"', async () => {
+  for (const begin of [() => on('birth'), async () => { const world = await on('photo'), { member, account } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); account.birth!.resolution = 'unavailable'; await member.refresh(); return world; }]) for (const then of [at.saveBirth, at.keepEditing, at.back]) {
+    const world = await begin(), { member, account } = world; assert.equal(page(member), 'birth'); type(member); await at.pressBirth(member); gives(account); await front(world); const start = names(world).length;
+    assert.deepEqual([page(member), member.getSeen().way.check?.local_time], ['birth', '06:40:00']); await then(member); if (then !== at.saveBirth) { assert.deepEqual([page(member), text(member), member.getSeen().way.check, at.chosenBirth(member.getSeen()).place], ['birth', null, null, 'Portland']); await at.pressBirth(member); }
+    await named(world, start, OWN.uses_one);
+  }
+});
+test('13. the number was read with them, and none is left, so that the form is closed under the open sheet: nothing goes out, and they are named', async () => {
+  const world = await again('pending'), { member, account } = world; type(member); await at.pressBirth(member); gives(account, 'pending', { uses: 1 }); await member.read('birth', 'limits'); const start = names(world).length;
+  await at.saveBirth(member); assert.deepEqual([page(member), text(member), names(world).length, at.birthClosed(member.getSeen().held)], ['birth', NAMED, start, true]);
 });
 test('14. they are read between that press and the save\'s own turn: the same', async () => {
   const world = await again('unavailable'), { member, account } = world; type(member); await at.pressBirth(member); gives(account, 'unavailable'); const start = names(world).length;
