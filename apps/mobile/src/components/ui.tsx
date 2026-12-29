@@ -15,7 +15,7 @@ export function Page({ children, footer, below, testID }: PropsWithChildren<{ fo
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     {/* RNWeb dismisses on programmatic scroll too; preserve browser input focus. */}
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={footer ? [styles.page, styles.tall] : styles.page}>{children}{footer && <View style={styles.footer}>{footer}</View>}</ScrollView>
-    {below && <View style={styles.below}>{below}</View>}
+    {below && <View style={styles.bar}><View style={styles.below}>{below}</View></View>}
   </KeyboardAvoidingView></SafeAreaView>;
 }
 
@@ -53,13 +53,13 @@ export function StatusText({ kind, style, ...props }: ComponentProps<typeof Text
     <Text {...props} style={[kind === 'error' ? styles.error : styles.body, style, styles.flex]} /></View>;
 }
 
-export function ScreenTitle({ children }: { children: string }) {
+export function ScreenTitle({ children, small = false }: { children: string; small?: boolean }) {
   const ref = useRef<HostInstance>(null);
   useFocusEffect(useCallback(() => {
     const frame = requestAnimationFrame(() => focusText(ref.current));
     return () => cancelAnimationFrame(frame);
   }, []));
-  return <Text ref={ref} style={styles.title} accessibilityRole="header" accessible>{children}</Text>;
+  return <Text ref={ref} style={small ? styles.sheetTitle : styles.title} accessibilityRole="header" accessible>{children}</Text>;
 }
 
 export function Feedback({ error, message, busy }: { error: string | null; message: string | null; busy: boolean }) {
@@ -223,6 +223,8 @@ export const styles = StyleSheet.create({
   group: { gap: space[3] },
   tall: { flexGrow: 1 },
   footer: { marginTop: 'auto', gap: space[3] },
+  // The page scrolls behind it: its own colour, and a line above it (interface standard, SU-9).
+  bar: { backgroundColor: color.bg.base, borderTopWidth: border.width, borderTopColor: color.line.subtle },
   below: { paddingHorizontal: space[6], paddingVertical: space[3], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
   shrinks: { flexShrink: 1 },
   waiting: { flexDirection: 'row', gap: space[2] },

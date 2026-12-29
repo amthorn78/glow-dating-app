@@ -4,18 +4,19 @@ import { View, type HostInstance, type TextInputProps } from 'react-native';
 import { Text } from '../components/primitives';
 import { Button, Choice, Field, focusText, Page, ScreenTitle, StatusText, styles } from '../components/ui';
 import { Logo } from '../components/vectors';
-import { Ways } from '../member/parts';
+import { OWN } from '../member/copy';
+import { NotYet, Ways } from '../member/parts';
 import { MemberScreen } from '../member/screens';
 import { useAccount } from './context';
 import { BEFORE, DOING, LEAVING, NOTICES } from './copy';
 import { SCREENS } from './routes';
 
 /** The parts that the screens before a sign-in share. A new step on the same screen is a new page, so the focus goes to its title. */
-function AccountPage({ title, testID, children }: PropsWithChildren<{ title: string; testID: string }>) {
+function AccountPage({ title, small = false, loads = false, testID, children }: PropsWithChildren<{ title: string; /** For one with a word that would not fit across a small phone at large text. */ small?: boolean; /** The title says already what the app is doing. */ loads?: boolean; testID: string }>) {
   return <Page testID={testID}>
     <View style={styles.headerRow}><Logo /></View>
-    <ScreenTitle>{title}</ScreenTitle>
-    <Notice />
+    <ScreenTitle small={small}>{title}</ScreenTitle>
+    {loads ? <NotYet failed={false} busy onAgain={() => undefined} /> : <Notice />}
     {children}
   </Page>;
 }
@@ -67,8 +68,8 @@ export function EntryScreen() {
   const to = SCREENS[state.step];
   if (to !== '/') return <Redirect href={to} />;
   if (state.step === 'signed_in') return <MemberScreen kept={state.kept} signOut={() => void account.signOut()} />;
-  if (state.step === 'opening') return <AccountPage key="opening" title="Almost there." testID="screen-opening" />;
-  return <AccountPage key="waiting" title="Not quite ready." testID="screen-entry">
+  if (state.step === 'opening') return <AccountPage key="opening" title={OWN.opening} loads testID="screen-opening" />;
+  return <AccountPage key="waiting" title={OWN.not_read} testID="screen-entry">
     <Button label="Try again" testID="try-again" disabled={state.doing !== null} onPress={() => void account.tryAgain()} />
     {state.step === 'unread' ? <Button label="Sign in" testID="sign-in-instead" secondary disabled={state.doing !== null} onPress={() => account.signInInstead()} />
       : <Button label="Sign out" testID="sign-out" secondary onPress={() => void account.signOut()} />}
@@ -178,7 +179,7 @@ function RecoveryCode() {
 /** `/reset-password`: open only while a code that was found right waits for the new password. */
 export function NewPasswordScreen() {
   const { account, state } = useAccount(), busy = state.doing !== null, password = useSent(value => account.savePassword(value));
-  return <AccountPage title="Choose a new password." testID="screen-reset-password">
+  return <AccountPage title="Choose a new password." small testID="screen-reset-password">
     <Text style={styles.body}>After you save it, sign in with your new password.</Text>
     <PasswordField fresh label="New password" value={password.value} onChangeText={password.onChangeText} editable={!busy} onSubmitEditing={password.submit} />
     <Button label="Save new password" testID="submit" disabled={busy} onPress={password.submit} />

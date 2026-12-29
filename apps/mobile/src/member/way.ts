@@ -1,6 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { ALL, ASKS_AGAIN, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, ASKS_AGAIN, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import { anyOrder, heldSets } from './show-me.ts';
 import { readAge, readTime } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
@@ -20,7 +20,7 @@ export type View = StepView | Beside | 'waiting' | 'ready' | 'own' | 'closed' | 
 /** What a person typed or chose and did not save yet, each by its field. One that is not here was left as the server holds it. */
 export type Typed = Readonly<Partial<{
   date: string; new_date: string;
-  /** The version of the text that stood there when the box was ticked. It stands for one consent, and goes once that is held (D12). */
+  /** The version of the text that stood there when the box was ticked. It stands for one consent, as that stood then (`Way.ticks`; D12). */
   agreed: string; agreed_private: string;
   looking_for: string; name: string; gender: readonly string[];
   /** Null for a question that the person has left open. */
@@ -40,7 +40,15 @@ export const FORMS: Readonly<Record<StepView, readonly (keyof Typed)[]>> = {
 export const without = (typed: Typed, ...names: readonly (keyof Typed)[]): Typed => Object.fromEntries(Object.entries(typed).filter(([name]) => !names.includes(name as keyof Typed)));
 /** Which part of a page something is said about. */
 export type Spot = 'date' | 'agree' | 'name' | 'gender' | 'genders' | 'ages' | 'time' | 'precision' | 'place' | 'area' | 'photo';
-export type Said = Readonly<{ kind: 'error' | 'success' | 'information'; text: string; at?: Spot }>;
+export type Said = Readonly<{
+  kind: 'error' | 'success' | 'information'; text: string; at?: Spot;
+  /** News that keeps its page as an error does, though nothing on it is wrong (D17, 1). */
+  holds?: true;
+  /** It is over once all of these are held: that a page could not load, where it has loaded since. */
+  until?: readonly Thing[];
+}>;
+/** Whether a page that says this stays until the person acts. */
+export const holding = (said: Said | null | undefined): boolean => said?.kind === 'error' || said?.holds === true;
 /** The birth details as they were shown together, and the change that saves exactly those. */
 export type Check = Readonly<{ birth_date: string; local_time: string; time_precision: 'known' | 'approximate'; place_label: string; change: Change & { do: 'birth_input' } }>;
 
@@ -72,6 +80,8 @@ export type Way = Readonly<{
   /** The last page that the server's answers gave, for while they cannot be read. */
   last: StepView | 'waiting' | null;
   typed: Typed;
+  /** The version of each consent as its box was last ticked. It stays once the tick is over, so that the page can say why the box is empty. */
+  ticks?: Readonly<Partial<Record<Tick, number>>>;
   /**
    * What of Glow's counts as shown to the person: what the app last came to hold of it while nothing stood typed in its place or while the
    * same did, on whichever page they were, and what a page has named since. An answer from the sheet of a question puts back what counted as
@@ -86,7 +96,7 @@ export type Way = Readonly<{
   /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `news` are the things of Glow's that it names as new. */
   said: (Said & { page: View; id: number; news?: readonly string[] }) | null;
   check: Check | null;
-  /** A press of "Change the date" has failed, so that what is typed there did not save. */
+  /** A press of "Change the date" has failed, so that what is typed there did not save, until the person goes on or back from step 5 by themselves. */
   dated?: boolean;
   /** The page of which all is saved, while nothing on it has changed since: its button only leads on. */
   done?: StepView | undefined;
@@ -229,8 +239,12 @@ export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): P
 /** Whether a newer choice is among that, which the person was not shown. */
 export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => Object.entries(beside(view, seen)).some(([point, now]) => seen.way.shown?.[point as Point] !== now);
 
-/** The ticks whose own consent is held: given again after it was taken back, it takes a new one. */
-const spent = ({ held: { consent, sensitive }, way: { typed } }: Seen): (keyof Typed)[] => ([['agreed', consent], ['agreed_private', sensitive]] as const).filter(([tick, now]) => typed[tick] !== undefined && now?.state === 'accepted' && now.policy_version === typed[tick]).map(([tick]) => tick);
+export type Tick = 'agreed' | 'agreed_private';
+const consentOf = ({ consent, sensitive }: Held, tick: Tick) => tick === 'agreed' ? consent : sensitive;
+/** The ticks that are over: their own consent is held, or it was given or taken back since, also where its text is the same (D12; OC-7). */
+const spent = ({ held, way: { typed, ticks } }: Seen): Tick[] => (['agreed', 'agreed_private'] as const).filter(tick => { const now = consentOf(held, tick); return typed[tick] !== undefined && !!now && ((now.state === 'accepted' && now.policy_version === typed[tick]) || (ticks?.[tick] !== undefined && now.version !== ticks[tick])); });
+/** Whether the box is empty since that consent was taken back after it was ticked: then the page says so. */
+export const emptied = ({ held, way: { typed, ticks } }: Pick<Seen, 'held' | 'way'>, tick: Tick): boolean => { const now = consentOf(held, tick); return typed[tick] === undefined && ticks?.[tick] !== undefined && now?.state === 'withdrawn' && now.version !== ticks[tick]; };
 
 /** No photo of theirs has ever arrived, so the profile was never ready: the collection's version is 1 and that of every asset there ever was, and those that are here never got beyond their grant. */
 const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!photos && photos.items.every(({ state }) => state === 'upload_pending') && photos.version === photos.items.reduce((sum, { version }) => sum + version, 1));
@@ -241,6 +255,7 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
  */
 export function follow(seen: Seen): Way {
   const way = followed(seen), { said } = way, page = pageOf({ ...seen, way });
+  if (said?.until?.every(thing => seen.held[thing] !== undefined)) return { ...way, said: null };
   if (!said || said.page === page) return way;
   if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
   return { ...way, said: null, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
@@ -254,7 +269,7 @@ function followed(seen: Seen): Way {
   const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
   // So does the form of a page of which all is saved.
   const left = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
-  // An earlier page has opened before the one that they went back to, or before the sheet of step 5 or a page that it opens: with something typed there, the way leads back to it (D5).
-  const { at, check, typed } = left, stood = check || at === 'time_help' || at === 'change_date' ? 'birth' : at, back = stood !== null && isStep(stood) && isBefore(page, stood) && !left.held?.includes(stood) && FORMS[stood].some(name => typed[name] !== undefined);
+  // An earlier page has opened before the one where they stood: with something typed there, the way leads back to it, whether they had gone back to it or not (D5; DM-143). While it is not known where they are, that is the last page of the server's.
+  const { at, check, typed } = left, stood = check || at === 'time_help' || at === 'change_date' ? 'birth' : at ?? (way.last === 'waiting' ? null : way.last), back = stood !== null && isStep(stood) && isBefore(page, stood) && !left.held?.includes(stood) && FORMS[stood].some(name => typed[name] !== undefined);
   return { ...left, ...(back && { held: hold(left, stood) }), ...(check && (page !== 'birth' || !asking({ held, way: left })) && { check: null }) };
 }

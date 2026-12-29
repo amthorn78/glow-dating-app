@@ -166,7 +166,7 @@ test('a tick for a new private text beside an answer that is held is something t
 });
 test('the private page loses its reason as its press fails, and has it again later: what they had answered there did not save, and the way leads back to it', async () => {
   const world = await backAt('private_questions'), { member, account, meddle } = world, looks = (id: string) => { account.fields.looking_for = { ...account.fields.looking_for!, version: account.fields.looking_for!.version + 1, value_ids: [id] }; }; at.edit(member, { orientation: ['bisexual'] });
-  meddle.on = (method, path) => { if (method === 'GET' || path !== 'profile/fields') return undefined; looks('friendship'); return ANSWERS.error(409, 'state_conflict'); }; await at.pressPrivate(member); world.answers(); assert.deepEqual([page(member), text(member)!.startsWith(OWN.conflict)], ['whom_to_meet', true]);
+  meddle.on = (method, path) => { if (method === 'GET' || path !== 'profile/fields') return undefined; looks('friendship'); return ANSWERS.error(409, 'state_conflict'); }; await at.pressPrivate(member); world.answers(); assert.deepEqual([page(member), text(member)!.startsWith(WORDS.last_not_saved)], ['whom_to_meet', true]);
   await PRESS.whom_to_meet(member); assert.equal(page(member), 'birth'); looks(ROMANCE); newText(world); await front(world); await agree(world); assert.deepEqual([page(member), at.privateAnswer(member.getSeen(), 'orientation'), account.fields.orientation!.value_ids], ['private_questions', ['bisexual'], ['queer']]);
   await PRESS.private_questions(member); assert.deepEqual([page(member), account.fields.orientation!.value_ids], ['photo', ['bisexual']]);
 });

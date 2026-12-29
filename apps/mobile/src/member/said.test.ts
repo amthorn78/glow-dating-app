@@ -98,7 +98,7 @@ test('a choice that goes while the press runs is named too, nothing is sent for 
 // -- F9 ------------------------------------------------------------------------------------------
 
 test('the set in the way says that the genders are not saved, beside ages that are', () => {
-  for (const why of ['not_narrowable', 'retired_value', 'consent'] as const) { const line = OWN.in_the_way('orientation', why); assert.ok(line.endsWith(' The genders are not saved until you put it right.'), line); assert.doesNotMatch(line, /Nothing is saved/); }
+  for (const why of ['not_narrowable', 'retired_value', 'consent'] as const) { const line = OWN.in_the_way('orientation', why); assert.match(line, /\. Your genders cannot be saved until you (agree to the new text, or )?end (that|your) choice/, line); assert.doesNotMatch(line, /Nothing is saved/); }
 });
 test('"There is room for" stands only where as many photos count as there is room for; any other refusal by the server\'s state gets its usual line', async () => {
   const photo = (n: number, state: string) => ({ kind: 'media' as const, asset_id: `00000000-0000-4000-8000-00000000010${n}`, version: 1, state: state as 'approved', approved_delivery_ref: state === 'approved' ? `delivery-${n}` : null });

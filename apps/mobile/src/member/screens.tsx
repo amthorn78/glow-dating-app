@@ -14,7 +14,7 @@ import type { PageMember as Member, SeenState } from './member';
 import { at, ConsentText, Entry, Fact, Go, Group, MemberPage, NotYet, Panel, Row, Standing, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
-import { askedPrivately, before, noDateLeft, pageOf, type Spot, type View as PageName } from './way';
+import { askedPrivately, before, emptied, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
 import { STEPS } from './where';
 
 /**
@@ -84,12 +84,15 @@ function Under18Page({ member, seen, frame }: Props) {
     <Go label={WORDS.enter_again} onPress={() => press.enterAgain(member)} testID="enter-again" />
   </>} />;
 }
+/** Why the box is empty that the person had ticked, for as long as it is, where a press has not just said so (OC-7). */
+const Emptied = ({ seen, box }: { seen: SeenState; box: Tick }) => emptied(seen, box) && seen.way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>;
 function ConsentPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, given = press.consentHeld(held), text = held.catalog?.consents.onboarding.text;
   return <StepPage {...props} page="consent" step={STEPS.age_and_consent} title={WORDS.consent} wide lines={[WORDS.consent_text]} spots={['agree']} onGo={press.pressConsent}>
     {!given && press.newText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${WORDS.consent_changed_text}`}</Standing>}
     {text && <ConsentText>{text}</ConsentText>}
     {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Group said={at(way.said, 'agree')}><Checkbox text={WORDS.agree} checked={press.agreed(seen)} edged disabled={way.pressing} onPress={() => press.tick(member)} testID="agree" /></Group>}
+    <Emptied seen={seen} box="agreed" />
   </StepPage>;
 }
 
@@ -124,6 +127,7 @@ function PrivatePage(props: Props) {
     {!given && press.newPrivateText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${OWN.consent_first}`}</Standing>}
     {catalog && <ConsentText>{catalog.consents.sensitive_profile.text}</ConsentText>}
     {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Group said={at(way.said, 'agree')}><Checkbox text={WORDS.agree} checked={open} edged disabled={way.pressing} onPress={() => press.tickPrivate(member)} testID="agree" /></Group>}
+    <Emptied seen={seen} box="agreed_private" />
     <View style={styles.group}>
       <Text style={styles.small}>{open ? WORDS.leave_either : WORDS.once_you_agree}</Text>
       <Panel closed={!open}>{askedPrivately(seen).map((field, index) => {
@@ -162,7 +166,7 @@ function WhomPage(props: Props) {
     {press.standInTheWay(seen).map(({ field, why }) => <View key={field} style={styles.group} testID={`in-the-way-${field}`}>
       <Standing kind="error">{OWN.in_the_way(field, why)}</Standing>
       {why === 'consent' && press.canReadAnew(seen) && <Button label={OWN.read_text} secondary disabled={way.pressing} onPress={() => press.readPrivateText(member)} testID="read-text" />}
-      <Button label={OWN.back_to_everyone(field)} secondary disabled={way.pressing} onPress={() => press.putBack(member, field)} testID={`everyone-${field}`} />
+      <Button label={OWN.back_to_everyone} secondary disabled={way.pressing} onPress={() => press.putBack(member, field)} testID={`everyone-${field}`} />
     </View>)}
     {back.map(field => <Standing key={field}>{OWN.put_back(field)}</Standing>)}
   </StepPage>;
@@ -172,8 +176,7 @@ function WhomPage(props: Props) {
 
 function BirthPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { age, birth } = held, { time, precision, place } = press.chosenBirth(seen), left = press.correctionsLeft(held), closed = press.birthClosed(held);
-  const state = birth?.resolution, title = closed || !birth || state === 'pending' || state === 'resolved' ? { title: WORDS.birth, lines: [WORDS.birth_text] } : state === 'missing' ? { title: WORDS.once_more, lines: [WORDS.once_more_text] } : { title: WORDS.unusable, lines: [WORDS.unusable_text] };
-  const read = press.timeLine(time), changes = { time: (text: string) => press.edit(member, { time: text }), place: (text: string) => press.edit(member, { place: text }) };
+  const title = press.aboutBirth(held), read = press.timeLine(time), changes = { time: (text: string) => press.edit(member, { time: text }), place: (text: string) => press.edit(member, { place: text }) };
   return <StepPage {...props} page="birth" step={STEPS.birth} {...title} wide={title.title === WORDS.birth} spots={['time', 'precision', 'place']} onGo={press.pressBirth} always={<CheckSheet member={member} seen={seen} />}>
     <View style={styles.fieldGroup}>
       <Fact label={WORDS.birth_date} testID="birth-date">{age?.birth_date ? sayDate(age.birth_date) : WORDS.not_answered}</Fact>
@@ -207,8 +210,8 @@ function CheckSheet({ member, seen }: { member: Member; seen: SeenState }) {
   </Sheet>;
 }
 function ChangeDatePage(props: Props) {
-  const { member, seen } = props, { held, way } = seen, left = press.correctionsLeft(held);
-  const lines = left === 1 ? [WORDS.new_date_takes, WORDS.new_date_after] : [`${left === null ? OWN.corrections_unknown : OWN.uses_one_of(left)} ${OWN.under_18_ends}`];
+  const { member, seen } = props, { held, way } = seen, { field, lines } = press.aboutNewDate(held);
+  if (!field) return <StepPage {...props} page="change_date" step={STEPS.birth} title={WORDS.new_date} lines={lines}><Fact label={WORDS.birth_date} testID="birth-date">{held.age?.birth_date ? sayDate(held.age.birth_date) : WORDS.not_answered}</Fact></StepPage>;
   return <StepPage {...props} page="change_date" step={STEPS.birth} title={WORDS.new_date} lines={lines} spots={['date']} label={WORDS.change_date} onGo={press.pressNewDate}>
     <Entry label={WORDS.birth_date} hint={OWN.date_hint} testID="date" value={way.typed.new_date ?? ''} onChangeText={new_date => press.edit(member, { new_date })} editable={!way.pressing} reads={press.dateLine(way.typed.new_date, Date.now())} said={at(way.said, 'date')} maxLength={40} onSubmitEditing={() => void press.pressNewDate(member)} />
   </StepPage>;

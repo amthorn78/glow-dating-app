@@ -16,14 +16,14 @@ import type { SeenState } from './member.ts';
 import * as at from './press.ts';
 import { quiet, type Account } from './testing.ts';
 import { readAge, readDate, readTime, sayDate, sayTime } from './typed.ts';
-import { answersFor, askedPrivately, before, FORMS, noDateLeft, pageOf, type View } from './way.ts';
+import { answersFor, askedPrivately, before, FORMS, holding, noDateLeft, pageOf, type View } from './way.ts';
 import { AREAS, meddledWorld, on, ORDER, page, PHOTO, PRESS, text, type Member, type Step } from './walking.ts';
 
 /** What a walk met, by what it looks for. */
 export const FAULTS = {
   stuck: 'a page\'s own button does not lead on once Glow answers again', over: 'a newer choice that was never shown was written over', told: 'with one phone and nothing lost, a page said that something changed', other: 'a page went on while something else was held than was asked for',
   behind: 'an answer of step 2 was left behind', empty: 'a private page has no question', sheet: 'birth details went out that the sheet had not shown', early: 'a private answer, or its consent, went out without the person\'s own consent',
-  back: 'a save took effect, another phone put back what stood there before, and the same was written over that unsaid', tick: 'a consent was given on a tick whose own consent had been held', line: 'what was said of a press stood on another page',
+  back: 'a save took effect, another phone put back what stood there before, and the same was written over that unsaid', tick: 'a consent was given by a tick for an earlier one: it had been held, or taken back, since the box was ticked', line: 'what was said of a press stood on another page',
   details: 'newer birth details that were never shown were written over', again: 'somebody was led through a page once more, who had not gone back', left: 'somebody was led past what did not save, without a word',
   unsaved: 'a birth save that Glow had not taken was called saved, or counted as saved without a word', shut: 'a line asked to save or to try again on a closed form', denied: 'a line said that something did not save, where Glow had taken it or there was nothing to save', dated: 'a date stood beside Glow\'s birth details that was never theirs', stays: 'a line said that the birth details stay as they are, on an open form',
   alike: 'a page stopped for the very same that stood typed there', past: 'a page that said an error went on by itself', unasked: 'a private answer, or its consent, went out that nobody asks for by what the app held', next: 'something of one person reached whoever came next',
@@ -34,7 +34,7 @@ export const WHO = ['somebody new', 'somebody who has gone back', 'somebody who 
 export type Who = typeof WHO[number];
 /** What a walk may still meet, and is no fault (DM-141, CB4 and CB6). Each is counted by its name, and stops nothing. */
 export const NO_FAULTS = {
-  came_and_went: 'a choice that came and went between two readings', typed_else: 'a choice that was put back while something else was typed here', old_tick: 'a consent was given on a tick from before it was taken back, and the app had never held it', corrections: 'a birth date, where the setting gives more than one correction',
+  came_and_went: 'a choice that came and went between two readings', typed_else: 'a choice that was put back while something else was typed here', corrections: 'a birth date, where the setting gives more than one correction',
   reason: 'a way back to the private page, whose reason went meanwhile, led on page by page, or past what stood typed on the page that took its place',
   very_same: 'the very same details from another phone, which gave no chart either and were not read, counted as done',
   late: 'a reading that was on its way before a press, which asked for nothing itself, closed the form as that press ended',
@@ -200,7 +200,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   };
   /** The text that stood there when each box was ticked last. */
   const boxes: { agreed?: string; agreed_private?: string } = { ...(member.getSeen().way.typed.agreed && { agreed: member.getSeen().way.typed.agreed }) };
-  const tick = (which: 'agreed' | 'agreed_private') => { (which === 'agreed' ? at.tick : at.tickPrivate)(member); const now = member.getSeen().way.typed[which]; if (now !== undefined) { boxes[which] = now; ticks[which] = { held: false, taken: false, version: member.getSeen().held[which === 'agreed' ? 'consent' : 'sensitive']?.version ?? 0 }; } };
+  // While the consent could not be read the page shows no box.
+  const tick = (which: 'agreed' | 'agreed_private') => { if (member.getSeen().held[which === 'agreed' ? 'consent' : 'sensitive'] === undefined) return; (which === 'agreed' ? at.tick : at.tickPrivate)(member); const now = member.getSeen().way.typed[which]; if (now !== undefined) { boxes[which] = now; ticks[which] = { held: false, taken: false, version: member.getSeen().held[which === 'agreed' ? 'consent' : 'sensitive']?.version ?? 0 }; } };
   /** Whether the consent of each box had been held since its tick, as the last button was pressed. */
   let spent = { consent: false, sensitive_consent: false };
   /** What the last save of this phone changed, as the other phone puts it back. */
@@ -221,7 +222,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     const now = ofGlow(account), changed = Object.keys(now).filter(name => now[name] !== was[name]); if (thing) answeredAt[thing] = count;
     // One that the server knows already gives nothing anew.
     const given = intent.operation === 'consent' ? account.consent : intent.operation === 'sensitive_consent' ? account.sensitive : null, { taken, held: once } = ticks[intent.operation === 'consent' ? 'agreed' : 'agreed_private'];
-    if (given && given.version !== gave) { if (spent[intent.operation as 'consent']) find('tick', intent.operation); else if (taken || once) allow('old_tick', intent.operation); }
+    if (given && given.version !== gave) { if (spent[intent.operation as 'consent']) find('tick', intent.operation); else if (taken || once) find('tick', `${intent.operation}, which the app had read as given or taken back since`); }
     if (changed.length > 0) undo = () => {
       for (const name of changed) {
         // No server puts the area or the name back at none.
@@ -318,7 +319,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   };
   /** The app reads by itself, and the person does nothing: a page that says an error is still there after it, but where the server puts an earlier one before it, or nobody asks for its answers any more. */
   const reads = async () => {
-    const was = page(member), { said } = member.getSeen().way, wrong = said?.kind === 'error' && said.page === was; await member.refresh(); const now = page(member);
+    const was = page(member), { said } = member.getSeen().way, wrong = holding(said) && said?.page === was; await member.refresh(); const now = page(member);
     if (wrong && ORDER.includes(was as Step) && now !== was && now !== 'closed' && !(ORDER.includes(now as Step) && ORDER.indexOf(now as Step) < ORDER.indexOf(was as Step)) && !(was === 'private_questions' && askedPrivately(member.getSeen()).length === 0)) find('past', `${was} to ${now}`);
     passes('by a reading');
   };
@@ -348,8 +349,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     // What the page's words name of what the app holds is shown by them.
     const words = text(member), standing = member.getSeen().way.said?.page, holds = ofApp(member.getSeen().held);
     if (words?.includes(OWN.now_holds('').split(':')[0]!)) for (const name of [...(SAID[standing as Step] ?? []), ...(view === 'private_questions' ? ['looking_for'] : [])]) if (holds[name] !== undefined && words.includes(wordsOf(name, holds[name]))) { shown[name] = holds[name]; shownAt[name] = heldAt[name] ?? 0; }
-    // Nothing is news that the page's words name, where it is what the page still asks for, and the app holds it from the other phone by then. Details after which the date was changed are not the same: Glow asks for them once more. A save of this phone whose answer was lost can cost one stop too many (DM-142, CC5).
-    const news = words !== null && of && standing === of && words.includes(OWN.now_holds('').slice(0, -1)) ? words : null, now_ = member.getSeen(), asked: Partial<Values> = of === 'birth' ? account.birth?.resolution === 'missing' ? {} : { details: wants.details } : (of && asks) ?? {}, still: Partial<Values> = of === 'birth' ? typedBy(now_) : of ? askedBy(of, now_) : {};
+    // Nothing is news that the page's words name, where it is what the page still asks for, and the app holds it from the other phone by then. Details after which the date was changed are not the same: Glow asks for them once more. A save of this phone whose answer was lost can cost one stop too many (DM-142, CC5). Glow's own refusal for the limit is a stop of its own, whatever it names.
+    const news = words !== null && of && standing === of && words.includes(OWN.now_holds('').slice(0, -1)) && !words.startsWith(OWN.limit) ? words : null, now_ = member.getSeen(), asked: Partial<Values> = of === 'birth' ? account.birth?.resolution === 'missing' ? {} : { details: wants.details } : (of && asks) ?? {}, still: Partial<Values> = of === 'birth' ? typedBy(now_) : of ? askedBy(of, now_) : {};
     for (const [name, each] of Object.entries(asked)) if (news && each !== undefined && !(name === 'details' && dateAsked !== account.age.birth_date) && still[name] === each && ofApp(now_.held)[name] === each && ofGlow(account)[name] === each && by[name] === 'other' && news.includes(wordsOf(name, each))) find('alike', `${name}, on ${of}: ${words}`);
     if (calm && words !== null && [OWN.changed, OWN.details_changed, OWN.date_changed('').slice(0, 20)].some(each => words.includes(each))) find('told', `${standing}: ${words}`);
     const said = member.getSeen().way.said, stands = page(member), step = serversStep(member.getSeen()), index = ORDER.indexOf(stands as Step);
@@ -360,8 +361,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       if (name === 'save' && !took && !was5 && (words?.includes('Saved.') || (words === null && (index < 0 || index >= ORDER.indexOf('birth'))))) {
         if (!theirs5) find('unsaved', `${stands}: ${words}`); else if (!['pending', 'resolved'].includes(account.birth!.resolution)) allow('very_same', `${words}`);
       }
-      // Where Glow could not be asked, the line says so: that is in doubt too.
-      if (words && words !== OWN.unread && standing === 'birth' && said?.kind === 'error' && /(try|save) again/i.test(words) && shut) {
+      // Where Glow could not be asked, the line says so: that is in doubt too. A press can help where what comes next could not be loaded.
+      if (words && words !== OWN.unread && words !== OWN.not_next && standing === 'birth' && said?.kind === 'error' && /(try|save) again/i.test(words) && shut) {
         if (!closedFirst && !requested) allow('late', words); else find('shut', words);
       }
       // Glow's own refusal says so rightly, for the limit and for a new consent text. That Glow could not be asked is untrue only of a save that it took by this very press.
@@ -370,8 +371,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       const named5 = standing === 'birth' ? words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1) : undefined, missing5 = now_.held.birth?.resolution === 'missing';
       if (named5 && !held5.slice(missing5 ? from5 : 0).some(({ names, date }) => (missing5 ? dates5 : [date]).some(each => names(each) === named5))) find('dated', named5);
     }
-    if (from_ === 'change_date' && (said?.kind === 'error' || (ended !== from_ && rests))) dated = true;
-    if (of !== null && name !== 'ask again') { if ((said?.kind === 'error' && said.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) { failed.add(of); replaced.delete(of); } else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
+    if (from_ === 'change_date' && (holding(said) || (ended !== from_ && rests))) dated = true;
+    if (of !== null && name !== 'ask again') { if ((holding(said) && said!.page === stands && (stands === from_ || stands === of)) || (ended !== from_ && rests && ORDER.includes(ended as Step) && ORDER.indexOf(ended as Step) < ORDER.indexOf(of))) { failed.add(of); replaced.delete(of); } else if (stands !== from_ && (index < 0 || index > ORDER.indexOf(of) || (ended !== from_ && !rests))) failed.delete(of); if (said?.kind === 'success' || (of === 'private_questions' && said && stands !== of)) failed.delete(of); }
     if (!failed.has('birth') || (from_ === 'birth' && stands !== from_ && member.getSeen().way.typed.time === undefined)) dated = false;
     if (index >= 0 && step !== null && index < step && stands === ended && stands !== from_ && !free && said === null && !unsavedOn(stands as Step, member.getSeen(), member, account, dated).told && from_ !== 'change_date') (reasoned ? (how: string) => allow('reason', how) : (how: string) => find('again', how))(`${from_} to ${stands}, and Glow has them at ${ORDER[step] ?? 'the end'}`);
     passes('by a press', name === 'ask again' || said?.kind === 'success' || (said === null && stands === from_ && view !== null && !member.getSeen().way.check) || (of !== null && stands !== from_ && (index < 0 || index > ORDER.indexOf(of))) ? over : []); arrives();

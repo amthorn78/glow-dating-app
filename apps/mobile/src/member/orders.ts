@@ -89,8 +89,8 @@ export async function order(who: Person, events: readonly Event[]): Promise<{ me
     const words = text(member), went = intents().slice(sent).some(({ operation }) => operation === 'birth_input'), now = page(member), { held: app_, way: { said } } = member.getSeen();
     // Counted as saved: it says so, or the sheet has closed, no earlier page stands, and nothing is said. The very same from another phone, not read, counts as done.
     if (check && !took && !was5 && (words?.includes('Saved.') || (words === null && (now === 'waiting' || ORDER.indexOf(now as Step) >= ORDER.indexOf('birth')))) && !states.some(each => each.version > first && !each.missing && each.date === check.birth_date && each.six === six(check) && (account.birth?.version === each.version || read.has(each.version)))) find('unsaved', `${now}: ${words}`);
-    // Where Glow could not be asked, the line says so: that is in doubt too.
-    if (words && words !== OWN.unread && said?.kind === 'error' && said.page === 'birth' && /(try|save) again/i.test(words) && at.birthClosed(app_) && !member.doubts('birth', 'age')) find('shut', words);
+    // Where Glow could not be asked, the line says so: that is in doubt too. A press can help where what comes next could not be loaded.
+    if (words && words !== OWN.unread && words !== OWN.not_next && said?.kind === 'error' && said.page === 'birth' && /(try|save) again/i.test(words) && at.birthClosed(app_) && !member.doubts('birth', 'age')) find('shut', words);
     if (view === 'birth' && words && said?.page === 'birth' && /did not save/i.test(words) && !limited && (took || (words !== OWN.unread && (before5 || nothing)))) find('denied', words);
     // Details that are `missing` are of an older date by nature: they and the date beside them are what Glow held during the press.
     const named = said?.page === 'birth' ? words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1) : undefined, missing = app_.birth?.resolution === 'missing';

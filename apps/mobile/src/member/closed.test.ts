@@ -36,11 +36,11 @@ const noChart = async (corrections = 0) => { const world = await on('photo'), { 
 const fresh = () => on('birth');
 
 const said = (six: Six, date = 'March 2, 1994') => `${date}, at ${six[0] === OTHERS[0] ? '1:02:03 AM' : '6:40 AM'}, in ${six[1]}`;
-const CLOSED = (holds: string) => holdsNow(holds), USED = (holds: string) => `${OWN.limit} ${holdsNow(holds)}`;
+const CLOSED = (holds: string) => `${WORDS.birth_elsewhere} ${holdsNow(holds)}`, USED = (holds: string) => `${OWN.limit} ${holdsNow(holds)}`;
 /** The page says so at step 5, with this many commands of this press's own; then nothing goes out again, and the next press leads on. */
 const closed = async (world: On, holds: string, start: number, sent: number, line = CLOSED) => {
   const { member } = world;
-  assert.deepEqual([page(member), text(member), member.getSeen().way.said?.kind, member.getSeen().way.check, names(world).length - start, at.birthClosed(member.getSeen().held)], ['birth', line(holds), 'error', null, sent, true]);
+  assert.deepEqual([page(member), text(member), member.getSeen().way.said?.kind, member.getSeen().way.check, names(world).length - start, at.birthClosed(member.getSeen().held)], ['birth', line(holds), line === USED ? 'error' : 'information', null, sent, true]);
   await at.pressBirth(member); assert.deepEqual([page(member) === 'birth', text(member), member.getSeen().way.check, names(world).length - start], [false, null, null, sent]);
 };
 const PEOPLE = { 'somebody who has gone back, with one correction left': () => goneBack(), 'somebody whose details gave no chart, with none left': () => noChart() };
@@ -99,14 +99,14 @@ test('a lost command is over once the line has named what Glow holds', async () 
 test('the very same, sent by the other phone, and the date cannot be read after the refusal: Glow could not check, and nothing says that it did not save', async () => {
   const world = await on('birth'), { member, account, meddle } = world; account.corrections = 0; type(member); await at.pressBirth(member); gives(world, MINE); let sent = false;
   meddle.on = (method, path) => { if (method !== 'GET') sent = true; return method === 'GET' && sent && path === 'eligibility/adult' ? ANSWERS.error(503, 'provider_unavailable', true) : undefined; };
-  await at.saveBirth(member); assert.deepEqual([text(member), at.birthClosed(member.getSeen().held)], [OWN.unread, true]);
+  await at.saveBirth(member); assert.deepEqual([text(member), at.birthClosed(member.getSeen().held)], [WORDS.birth_unchecked, true]);
   world.answers(); await at.pressOn(member, 'birth', at.pressBirth); await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([page(member), text(member)], ['area', null]);
 });
 test('12. their own save took effect, its answer is lost, and the details cannot be read while the number can: the form looks closed, and nobody knows yet', async () => {
   const world = await goneBack(), { member, account, meddle } = world; type(member); await at.pressBirth(member); world.lose('birth-input', false); const lost = meddle.on!;
   meddle.on = (method, path) => method === 'GET' && path === 'birth-input' ? 'never' : lost(method, path);
   await at.saveBirth(member); assert.deepEqual([page(member), text(member), at.birthClosed(member.getSeen().held), account.birth!.input.local_time], ['birth', OWN.unknown, true, '06:40:00']);
-  await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', OWN.unread]);
+  await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', WORDS.birth_unchecked]);
 });
 test('13. the form is closed and nothing was to be saved: "Continue" says what it said, where Glow cannot be reached', async () => {
   const world = await goneBack(0), { member } = world; assert.equal(at.birthClosed(member.getSeen().held), true); world.blind(); await at.pressBirth(member); assert.deepEqual([page(member) === 'birth', text(member)], [false, null]);
@@ -195,7 +195,7 @@ test('C8, 9. the date alone is in doubt, on a form that is closed: UNKNOWN stays
   await at.saveBirth(member); assert.deepEqual([text(member), at.birthClosed(member.getSeen().held), member.doubts('birth'), member.doubts('age')], [OWN.unknown, true, false, true]);
 });
 test('C8, 9. Glow could not be asked, also on a closed form: UNREAD stays', async () => {
-  const world = await goneBack(), { member } = world; await unread(world, 'never'); world.blind(); await at.pressBirth(member); assert.deepEqual([at.birthClosed(member.getSeen().held), text(member)], [true, OWN.unread]);
+  const world = await goneBack(), { member } = world; await unread(world, 'never'); world.blind(); await at.pressBirth(member); assert.deepEqual([at.birthClosed(member.getSeen().held), text(member)], [true, WORDS.birth_unchecked]);
 });
 
 // -- C9: the line stands until the person acts, and the form can open again before that -------------
@@ -203,7 +203,7 @@ test('C8, 9. Glow could not be asked, also on a closed form: UNREAD stays', asyn
 /** The form is open, with what they typed, and no line on the page says that the details stay as they are; the next press opens the sheet for the person's own. */
 const opens = async ({ member }: On, holds: string, date = '1994-03-02') => {
   const { held } = member.getSeen(), { time, place } = at.chosenBirth(member.getSeen());
-  assert.deepEqual([page(member), text(member), at.birthClosed(held), at.lacks('birth', held), time, place], ['birth', holdsNow(holds), false, false, '6:40 am', 'Portland']);
+  assert.deepEqual([page(member), text(member), at.birthClosed(held), at.lacks('birth', held), time, place], ['birth', CLOSED(holds), false, false, '6:40 am', 'Portland']);
   for (const line of [text(member)!, at.aboutTheDate(held), at.whatItTakes(held)]) assert.ok(!line.includes(OWN.details_closed), line);
   await at.pressBirth(member); assert.deepEqual([page(member), text(member), member.getSeen().way.check?.local_time, member.getSeen().way.check?.birth_date], ['birth', null, '06:40:00', date]);
 };
@@ -213,7 +213,7 @@ const PRESSED: Readonly<Record<string, () => Promise<On>>> = {
   ...Object.fromEntries(Object.entries({ 'somebody who has gone back': () => goneBack(), 'somebody whose details had given no chart': () => noChart() }).map(([who, begin]) => [who, async () => { const world = await begin(), { member } = world; type(member); await at.pressBirth(member); gives(world); await at.saveBirth(member); return world; }])),
 };
 for (const [who, pressed] of Object.entries(PRESSED)) for (const state of ['unavailable', 'ambiguous', 'unsupported'] as const) test(`C9, 2. ${who}: after the press the other phone's details turn out \`${state}\`, and the app comes back to the front: what Glow holds stands, and nothing says that the details stay as they are`, async () => {
-  const world = await pressed(), { member } = world; assert.deepEqual([text(member), at.birthClosed(member.getSeen().held)], [holdsNow(said(OTHERS)), true]);
+  const world = await pressed(), { member } = world; assert.deepEqual([text(member), at.birthClosed(member.getSeen().held)], [CLOSED(said(OTHERS)), true]);
   becomes(world, state); await front(world); await opens(world, said(OTHERS));
 });
 /** The app has read the other phone's details and not their date. In the press the date cannot be read the first `times`, and the chart fails, if it does, right before the details are read for the second time. */
@@ -235,7 +235,7 @@ test('while the page reads again what it is to name, the button says "Checking."
 test('C9, 6. the date cannot be read in the press at all: nothing can be named, and the page could not load; it says that the details stay as they are, and the next press reads the date', async () => {
   for (const sheet of [true, false]) {
     const world = await goneBack(), { member } = world; type(member); if (sheet) await at.pressBirth(member); const read = await partly(world, 2, false), start = names(world).length;
-    await (sheet ? at.saveBirth : at.pressBirth)(member); read(); assert.deepEqual([page(member), text(member), at.lacks('birth', member.getSeen().held), at.birthClosed(member.getSeen().held)], ['birth', OWN.details_closed, true, true]); world.answers();
+    await (sheet ? at.saveBirth : at.pressBirth)(member); read(); assert.deepEqual([page(member), text(member), at.lacks('birth', member.getSeen().held), at.birthClosed(member.getSeen().held)], ['birth', WORDS.birth_unchecked, true, true]); world.answers();
     await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([page(member), text(member), member.getSeen().held.age?.birth_date, names(world).length], ['birth', null, '1994-03-05', start]);
   }
 });

@@ -145,7 +145,7 @@ test('while no age state is held no save goes out, and no request of step 5 give
   at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' }); await at.pressBirth(member);
   // A save whose answer is lost, and the readings after it: what is held of the age goes.
   server.upset('eligibility/adult', 'never'); account.birth = null; await at.saveBirth(member);
-  assert.deepEqual([sent().length, text(member)], [start, OWN.unread]);
+  assert.deepEqual([sent().length, text(member)], [start, WORDS.birth_unchecked]);
   const seen = member.getSeen(); assert.equal(at.lacks('birth', { ...seen.held, age: undefined }), true);
   await at.pressBirth(member); const change = member.getSeen().way.check!.change; assert.ok(!('birth_date' in change)); await at.saveBirth(member);
   assert.equal((intents().at(-1) as { input: { birth_date: string } }).input.birth_date, BIRTH.date);

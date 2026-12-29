@@ -19,7 +19,7 @@ test('a private consent\'s answer was lost, and by the next press another phone 
     if (arrived) world.lose('consent/sensitive'); else meddle.on = method => method === 'GET' ? undefined : 'never';
     await at.pressPrivate(member); assert.deepEqual([page(member), text(member)], ['private_questions', OWN.unknown]);
     world.answers(); looksFor(account, 'friendship'); const start = names(world).length;
-    await at.pressPrivate(member); assert.deepEqual([page(member), text(member), member.getSeen().way.said!.page, names(world).length, account.fields.orientation], ['whom_to_meet', `${OWN.conflict} ${holdsNow('Label of friendship')}`, 'whom_to_meet', start, undefined], String(arrived));
+    await at.pressPrivate(member); assert.deepEqual([page(member), text(member), member.getSeen().way.said!.page, names(world).length, account.fields.orientation], ['whom_to_meet', `${WORDS.last_not_saved} ${WORDS.looking_now('Label of friendship')}`, 'whom_to_meet', start, undefined], String(arrived));
     await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member)], ['birth', null]);
   }
 });
@@ -49,7 +49,7 @@ const SAVED = { orientation: { given: '', ticked: ` ${OWN.saved_already(OWN.part
 for (const which of ['orientation', 'relationship_status'] as const) test(`right before ${which === 'orientation' ? 'the save' : 'the second of two saves'} arrives another phone changes the same answer and what they are looking for: the next page says that something else changed first, then what they are looking for now, then what is saved already`, async () => {
   for (const given of [true, false]) {
     const { member, sent, holds } = await stopped(which, true, given), all = ['sensitive_consent', 'orientation', 'relationship_status'];
-    assert.deepEqual([page(member), text(member), member.getSeen().way.said!.page], ['whom_to_meet', `${OWN.conflict} ${holdsNow('Label of friendship')}${SAVED[which][given ? 'given' : 'ticked']}`, 'whom_to_meet']);
+    assert.deepEqual([page(member), text(member), member.getSeen().way.said!.page], ['whom_to_meet', `${WORDS.last_not_saved} ${WORDS.looking_now('Label of friendship')}${SAVED[which][given ? 'given' : 'ticked']}`, 'whom_to_meet']);
     assert.deepEqual([sent, holds], [all.slice(given ? 1 : 0, all.indexOf(which) + 1), true]);
     await at.pressWhomToMeet(member); assert.deepEqual([page(member), text(member)], ['birth', null]);
   }
@@ -70,7 +70,7 @@ const answered = async (given: boolean) => {
   if (given) { account.sensitive = { version: 1, state: 'accepted', policy_version: 'consent.sensitive_profile.v1' }; await member.read('sensitive'); } else at.tickPrivate(member);
   at.edit(member, { orientation: ['queer'], relationship_status: ['single'] }); return { ...world, start: names(world).length };
 };
-const nobodyAsks = `${OWN.conflict} ${holdsNow('Label of friendship')}`;
+const nobodyAsks = `${WORDS.last_not_saved} ${WORDS.looking_now('Label of friendship')}`;
 for (const given of [true, false]) test(`another phone has changed what they are looking for, and the app has not read that, ${given ? 'with the consent given before' : 'with the consent in the same press'}: the press's own first reading shows it, and nothing goes out, neither an answer nor a consent; the next page says so`, async () => {
   const world = await answered(given), { member, account, start } = world; looksFor(account, 'friendship');
   await at.pressPrivate(member); assert.deepEqual([page(member), text(member), names(world).slice(start), account.sensitive?.state, account.fields.orientation], ['whom_to_meet', nobodyAsks, [], given ? 'accepted' : undefined, undefined]);
