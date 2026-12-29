@@ -5,7 +5,7 @@
  * lost, and acts while the sheet of a private question stands open. In the third kind somebody else signs in, or nobody, while a press runs, and the
  * walk ends there. Four kinds of people walk (`WHO`), and they go on after sign-up: Glow has a new consent text, also during a press, the details give
  * no chart, so that step 5 is open again, and another phone gives other ones (DM-142, CC6). Now and then that phone gives the very same that stands typed here (DM-143, CD5).
- * At step 5 they measure what a press says of a save that Glow did not take, and of one that it took, what it asks on a closed form, and the date beside Glow's details (C7, C8). For the pages' tests alone. No screen and no root imports this module.
+ * At step 5 they measure what a press says of a save that Glow did not take, and of one that it took, what it asks on a closed form, and the date beside Glow's details (C7, C8); and after each event, whether a line says that the details stay as they are on an open form (C9). For the pages' tests alone. No screen and no root imports this module.
  */
 import { ANSWERS, type Upset } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
@@ -25,7 +25,7 @@ export const FAULTS = {
   behind: 'an answer of step 2 was left behind', empty: 'a private page has no question', sheet: 'birth details went out that the sheet had not shown', early: 'a private answer, or its consent, went out without the person\'s own consent',
   back: 'a save took effect, another phone put back what stood there before, and the same was written over that unsaid', tick: 'a consent was given on a tick whose own consent had been held', line: 'what was said of a press stood on another page',
   details: 'newer birth details that were never shown were written over', again: 'somebody was led through a page once more, who had not gone back', left: 'somebody was led past what did not save, without a word',
-  unsaved: 'a birth save that Glow had not taken was called saved, or counted as saved without a word', shut: 'a line asked to save or to try again on a closed form', denied: 'a line said that something did not save, where Glow had taken it or there was nothing to save', dated: 'a date stood beside Glow\'s birth details that was never theirs',
+  unsaved: 'a birth save that Glow had not taken was called saved, or counted as saved without a word', shut: 'a line asked to save or to try again on a closed form', denied: 'a line said that something did not save, where Glow had taken it or there was nothing to save', dated: 'a date stood beside Glow\'s birth details that was never theirs', stays: 'a line said that the birth details stay as they are, on an open form',
   alike: 'a page stopped for the very same that stood typed there', past: 'a page that said an error went on by itself', unasked: 'a private answer, or its consent, went out that nobody asks for by what the app held', next: 'something of one person reached whoever came next',
 } as const;
 export type Fault = keyof typeof FAULTS;
@@ -297,7 +297,9 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   /** What a page of which all is saved has saved: its button only leads on, whatever stands on it by then. */
   let saved: Values = {};
   /** A page reads what it shows as it opens. */
-  const opened = async () => { while (page(member) !== stands) { stands = page(member); await member.read(...at.SHOWS[stands] ?? []); look(); } };
+  const opened = async () => { while (page(member) !== stands) { stands = page(member); await member.read(...at.SHOWS[stands] ?? []); look(); } stays(); };
+  /** After each event, and not only after a press: a line of step 5 stands until the person acts, and the form can open again before that. */
+  const stays = () => { const { held: holds } = member.getSeen(); if (page(member) === 'birth' && text(member)?.includes(OWN.details_closed) && holds.birth && holds.age?.birth_date && !at.birthClosed(holds)) find('stays', at.aboutTheDate(holds)); };
   const look = () => {
     note(); arrives(); const seen = member.getSeen(), now = page(member), { way, held: holds } = seen;
     if (way.looking_for !== null && !['date', 'under_18', 'consent', 'looking_for', 'about_you', 'closed', 'opening', 'not_read'].includes(now)) find('behind', now);
