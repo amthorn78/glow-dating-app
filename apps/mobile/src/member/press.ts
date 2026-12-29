@@ -173,7 +173,8 @@ export const pressDate = (member: Member) => onward(member, 'date', async (seen,
 });
 /** From the page after a date under 18, back to an empty form. */
 export const enterAgain = (member: Member) => { const { way } = member.getSeen(); member.note(way.of, { at: null, held: leave(way, 'date'), said: null, typed: without(way.typed, 'date', 'new_date') }); };
-export const pressNewDate = (member: Member) => press(member, (seen, saves) => giveDate(member, seen, saves, seen.way.typed.new_date, 'new_date', 'birth'));
+// To be told that Glow has that date already is no save.
+export const pressNewDate = (member: Member) => press(member, async (seen, saves) => { const said = await giveDate(member, seen, saves, seen.way.typed.new_date, 'new_date', 'birth'); return said?.text === OWN.same_date ? said : closedSaid(member, seen.way.of, said); });
 
 /** The box holds for the text that stood there when it was ticked. */
 export const agreed = ({ held: { catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => !!catalog && typed.agreed === catalog.consents.onboarding.policy_version;
@@ -425,8 +426,14 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
   if (check) member.note(of, { check: null, typed: { time: sayTime(check.local_time), precision: check.time_precision, place: check.place_label, ...typed } });
   return said;
 }
-/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. */
-export const pressBirth = (member: Member) => onward(member, 'birth', before => confirm(member, before));
+/** Where the form is closed by the end of a press that was to save something, no line of step 5 asks to check, to save or to try again: it says that the correction is used, and what Glow holds (D10). What is still in doubt is not told. */
+async function closedSaid(member: Member, of: object, said: Named | null): Promise<Named | null> {
+  if (said?.kind !== 'error' || !birthClosed(member.getSeen().held) || member.doubts('birth', 'age', 'limits')) return said;
+  const now = await holdsBirth(member, of), used = wrong(`${OWN.limit}${nowHolds(now)}`);
+  return now.length > 0 ? named(member, 'birth', used) : used;
+}
+/** The three as they are to be saved. All of them are given but the date, so that what goes out is what was shown, whatever is read meanwhile. A form that was closed from the start is pressed to save something only where something typed stands there that Glow does not hold. */
+export const pressBirth = (member: Member) => onward(member, 'birth', async before => { const said = await confirm(member, before); return birthClosed(before.held) && sameBirth(member.getSeen()) ? said : closedSaid(member, before.way.of, said); });
 async function confirm(member: Member, before: SeenState): Promise<Named | null> {
   const { of } = before.way;
   // The closed form, and details that stand as they are held, lead on without a save.
@@ -454,7 +461,8 @@ async function confirm(member: Member, before: SeenState): Promise<Named | null>
 /** The sheet closes. Where step 5 was done elsewhere meanwhile, nothing but the sheet held the page: it stays all the same, with what is typed there. */
 export const keepEditing = (member: Member) => { const seen = member.getSeen(), { way } = seen, closed = { ...way, check: null }; if (!way.pressing) member.note(way.of, { check: null, ...(pageOf({ ...seen, way: closed }) !== 'birth' && { held: hold(way, 'birth') }) }); };
 /** Saves exactly what the sheet showed. If the date is another one by now, or was not shown, or newer details were read since the page showed them, nothing goes out and the page shows it. */
-export const saveBirth = (member: Member) => press(member, async (seen, { save }) => {
+export const saveBirth = (member: Member) => press(member, async (seen, saves) => closedSaid(member, seen.way.of, await saveSheet(member, seen, saves)));
+async function saveSheet(member: Member, seen: SeenState, { save }: Saves): Promise<Named | null> {
   const { held, way: { of, check } } = seen;
   if (!check) return none;
   const another = ({ age }: Held): Said | null => age?.birth_date && age.birth_date !== check.birth_date ? wrong(OWN.date_changed(sayDate(age.birth_date))) : none, newer = () => unshown('birth', member.getSeen());
@@ -475,7 +483,7 @@ export const saveBirth = (member: Member) => press(member, async (seen, { save }
     case 'invalid': return wrong(wordsFor(outcome), outcome.why === 'place_blank' ? 'place' : outcome.why === 'time_missing' ? 'time' : undefined);
     default: return wrong(wordsFor(outcome));
   }
-});
+}
 
 // -- Step 6 --------------------------------------------------------------------------------------
 
