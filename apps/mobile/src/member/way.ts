@@ -15,7 +15,9 @@ const ORDER = ['date', 'consent', 'looking_for', 'about_you', 'private_questions
 export type StepView = typeof ORDER[number];
 /** The pages that a page of a step opens: two of step 5, and the one after a date under 18. */
 type Beside = 'change_date' | 'time_help' | 'under_18';
-export type View = StepView | Beside | 'waiting' | 'ready' | 'own' | 'closed' | 'opening' | 'not_read';
+/** The pages that hang from the member's own page, beside those of a step that open from there too (D17). */
+export type OwnView = 'help' | 'your_consent' | 'photos';
+export type View = StepView | Beside | OwnView | 'waiting' | 'ready' | 'own' | 'closed' | 'opening' | 'not_read';
 
 /** What a person typed or chose and did not save yet, each by its field. One that is not here was left as the server holds it. */
 export type Typed = Readonly<Partial<{
@@ -39,7 +41,7 @@ export const FORMS: Readonly<Record<StepView, readonly (keyof Typed)[]>> = {
 };
 export const without = (typed: Typed, ...names: readonly (keyof Typed)[]): Typed => Object.fromEntries(Object.entries(typed).filter(([name]) => !names.includes(name as keyof Typed)));
 /** Which part of a page something is said about. */
-export type Spot = 'date' | 'agree' | 'name' | 'gender' | 'genders' | 'ages' | 'time' | 'precision' | 'place' | 'area' | 'photo';
+export type Spot = 'date' | 'agree' | 'name' | 'gender' | 'genders' | 'ages' | 'time' | 'precision' | 'place' | 'area' | 'photo' | 'missing';
 export type Said = Readonly<{
   kind: 'error' | 'success' | 'information'; text: string; at?: Spot;
   /** News that keeps its page as an error does, though nothing on it is wrong (D17, 1). */
@@ -57,6 +59,8 @@ export type Point = 'name' | 'gender' | 'looking_for' | typeof PRIVATE_FIELDS[nu
 /** What Glow holds of some of them, each as one text. */
 export type Points = Readonly<Partial<Record<Point, string>>>;
 
+export type Sheet = 'pause' | 'withdraw' | Readonly<{ /** The only photo that shows, before it goes. */ remove: string }>;
+export type Doing = 'pause' | 'resume' | 'withdraw' | 'give';
 export type Way = Readonly<{
   /** Whose it is: another object for each person and each sign-in, so that nothing of one is ever written for the next. */
   of: object;
@@ -70,7 +74,21 @@ export type Way = Readonly<{
    * The second is so for whoever had gone back to the page, and under the sheet of step 5 and the pages that it opens. One goes by its own way on, by "Back" from it, or where a
    * way on, or "Try again", finds nothing on it that Glow does not hold. None is a way back: from here the way leads to the next of them or to the server's page, and not one page on (D5).
    */
-  held?: readonly StepView[];
+  held?: readonly StepView[] | undefined;
+  /** They have come to their own page in this run, and stay there: whatever is missing is put right from it, and no step takes its place (D17). */
+  home?: boolean;
+  /** The pages that opened one another from there, the open one last. No answer of the server's takes one away, but that the account is closed. */
+  opened?: readonly View[];
+  /** The sheet that is open over the page. */
+  sheet?: Sheet | null;
+  /** What the running press does, where the member's own page speaks of it. */
+  doing?: Doing | undefined;
+  /** The photo that the running press takes away. */
+  removing?: string | undefined;
+  /** What a press did whose answer did not tell what came of it, for as long as the store cannot tell (PA-3; OC-6). */
+  doubt?: 'pause' | 'consent' | null;
+  /** The answer to the running press did not tell. */
+  unclear?: boolean;
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
   looking_for: string | null;
   /** The private questions were passed over. */
@@ -104,9 +122,12 @@ export type Way = Readonly<{
 export const newWay = (): Way => ({ of: {}, at: null, looking_for: null, passed: false, first: 'no', last: null, typed: {}, pressing: false, said: null, check: null });
 
 /** What of the store the page goes by. */
-export type Seen = Readonly<{ held: Held; where: Where | null; trouble: unknown; way: Way }>;
+export type Seen = Readonly<{ held: Held; where: Where | null; trouble: unknown; untold?: boolean; way: Way }>;
 
 const place = (view: View): number => { const at = (ORDER as readonly View[]).indexOf(view); return at < 0 ? ORDER.length : at; };
+/** What a person types on each page that hangs from the member's own: a page opens as Glow holds it, and forgets on the way back what was not saved (D17). */
+const OWN_FORMS: Partial<Record<View, readonly (keyof Typed)[]>> = { your_consent: ['agreed'], change_date: ['new_date'], under_18: ['date'], photos: ['photo'] };
+export const formOf = (view: View): readonly (keyof Typed)[] => isStep(view) ? FORMS[view] : OWN_FORMS[view] ?? [];
 export const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
 /** A page of a step's own that closes, and the page of that step that then says why. */
 export const STAYS_WITH: Partial<Record<View, StepView>> = { change_date: 'birth', under_18: 'date' };
@@ -134,8 +155,9 @@ function serversPage(seen: Seen & { where: Where }): StepView | 'waiting' | 'rea
 function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' | 'own' | 'closed' {
   const { where, way } = seen;
   if (where.opens === 'closed' || where.opens === 'waiting') return where.opens;
-  // Until AC2-C has built the member's page, a step that is open opens in its place (D3).
   const page: StepPage | undefined = where.open?.page;
+  // Once sign-up is over a start or a sign-in opens the member's own page, and a paused member is always there. In the run in which they finished the steps, or came by the page that waits, that one still leads to the step (D3, D17): the last page of the server's was a step or that one, or they still stand on a page of a step. Whoever has never had a photo arrive has not finished them, and opens at step 7 as before (D11).
+  if (page && where.signUpOver && (where.visibility === 'paused' || (way.last === null && way.first !== 'waits' && way.at === null && !way.held?.length))) return 'own';
   if (!page) return way.first === 'shows' ? 'ready' : 'own';
   switch (page) {
     case 'age_and_consent': return where.missing.includes('adult_check') ? 'date' : 'consent';
@@ -157,7 +179,10 @@ export const hold = ({ held = [] }: Way, view: StepView): readonly StepView[] =>
 export const leave = ({ held = [] }: Way, view: View): readonly StepView[] => held.filter(each => each !== view);
 /** A page that the person went back to stands only before the server's own, and what the server closes is closed. The open sheet of step 5 holds its page as an error does: what comes under it is named as it is confirmed (D10). Where it has nothing left to ask it closes (`followed`). */
 function pageAt(seen: Seen): View {
-  const { where, way, held, trouble } = seen, { at, last } = way, stopped = (own: View | null) => (way.check ? hold(way, 'birth') : way.held)?.find(view => own === null || place(view) < place(own));
+  const { where, way, held, trouble } = seen, { at, last, opened } = way;
+  if (where?.opens !== 'closed' && opened && opened.length > 0) return opened.at(-1)!;
+  if (where?.opens !== 'closed' && way.home) return 'own';
+  const stopped = (own: View | null) => (way.check ? hold(way, 'birth') : way.held)?.find(view => own === null || place(view) < place(own));
   // What says where the person is could not be read: the page stays, so that what was typed does too, and says so.
   if (!where) return at === 'under_18' || (at !== null && last !== null) ? at : stopped(last) ?? last ?? (trouble ? 'not_read' : 'opening');
   const own = serversPage({ ...seen, where });
@@ -260,13 +285,18 @@ export function follow(seen: Seen): Way {
   if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
   return { ...way, said: null, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
 }
-function followed(seen: Seen): Way {
+function followed(told: Seen): Way {
+  // While a press runs whose answer did not tell, the page says that Glow is checking. Taking the consent back closes its sheet then, since "Keep my consent" on it could be a false label by now (the interface standard, OC-6). Once the store can tell, nothing is in doubt.
+  const { doing, pressing, doubt } = told.way, unclear = told.untold === true && pressing && doing !== undefined;
+  const seen = unclear ? { ...told, way: { ...told.way, unclear: true, doubt: doing === 'pause' || doing === 'resume' ? 'pause' : 'consent', ...(doing === 'withdraw' && { sheet: null, opened: [] }) } as Way } : doubt && !told.untold && told.where && !pressing ? { ...told, way: { ...told.way, doubt: null } } : told;
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
   if (!where) return way;
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;
   // The sheet of step 5 goes with its page, and where it has nothing left to ask.
   const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
+  // Whoever stands at their own page is at home there, for as long as the app runs.
+  if (page === 'own' && !now.home && where.signUpOver) return { ...now, home: true, at: null, held: undefined };
   // So does the form of a page of which all is saved.
   const left = now.done && page !== now.done ? { ...now, done: undefined, typed: without(now.typed, ...FORMS[now.done]) } : now;
   // An earlier page has opened before the one where they stood: with something typed there, the way leads back to it, whether they had gone back to it or not (D5; DM-143). While it is not known where they are, that is the last page of the server's.

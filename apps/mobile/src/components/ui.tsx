@@ -110,18 +110,18 @@ export function Checkbox({ text, label = text, checked, onPress, disabled = fals
 }
 
 /** `waiting` says what is in progress in the label's place, and takes no press. */
-export function Button({ label, spoken = label, onPress, secondary = false, disabled = false, waiting, hint, testID }: {
-  label: string; /** What a screen reader hears, where that has to say more. */ spoken?: string; onPress?: () => void; secondary?: boolean; disabled?: boolean; waiting?: string; hint?: string; testID?: string;
+export function Button({ label, spoken = label, onPress, secondary = false, destructive = false, disabled = false, waiting, hint, testID }: {
+  label: string; /** What a screen reader hears, where that has to say more. */ spoken?: string; onPress?: () => void; secondary?: boolean; /** The secondary shape with the text in the colour of danger: always in a sheet that says what follows (interface standard, 6.1). */ destructive?: boolean; disabled?: boolean; waiting?: string; hint?: string; testID?: string;
 }) {
   if (waiting) return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={waiting} accessibilityState={{ disabled: true, busy: true }} disabled
-    style={[styles.button, styles.waiting, secondary && styles.secondary, styles.pressed]}>
-    <Icon name="clock" tone={secondary ? 'primary' : 'onPrimary'} />
-    <Text style={[styles.buttonText, styles.shrinks, secondary && styles.secondaryText]}>{waiting}</Text>
+    style={[styles.button, styles.waiting, (secondary || destructive) && styles.secondary, styles.pressed]}>
+    <Icon name="clock" tone={destructive ? 'danger' : secondary ? 'primary' : 'onPrimary'} />
+    <Text style={[styles.buttonText, styles.shrinks, secondary && styles.secondaryText, destructive && styles.destructiveText]}>{waiting}</Text>
   </Pressable>;
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={hint}
     accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.button, secondary && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
-    <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
+    style={({ pressed }) => [styles.button, (secondary || destructive) && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
+    <Text style={[styles.buttonText, secondary && styles.secondaryText, destructive && styles.destructiveText]}>{label}</Text>
   </Pressable>;
 }
 
@@ -218,6 +218,7 @@ export const styles = StyleSheet.create({
   buttonText: { ...type.label, color: color.action.primary.text, textAlign: 'center' },
   secondary: { backgroundColor: color.action.secondary.bg, borderWidth: border.width, borderColor: color.action.secondary.border },
   secondaryText: { color: color.action.secondary.text },
+  destructiveText: { color: color.status.danger },
   disabled: { opacity: opacity.disabled },
   pressed: { opacity: opacity.pressed },
   group: { gap: space[3] },

@@ -23,11 +23,16 @@ function useHeard(said: Heard) {
   return ref;
 }
 /** News in a part of its own, with the edge of its kind. */
-export function Notice({ said, testID = 'said' }: { said: Heard; testID?: string }) {
-  const ref = useHeard(said);
-  if (!said) return null;
+export function Notice({ said, testID }: { said: Heard; testID?: string }) { return said && <Tells said={said} heard={said} testID={testID} />; }
+/** The same for something that stands on the page by itself. It takes the focus only where a press has just led to it (`heard`). */
+export function Tells({ said, heard, testID = 'said' }: { said: Pick<Said, 'kind' | 'text'>; heard: Heard; testID?: string }) {
+  const ref = useHeard(heard);
   return <View style={[styles.notice, own.notice, said.kind === 'error' && own.wrong, said.kind === 'success' && own.right]} accessibilityLiveRegion="polite" testID={testID}>
     <StatusText kind={said.kind} ref={ref} accessible accessibilityRole={said.kind === 'error' ? 'alert' : undefined} style={own.said}>{said.text}</StatusText></View>;
+}
+/** A short line under the title, with its mark: who sees the profile, or what is being done. */
+export function Line({ icon, children, testID }: { icon: IconName; children: string; testID?: string }) {
+  return <View style={own.under} accessibilityLiveRegion="polite" testID={testID}><Icon name={icon} tone="secondary" /><Text style={[styles.small, styles.flex, own.beside]}>{children}</Text></View>;
 }
 /** Something that holds while the page stands. It takes no focus. */
 export function Standing({ children, kind = 'information', testID }: { children: string; kind?: 'information' | 'error' | 'success'; testID?: string }) {
@@ -75,6 +80,14 @@ export function Go({ label, onPress, onward = true, disabled = false, testID }: 
 /** The rows of one panel. */
 export function Panel({ children, closed = false }: PropsWithChildren<{ closed?: boolean }>) { return <View style={[own.panel, closed && { opacity: opacity.disabled }]}>{children}</View>; }
 /** A row that says its value, and opens where it has something to open. */
+/** A row of the member's own page: a name and, under it, a line, with an arrow where it opens something, and a mark beside the line where Glow works on it. */
+export function Entrance({ label, line, icon, done = false, first = false, onPress, disabled = false, testID }: { label: string; line?: string; icon?: IconName; /** Something was added here: a tick in the arrow's place. */ done?: boolean; first?: boolean; onPress?: () => void; disabled?: boolean; testID?: string }) {
+  const inside = <><View style={own.entrance}><Text style={styles.fieldLabel}>{label}</Text>
+    {line && <View style={own.line}>{icon && <Icon name={icon} tone="secondary" />}<Text style={[styles.small, styles.shrinks]}>{line}</Text></View>}</View>{onPress && <Icon name={done ? 'done' : 'onward'} tone="secondary" />}</>;
+  const look = [own.row, own.whole, !first && own.later], spoken = line ? `${label}: ${line}` : label;
+  if (!onPress) return <View style={look} testID={testID} accessible accessibilityLabel={spoken}>{inside}</View>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={spoken} accessibilityState={{ disabled }} disabled={disabled} testID={testID} onPress={onPress} style={({ pressed }) => [look, disabled && styles.disabled, pressed && styles.pressed]}>{inside}</Pressable>;
+}
 export function Row({ label, value, icon, first = false, onPress, disabled = false, testID }: { label: string; value: string; icon?: IconName; first?: boolean; onPress?: () => void; disabled?: boolean; testID?: string }) {
   const inside = <>
     <Text style={[styles.fieldLabel, own.rowLabel]}>{label}</Text>
@@ -95,16 +108,16 @@ export type Frame = Readonly<{ kept: boolean; signOut: () => void }>;
  * The frame of every page of a signed-in person: the logo, the step, the title, and its buttons at the bottom of the
  * screen. "Sign out" is always there, last and quiet, and works also while something is being saved.
  */
-export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, below, buttons, signOutFirst = false, wide = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; /** Under what scrolls, always in view. */ below?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
+export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, below, buttons, signOutFirst = false, wide = false, small = false, onBack, bare = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; /** The page opened from the member's own page: an arrow back takes the place of the logo and of the step, and "Sign out" is on that page. */ onBack?: () => void; /** A smaller title, for one with a word that would not fit at large text. */ small?: boolean; /** The page has its own buttons, "Sign out" among them. */ bare?: boolean; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; /** Under what scrolls, always in view. */ below?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
   return <Page testID={`screen-${name}`} below={below} footer={<>
     <Notice said={said} />
     {signOutFirst && <Button label={WORDS.sign_out} onPress={frame.signOut} testID="sign-out" />}
     {buttons}
     {aside}
-    {!signOutFirst && <Go label={WORDS.sign_out} onward={false} onPress={frame.signOut} testID="sign-out" />}
+    {!signOutFirst && !onBack && !bare && <Go label={WORDS.sign_out} onward={false} onPress={frame.signOut} testID="sign-out" />}
   </>}>
-    <View style={styles.headerRow}><Logo />{step !== undefined && <Text style={styles.small} testID="step">{WORDS.step(step)}</Text>}</View>
-    <View style={styles.group}><View style={wide && own.wide}><ScreenTitle>{title}</ScreenTitle></View>{lines.map(line => <Text key={line} style={styles.body}>{line}</Text>)}</View>
+    {onBack ? <Pressable accessibilityRole="button" accessibilityLabel={WORDS.back} onPress={onBack} testID="back" style={({ pressed }) => [own.arrow, pressed && styles.pressed]}><Icon name="back" tone="primary" /></Pressable> : <View style={styles.headerRow}><Logo />{step !== undefined && <Text style={styles.small} testID="step">{WORDS.step(step)}</Text>}</View>}
+    <View style={styles.group}><View style={wide && own.wide}><ScreenTitle small={small}>{title}</ScreenTitle></View>{lines.map(line => <Text key={line} style={styles.body}>{line}</Text>)}</View>
     {!frame.kept && <Standing testID="account-not-kept">{NOT_KEPT}</Standing>}
     {children}
   </Page>;
@@ -117,9 +130,9 @@ export function Ways({ onBack, onGo, label = WORDS.go_on, busy = false, waiting 
   </View>;
 }
 /** What a page has in its place while it is read, and once that has failed. */
-export function NotYet({ failed, choices = false, busy, onAgain }: { failed: boolean; choices?: boolean; busy: boolean; onAgain: () => void }) {
-  if (!failed) return <View style={own.under} accessibilityLiveRegion="polite" testID="page-loading"><Icon name="clock" tone="secondary" /><Text accessibilityRole="progressbar" style={[styles.small, styles.flex]}>{choices ? WORDS.loading_choices : OWN.loading}</Text></View>;
-  return <View style={styles.group} testID="page-not-loaded"><Standing kind="error">{choices ? WORDS.choices_not_loaded : OWN.not_loaded}</Standing><Button label={WORDS.try_again} waiting={busy ? WORDS.checking : undefined} secondary onPress={onAgain} testID="ask-again" /></View>;
+export function NotYet({ failed, choices = false, words, busy, onAgain }: { failed: boolean; choices?: boolean; /** The page's own words for the two. */ words?: Readonly<{ loading: string; failed: string }>; busy: boolean; onAgain: () => void }) {
+  if (!failed) return <View style={own.under} accessibilityLiveRegion="polite" testID="page-loading"><Icon name="clock" tone="secondary" /><Text accessibilityRole="progressbar" style={[styles.small, styles.flex]}>{words?.loading ?? (choices ? WORDS.loading_choices : OWN.loading)}</Text></View>;
+  return <View style={styles.group} testID="page-not-loaded"><Standing kind="error">{words?.failed ?? (choices ? WORDS.choices_not_loaded : OWN.not_loaded)}</Standing><Button label={WORDS.try_again} waiting={busy ? WORDS.checking : undefined} secondary onPress={onAgain} testID="ask-again" /></View>;
 }
 /** What was said, if it is about this part of the page. */
 export const at = (said: Heard, ...spots: Spot[]): Heard => said?.at && spots.includes(said.at) ? said : null;
@@ -133,11 +146,17 @@ const own = StyleSheet.create({
   said: { color: color.text.primary },
   under: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   underWrong: { color: color.status.danger, paddingTop: border.focus },
+  beside: { paddingTop: border.focus },
   withIcon: { paddingLeft: space[10] + space[2] },
   inField: { position: 'absolute', left: space[4], top: 0, bottom: 0, justifyContent: 'center' },
+  // The mark stands on the edge of the column, as the logo does.
+  arrow: { minHeight: size.touchMin, minWidth: size.touchMin, marginLeft: -space[2], alignItems: 'flex-start', justifyContent: 'center', alignSelf: 'flex-start' },
   go: { minHeight: size.touchMin, minWidth: size.touchMin, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space[2] },
   panel: { backgroundColor: color.bg.surface, borderRadius: radius.panel, borderWidth: border.width, borderColor: color.line.subtle },
   row: { minHeight: size.touchMin + space[3], paddingVertical: space[3], paddingHorizontal: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: space[3], rowGap: space[1] },
+  whole: { flexWrap: 'nowrap' },
+  entrance: { flex: 1, minWidth: 0, gap: space[1] },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   later: { borderTopWidth: border.width, borderTopColor: color.line.subtle },
   rowLabel: { flexShrink: 1 },
   value: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space[2], flexShrink: 1 },

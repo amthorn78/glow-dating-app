@@ -491,8 +491,8 @@ test('the page that says that the profile is ready stands once: not again after 
   await at.addPhoto(member, { ...PHOTO, selectionId: 'second' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); await at.pressPhoto(member);
   assert.equal(await ready(), 'ready'); await member.refresh(); assert.equal(page(member), 'ready', 'it stands until the person goes on');
   // It goes because something is missing again, and does not come back.
-  account.photos = []; account.recompute(glow.catalog); await member.refresh(); assert.equal(page(member), 'photo');
-  await at.addPhoto(member, { ...PHOTO, selectionId: 'third' }); await at.pressPhoto(member); assert.equal(await ready(), 'own');
+  account.photos = []; account.recompute(glow.catalog); await member.refresh(); assert.equal(page(member), 'own'); at.openPage(member, 'photos');
+  await at.addPhoto(member, { ...PHOTO, selectionId: 'third' }); at.back(member); assert.equal(await ready(), 'own');
   assert.equal(pageOf((await open()).member.getSeen()), 'own');
   // Closed while waiting, the app opens at the member's page once it is ready.
   const other = await on('photo'); await STEPS.photo(other.member); const later = (await other.open()).member; other.glow.work(); await later.refresh(); assert.equal(pageOf(later.getSeen()), 'own');
@@ -511,7 +511,7 @@ test('who sees the profile is said only once the server has said it: neither aft
   world.server.upset('profile/visibility', 'lost'); world.server.upset('profile/completion', 'never'); await shown.save({ do: 'visibility', action: 'pause' });
   assert.deepEqual([says(shown), shown.getSeen().where!.visibility, page(shown)], [OWN.unsaid, 'visible', 'own'], 'the old word stands in `visibility`');
   await at.askAgain(shown); assert.equal(says(shown), WORDS.paused);
-  assert.equal(at.whoSees({ ...shown.getSeen().where!, visibility: 'incomplete' }), OWN.hidden);
+  assert.equal(at.whoSees({ ...shown.getSeen().where!, visibility: 'incomplete' }), WORDS.not_shown);
 });
 test('a restricted or removed account has one page, from wherever it was', async () => {
   for (const visibility of ['restricted', 'removed'] as const) {

@@ -31,7 +31,7 @@ export type MemberState = Readonly<{
   long: boolean;
 }>;
 /** What a page goes by: that, and what the pages remember of this person in this run. */
-export type SeenState = MemberState & Readonly<{ way: Way }>;
+export type SeenState = MemberState & Readonly<{ way: Way; /** A change that can move who sees the profile had an answer that did not tell, and Glow has not said it since (D3). */ untold: boolean }>;
 const EMPTY: MemberState = { held: {}, where: null, reading: false, trouble: null, saving: [], uploading: [], pictures: new Map(), long: false };
 const SAVED: Outcome = { kind: 'saved' }, SIGNED_OUT: Outcome = { kind: 'signed_out' };
 
@@ -77,7 +77,7 @@ export class Member {
   readonly #upload: Upload;
   readonly #listeners = new Set<() => void>();
   #state = EMPTY;
-  #seen: SeenState = { ...EMPTY, way: newWay() };
+  #seen: SeenState = { ...EMPTY, way: newWay(), untold: false };
   /**
    * Whoever is signed in, as the sessions gave them: another object after each sign-in, and null for nobody. A press takes
    * it once, at its start (`begin`), and each of its saves carries it, also after the press has waited for a reading: from
@@ -109,10 +109,10 @@ export class Member {
   getSnapshot = () => this.#state;
   getSeen = () => this.#seen;
   subscribe = (listener: () => void) => { this.#listeners.add(listener); void this.#first(); return () => { this.#listeners.delete(listener); }; };
-  #show({ way = this.#seen.way, ...changed }: Partial<SeenState>): void {
+  #show({ way = this.#seen.way, ...changed }: Partial<Omit<SeenState, 'untold'>>): void {
     const where = changed.held && whereIs(changed.held);
     this.#state = { ...this.#state, ...changed, ...(where !== undefined && { where: where && this.#untold ? { ...where, shown: 'unsaid' } : where }) };
-    this.#seen = { ...this.#state, way: follow({ ...this.#state, way }) };
+    const state = { ...this.#state, untold: this.#untold }; this.#seen = { ...state, way: follow({ ...state, way }) };
     // A listener that throws must not keep a sign-out from emptying the rest: its error is raised by itself.
     for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
   }

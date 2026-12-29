@@ -56,6 +56,30 @@ export const WORDS = {
   your_birth: 'Your birth details', your_photo: 'Your photo', done: 'Done', check_now: 'Check now', checking: 'Checking.', not_checked: 'Glow could not check just now. Nothing was lost. Try again.',
   ready: 'Your profile is ready.', to_your_page: 'Go to your page',
   own: 'Your profile,\nat your pace.', shown: 'Others can see your profile.', paused: 'Your profile is paused. Glow is not showing it.',
+  // -- the member's own page (the interface standard, 12; the copy drafts, 9 and 10)
+  row_profile: 'Profile', row_photos: 'Photos', row_preferences: 'Preferences', help: 'Help and about', loading_page: 'Loading your page.', page_not_loaded: 'Your page could not load. Nothing changed. Try again.', check_again: 'Check again',
+  pause: 'Pause profile', pause_title: 'Pause your profile?', pause_text: 'Glow stops showing your profile. Your matches stay and you can read your conversations, but nobody can send a new message. You can resume later.', keep_showing: 'Keep it showing',
+  pausing: 'Pausing your profile.', pause_failed: 'That did not save. Your profile is still shown. Try again.', pause_asked: 'Glow has not answered yet. Checking whether your profile is paused.', pause_unknown: 'Glow cannot tell yet whether your profile is paused. Check again when you are connected.',
+  resume: 'Resume profile', resuming: 'Resuming your profile.', resume_failed: 'That did not save. Your profile is still paused. Try again.', resume_photo: 'Your profile is still paused. It needs an approved photo before you can resume.',
+  consent_changed_title: 'The consent text\nhas changed.',
+  // -- the onboarding consent, and taking it back
+  consent_yours: 'Your consent.', consent_yours_text: 'Glow can only show your profile with your consent. You can take it back at any time.', save_consent: 'Save consent', take_back: 'Take back consent', take_back_title: 'Take back your consent?', keep_consent: 'Keep my consent',
+  stops_showing: 'Glow stops showing your profile. Your matches stay and you can read your conversations, but nobody can send a new message.', shows_not: 'Glow does not show your profile without your consent. Your matches stay and you can read your conversations, but nobody can send a new message.',
+  stays_paused: 'Your profile is paused, and Glow is not showing it. Without your consent you cannot resume it. Your matches stay and you can read your conversations, but nobody can send a new message.', deletes_nothing: 'This deletes nothing. Glow keeps your answers, your photos and your birth details.',
+  again_shows: 'If you agree again, your profile shows by itself when nothing else is missing.', again_paused: 'If you agree again, your profile stays paused until you resume it.', consent_stands: 'That did not save. Your consent still stands. Try again.', saved_unknown: 'Glow cannot tell yet whether that was saved. Try again.',
+  consent_asked: 'Glow has not answered yet. Checking whether it has your consent.', consent_unknown: 'Glow cannot tell yet whether it has your consent. Check again when you are connected.',
+  // -- photos
+  photos: 'Your photos.', choose_another: 'You can choose another.', removing: 'Removing', remove_only: 'Remove your only shown photo?', remove_only_text: 'Your profile stops showing, and nobody can send new messages in your conversations, until another photo is approved.', keep_photo: 'Keep photo', photo_still: 'That did not save. Your photo is still here. Try again.', loading_photos: 'Loading your photos.', photos_not_loaded: 'Your photos could not load. Nothing changed. Try again.',
+  // -- what is missing: whether the profile shows, what it is and why, and when a paused one can be resumed
+  not_shown: 'Your profile is not shown.', is_paused: 'Your profile is paused.', resume_when: 'You can resume when nothing is missing.', these_missing: 'These things are missing.', add_a_photo: 'Add a photo',
+  age_ended: 'A date under 18 ended the age check. Glow needs your birth date again, and then your birth time and place. The date uses a correction.', age_over: 'A date under 18 ended the age check. Glow cannot take another date here, because you have used your correction. Glow support can help with this.',
+  birth_unusable: 'Glow could not use your birth details. Check the time and the place.', birth_unfinished: 'Glow could not finish checking your birth details. You can save the same ones again.', birth_moved: 'Your birth date changed, so Glow needs your birth time and place again.', check_birth: 'Check birth details',
+  still_checking: (what: string) => `Your profile is not shown yet. Glow is checking ${what}. Your profile shows by itself when that is done.`, still_checking_paused: (what: string) => `Your profile is paused, and stays paused until you resume it. Glow is checking ${what}. You can resume when that is done.`, of_birth: 'your birth details', of_photo: 'your photo', of_both: 'your birth details and your photo',
+  answer_missing: 'An answer on your profile is missing.', open_profile: 'Open your profile', needs_photo: 'It needs an approved photo.', photo_refused: 'It needs an approved photo, and your last one was not approved.',
+  took_back: 'You took back your consent, so Glow is not showing your profile. You can agree again at any time.', took_back_paused: 'Your profile is paused. You took back your consent, and Glow needs it before you can resume.', give_again: 'Give consent again', text_changed: 'The consent text has changed. Your profile needs your agreement to the new text.',
+  // -- the same as rows
+  you_took_it: 'You took it back.', text_is_new: 'The text has changed.', your_date: 'Your birth date', date_ended: 'The age check ended. The date uses a correction.', date_over: 'You have used your correction. Glow support can help with this.', your_time: 'Your birth time and place', after_date: 'After your birth date.', date_changed: 'Your birth date changed.', not_used: 'Glow could not use them.', not_done: 'Glow could not finish checking them.',
+  your_profile: 'Your profile', one_missing: 'An answer is missing.', last_refused: 'The last one was not approved.', none_added: 'None is added.',
 } as const;
 
 const SETS: Readonly<Record<Field, string>> = { gender: 'gender', orientation: 'sexual orientation', looking_for: 'what people look for', relationship_status: 'relationship status' };
@@ -112,10 +136,13 @@ export const OWN = {
   photo_on_a_phone: 'This development version cannot take a photo from a phone yet, so sign-up stops here. What you saved so far is kept.',
   no_photo: 'No photo is added yet. Add one to go on.', photo_unknown: 'Glow cannot tell yet whether that photo arrived. Check your connection, then try again.', photo_gone: 'That photo was removed before it was checked. Add another one.', photo_kept: 'The earlier photo has arrived after all, so nothing was replaced.', photo_busy: 'Glow was working on another photo just then. Try again.',
   photo_full: `There is room for ${FIXTURE_MEDIA_POLICY.maxPhotos} photos, and one that did not finish counts too. Remove one first.`, photo_not_removed: 'Glow cannot tell yet whether that photo was removed. Try again.',
+  room_for: `There is room for ${FIXTURE_MEDIA_POLICY.maxPhotos} photos.`, no_photo_on_a_phone: 'This development version cannot take a photo from a phone yet.', remove_only_paused: 'Your profile is paused. You cannot resume it until another photo is approved.', remove_only_hidden: 'Your profile cannot show until another photo is approved.',
   remove_nth: (n: number) => `Remove photo ${n}`, again_nth: (n: number) => `Try photo ${n} again`,
   // -- while Glow checks, and after
   cannot_reach: 'Glow cannot be reached right now. Nothing was lost. Check your connection, then check again.', another_check: 'One more check',
-  ready_text: 'Others can see it now.', hidden: 'Others cannot see your profile right now.', unsaid: 'Glow cannot tell yet whether others can see your profile.', closed: 'Not right now.', closed_text: 'This account cannot be used now.',
+  ready_text: 'Others can see it now.', unsaid: 'Glow cannot tell yet whether others can see your profile.', not_saved: 'That did not save. Try again.', not_now: 'Glow could not finish that just now. Wait a few minutes, then try again.',
+  again_unless: 'If you agree again, Glow shows your profile when nothing else is missing, unless it is paused.', text_not_loaded: 'The text could not load. You can take back your consent all the same, or try again.',
+  consent_needed: 'Glow can only show your profile with your consent.', not_given: 'It is not given yet.', birth_none: 'Your birth time and place are missing.', one_more: 'one more thing', closed: 'Not right now.', closed_text: 'This account cannot be used now.',
 } as const;
 
 /**

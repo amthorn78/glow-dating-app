@@ -36,6 +36,6 @@ test('each outcome has its words, and those that do not know whether something w
   assert.match(OWN.unread, /^Glow could not check what it holds, so it saved nothing more\./);
   assert.match(OWN.unknown, /cannot tell yet whether that was saved/);
 });
-test('no line says that a profile shows by itself, but for the page that waits', () => {
-  assert.deepEqual(ALL.filter(line => /by itself/.test(line)), [WORDS.checks_text, WORDS.long_text]);
+test('no line says that a profile shows by itself, but for the page that waits, what the member\'s own page says while Glow is checking, and the sheet that takes the consent back', () => {
+  assert.deepEqual(ALL.filter(line => /by itself/.test(line)).sort(), [WORDS.checks_text, WORDS.long_text, WORDS.again_shows, WORDS.still_checking('gender')].sort());
 });

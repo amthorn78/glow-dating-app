@@ -32,7 +32,10 @@ async function begins(who: Person) {
   account.profile = { kind: 'own_profile', profile_id: '00000000-0000-4000-8000-000000000800', version: 1, display_name: 'Made Up', summary: '', visibility: 'incomplete' };
   if (who !== 'somebody new') { account.area = AREA; account.birth = { input_id: '00000000-0000-4000-8000-000000000900', version: 1, resolution: who === 'somebody who has gone back' ? 'pending' : 'unavailable', input: { birth_date: BIRTH.date, local_time: BIRTH.local_time, time_precision: 'known', place_label: BIRTH.place_label, timezone_name: null, timezone_provenance: null } }; }
   if (who === 'somebody whose details gave no chart') { account.photos = [{ kind: 'media', asset_id: '00000000-0000-4000-8000-000000000001', version: 2, state: 'quarantined', approved_delivery_ref: null }]; account.moves = 2; }
+  // Whoever is done stands at the page that waits, and the details give no chart then: in that run it leads to step 5 (D3).
+  if (who === 'somebody whose details gave no chart') account.birth!.resolution = 'pending';
   const client = await world.signedIn(), { member } = client; if (who === 'somebody who has gone back') backTo(member, 'birth');
+  if (who === 'somebody whose details gave no chart') { account.birth!.resolution = 'unavailable'; await member.refresh(); }
   if (page(member) !== 'birth') throw new Error(`${who}: ${page(member)}`); return { ...world, client, member, account };
 }
 /** One order: what it met, and for each of its events which others could have come in its place. One that cannot happen there, or would change nothing, is none. */
