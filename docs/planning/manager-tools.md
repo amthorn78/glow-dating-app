@@ -108,7 +108,7 @@ grep -hE '^(FAIL|ERROR):' "$O"/*.txt | sort | uniq -c
 - **Reversals of the manager's own:** in a copy for each, replace one passage that occurs exactly once, run the test modules it should break, and read which test fails. One that no test catches is a finding (App Manager 15 found one in SV5 B-C1 that way).
 
 - **The rendered suite,** split into parts that run side by side, one port each. A second configuration in the copy, never committed, takes the browser that is there: it spreads `playwright.config.ts`, and sets `use.launchOptions.executablePath` to `/opt/pw-browsers/chromium`, its own port in `baseURL` and in the web server's command and address, and its own `outputDir`. Each part has a `TMPDIR` of its own. Run it with `--trace off`. CI's run stays the run of record.
-- **Random sequences** for code that keeps state through failures: AC1-B's is in [the C2 trial](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-trial.md) until that file is pruned. For pages with a second phone, the stricter measure is in [the C4 trial](../ephemeral/2026-12-28-ac2-b-c4-trial.md) until that is pruned.
+- **Random sequences** for code that keeps state through failures: AC1-B's is in [the C2 trial](https://github.com/amthorn78/glow-dating-app/blob/046d58173c132ae5826bb89564f41b2785f6eacc/docs/ephemeral/2026-12-26-ac1-b-c2-trial.md) until that file is pruned. For pages with a second phone, the stricter measure is in [the C4 trial](https://github.com/amthorn78/glow-dating-app/blob/e74d3769449fdcc54bcdfe4695d06cc82fca7f1e/docs/ephemeral/2026-12-28-ac2-b-c4-trial.md).
 
 ## Check a records batch
 

@@ -427,7 +427,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **What happened:** for C7's false line the manager chose one that the page has already for a closed form, and wrote that it is true wherever the rule holds. That was tried at the end of each press. But a line stands until the next one (D5), and the form opens again when no chart comes out. The page's own text goes by what is held, and changes with it; a line of a press does not.
 - **Caught by:** the manager, on trying what C8's session had found by reading: at every request of a press, and then with what the app reads later. A first form of that sweep found nothing, since it left off too early. Held against C7, it also missed what is known there.
 - **Effect:** a ninth correction, of one line. Nothing is served. C8 is right by its prompt.
-- **Prevention:** PF02-R54 stands. The sentence that waits for it (AM19-12, AM19-13) gets one part more: a line is read in each state that can show it, **the later ones too, until the person acts;** and a sweep that finds nothing is first held against a version with a known fault. C9's trial has the sweep, and the review after it uses it.
+- **Prevention:** PF02-R54 stands. The sentence that waits for it (AM19-12, AM19-13) gets one part more: a line is read in each state that can show it, **the later ones too, until the person acts;** and a sweep that finds nothing is first held against a version with a known fault. C9's trial has the sweep, and the review after it uses it. **In R54 since the first batch after the merge** (29 December 2026).
 
 ### AM19-13 — A true rule with a line that is not always true (accuracy)
 
