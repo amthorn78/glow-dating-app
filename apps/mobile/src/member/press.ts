@@ -623,10 +623,10 @@ export function picked(member: Member, of: object, result: SelectionResult, inst
   if (member.getSeen().way.of !== of || result.kind === 'cancelled') return Promise.resolve();
   return result.kind === 'selected' ? addPhoto(member, result.selection, instead) : press(member, () => wrong(OWN.photo_unsupported, 'photo'));
 }
-/** The picture of one that did not finish, to go up once more, or null where the app no longer has it. With no answer to the first request it is the same choice, so that the same grant comes. */
-export function sameAgain({ pictures, way: { typed } }: Pick<SeenState, 'pictures' | 'way'>, asset?: string): MediaSelection | null {
+/** The picture of one that did not finish, to go up once more, or null where the app does not have it. With no answer to the first request it is the same choice, so that the same grant comes: that one has no name yet, and so stands for any. One that is known by its name goes up for itself alone (D8). */
+export function sameAgain({ pictures, way: { typed, unfinished } }: Pick<SeenState, 'pictures' | 'way'>, asset?: string): MediaSelection | null {
   const bytes = asset === undefined ? undefined : pictures.get(asset);
-  return bytes ? { selectionId: newSelection(), name: 'Selected photo', declaredMime: 'image/png', bytes: Array.from(bytes) } : typed.photo ?? null;
+  return bytes ? { selectionId: newSelection(), name: 'Selected photo', declaredMime: 'image/png', bytes: Array.from(bytes) } : asset !== undefined && unfinished !== undefined && unfinished !== asset ? null : typed.photo ?? null;
 }
 export const removePhoto = (member: Member, asset_id: string) => press(member, async (seen, { save }) => {
   // Without one the server's own page is step 7 again.

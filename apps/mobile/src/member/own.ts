@@ -237,10 +237,11 @@ export const pressSet = (member: Member) => press(member, (seen, by) => {
   if (held.catalog?.[field].narrowable && !before.includes(ALL) && live(held, field, before).length < before.length) { member.note(of, { typed: { ...typed, accepts: values } }); return wrong(OWN.gone, 'genders'); }
   if (values.length === 0) return wrong(OWN.nobody_chosen, 'genders');
   const [way] = othersInTheWay(seen, field); if (way) return wrong(OWN.in_the_way(way.field, way.why, field));
+  // Where everyone stood there only because the field might not be narrowed, and it may be again, the choice that Glow holds is named first (`another`).
   // Only what the person touched is asked for: the rest goes as Glow holds it when the command is made.
   const sets = { ...(touched && { [field]: values }), ...Object.fromEntries(everyone.map(each => [each, [ALL]])) }, met = (now: Held) => { const all = heldSets(now); return !!all && Object.entries(sets).every(([each, set]) => same(anyOrder(all[each as Field]), anyOrder(set))); };
   const holds = () => { const now = member.getSeen(), all = heldSets(now.held); return all ? [...(touched ? [said(now.held.catalog, field, all[field])] : []), ...everyone.filter(each => !all[each].includes(ALL)).map(each => OWN.held_set(each, said(now.held.catalog, each, all[each])))] : []; };
-  return saves(member, seen, view, by, { change: met(held) ? null : { do: 'preferences', sets }, thing: 'preferences', met, holds, privately: isPrivate(field) && !values.includes(ALL), said: outcome => outcome.kind === 'in_the_way' && outcome.sets[0] ? wrong(outcome.sets[0].field === field ? OWN.gone : OWN.in_the_way(outcome.sets[0].field, outcome.sets[0].why, field)) : null });
+  return saves(member, seen, view, by, { change: met(held) ? null : { do: 'preferences', sets }, thing: 'preferences', met, holds, another: now => onlyEveryone(seen, field) && now.catalog?.[field].narrowable === true && !heldSets(now)?.[field].includes(ALL), privately: isPrivate(field) && !values.includes(ALL), said: outcome => outcome.kind === 'in_the_way' && outcome.sets[0] ? wrong(outcome.sets[0].field === field ? OWN.gone : OWN.in_the_way(outcome.sets[0].field, outcome.sets[0].why, field)) : null });
 });
 export const pressAges = (member: Member) => press(member, (seen, by) => {
   // Each of the two counts by itself, and the one that was left alone goes as Glow holds it by then (D5).
