@@ -85,6 +85,32 @@ test('CE8: the switch alone, with nothing to show, saves nothing, and each page 
   const world = await atHome(), { member, account } = world; await opens(world, 'field_orientation'); at.edit(member, { orientation: null, shows: true }); await button(member, own.pressField); assert.deepEqual([page(member), account.fields.orientation!.value_ids, account.fields.orientation!.shown], ['own', [NOT_STATED], true]);
   await opens(world, 'field_orientation'); at.edit(member, { words: 'mine' }); await button(member, own.pressField); await opens(world, 'field_orientation'); at.edit(member, { shows: false }); await button(member, own.pressField); assert.deepEqual([page(member), account.fields.orientation!.own_words, account.fields.orientation!.shown], ['own', 'mine', false]);
 });
+/** Somebody who showed an answer, took it back, and left the switch on, each by the page's own button; and then so many changes are left. */
+const leftOn = async (name: 'orientation' | 'relationship_status', limit = ONE as { changes_left: number; next_change_at: string | null }) => {
+  const world = await atHome(), { member, account } = world; await opens(world, VIEW[name]); at.edit(member, { shows: true }); await button(member, own.pressField); await opens(world, VIEW[name]); at.edit(member, { [name]: null }); await button(member, own.pressField);
+  assert.deepEqual([page(member), account.fields[name]!.value_ids, account.fields[name]!.shown], ['own', [NOT_STATED], true]); account.limits[name] = { ...limit }; await member.read('limits'); return world;
+};
+test('the switch alone, turned off with nothing to show, is saved by the first press at both private fields, with a change left and with none: it goes out by itself, and costs no change', async () => {
+  for (const name of ['orientation', 'relationship_status'] as const) for (const limit of [{ changes_left: 2, next_change_at: null }, ONE, NONE]) {
+    const world = await leftOn(name, limit), { member, account } = world, how = `${name}, ${limit.changes_left}`; await opens(world, VIEW[name]); assert.equal(own.chosenField(member.getSeen(), name).shows, true, how); at.edit(member, { shows: false }); const start = names(world).length, was = structuredClone(account.fields[name]!); await button(member, own.pressField);
+    assert.deepEqual([page(member), text(member), names(world).slice(start), account.fields[name], account.limits[name]], ['own', null, [name], { ...was, version: was.version + 1, shown: false }, limit], how);
+    // Turned on there it stays refused, as it was.
+    await opens(world, VIEW[name]); at.edit(member, { shows: true }); await button(member, own.pressField); assert.deepEqual([page(member), text(member), names(world).length], [VIEW[name], name === 'orientation' ? OWN.nothing_to_show : OWN.nothing_to_show_status, start + 1], how);
+  }
+});
+test('the switch, turned off beside an answer that has left the list: the page asks for an answer first, and nothing goes out', async () => {
+  for (const name of ['orientation', 'relationship_status'] as const) { const world = await atHome(), { member, account } = world; field(account, name, { shown: true }); retire(world, name, HELD[name]); await member.refresh(); await opens(world, VIEW[name]); at.edit(member, { shows: false }); const start = names(world).length; for (const press of [1, 2]) { await button(member, own.pressField); assert.deepEqual([page(member), text(member), names(world).length, account.fields[name]!.shown], [VIEW[name], OWN.choose_again, start, true], `${name}, press ${press}`); } }
+});
+test('the switch, turned off with nothing to show once the private consent has a new text: its page comes first, nothing goes out before it, and the way leads back to what stands there', async () => {
+  for (const name of ['orientation', 'relationship_status'] as const) { const world = await leftOn(name), { member, account } = world; await opens(world, VIEW[name]); at.edit(member, { shows: false }); newText(world, 'sensitive_profile'); await member.refresh(); const start = names(world).length; await button(member, own.pressField); assert.deepEqual([page(member), names(world).length, account.fields[name]!.shown], ['private_consent', start, true], name);
+    at.tickPrivate(member); await button(member, own.pressGivePrivate); assert.deepEqual([page(member), own.chosenField(member.getSeen(), name).shows], [VIEW[name], false], name); await button(member, own.pressField); assert.deepEqual([page(member), names(world).slice(start), account.fields[name]!.shown], ['own', ['sensitive_consent', name], false], name); }
+});
+test('the private consent\'s own page reads the number of changes that its sheet names: with the last one used on another phone the sheet says so; where that number cannot be read, the page opens all the same, and the sheet says that Glow cannot tell', async () => {
+  const unread = (world: On) => { world.meddle.on = (method, path) => method === 'GET' && path === 'profile/change-limits' ? 'never' : undefined; };
+  for (const fails of [false, true]) { const world = await atHome(), { member, account } = world; newText(world, 'sensitive_profile'); await member.refresh(); account.limits.orientation = { ...NONE }; if (fails) unread(world); await opens(world, 'field_orientation'); assert.deepEqual([page(member), at.lacks('private_consent', member.getSeen().held)], ['private_consent', false]);
+    at.openSheet(member, 'withdraw_private'); const { limits } = own.whatWithdrawingRemoves(member.getSeen(), member.failed('limits')); assert.deepEqual([limits.length, fails ? limits[0] : limits[0]?.startsWith('You have no change left for sexual orientation until')], [1, fails ? OWN.changes_unknown : true], `${fails}`); }
+  assert.deepEqual(at.SHOWS.private_consent!.filter(thing => thing === 'fields'), [], 'the fields would hold the page back');
+});
 
 // -- F11 and F12 ---------------------------------------------------------------------------------------
 

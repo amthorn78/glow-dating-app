@@ -150,7 +150,7 @@ function AgesPage(props: Props) {
     <Standing testID="both-ways">{own.agesNotice(seen.held)}</Standing>
   </OwnPart>;
 }
-const DistancePage = (props: Props) => <OwnPart {...props} page="see_distance" title={OWN.distance_title} lines={[WORDS.distance_text]} label={WORDS.save_choices} onGo={own.pressDistance}>
+const DistancePage = (props: Props) => <OwnPart {...props} page="see_distance" title={OWN.distance_title} size="title" lines={[WORDS.distance_text]} label={WORDS.save_choices} onGo={own.pressDistance}>
   <Group>{(props.seen.held.catalog?.location.distance_choices ?? []).map(({ id, label }) => <Choice key={id} label={label} selected={id === own.chosenDistance(props.seen)} edged disabled={props.seen.way.pressing} onPress={() => press.edit(props.member, { distance: id })} testID={`distance-${id}`} />)}</Group>
 </OwnPart>;
 

@@ -32,7 +32,7 @@ function theBirth({ birth }: Held): One {
 }
 function thePhoto(held: Held): One {
   const last = (held.photos?.items ?? []).filter(({ state }) => state === 'upload_pending' || state === 'rejected').pop()?.state;
-  return { item: { thing: 'photo', label: WORDS.your_photo, reason: last === 'rejected' ? WORDS.last_refused : last ? WORDS.not_finished : WORDS.none_added, opens: 'photos' }, text: last === 'rejected' ? WORDS.photo_refused : WORDS.needs_photo, button: WORDS.add_a_photo };
+  return { item: { thing: 'photo', label: WORDS.your_photo, reason: last === 'rejected' ? WORDS.last_refused : last ? WORDS.not_finished : WORDS.none_added, opens: 'photos' }, text: last === 'rejected' ? WORDS.photo_refused : last ? OWN.photo_unfinished : WORDS.needs_photo, button: WORDS.add_a_photo };
 }
 
 /** What is missing: one thing with its reason and one button, or several as a list, or what Glow is still checking; null where nothing is (MS-1 to MS-9). */

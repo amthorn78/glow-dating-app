@@ -115,8 +115,8 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
   // An answer that was never given is left alone: "not stated" would use the free first choice (D12).
   const answered = (own?.version ?? 0) > 0, value_ids = until !== null ? own!.value_ids : values.length > 0 ? values : answered && isPrivate(field) ? [NOT_STATED] : null;
   if (!value_ids && !isPrivate(field)) return wrong(own?.choose_again ? OWN.choose_again : OWN.no_gender_of_yours, 'gender');
-  // The switch alone, with nothing to show, saves nothing: at a first save it would use the free first choice too.
-  if (values.length === 0 && !text && typed.shows !== undefined && typed.shows !== (own?.shown ?? false) && !(typing && own?.own_words) && !(chosen && value_ids && !same(value_ids, own?.value_ids))) return wrong(field === 'orientation' ? OWN.nothing_to_show : OWN.nothing_to_show_status, 'gender');
+  // The switch alone, turned on with nothing to show, saves nothing: at a first save it would use the free first choice too. Turned off there it is saved, so that no later answer shows by it (D12).
+  if (values.length === 0 && !text && typed.shows && !own?.shown && !(typing && own?.own_words) && !(chosen && value_ids && !same(value_ids, own?.value_ids))) return wrong(field === 'orientation' ? OWN.nothing_to_show : OWN.nothing_to_show_status, 'gender');
   // An answer that was not chosen here, or never given, is no part of what is asked for: own words alone leave it out, so that it goes as Glow holds it by then.
   const asked = { ...(chosen && value_ids && { value_ids }), ...(typing && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
   const met = ({ fields }: Held) => { const now = fields?.[field]; return !!now && (asked.value_ids === undefined || same(now.value_ids, asked.value_ids)) && (asked.own_words === undefined || now.own_words === asked.own_words) && (asked.shown === undefined || now.shown === asked.shown); };

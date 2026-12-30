@@ -157,7 +157,7 @@ export const OWN = {
   preferences: 'Preferences.', by_looking: 'What people look for', by: { gender: 'Genders.', orientation: 'Sexual orientation.', looking_for: 'What people\nlook for.', relationship_status: 'Relationship status.' }, ages_title: 'Ages.', distance_title: 'Distance.', goes_together: 'If you choose exactly what you are looking for yourself, the two go together from then on.', only_everyone: 'Glow no longer offers this choice, so this page now saves Everyone.', nobody_chosen: 'Nothing is chosen yet. Choose one, or Everyone.',
   unsaid: 'Glow cannot tell yet whether others can see your profile.', not_saved: 'That did not save. Try again.', not_now: 'Glow could not finish that just now. Wait a few minutes, then try again.',
   again_unless: 'If you agree again, Glow shows your profile when nothing else is missing, unless it is paused.', text_not_loaded: 'The text could not load. You can take back your consent all the same, or try again.',
-  consent_needed: 'Glow can only show your profile with your consent.', not_given: 'It is not given yet.', birth_none: 'Your birth time and place are missing.', one_more: 'one more thing', closed: 'Not right now.', closed_text: 'This account cannot be used now.',
+  consent_needed: 'Glow can only show your profile with your consent.', not_given: 'It is not given yet.', birth_none: 'Your birth time and place are missing.', photo_unfinished: 'It needs an approved photo, and your last one did not finish.', one_more: 'one more thing', closed: 'Not right now.', closed_text: 'This account cannot be used now.',
 } as const;
 
 /**
