@@ -431,8 +431,18 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-08 | 30 Dec 2026 | completeness | Told Nathan and the Dev Manager that C1 had closed every fault it was for. CE4's fault, an answer that shows where the page says that it does not, still stood on two pages: step 3 and the two private questions. The manager's sweeps went over the member's own pages alone. Its comparison of steps 1 to 6 before and after C1 had the fault in its rows, in both versions, and the manager had read only what differed. Breaks PF02-R54, which gains two sentences (DM-146) | The exact-head review of C1 and C2 (R1) |
 | AM20-09 | 30 Dec 2026 | accuracy | Wrote in DM-147 and in the review log that a refusal after an earlier loss was silent in 30 of 30 on `6402ee27`. Of those, 18 were a pause or a resume, which the member's own page does not offer at that moment: the trial had called the presses without looking for their buttons. C3's prompt asked its session for the same cases, "where the page offers the button", so they could not have failed. Breaks PF02-R54; the prevention of AM20-03 again | Dev Manager 11 (DM-147, CH4) |
 | AM20-10 | 30 Dec 2026 | accuracy | C3's prompt says that the walks' `early` counts "only a command that changed something", and that the manager had built Part 1 "in this prompt's own words". On its copy it had narrowed one of `early`'s three places alone. By the prompt's words the walks would no longer have found a private answer that is sent without its consent, since Glow refuses each. Breaks PF02-R25 and R51 | AC2-C C3's session, which kept the measure whole |
+| AM20-11 | 30 Dec 2026 | accuracy | DM-148 said three things that were not so. That the Dev Manager's version of C3 lets the name go out where a switch has turned: the manager had not seen that version, and it stops there. That the untrue line also stands as the page is first read: that was read off the code, and nobody can meet it. That one line more above a page goes by something unread: there are two, and the manager had passed over step 4's in its own list. Breaks PF02-R51 and R54 | Dev Manager 11 (DM-148, CJ2, CJ4 and the relay message) |
+| AM20-12 | 30 Dec 2026 | accuracy | Typed the time of the branch list in Notion ahead of the clock, twice in one evening: 19:40 at 19:28 UTC, and 21:45 at 21:39. Each was put right within the same sync. Breaks PF02-R01: the clock's line has to come before the write | The manager, by the clock's line right after each write |
 
 ## App Manager 20
+
+### AM20-11 — Three statements that nobody had tried (accuracy)
+
+- **What happened:** in DM-148 the manager compared C3's form with "your version and the manager's", though it had seen only its own. It wrote that the untrue line also stands while the page is first read, since the code would say it then. And it wrote that it had listed every line that stands above a page and that one more goes by something unread. Step 4's was in that list too; the manager had taken it for harmless and had not said so.
+- **Caught by:** Dev Manager 11, who tried each. It also found the way that matters more: the line comes right after an answer that shows was saved.
+- **Effect:** none on the code. C4's prompt would have asked for a case that cannot be met, and would not have named the worse one.
+- **Correction:** C4's prompt, AC2-C's record and the carried entry have it right. DM-148's consultation stays as it was sent.
+- **Prevention:** PF02-R51 and R54 as they stand. Of another's copy the manager writes only what its report says. A state is written down as met only with the presses that lead to it. A list that is called whole names what was left out, and why.
 
 ### AM20-10 — A prompt's sentence wider than its trial (accuracy)
 

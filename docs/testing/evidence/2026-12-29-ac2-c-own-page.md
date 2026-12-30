@@ -798,3 +798,5 @@ App Manager 20 read C3's difference, `a61e8b02` to `59a11dc0`, whole: 15 files, 
 **Not tried by the manager:** the journey on the real server, beyond CI's jobs; the new state in a browser; a phone; a screen reader. Not checked again: the session's own sweep, and its other reversals.
 
 **Next:** DM-148, on the two finds and what the session decided. Then C4, very small, its verification, and one full exact-head review of C3 and C4 together, by somebody new.
+
+**DM-148 is answered** (`19dda53`): C3 holds, both finds go into C4, and what the session decided stands. **What this section says, and does not hold:** the unread line does not stand there "as the page is first read", since no page was met that opens so (1,511 openings). It has a second way instead, which the manager has met since, on `59a11dc0`: the first answer is saved, the second is refused by `stale_version` or `state_conflict`, and the reading after that fails. Then the page says that the answers do not show, beside an answer that shows and has just been saved (CJ2).
