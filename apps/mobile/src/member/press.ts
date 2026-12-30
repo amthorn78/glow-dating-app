@@ -58,8 +58,8 @@ let said_ = 0;
 export const ask = <Read>(member: Member, of: object, read: () => Promise<Read>): Promise<Read> => { member.note(of, { asks: true }); return read(); };
 /** Whether these are sure, read again where one is in doubt. A press that goes on from there can save. */
 export const sure = async (member: Member, of: object, ...things: readonly Thing[]): Promise<boolean> => { if (!member.doubts(...things)) return true; const read = await ask(member, of, () => member.sure(...things)); if (read) member.note(of, { asks: false }); return read; };
-/** After these the store has read nothing of the thing itself, so a line that says what still holds, or that another phone has done the same, needs a reading of this press first (D13). */
-export const nothingRead = ({ kind }: Outcome): boolean => kind === 'unavailable' || kind === 'invalid' || kind === 'limit' || kind === 'fault';
+/** After these the store has read nothing of the thing itself, or could not, also where nothing was sent: so a line that says what still holds, or that another phone has done the same, needs a reading of this press first (D13). */
+export const nothingRead = ({ kind }: Outcome): boolean => kind === 'unread' || kind === 'unavailable' || kind === 'invalid' || kind === 'limit' || kind === 'fault';
 /** What the page's own button says while a press runs. */
 export const busy = ({ way }: Pick<SeenState, 'way'>): string => way.asks ? WORDS.checking : WORDS.saving;
 
@@ -698,6 +698,8 @@ const keeps = (member: Member, view: StepView): boolean => { const seen = member
 export const askAgain = (member: Member) => press(member, async ({ way: { of, done } }) => {
   if (done) return leadOn(member, of, done, 'held');
   const read = await ask(member, of, () => member.askNow()), { held = [] } = member.getSeen().way;
+  // While only Glow's own work is left that has not read what a page that hangs from their own shows and is not sure of (D13).
+  if (inside(member.getSeen().way)) await member.sure(...SHOWS[pageOf(member.getSeen())] ?? []);
   // This is an act too: an error holds its page after it only while something stands there that Glow does not hold, or that the app cannot tell.
   if (read === 'read' && held.length > 0) { await member.sure(...held.flatMap(view => SHOWS[view] ?? []).filter(thing => thing !== 'limits')); member.note(of, { held: held.filter(view => keeps(member, view)) }); }
   const seen = member.getSeen();
@@ -729,7 +731,7 @@ const setVisibility = (member: Member, action: 'pause' | 'resume') => press(memb
   const { visibility, shown, missing } = where;
   if (visibility === holds) { member.over(of, 'visibility'); return none; }
   if (outcome.kind === 'unavailable') return wrong(OWN.not_now);
-  if (missing.length > 0 && shown !== 'shown') return visibility === 'visible' ? wrong(OWN.not_saved) : stillSo(member, 'who', { ...wrong(action === 'resume' && missing.length === 1 && missing[0] === 'photo' && where.glows.length === 0 ? WORDS.resume_photo : whatIsMissing(where, member.getSeen().held)?.text ?? OWN.not_saved), at: 'missing' });
+  if (missing.length > 0 && shown !== 'shown') return visibility === 'visible' ? wrong(OWN.not_saved) : stillSo(member, 'who', { ...wrong(action === 'resume' && visibility === 'paused' && missing.length === 1 && missing[0] === 'photo' && where.glows.length === 0 ? WORDS.resume_photo : whatIsMissing(where, member.getSeen().held)?.text ?? OWN.not_saved), at: 'missing' });
   return stillSo(member, 'who', wrong(shown === 'shown' ? action === 'pause' ? WORDS.pause_failed : OWN.not_saved : visibility === 'paused' && action === 'resume' ? WORDS.resume_failed : OWN.not_saved));
 });
 /** The consent is given again, or for a new text, from its own page (D9). After that a profile with nothing else missing shows with nothing left to press, and a paused one stays paused. */

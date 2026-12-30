@@ -360,12 +360,12 @@ export class Member {
    * where it moves completion, the page says neither that others see it nor that they do not. The thing and completion
    * are read at once, and only that reading, or a later one of completion, says one of the two again (D3). So is what
    * else it moves of what says where the person is, or of what the next such change is made from: another date at the age
-   * check has the birth details fall behind, and one among the details becomes the age state's.
+   * check has the birth details fall behind, and one among the details becomes the age state's. The running press is marked by it, so that it goes by its own answer and by no earlier one.
    */
   async #ask(person: object, { answers, needs, moves }: Rule): Promise<void> {
     if (!moves.includes('completion')) return;
     this.#untold = true;
-    this.#show({ held: this.#state.held });
+    this.#show({ held: this.#state.held, way: { ...this.#seen.way, unclear: true } });
     await this.#read(person, [...(answers ? [answers] : needs), ...moves.filter(thing => (WHERE as readonly Thing[]).includes(thing) || needs.includes(thing))], 'app');
   }
   #newText(change: Change, { catalog }: Held): boolean {

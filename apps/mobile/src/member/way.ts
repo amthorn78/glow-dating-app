@@ -109,7 +109,7 @@ export type Way = Readonly<{
   unfinished?: string | undefined;
   /** What a press did whose answer did not tell what came of it, for as long as the store cannot tell (PA-3; OC-6). */
   doubt?: 'pause' | 'consent' | null;
-  /** The answer to the running press did not tell. */
+  /** The answer to the running press itself did not tell, by the store's own mark (`Member.#ask`): each press begins without it, and an earlier one that was lost is none (D13). */
   unclear?: boolean;
   /** The answer of step 2. It waits here until step 3 is saved, since the server takes no field before the profile. */
   looking_for: string | null;
@@ -334,8 +334,8 @@ function pointless({ where, held, way: { sheet, pressing } }: Seen): boolean {
 }
 function followed(told: Seen): Way {
   // While a press runs whose answer did not tell, the page says that Glow is checking. Taking the consent back closes its sheet then, since "Keep my consent" on it could be a false label by now (the interface standard, OC-6). Once the store can tell, nothing is in doubt.
-  const { doing, pressing, doubt } = told.way, unclear = told.untold === true && pressing && doing !== undefined;
-  const seen = unclear ? { ...told, way: { ...told.way, unclear: true, doubt: doing === 'pause' || doing === 'resume' ? 'pause' : 'consent', ...(doing === 'withdraw' && { sheet: null, ...onlyOpen(told.way, []) }) } as Way } : doubt && !told.untold && told.where && !pressing ? { ...told, way: { ...told.way, doubt: null } } : told;
+  const { doing, pressing, doubt } = told.way, unclear = told.untold === true && told.way.unclear === true && pressing && doing !== undefined;
+  const seen = unclear ? { ...told, way: { ...told.way, doubt: doing === 'pause' || doing === 'resume' ? 'pause' : 'consent', ...(doing === 'withdraw' && { sheet: null, ...onlyOpen(told.way, []) }) } as Way } : doubt && !told.untold && told.where && !pressing ? { ...told, way: { ...told.way, doubt: null } } : told;
   if (noReason(seen)) return followed({ ...seen, way: { ...seen.way, ...onlyOpen(seen.way, seen.way.opened!.slice(0, -1)) } });
   // What was said on the sheet goes with it.
   if (pointless(seen)) return followed({ ...seen, way: { ...seen.way, sheet: null, said: null } });
