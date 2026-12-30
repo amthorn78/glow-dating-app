@@ -180,8 +180,8 @@ export const pressWithdrawPrivate = (member: Member) => press(member, async ({ w
   member.note(of, { asks: false }); const outcome = await save({ do: 'sensitive_consent', decision: 'withdrawn', policy_version: sensitive.policy_version! }, () => newer() ? { kind: 'changed', gone: [] } : null);
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved') return done();
-  if (nothingRead(outcome) && !member.doubts('sensitive')) await ask(member, of, () => member.read('sensitive'));
-  // After an answer that does not tell the sheet stays as it is, and the same command goes again.
+  if (nothingRead(outcome)) await ask(member, of, () => member.read('sensitive'));
+  // While that is in doubt the sheet stays as it is, and the same command goes again.
   if (member.doubts('sensitive')) return wrong(WORDS.saved_unknown);
   const now = member.getSeen().held.sensitive; if (member.failed('sensitive') || now === undefined) return wrong(OWN.unread);
   return now.state === 'withdrawn' ? done() : newer() ? tell() : stillSo(member, 'sensitive', wrong(WORDS.nothing_removed));

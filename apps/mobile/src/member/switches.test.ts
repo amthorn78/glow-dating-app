@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ANSWERS } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
 import { OWN, WORDS } from './copy.ts';
 import { PRIVATE_FIELDS, ROMANCE } from './held.ts';
 import * as at from './press.ts';
-import { backTo, field, holdsNow, names, newText, on, page, PRESS, text, type Member, type On } from './walking.ts';
+import { backTo, button, field, holdsNow, names, newText, on, page, PRESS, text, type Member, type On } from './walking.ts';
 
 /**
  * Who sees an answer, at the two pages of sign-up that save one and have no switch (AC2-C C3; the brief's D12; R1): step 3 and the two private questions. The
@@ -111,4 +112,29 @@ test('R1: the switch counts for the page and not for the one save alone: where i
   assert.deepEqual([page(one.member), text(one.member), one.account.profile!.display_name], ['about_you', `${OWN.changed} ${holdsNow('Made Up')} Gender now shows on your profile.`, 'Made Up']); await PRESS.about_you(one.member); assert.deepEqual([page(one.member), one.account.profile!.display_name], ['private_questions', 'Renamed']);
   const two = await PAGES.private_questions.begin('orientation', false); at.edit(two.member, { relationship_status: null }); await PRESS.private_questions(two.member); backTo(two.member, 'private_questions'); await read(two, 'private_questions'); at.edit(two.member, { relationship_status: ['single'] }); field(two.account, 'orientation', { shown: true });
   await PRESS.private_questions(two.member); assert.deepEqual([page(two.member), text(two.member), two.account.fields.relationship_status], ['private_questions', `${OWN.changed} ${holdsNow('Relationship status: Not answered')} Sexual orientation now shows on your profile.`, undefined]); await PRESS.private_questions(two.member); assert.deepEqual([page(two.member), two.account.fields.relationship_status!.value_ids], ['whom_to_meet', ['single']]);
+});
+
+// -- While the switches are not read (AC2-C C4; the brief's D12) ----------------------------------------
+
+/** Everything goes through until this change, the `n`th that goes out; from its answer on nothing can be read. With `code` Glow refuses that one. */
+const deafAfter = ({ meddle }: On, n: number, code?: 'stale_version' | 'state_conflict') => { let sent = 0; meddle.on = method => { if (method === 'GET') return sent >= n ? 'never' : undefined; sent += 1; return sent === n && code ? ANSWERS.error(409, code) : undefined; }; };
+const BY_SWITCHES = [[false, false, 'Answer both, one or neither. Your answers do not show on your profile.'], [true, false, 'Answer both, one or neither. Sexual orientation shows on your profile. Relationship status does not.'], [false, true, 'Answer both, one or neither. Relationship status shows on your profile. Sexual orientation does not.'], [true, true, 'Answer both, one or neither. Your answers show on your profile.']] as const;
+for (const [what, saved, says_, n, code] of [
+  ['the consent is saved', ['sensitive_consent'], 'your consent', 1, undefined],
+  ['the first answer is saved, and Glow refuses the second by `stale_version`', ['sensitive_consent', 'orientation'], 'your consent and your sexual orientation', 3, 'stale_version'], ['the first answer is saved, and Glow refuses the second by `state_conflict`', ['sensitive_consent', 'orientation'], 'your consent and your sexual orientation', 3, 'state_conflict'],
+] as const) test(`CJ2: ${what}, and the reading after that fails: the first line says neither that the answers show nor that they do not, until the switches are read; the next press only reads, and then it goes by them`, async () => {
+  for (const shown of [true, false]) for (const [one, two, line] of BY_SWITCHES) {
+    const world = await PAGES.private_questions.begin('orientation', shown), { member, account } = world, start = account.applied.length; assert.equal(at.privateText(member.getSeen().held), BY_SWITCHES[shown ? 1 : 0][2]);
+    deafAfter(world, n, code); await at.pressPrivate(member); const { held } = member.getSeen(), at_ = `${shown}, ${one}, ${two}`;
+    assert.deepEqual([page(member), account.applied.slice(start), text(member)?.endsWith(OWN.saved_already(says_)), held.fields, at.lacks('private_questions', held)], ['private_questions', saved, true, undefined, true], `${at_}: ${text(member)}`); assert.equal(at.privateText(held), 'Answer both, one or neither.', at_);
+    // Another phone turns the switches meanwhile. A press that reads nothing leaves the line, and none sends anything.
+    field(account, 'orientation', { shown: one }); field(account, 'relationship_status', { shown: two }); const sent = names(world).length; await button(member, at.pressPrivate); assert.equal(at.privateText(member.getSeen().held), 'Answer both, one or neither.', at_);
+    world.answers(); await button(member, at.pressPrivate); assert.deepEqual([page(member), at.privateText(member.getSeen().held), names(world).length], ['private_questions', line, sent], at_);
+  }
+});
+test('CJ2: at step 3 the line under the genders stands in the page, which lacks what it shows while the switches are not read', async () => {
+  for (const shown of [true, false]) for (const code of ['stale_version', 'state_conflict'] as const) {
+    const world = await PAGES.about_you.begin('gender', shown), { member } = world; assert.equal(at.lacks('about_you', member.getSeen().held), false); deafAfter(world, 2, code); await PRESS.about_you(member); assert.deepEqual([page(member), member.getSeen().held.fields, at.lacks('about_you', member.getSeen().held)], ['about_you', undefined, true], text(member)!);
+    world.answers(); await button(member, PRESS.about_you); assert.deepEqual([page(member), at.lacks('about_you', member.getSeen().held)], ['about_you', false]);
+  }
 });

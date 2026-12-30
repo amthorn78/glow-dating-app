@@ -800,3 +800,48 @@ App Manager 20 read C3's difference, `a61e8b02` to `59a11dc0`, whole: 15 files, 
 **Next:** DM-148, on the two finds and what the session decided. Then C4, very small, its verification, and one full exact-head review of C3 and C4 together, by somebody new.
 
 **DM-148 is answered** (`19dda53`): C3 holds, both finds go into C4, and what the session decided stands. **What this section says, and does not hold:** the unread line does not stand there "as the page is first read", since no page was met that opens so (1,511 openings). It has a second way instead, which the manager has met since, on `59a11dc0`: the first answer is saved, the second is refused by `stale_version` or `state_conflict`, and the reading after that fails. Then the page says that the answers do not show, beside an answer that shows and has just been saved (CJ2).
+
+## C4 (30 December 2026)
+
+One session of Nathan's corrected the two finds of C3 (DM-148, CJ2 and CJ3), by its prompt, `docs/ephemeral/2026-12-30-ac2-c-c4-prompt.md`, revision 2, at `3aaabf4eb8cd0d28247898e5499cfc859daa97af`. Both are built. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/dreamy-maxwell-mzrb9p`, `b72c4f86a640b5f198c2f5eb2cf44055026d6bd6`: `fce15e99` Part 1, `c9052f7c` Part 2, `b72c4f86` Part 3. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, and the proxy's and the CA's. No value was read. Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size: 5 lines more and 5 fewer outside tests and Markdown,** in `copy.ts`, `press.ts` and `own.ts`: three of code, and two comments beside them.
+
+| Case, by the pages' own buttons | On `59a11dc0` | Now | In |
+|---|---|---|---|
+| **CJ2:** the consent is saved, and the reading after it fails; a switch on, or both off | "Answer both, one or neither. Your answers do not show on your profile." | "Answer both, one or neither." | `switches.test.ts` |
+| **CJ2:** the first answer is saved, the second refused by `stale_version` or `state_conflict`, and the reading after that fails | The same, beside "Saved already: your consent and your sexual orientation." | "Answer both, one or neither." | The same |
+| After the next reading, each of the four lines; the press that reads sends nothing | Right | Right | The same |
+| Step 3 `lacks` what it shows while the switches are not read | Yes | Yes | The same |
+| **CJ3:** a second withdrawal refused by each of the five codes; the first had not arrived | "Glow cannot tell yet whether that was saved. Try again." | "That did not save. Nothing was removed. Try again.", and the next press takes it back | `stands.test.ts` |
+| The same; the first had taken effect | The same line | The sheet closes: "Your consent is taken back. Glow removed your two private answers." | The same |
+| The same, and that reading fails too | The same line | The same line | The same |
+| **At the first press,** where its own answer leaves the consent in doubt: `provider_unavailable`, or an unreadable one | The same line | Told, as above | The same |
+
+Of the 20 new tests 14 fail on `59a11dc0`. The six others hold what stays: step 3's, and the five where the reading fails too.
+
+**A sweep of this session's own.** The page's three saves, each with its answer lost, never arrived, or refused by eight codes, with readings that work or fail, in each state of the two switches: 8,876 looks at the first line. On `59a11dc0` 276 are untrue, all in CJ2's two ways, the refusal of the first answer among them; now none. Nobody is stuck. A second withdrawal refused by each of eight codes: 6 of 16 are told on `59a11dc0`, and now 16.
+
+**The walks, on the code head,** on new seeds: a second phone, 2010000000 to 2010001799, 36,535 presses; one phone, 2020000000 to 2020000799, 14,495; somebody else signs in, 2030000000 to 2030000799, 12,517. **None rings.** The six known ones ring as before, on `59a11dc0` too. In 1,600 of these walks each of the two mended states came once: so they show that nothing else broke, and the cases and the sweep show the two points.
+
+**What this session decided by itself:** nothing that a person would notice. Two comments follow the code; and the case at the first press is there because the prompt's rule, "after each answer that has read nothing", reaches it.
+
+**Earlier tests changed:** none. **New line for the brand:** "Answer both, one or neither." (`OWN.shows_unread`), alone.
+
+**What the sections above say, and no longer holds:** C3's "Found, and not built", 1 and 2, and its open question; in C3's table, "By the switches", which is now so only once they are read.
+
+**Reversals,** each in a copy: the line while the switches are not read, 3 tests fail; the same line where there is no profile yet, 1 (C3's own); the reading after the second refusal, 11.
+
+```text
++ 'Answer both, one or neither. Your answers do not show on your profile.'   - 'Answer both, one or neither.'                               (not read)
++ 'Answer both, one or neither.'   - 'Answer both, one or neither. Your answers do not show on your profile.'                               (no profile yet)
++ 'Glow cannot tell yet whether that was saved. Try again.'   - 'That did not save. Nothing was removed. Try again.'                        (second refusal)
+```
+
+**Every check.** The trusted classifier of `main`: `"full": true`. The diff since the prompt's commit: 6 files with this record's 7th, all owned. `npm ci --ignore-scripts`, types and lint: clean. Unit tests: 1,987, up from 1,967, none fails or is skipped. `check:expo`: up to date. `test:rendered`: 116 of 116, with another browser revision than the pinned one (1243, not 1234) and three workers. **The run of record,** [52852610935](https://github.com/amthorn78/glow-dating-app/actions/runs/52852610935), attempt 1, on the code head: **fourteen of fourteen jobs, "Application checks passed"** (1,987 unit tests, 116 rendered; the journey 33 and 21). Run 52852349270, on Part 1, was cancelled by the push after it.
+
+**Found, and not built.** The first withdrawal takes effect and its answer is lost; another phone agrees again to the same text; then Glow refuses the second press. The sheet says "That did not save. Nothing was removed. Try again.", though the first press had removed the two answers. On `59a11dc0` it says so after `stale_version` and `state_conflict`. **With C4 also after the five codes,** where it said that Glow cannot tell. Under a newer text the sheet names that instead. The prompt's rule gives this line, so it is built so.
+
+**Limits and open questions.** Not tried: the two states in a browser, two real sessions of one member on the real server, a phone, a screen reader. The journey ran in CI alone. Local Git, `gh` and the edits of files ran in the session's own shell; installs, checks, walks, fetches and pushes in one that began empty. **Open:** whether the find above is carried, or gets other words.
