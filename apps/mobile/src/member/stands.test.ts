@@ -81,3 +81,32 @@ test('W1: another phone has resumed the profile, and its only photo was refused 
     if (theirs) { account.photos.push({ ...account.photos[0]!, asset_id: '00000000-0000-4000-8000-000000000777', state: 'approved', approved_delivery_ref: 'delivery-more' }); account.moves += 2; account.recompute(glow.catalog); await member.refresh(); assert.equal(ownPage(member.getSeen()).line?.text, WORDS.shown); }
   }
 });
+
+// -- A withdrawal of the private consent, refused after its own lost answer (AC2-C C4; CJ3) -------------
+
+const SECOND = { policy_unresolved: 409, provider_unavailable: 503, rate_limited: 429, invalid_request: 400, idempotency_conflict: 409 } as const;
+for (const [code, status] of Object.entries(SECOND)) {
+  /** The private consent is taken back, and its answer is lost with every reading after it; then Glow refuses the next press. With `deaf` the consent cannot be read after that one either. */
+  const twice = async (first: 'lost' | 'never', deaf: boolean) => {
+    const world = await atHome(), { member, account, server, meddle } = world; await opens(world, 'private_consent'); at.openSheet(member, 'withdraw_private'); let sent = false; meddle.on = method => { if (method === 'GET') return sent ? 'never' : undefined; sent = true; return first; };
+    await own.pressWithdrawPrivate(member); await member.refresh(); assert.deepEqual([page(member), member.getSeen().way.sheet, text(member), member.doubts('sensitive'), account.sensitive!.state], ['private_consent', 'withdraw_private', WORDS.saved_unknown, true, first === 'lost' ? 'withdrawn' : 'accepted']);
+    const before = server.count('consent/sensitive'); meddle.on = (method, path) => method !== 'GET' ? ANSWERS.error(status, code) : deaf && path === 'consent/sensitive' ? 'never' : undefined; await own.pressWithdrawPrivate(member); /** Beside the press's own request. */ const reads = server.count('consent/sensitive') - before - 1; return { ...world, reads };
+  };
+  test(`CJ3, \`${code}\`, after a withdrawal of the private consent that had not arrived: the consent is read, and the sheet says that nothing was removed; the next press takes it back`, async () => {
+    const stood = await twice('never', false); assert.deepEqual([page(stood.member), stood.member.getSeen().way.sheet, text(stood.member), stood.reads], ['private_consent', 'withdraw_private', 'That did not save. Nothing was removed. Try again.', 1]);
+    stood.answers(); await own.pressWithdrawPrivate(stood.member); assert.deepEqual([page(stood.member), text(stood.member), stood.account.sensitive!.state], ['profile', WORDS.private_gone, 'withdrawn']);
+  });
+  test(`CJ3, \`${code}\`, after a withdrawal of the private consent that had taken effect, and whose answer was lost: the consent is read, and the sheet closes with what was removed`, async () => {
+    const gone = await twice('lost', false); assert.deepEqual([page(gone.member), gone.member.getSeen().way.sheet ?? null, text(gone.member), gone.member.getSeen().way.said?.kind, gone.reads], ['profile', null, 'Your consent is taken back. Glow removed your two private answers.', 'success', 1]);
+  });
+  test(`CJ3, \`${code}\`: where that reading fails too, the sheet says as before that Glow cannot tell yet`, async () => {
+    for (const first of ['never', 'lost'] as const) { const { member } = await twice(first, true); assert.deepEqual([page(member), member.getSeen().way.sheet, text(member)], ['private_consent', 'withdraw_private', 'Glow cannot tell yet whether that was saved. Try again.'], first); }
+  });
+}
+test('CJ3: so it is at the first press, where the answer itself leaves the consent in doubt: Glow cannot do it now, or what it says cannot be read', async () => {
+  const unreadable = () => ({ status: 200, body: { no: 'answer' } }), later = () => ANSWERS.error(503, 'provider_unavailable');
+  for (const [what, upset, state] of [['not now, and not saved', later(), 'accepted'], ['not now, and saved', later, 'withdrawn'], ['unreadable, and saved', unreadable, 'withdrawn']] as const) {
+    const world = await atHome(), { member, account, server } = world; await opens(world, 'private_consent'); at.openSheet(member, 'withdraw_private'); server.upset('consent/sensitive', upset); await own.pressWithdrawPrivate(member);
+    assert.deepEqual([account.sensitive!.state, page(member), text(member)], [state, ...(state === 'accepted' ? ['private_consent', 'That did not save. Nothing was removed. Try again.'] : ['profile', WORDS.private_gone])], what);
+  }
+});
