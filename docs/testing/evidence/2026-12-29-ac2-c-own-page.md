@@ -639,3 +639,29 @@ The trusted classifier of `main`: `"full": true`. The diff since the prompt's co
 - **Not tried:** a phone, so the keyboard is imitated, and that a press goes through with one open is read in the code; a screen reader; the switch turned off with no change left, on the real server.
 - **Found, and not built:** a photo that another phone is sending at that moment is one that did not finish, by the server's word for it. The new line then says so until it has arrived, as the list's row did already.
 - **For P09.2's list, as DM-145 has it:** at 320 points and on its side, what Glow holds is below the cut as the line comes; so is part of a long text at 390.
+
+## Manager verification of C2 (30 December 2026)
+
+App Manager 20 read C2's difference, `3575b2a8` to `6402ee27`, whole: 14 files, all owned, and nothing but this record after the code head. The branch is merged into the manager branch. **Every point of the prompt is built, and the fault against check 8 is gone. The manager found nothing that has to be mended before the review.**
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 1,926, none fails |
+| The run of record, 52792586994, from its own jobs | First attempt, fourteen of fourteen. 52796851200, on the record's commit, passed: two jobs ran and twelve were skipped |
+| **The manager's sweep, with one save more** (CF9's fourth term): each save of these pages, with a change of another phone and a reading at each distance around the press | 26,334 presses, none of its 24 kinds of fault. On `211109f1` the same sweep, without that save, finds all 24 |
+| **That save alone, finer:** the switch turned off with nothing to show, at both private fields, with a change left and with none, and beside own words | 7,425 presses: saved, or what the other phone has changed is named first, or the consent's new text comes first. On `25b84d8f` it is refused, or an earlier line stands there |
+| **The bar in a browser,** by a script of the manager's own, on the web build and the unit tests' stand-in, text at 100% and at 200%: a short line, a long one and the emptied box, at 320 by 568, 375 by 667, 390 by 844, 430 by 932, 568 by 320 and 844 by 390 | The button and the arrow are within reach in each. The page keeps 80 points at the least, at 568 by 320. A short line at 390 and at 430 points is in view whole at 200% |
+| **Random walks on seeds that nobody had used.** One phone: 1010000000 to 1010002399. A second phone, and Glow's lists: 1020000000 to 1020001711, 1030000000 to 1030001659. Somebody else signs in: 1040000000 to 1040002540 | `over` once, at 1020000876, which is the measure's, below. Nothing else |
+| **Eight reversals of the manager's own,** other than the session's | Five fail a test. The three others are below |
+
+**`over` at 1020000876 is a false alarm,** by its whole trail. The page had named the newer choice, "… Label of romantic-relationship, Label of long-term.", and the next press wrote over it, as D5 has it. The measure looks for the two labels in the other order (`nameIt` and `tells` in `walks.ts`). With the order left aside it does not ring. The entry is carried.
+
+**The one state that moves at 100%** (the line with all eight choices at 320 by 568) follows D17: the bar takes at most three quarters of the page, and what is above the button scrolls. The prompt had said that nothing moves at 100%, which DM-145 had found in twelve cases, and not in this one (AM20-07). The button and the arrow stay where they were.
+
+**A photo that is still going up from this phone** gives no untrue line: until it has arrived the arrow back does nothing, so nobody sees their own page. From another phone it is as the session says: "your last one did not finish", until it has arrived. The server has one word for both. It is carried.
+
+**The three reversals that no test catches,** none with a fault behind it: the switch turned off and on again where it is on at Glow; own words that are cleared as the switch is turned on; and the catalog among what the private consent's page reads. And one thing for the review: the browser's new rule finds the bar by its `testID`. Without that name it would look at nothing, and no state would say so.
+
+**Not tried by the manager:** the journey on the real server, beyond CI's jobs; an open keyboard; a phone; a screen reader. Not checked again: the session's 52 states at 100%, its own reversals and its walks.
+
+**Next:** one full exact-head review of C1 and C2 together, by somebody new (CF9).

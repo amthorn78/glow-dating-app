@@ -307,6 +307,11 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 
 - **A lost command that a later reading shows as done** (DM-145, CF3). Somebody takes a consent back, or pauses. The answer is lost, and nothing can be read in that press either. A later reading shows it as done. The page says so, or its sheet closes by itself, and the lost command still stays the one to send. If another phone then turns the same thing round, and the person asks for it once more, the first press says that it did not save, which is so, and the second one saves. It was so before C1. The way out is in the store, which step 5 goes by too: a reading that shows a lost command as done ends it (`over` in `apps/mobile/src/member/member.ts`).
 
+## Carried to the next change to the member's own pages or to the walks (AC2-C C2, 30 December 2026)
+
+- **The walks' measure compares the labels of a named set in one order** (`nameIt` and `tells` in `apps/mobile/src/member/walks.ts`), and the page names them in the other phone's. So `over` can ring where the page has named the choice (a second phone, seed 1020000876).
+- **A photo that another phone is sending at that moment** is `upload_pending` for the server, as one that never arrives is. The member's own page then says "your last one did not finish" until it has arrived (AC2-C C2's record). The way out would be the server's: a time, or a word of its own. With the real photo store (P11).
+
 ## Carried to the next change to the workflow (AC2-C C1, 30 December 2026)
 
 - **The comment on the journey's scan** in `.github/workflows/foundation.yml` says that it does not look for what a member picks from a list. Since AC2-C C1 the scan looks for a little more; the comment follows with M12, which changes that file.

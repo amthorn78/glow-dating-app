@@ -427,8 +427,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-04 | 30 Dec 2026 | accuracy | C1's prompt gives the false alarm at seed 320000295 of the walks a cause that it does not have ("something that was typed as the app held it, which another phone changed afterwards"), and C1's trial says that the trail explains it. The manager had read the end of that trail and not the whole. The private page had lost its reason, and got it back while a later page stood open. Breaks PF02-R51, a repeat: a source's own words | AC2-C C1's session |
 | AM20-05 | 30 Dec 2026 | completeness | C1's prompt lists the earlier tests that move, and leaves out three that follow from the longer list of the scan and from the further states that the same prompt asks for: `journey/scan.test.ts`, the browser's last case and its layout case. The trial had run the unit tests, and not the journey's own. Breaks PF02-R25, a repeat | AC2-C C1's session, which changed each as the prompt allows and named it |
 | AM20-06 | 30 Dec 2026 | completeness | DM-145 proposed a form for the bar under a page, and did not say what it takes away: at 200% text it hides what Glow holds now, which today is in view at 390 and at 430 points. Its words for D12 said "always", where two states are not so. Breaks PF02-R54 and PF02-R51, repeats | The Dev Manager (DM-145, CF4 and CF6) |
+| AM20-07 | 30 Dec 2026 | accuracy | C2's prompt says "At 100% nothing moves", as a thing that has to come. DM-145 had found that in the cases that it tried, and did not claim more. The longest line at 320 by 568 is higher than three quarters of the page at 100% too, so the prompt asked for two things that cannot both be. Breaks PF02-R51, a repeat: a source's qualifiers in its own words | AC2-C C2's session |
 
 ## App Manager 20
+
+### AM20-07 — A finding made into a rule, without its bounds (accuracy)
+
+- **What happened:** the Dev Manager measured twelve cases and wrote that at 100% nothing moves there. C2's prompt gave it as a requirement for every state. It also asked for the longest line that a press can bring, which the prompt itself said may be longer than any that was tried. At 320 by 568 that line needs more than three quarters of the page at 100% as well, so one of the two had to give.
+- **Caught by:** AC2-C C2's session, which compared 52 states.
+- **Effect:** none on the code. The brief comes before the prompt, and the session followed D17's measure and said so.
+- **Correction:** the record says which state moves, and why.
+- **Prevention:** PF02-R51 stands: what a source found in some cases goes into a prompt with those cases, and as a requirement only where the brief has it.
 
 ### AM20-06 — A form proposed without what it takes away (completeness)
 

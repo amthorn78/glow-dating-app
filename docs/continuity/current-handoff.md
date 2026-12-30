@@ -1,4 +1,4 @@
-# Current handoff — App Manager 20 (30 December 2026; AC2-C's small correction C2 is with Nathan)
+# Current handoff — App Manager 20 (30 December 2026; the review of AC2-C's corrections is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 20 | C2's session, by Nathan | Its report ([prompt](../ephemeral/2026-12-30-ac2-c-c2-prompt.md)) | Look for its branch; ask Nathan |
+| App Manager 20 | The review of C1 and C2, by Nathan | Its report ([prompt](../ephemeral/2026-12-30-ac2-c-corrections-review-prompt.md)) | Ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). The brand has answered (`8dbd2aa`; the brief's D17). **Now: AC2-C,** the member's own page: built and reviewed ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); **its correction C1** (DM-144) is built, verified and in this branch, code head `25b84d8`. **DM-145 is answered** ([the report](dev-manager/reviews/2026-12-30-dm-145-ac2-c-c1-and-c2.md)). **Now:** C2, a small one. **Then:** its verification, one exact-head review of C1 and C2, the merge on CF9's terms. After it M12's brief, then AC3's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). The brand has answered (`8dbd2aa`; the brief's D17). **Now: AC2-C,** the member's own page: built and reviewed ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); **its corrections C1** (DM-144) **and C2** (DM-145) are built, verified and in this branch, code head `6402ee2`. **Now:** one exact-head review of both. **Then:** the merge on CF9's terms ([the report](dev-manager/reviews/2026-12-30-dm-145-ac2-c-c1-and-c2.md)). After it M12's brief, then AC3's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.
 
@@ -33,4 +33,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs (30 December 2026)
 
 - **Open PRs:** one, a draft, from this branch: AC2-C.
-- **Remote branches, nine:** `main` (`e74d376`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`651a3b3`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C) and `claude/exciting-goldberg-7fkj7k` (`9f875eb`, C1), both in this branch; and two that are not merged: `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, which nothing needs any more.
+- **Remote branches, ten:** `main` (`e74d376`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`651a3b3`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C), `claude/exciting-goldberg-7fkj7k` (`9f875eb`, C1) and `claude/loving-edison-gdxkw9` (`fc0d7e6`, C2), all in this branch; and two that are not merged: `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, which nothing needs any more.
