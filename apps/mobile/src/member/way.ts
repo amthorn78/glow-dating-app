@@ -301,6 +301,9 @@ export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): P
 /** Whether a newer choice is among that, which the person was not shown. */
 export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => Object.entries(beside(view, seen)).some(([point, now]) => seen.way.shown?.[point as Point] !== now);
 
+/** The answers that a page of sign-up saves and that show only by their switch. The page says of each whether it does (D12). */
+export const SWITCHES: Partial<Record<StepView, readonly Exclude<Field, 'looking_for'>[]>> = { about_you: ['gender'], private_questions: PRIVATE_FIELDS };
+
 export type Tick = 'agreed' | 'agreed_private';
 const consentOf = ({ consent, sensitive }: Held, tick: Tick) => tick === 'agreed' ? consent : sensitive;
 /** The ticks that are over: their own consent is held, or it was given or taken back since, also where its text is the same (D12; OC-7). */

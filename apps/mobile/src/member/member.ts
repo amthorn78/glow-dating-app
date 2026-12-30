@@ -8,7 +8,7 @@ import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule, type S
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
 import { anyOrder, heldSets, inTheWay, type Sets } from './show-me.ts';
-import { follow, newWay, unasked, unshown, type StepView, type Way } from './way.ts';
+import { follow, newWay, SWITCHES, unasked, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
 /** Why something could not be read: nobody answered, Glow cannot say now, or an answer was not one. */
@@ -405,8 +405,10 @@ export class Member {
    * showed it, to something that is not asked for (D5): then nothing more goes out, since it would be written over unseen. Nor does anything of a page
    * that nobody asks for any more. What was not read again after the save
    * before is read first. What the press has saved, or found as it is asked for, is held as asked from then on.
+   * `shows` are the answers that the page said to show as its button was pressed. A switch that is another by the time that a save goes out ends it too, so that nothing shows that the page called hidden (D12).
    */
-  async #each(person: object | null, view: StepView, before: readonly Thing[], parts: readonly Part[], told?: Told): Promise<Outcome> {
+  async #each(person: object | null, view: StepView, before: readonly Thing[], parts: readonly Part[], told?: Told, shows: readonly Field[] = []): Promise<Outcome> {
+    const switched = () => (SWITCHES[view] ?? []).some(field => (this.#state.held.fields?.[field].shown ?? false) !== shows.includes(field));
     const { held } = this.#state, look = () => parts.map(({ saw }) => saw(this.#state.held).map(([now]) => JSON.stringify(now ?? null)));
     let was = before.every(thing => held[thing] !== undefined) ? look() : null;
     for (const [at, { saw, make }] of parts.entries()) {
@@ -424,7 +426,7 @@ export class Member {
       if (change) {
         // A reading that nobody asked for can come between, and the save would go by it: so it is looked at once more in the save's own turn.
         // So is whether it is still to be saved: what is held as asked by then, a consent above all, is not given once more.
-        let sent = true; const { outcome } = await this.#send(person, change, () => Promise.resolve(moved() ?? (make(this.#state.held) === null ? (sent = false, SAVED) : null)));
+        let sent = true; const { outcome } = await this.#send(person, change, () => Promise.resolve(moved() ?? (make(this.#state.held) === null ? (sent = false, SAVED) : switched() ? { kind: 'changed', gone: [] } : null)));
         if (outcome.kind !== 'saved') return outcome;
         if (sent) told?.(change);
       }
@@ -433,15 +435,15 @@ export class Member {
     return this.#person === person ? SAVED : SIGNED_OUT;
   }
   /** Step 3: the profile, without words, then what they are looking for, which waited in the form since step 2, then gender (D11). What is saved already is not sent again. */
-  saveAboutYou({ display_name, looking_for, gender }: { display_name: string; looking_for: readonly string[]; gender: readonly string[] }, told?: Told, person = this.#person): Promise<Outcome> {
-    return this.#each(person, 'about_you', ['profile', 'fields'], [{ saw: ({ profile }) => [[profile?.display_name, display_name]], make: ({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name } }, answer('looking_for', looking_for), answer('gender', gender)], told);
+  saveAboutYou({ display_name, looking_for, gender, shows }: { display_name: string; looking_for: readonly string[]; gender: readonly string[]; shows?: readonly Field[] }, told?: Told, person = this.#person): Promise<Outcome> {
+    return this.#each(person, 'about_you', ['profile', 'fields'], [{ saw: ({ profile }) => [[profile?.display_name, display_name]], make: ({ profile }) => profile?.display_name === display_name ? null : { do: 'profile', display_name } }, answer('looking_for', looking_for), answer('gender', gender)], told, shows);
   }
   /** Step 3's second page: the consent goes out only together with an answer, and before it. With none, nothing is sent (D11). `policy_version` is null for a page on which the person ticked nothing, since a consent was held: if that is gone by now, no other is given for them. A tick stands for the consent as it stood: one that was taken back since the press ends it (D12). */
-  savePrivateAnswers({ policy_version, orientation, relationship_status }: { policy_version: string | null; orientation?: readonly string[]; relationship_status?: readonly string[] }, told?: Told, person = this.#person): Promise<Outcome> {
+  savePrivateAnswers({ policy_version, orientation, relationship_status, shows }: { policy_version: string | null; orientation?: readonly string[]; relationship_status?: readonly string[]; shows?: readonly Field[] }, told?: Told, person = this.#person): Promise<Outcome> {
     const answers = ([['orientation', orientation], ['relationship_status', relationship_status]] as const).flatMap(([field, value_ids]) => value_ids?.length ? [answer(field, value_ids)] : []);
     if (answers.length === 0) return Promise.resolve(SAVED);
     // What is held already is left out. The consent is not: whoever chose an answer beside a new text has accepted that text, also when no answer is left to send.
-    return this.#each(person, 'private_questions', ['sensitive', 'catalog', 'fields'], [{ saw: ({ sensitive }) => policy_version === null ? [] : [[sensitive?.state === 'accepted' && sensitive.policy_version === policy_version ? 'given' : sensitive?.version, 'given']], make: held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version } }, ...answers], told);
+    return this.#each(person, 'private_questions', ['sensitive', 'catalog', 'fields'], [{ saw: ({ sensitive }) => policy_version === null ? [] : [[sensitive?.state === 'accepted' && sensitive.policy_version === policy_version ? 'given' : sensitive?.version, 'given']], make: held => privateConsentHolds(held) ? null : policy_version === null ? { kind: 'not_allowed', why: 'no_private_consent' } : { do: 'sensitive_consent', decision: 'accepted', policy_version } }, ...answers], told, shows);
   }
   /**
    * Step 4: the ages first, then the genders, so that an interruption leaves the step open. The other three sets are read
