@@ -15,7 +15,7 @@ import type { PageMember as Member, SeenState } from './member';
 import { ownPage } from './missing';
 import { offers } from './own';
 import { Answers, OWN_PAGES, TakeBack, useRead } from './own-screens';
-import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, Line, MemberPage, Notice, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
+import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, Line, MemberPage, Notice, NotLoaded, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
 import { askedPrivately, before, emptied, inside, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
@@ -311,7 +311,7 @@ function OwnPage({ member, seen, frame }: Props) {
   const control = pause && (pause.does === 'pause' ? <Button label={WORDS.pause} secondary waiting={does === 'pause' ? WORDS.saving : undefined} disabled={busy} onPress={() => press.openSheet(member, 'pause')} testID="pause" />
     : <Button label={WORDS.resume} secondary={!pause.first} waiting={does === 'resume' ? WORDS.saving : undefined} disabled={busy} onPress={() => void press.pressResume(member)} testID="resume" />);
   const out = <Button label={WORDS.sign_out} secondary onPress={frame.signOut} testID="sign-out" />;
-  if (!loaded) return <MemberPage name="own" title={WORDS.own} frame={frame} bare>{trouble || !seen.reading ? <><Tells said={{ kind: 'error', text: WORDS.page_not_loaded }} heard={null} testID="page-not-loaded" />{again}</> : <Line icon="clock" testID="page-loading">{WORDS.loading_page}</Line>}{out}</MemberPage>;
+  if (!loaded) return <MemberPage name="own" title={WORDS.own} frame={frame} bare>{trouble || !seen.reading ? <><NotLoaded busy={busy} testID="page-not-loaded">{WORDS.page_not_loaded}</NotLoaded>{again}</> : <Line icon="clock" testID="page-loading">{WORDS.loading_page}</Line>}{out}</MemberPage>;
   return <MemberPage name="own" title={WORDS.own} frame={frame} bare>
     {said ? <Notice said={said} /> : line && <Line icon={line.icon} testID="who-sees">{line.text}</Line>}
     {unsure && !said && <Tells said={unsure} heard={null} testID="unsure" />}
@@ -374,7 +374,7 @@ function YourConsentPage({ member, seen, frame }: Props) {
     below={ready && open ? <View style={styles.group}><Notice said={sheet ? null : way.said} />{emptied(seen, 'agreed') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}<Button label={WORDS.save_consent} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressGive(member)} testID="save-consent" /></View> : undefined}>
     {!ready && <NotYet failed={read && lacking} busy={busy} onAgain={again} />}
     {ready && text && <ConsentText>{text}</ConsentText>}
-    {ready && stands && !text && <View style={styles.group} testID="text-not-loaded"><Standing kind="error">{OWN.text_not_loaded}</Standing><Button label={WORDS.try_again} secondary waiting={busy ? WORDS.checking : undefined} onPress={again} testID="ask-again" /></View>}
+    {ready && stands && !text && <View style={styles.group} testID="text-not-loaded"><NotLoaded busy={busy}>{OWN.text_not_loaded}</NotLoaded><Button label={WORDS.try_again} secondary waiting={busy ? WORDS.checking : undefined} onPress={again} testID="ask-again" /></View>}
     {ready && given && (press.cannotTell(member, 'consent') ? <CannotTell busy={busy && !sheet} onAgain={again} /> : <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing>)}
     {ready && open && <Checkbox text={WORDS.agree} checked={press.agreed(seen)} edged disabled={busy} onPress={() => press.tick(member)} testID="agree" />}
     {ready && stands && <Go label={WORDS.take_back} onward={false} disabled={busy} onPress={() => press.openSheet(member, 'withdraw')} testID="take-back" />}
@@ -384,7 +384,7 @@ function YourConsentPage({ member, seen, frame }: Props) {
 /** Its words wait for P07: it says no more than that the account cannot be used now (D3). */
 const ClosedPage = ({ frame }: Props) => <MemberPage name="closed" title={OWN.closed} lines={[OWN.closed_text]} frame={frame} signOutFirst />;
 const OpeningPage = ({ member, seen, frame }: Props) => <MemberPage name="member-opening" title={OWN.opening} frame={frame}><NotYet failed={false} busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
-const NotReadPage = ({ member, seen, frame }: Props) => <MemberPage name="not-read" title={OWN.not_read} frame={frame}><NotYet failed busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
+const NotReadPage = ({ member, seen, frame }: Props) => <MemberPage name="not-read" title={OWN.not_read} frame={frame}><NotYet failed quiet busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
 
 const PAGES: Readonly<Record<PageName, ComponentType<Props>>> = {
   date: DatePage, under_18: Under18Page, consent: ConsentPage, looking_for: LookingForPage, about_you: AboutYouPage, private_questions: PrivatePage, whom_to_meet: WhomPage, birth: BirthPage, change_date: ChangeDatePage, time_help: TimeHelpPage, area: AreaPage, photo: PhotoPage,

@@ -11,8 +11,8 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 export const KINDS = ['token', 'password', 'code', 'address'] as const;
-/** A birth date, time and place, own words, the name, the profile's text, the area's name, and a photo's reference. Only some ledgers have to hold them, and every scan looks for those that one holds. */
-export const MEMBER_KINDS = ['date', 'time', 'place', 'words', 'name', 'text', 'area', 'reference'] as const;
+/** A birth date, time and place, own words, the name, the profile's text, the area's name, a photo's reference, and what was picked of a private list. Only some ledgers have to hold them, and every scan looks for those that one holds. */
+export const MEMBER_KINDS = ['date', 'time', 'place', 'words', 'name', 'text', 'area', 'reference', 'choice'] as const;
 const EVERY = [...KINDS, ...MEMBER_KINDS] as const;
 export type Kind = typeof EVERY[number];
 
@@ -23,6 +23,8 @@ function forms(kind: Kind, value: string): Set<string> {
   if (kind === 'token' && value.split('.').length === 3) all.push(...value.split('.').filter(part => part.length >= 16));
   if (kind === 'code') all.push(...all.map(form => form.replaceAll('-', '')));
   if (kind === 'date') all.push(value.replaceAll('-', ''), value.split('-').reverse().join('/'), value.split('-').reverse().join('.'));
+  // A page shows a choice by its label.
+  if (kind === 'choice') all.push(value.replaceAll('-', ' '), `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`, `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`.replaceAll('-', ' '));
   if (kind !== 'token' && kind !== 'password') all.push(...all.map(form => form.toLowerCase()));
   return new Set(all);
 }

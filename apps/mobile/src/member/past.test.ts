@@ -14,15 +14,16 @@ let version = 1;
 const newText = ({ glow }: On) => { glow.catalog.consents.onboarding = { policy_version: `consent.onboarding.v${++version}`, text: 'New.' }; };
 /** The consent takes effect, and neither its answer nor a reading of it comes: what says where the person is does come. */
 const loseConsent = ({ meddle }: On) => { let lost = false; meddle.on = (method, path) => { if (path !== 'consent') return undefined; if (method === 'GET') return lost ? 'never' : undefined; if (lost) return undefined; lost = true; return 'lost'; }; };
-/** The consent's page, or the member's own one, which opens from their page once sign-up is over (D17). */
-const consents = ({ member }: On) => { if (page(member) === 'own') at.openPage(member, 'your_consent'); const own = page(member) === 'your_consent'; if (!own) assert.equal(page(member), 'consent'); return own ? at.pressGive : at.pressConsent; };
-const agree = async (world: On) => { const { member } = world, press = consents(world); at.tick(member); await press(member); };
+/** The page on which somebody agrees: the step's own, or, once sign-up is over, the one that opens from the member's own page (D17). Each case says which of the two it expects. */
+type Agrees = 'consent' | 'your_consent';
+const consents = ({ member }: On, on: Agrees) => { if (on === 'your_consent' && page(member) !== on) { assert.equal(page(member), 'own'); at.openPage(member, on); } assert.equal(page(member), on); return on === 'consent' ? at.pressConsent : at.pressGive; };
+const agree = async (world: On, on: Agrees = 'consent') => { const { member } = world, press = consents(world, on); at.tick(member); await press(member); };
 /** What somebody does on the consent's page until they stand on another one. */
-const AGREES: Record<string, (world: On) => Promise<void>> = {
+const AGREES: Record<string, (world: On, on?: Agrees) => Promise<void>> = {
   'at once': agree,
-  'after a press without the tick': async world => { await consents(world)(world.member); assert.equal(text(world.member), WORDS.consent_missing); await agree(world); },
+  'after a press without the tick': async (world, on = 'consent') => { await consents(world, on)(world.member); assert.equal(text(world.member), WORDS.consent_missing); await agree(world, on); },
   'after "Back" and forth again': async world => { const { member } = world; assert.equal(at.back(member), true); assert.equal(page(member), 'date'); await at.pressDate(member); await agree(world); },
-  'and the consent\'s own answer is lost': async world => { const { member } = world; const press = consents(world), own = page(member) === 'your_consent'; loseConsent(world); await agree(world); assert.deepEqual([page(member), text(member)], own ? ['your_consent', WORDS.saved_unknown] : ['consent', OWN.unknown]); world.answers(); await press(member); },
+  'and the consent\'s own answer is lost': async (world, on = 'consent') => { const { member } = world, press = consents(world, on); loseConsent(world); await agree(world, on); assert.deepEqual([page(member), text(member)], [on, on === 'consent' ? OWN.unknown : WORDS.saved_unknown]); world.answers(); await press(member); },
 };
 const own = async () => { const world = await on('photo', { skip: false }), { member, glow } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); glow.work(); await member.refresh(); at.leaveReady(member); assert.equal(page(member), 'own'); return world; };
 /** Somebody whose photo is there, and for whom step 5 opens again: the details gave no chart. */
@@ -33,7 +34,7 @@ const backAt = async (view: Step) => { const world = await on('photo', { skip: f
 
 test('1. somebody who has finished, with a new consent text: one press without the tick, then the tick and a press, and they stand on their own page; the consent alone goes out', async () => {
   const world = await own(), { member } = world; newText(world); await front(world); const start = names(world).length;
-  await AGREES['after a press without the tick']!(world); assert.deepEqual([page(member), text(member), names(world).slice(start)], ['own', null, ['consent']]);
+  await AGREES['after a press without the tick']!(world, 'your_consent'); assert.deepEqual([page(member), text(member), names(world).slice(start)], ['own', null, ['consent']]);
 });
 test('2. step 5 opens again for somebody whose photo is there: a press that says an error, then other details, and they stand on the page that waits', async () => {
   const { member } = await noChart(); await at.pressBirth(member); assert.equal(text(member), WORDS.nothing_changed);
@@ -45,7 +46,7 @@ const LOST: Record<string, [() => Promise<On>, string]> = {
 };
 for (const [who, [begin, leads]] of Object.entries(LOST)) test(`${who}: a new consent text; they agree, and only that answer is lost; the next press leads to where Glow has them, and what goes out again is the same command`, async () => {
   const world = await begin(), { member } = world; newText(world); await front(world); const start = names(world).length;
-  await AGREES['and the consent\'s own answer is lost']!(world); assert.deepEqual([page(member), text(member), names(world).slice(start)], [leads, null, ['consent', 'consent']]); assert.equal(world.sent().at(-1), world.sent().at(-2));
+  await AGREES['and the consent\'s own answer is lost']!(world, leads === 'own' ? 'your_consent' : 'consent'); assert.deepEqual([page(member), text(member), names(world).slice(start)], [leads, null, ['consent', 'consent']]); assert.equal(world.sent().at(-1), world.sent().at(-2));
   if (leads !== 'birth') return;
   at.edit(member, { place: 'Another Place' }); await PRESS.birth(member); assert.equal(page(member), 'waiting');
 });
