@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type PropsWithChildren } from 'react';
 import { Redirect, useFocusEffect } from 'expo-router';
 import { View, type HostInstance, type TextInputProps } from 'react-native';
 import { Text } from '../components/primitives';
-import { Button, Choice, Field, focusText, Page, ScreenTitle, StatusText, styles } from '../components/ui';
+import { Button, Choice, Field, focusText, Page, ScreenTitle, StatusText, styles, type TitleSize } from '../components/ui';
 import { Logo } from '../components/vectors';
 import { OWN } from '../member/copy';
 import { NotYet, Ways } from '../member/parts';
@@ -12,10 +12,10 @@ import { BEFORE, DOING, LEAVING, NOTICES } from './copy';
 import { SCREENS } from './routes';
 
 /** The parts that the screens before a sign-in share. A new step on the same screen is a new page, so the focus goes to its title. */
-function AccountPage({ title, small = false, loads = false, testID, children }: PropsWithChildren<{ title: string; /** For one with a word that would not fit across a small phone at large text. */ small?: boolean; /** The title says already what the app is doing. */ loads?: boolean; testID: string }>) {
+function AccountPage({ title, size, loads = false, testID, children }: PropsWithChildren<{ title: string; size?: TitleSize; /** The title says already what the app is doing. */ loads?: boolean; testID: string }>) {
   return <Page testID={testID}>
     <View style={styles.headerRow}><Logo /></View>
-    <ScreenTitle small={small}>{title}</ScreenTitle>
+    <ScreenTitle size={size}>{title}</ScreenTitle>
     {loads ? <NotYet failed={false} busy onAgain={() => undefined} /> : <Notice />}
     {children}
   </Page>;
@@ -179,7 +179,7 @@ function RecoveryCode() {
 /** `/reset-password`: open only while a code that was found right waits for the new password. */
 export function NewPasswordScreen() {
   const { account, state } = useAccount(), busy = state.doing !== null, password = useSent(value => account.savePassword(value));
-  return <AccountPage title="Choose a new password." small testID="screen-reset-password">
+  return <AccountPage title="Choose a new password." size="heading" testID="screen-reset-password">
     <Text style={styles.body}>After you save it, sign in with your new password.</Text>
     <PasswordField fresh label="New password" value={password.value} onChangeText={password.onChangeText} editable={!busy} onSubmitEditing={password.submit} />
     <Button label="Save new password" testID="submit" disabled={busy} onPress={password.submit} />

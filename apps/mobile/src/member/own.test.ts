@@ -223,3 +223,8 @@ test('a second press while one runs sends nothing, on each of these', async () =
 test('the way in is as it was for whoever is still on it: the pages of the member\'s own open for nobody before', async () => {
   const world = await on('area'), { member } = world; at.openPage(member, 'photos'); assert.equal(page(member), 'area'); backTo(member, 'birth'); assert.equal(page(member), 'birth'); void meddledWorld; void memberWorld;
 });
+test('a pause, a resume or a consent taken back that was saved, with who sees the profile not read after it: the page says what Glow cannot tell, and neither that nothing changed nor one of the two', async () => {
+  const unread = (world: On) => { world.meddle.on = (method, path) => method === 'GET' && path === 'profile/completion' ? 'never' : undefined; }, ends = async (world: On) => { const { member } = world; assert.equal(member.getSeen().where, null); assert.deepEqual([page(member), says(member)], ['own', { line: null, missing: null, unsure: { kind: 'information', text: OWN.unsaid }, pause: null, loaded: true }]); world.answers(); await at.askAgain(member); };
+  for (const action of ['pause', 'resume'] as const) { const world = await begin(action); unread(world); await DOES[action].press(world.member); await ends(world); assert.deepEqual(lines(world.member), [DOES[action].then], action); }
+  const world = await home(); await consents(world); unread(world); await at.pressWithdraw(world.member); await ends(world); assert.deepEqual(lines(world.member), [WORDS.took_back]);
+});

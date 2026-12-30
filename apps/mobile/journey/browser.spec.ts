@@ -14,7 +14,7 @@ import { scan } from './scan';
 // server (AC1's brief, D6, D10 and D12; AC2's, D16 and AC2-B's checks). Every person is made up. A shown text is compared as it is; a value of the run never is, since a
 // failure would print it.
 const API = /\/(?:_allauth|api|health)\//;
-const active = (page: Page, id: string) => page.getByTestId(id).filter({ visible: true });
+const active = (page: Page, id: string | RegExp) => page.getByTestId(id).filter({ visible: true });
 const screen = (page: Page, name: string) => active(page, `screen-${name}`);
 const press = (page: Page, id: string) => active(page, id).click();
 const type = (page: Page, id: string, value: string) => active(page, id).fill(value);
@@ -378,7 +378,8 @@ function photo() {
   const size = Buffer.alloc(13); size.writeUInt32BE(1, 0); size.writeUInt32BE(1, 4); size.writeUInt8(8, 8);
   return { name: 'a.png', mimeType: 'image/png', buffer: Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', size), chunk('IDAT', deflateSync(Buffer.from([0, ++greys]))), chunk('IEND', Buffer.alloc(0))]) };
 }
-async function choose(page: Page, by: string, file = photo()) { const chooser = page.waitForEvent('filechooser'); await press(page, by); await (await chooser).setFiles(file); }
+/** The photos page has a place to press for each photo there is room for. */
+async function choose(page: Page, by: string, file = photo()) { const chooser = page.waitForEvent('filechooser'); await active(page, by).first().click(); await (await chooser).setFiles(file); }
 const state = (page: Page, words: string) => expect(active(page, 'photo-state')).toHaveText(words);
 const again = async (page: Page, person: Person) => { await room('auth/login', 1); await press(page, 'sign-out'); await details(page, person, 'sign-in'); };
 /** The next answers of a route, changed as they pass. */
@@ -548,24 +549,147 @@ test('each step waits, says what went wrong and goes on: with a list that did no
   await choose(page, 'add-photo'); await told(page, WORDS.did_not_finish); await state(page, WORDS.not_finished);
   await press(page, 'continue'); await told(page, WORDS.did_not_finish);
   // Glow's check says no: that answer cannot be had from the run's own worker, so it is put into two readings.
-  const media = '**/api/v1/media', completion = '**/api/v1/profile/completion', waits = { on: true };
-  await change(page, media, data => { if (waits.on) for (const item of data.items as Record<string, unknown>[]) if (item.state !== 'removal_pending') Object.assign(item, { state: 'rejected', approved_delivery_ref: null }); });
-  await change(page, completion, data => { if (waits.on) Object.assign(data, { visibility: 'incomplete', missing: ['photo'] }); });
+  const media = '**/api/v1/media', completion = '**/api/v1/profile/completion', refused = async () => {
+    await change(page, media, data => { for (const item of data.items as Record<string, unknown>[]) if (item.state !== 'removal_pending') Object.assign(item, { state: 'rejected', approved_delivery_ref: null }); });
+    await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['photo'] }); });
+  };
+  await refused();
   await press(page, 'photo-again'); await state(page, WORDS.not_approved); await told(page, WORDS.was_not_approved);
   await expect(active(page, 'remove-photo')).toBeVisible(); await expect(active(page, 'another-photo')).toBeVisible();
-  await again(page, person); await stands(page, 'photo'); await expect(active(page, 'about-the-photo')).toHaveText(WORDS.was_not_approved);
   // While it is checked the page waits, says when nobody answers, and asks again when the person does.
-  waits.on = false; await page.unroute(media); await page.unroute(completion);
+  await page.unroute(media); await page.unroute(completion);
   await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['photo'] }); });
   await change(page, media, data => { for (const item of data.items as Record<string, unknown>[]) if (item.state === 'approved') Object.assign(item, { state: 'review_pending', approved_delivery_ref: null }); });
-  await again(page, person); await expect(screen(page, 'waiting')).toBeVisible(); await expect(active(page, 'check-photo')).toContainText(WORDS.being_checked); await expect(active(page, 'check-chart')).toContainText(WORDS.done);
+  await choose(page, 'another-photo'); await state(page, WORDS.being_checked); await press(page, 'continue'); await expect(screen(page, 'waiting')).toBeVisible(); await expect(active(page, 'check-photo')).toContainText(WORDS.being_checked); await expect(active(page, 'check-chart')).toContainText(WORDS.done);
   await page.route(completion, lose); await press(page, 'check-now'); await told(page, OWN.cannot_reach); await page.unroute(completion);
   await change(page, completion, data => { data.visibility = 'restricted'; }); await press(page, 'check-now');
   await expect(screen(page, 'closed')).toBeVisible(); await expect(screen(page, 'closed')).toContainText(OWN.closed_text);
   // The page that waited has gone, and so have its questions: it would have asked after 2 seconds, and again 4 later.
   let asked = 0; page.on('request', request => { if (request.url().endsWith('profile/completion')) asked += 1; });
   await page.waitForTimeout(6_500); expect(asked, 'nothing is asked by itself').toBe(0);
-  await page.unroute(completion); await page.unroute(media); await again(page, person); await expect(screen(page, 'own')).toBeVisible();
+  // After a sign-in a photo that was not approved stands at the member's own page, which says who sees the profile because of it, and leads to the photos.
+  await page.unroute(completion); await page.unroute(media); await refused(); await again(page, person); await expect(screen(page, 'own')).toBeVisible();
+  await expect(active(page, 'missing')).toHaveText(`${WORDS.not_shown} ${WORDS.photo_refused}`); await expect(active(page, 'who-sees')).toHaveCount(0);
+  await press(page, 'put-right'); await expect(screen(page, 'photos')).toBeVisible(); await state(page, WORDS.not_approved); await expect(active(page, 'remove-photo')).toBeVisible();
+  await page.unroute(completion); await page.unroute(media); await press(page, 'back'); await again(page, person); await expect(screen(page, 'own')).toBeVisible(); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown);
+});
+
+// -- Looking after it (AC2's brief, AC2-C's checks) ------------------------------------------
+
+/** The member whose page the next cases look after, and what each case leaves of them for the one after it. */
+let owner: Person;
+/** A page that hangs from the member's own: it has read what it shows, its title has the focus, an arrow leads back, and it names no category. */
+async function hangs(page: Page, name: string) {
+  await expect(screen(page, name)).toBeVisible(); await expect(active(page, 'page-loading')).toHaveCount(0);
+  await expect(page.getByRole('heading').filter({ visible: true }).first()).toBeFocused(); await expect(active(page, 'back')).toBeVisible(); await expect(active(page, 'step')).toHaveCount(0);
+  const words = (await screen(page, name).innerText()).toLowerCase().split(/[^a-z]+/); expect(CATEGORIES.filter(category => words.includes(category)), name).toEqual([]);
+}
+/** The row opens its page; what is done there goes out with the page's own button, and the page before it stands again. */
+async function look(page: Page, row: string, name: string, does: () => Promise<void> = async () => {}) { await press(page, `row-${row}`); await hangs(page, name); await does(); }
+const saves = async (page: Page, before: string) => { await press(page, 'save'); await expect(screen(page, before)).toBeVisible(); await expect(active(page, 'said')).toHaveCount(0); };
+const row = (page: Page, name: string, words: string) => expect(active(page, `row-${name}`)).toContainText(words);
+/** Whether a field holds just that, with none of it in what a failure prints. */
+const holds = async (page: Page, id: string, value: string) => expect(await active(page, id).inputValue() === value, id).toBe(true);
+const shows = async (page: Page, id: string, value: string) => expect((await active(page, id).innerText()).includes(value), id).toBe(true);
+/** A save at this address is refused before the server hears of it. */
+const refuses = (page: Page, address: string) => page.route(address, route => route.fulfill({ status: 409, headers: { 'x-correlation-id': 'made-up' }, contentType: 'application/json', body: JSON.stringify({ contract_version: 'gapp-api-v1', request_id: '38aef6e6-7ff3-44b0-b690-5b0d9cb660c7', code: 'state_conflict', retryable: false }) }));
+const home = (page: Page) => expect(screen(page, 'own')).toBeVisible();
+
+test('the page that comes once offers the rest; then each thing of the member\'s page is changed there, by one command of its own, and is read back after a new sign-in', async ({ page }) => {
+  test.setTimeout(240_000);
+  const sent = commands(page), answers = answersOf(), other = newAnswers(), time = sayTime(other.local_time); record('time', time);
+  owner = await signUp(page); await confirm(page, owner);
+  for (const name of PATH.slice(0, -1)) { await stands(page, name); if (name === 'private-questions') await press(page, 'skip'); else await FILL[name]!(page, answers, ROMANCE); }
+  await stands(page, 'photo'); await choose(page, 'add-photo'); await expect(active(page, 'photo')).toBeVisible(); await press(page, 'continue'); await expect(screen(page, 'ready')).toBeVisible({ timeout: 40_000 });
+  await expect(screen(page, 'ready')).toContainText(WORDS.ready_text); await expect(active(page, /^offer-/)).toHaveCount(4); sent.length = 0;
+  await page.setViewportSize({ width: 320, height: 568 }); await expect.poll(() => faults(page, true), 'at 320 points').toEqual([]); await scaleText(page, 2); await expect.poll(() => faults(page, false), 'at 320 points with text at 200%').toEqual([]); await scaleText(page, 0.5); await page.setViewportSize({ width: 390, height: 844 });
+  await press(page, 'offer-0'); await hangs(page, 'words'); await type(page, 'summary', other.summary); await saves(page, 'ready'); await expect(active(page, 'offer-0')).toContainText(WORDS.added);
+  // From here the private page has the way back and nothing to skip.
+  await press(page, 'offer-3'); await expect(screen(page, 'private-questions')).toBeVisible(); await expect(active(page, 'agree')).toBeVisible(); await expect(active(page, 'skip')).toHaveCount(0); await expect(active(page, 'step')).toHaveCount(0); await press(page, 'back');
+  await expect(screen(page, 'ready')).toBeVisible(); await press(page, 'to-your-page'); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown); expect(sent.splice(0)).toEqual(['profile']);
+
+  await look(page, 'profile', 'profile'); await row(page, 'field-gender', `Woman. ${OWN.is_not_shown}`); await row(page, 'field-orientation', WORDS.not_answered); await row(page, 'birth', WORDS.never_shown);
+  await look(page, 'name', 'name', async () => { await type(page, 'name', other.display_name); await saves(page, 'profile'); });
+  await look(page, 'field-gender', 'field-gender', async () => { await expect(active(page, 'last-change')).toHaveCount(0); await press(page, 'gender-man'); await type(page, 'own-words', other.own_words); await press(page, 'shows'); await expect(active(page, 'shows')).toContainText(WORDS.show_on); await saves(page, 'profile'); });
+  await look(page, 'field-looking-for', 'field-looking-for', async () => { await press(page, 'kind-friendship'); await press(page, 'finer-long-term'); await expect(active(page, `kind-${ROMANCE}`)).toContainText(WORDS.comes_first); await saves(page, 'profile'); });
+  expect(sent.splice(0)).toEqual(['profile', 'gender', 'looking_for']);
+  // The two private fields open with their consent first. It goes out by itself, and only once the box is ticked.
+  await look(page, 'field-orientation', 'private-consent', async () => { await press(page, 'save'); await told(page, WORDS.consent_missing); expect(sent).toEqual([]); await press(page, 'agree'); await press(page, 'save'); });
+  await hangs(page, 'field-orientation'); expect(sent).toEqual(['sensitive_consent']); await press(page, 'orientation-queer'); await saves(page, 'profile');
+  await look(page, 'field-relationship-status', 'field-relationship-status', async () => { await press(page, 'relationship_status-single'); await press(page, 'shows'); await saves(page, 'profile'); });
+  await press(page, 'row-area'); await expect(screen(page, 'area')).toBeVisible(); await type(page, 'search', 'Portland'); await active(page, `area-${findAreas('Portland')[0]!.id}`).click(); await press(page, 'continue'); await expect(screen(page, 'profile')).toBeVisible();
+  await press(page, 'row-birth'); await expect(screen(page, 'birth')).toBeVisible(); await expect(active(page, 'step')).toHaveCount(0); await type(page, 'time', time); await press(page, 'continue'); await expect(active(page, 'check')).toBeVisible(); await press(page, 'save-birth'); await expect(screen(page, 'profile')).toBeVisible();
+  expect(sent.splice(0)).toEqual(['sensitive_consent', 'orientation', 'relationship_status', 'area', 'birth_input']);
+  // Each page of whom they want to see says that it works both ways, and saves its own set alone. The server's own answer shows the other three.
+  let held = {} as Record<string, readonly string[]>; page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('profile/preferences')) held = Object.fromEntries((request.postDataJSON() as { selections: { dimension: string; accepted_option_ids: string[] }[] }).selections.map(({ dimension, accepted_option_ids }) => [dimension, accepted_option_ids])); });
+  const own = [ROMANCE, 'friendship', 'long-term']; await press(page, 'back'); await home(page); await look(page, 'preferences', 'preferences'); await expect(active(page, 'row-see-distance')).toHaveCount(0);
+  await look(page, 'see-gender', 'see-gender', async () => { await expect(active(page, 'both-ways')).toHaveText(WORDS.both_ways); await press(page, 'accepts-man'); await saves(page, 'preferences'); }); expect(held).toEqual({ gender: ['man'], orientation: ['all'], looking_for: own, relationship_status: ['all'] });
+  await look(page, 'see-orientation', 'see-orientation', async () => { await expect(active(page, 'both-ways')).toHaveText(WORDS.both_ways); await press(page, 'accepts-queer'); await press(page, 'accepts-gay'); await saves(page, 'preferences'); });
+  await look(page, 'see-relationship-status', 'see-relationship-status', async () => { await expect(active(page, 'both-ways')).toHaveText(WORDS.both_ways); await press(page, 'accepts-single'); await saves(page, 'preferences'); }); expect(held).toEqual({ gender: ['man'], orientation: ['queer', 'gay'], looking_for: own, relationship_status: ['single'] });
+  await look(page, 'see-looking-for', 'see-looking-for', async () => { await expect(active(page, 'both-ways')).toHaveText(WORDS.both_ways); await expect(active(page, 'goes-together')).toBeVisible(); await press(page, 'accepts-long-term'); await saves(page, 'preferences'); });
+  await look(page, 'see-ages', 'see-ages', async () => { await expect(active(page, 'both-ways')).toBeVisible(); await type(page, 'age-from', '30'); await type(page, 'age-to', '45'); await saves(page, 'preferences'); });
+  expect(sent.splice(0)).toEqual(['preferences', 'preferences', 'preferences', 'preferences', 'filters']);
+  await press(page, 'back'); await home(page); await look(page, 'photos', 'photos', async () => { await expect(active(page, 'photo')).toHaveCount(1); await choose(page, 'add-photo'); await expect(active(page, 'photo')).toHaveCount(2); await expect(active(page, 'add-photo').first()).toBeEnabled(); }); expect(sent.splice(0)).toEqual(['request_upload', 'upload']); await press(page, 'back');
+
+  // All of it is there after a new sign-in, and to look at it saves nothing.
+  await again(page, owner); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown, { timeout: 40_000 });
+  await look(page, 'profile', 'profile'); await shows(page, 'row-name', other.display_name); await shows(page, 'row-words', other.summary); await row(page, 'field-gender', `Man. ${OWN.is_shown}`); await row(page, 'field-orientation', `Queer. ${OWN.is_not_shown}`); await row(page, 'field-relationship-status', `Single. ${OWN.is_shown}`); await row(page, 'field-looking-for', OWN.always_shown); await row(page, 'area', findAreas('Portland')[0]!.name.replace(' Metro Area', ''));
+  await look(page, 'name', 'name', () => holds(page, 'name', other.display_name)); await press(page, 'back'); await look(page, 'words', 'words', () => holds(page, 'summary', other.summary)); await press(page, 'back');
+  await look(page, 'field-gender', 'field-gender', async () => { await expect(active(page, 'gender-man')).toBeChecked(); await holds(page, 'own-words', other.own_words); await expect(active(page, 'shows')).toBeChecked(); }); await press(page, 'back');
+  await look(page, 'field-looking-for', 'field-looking-for', async () => { for (const id of [`kind-${ROMANCE}`, 'kind-friendship', 'finer-long-term']) await expect(active(page, id)).toBeChecked(); await expect(active(page, `kind-${ROMANCE}`)).toContainText(WORDS.comes_first); }); await press(page, 'back');
+  await press(page, 'row-birth'); await expect(active(page, 'corrections')).toHaveText(OWN.details_closed); for (const value of [time, answers.place]) await shows(page, 'screen-birth', value); await press(page, 'back'); await press(page, 'back');
+  await look(page, 'preferences', 'preferences'); for (const [name, words] of [['see-gender', 'Man'], ['see-ages', '30'], ['see-orientation', 'Gay'], ['see-relationship-status', 'Single'], ['see-looking-for', 'Friendship']] as const) await row(page, name, words);
+  await press(page, 'back'); await look(page, 'photos', 'photos', () => expect(active(page, 'photo')).toHaveCount(2)); await press(page, 'back'); await home(page); expect(sent).toEqual([]);
+});
+
+test('before the last change of an answer the page says so, and after it when the next one is possible, by the server\'s date; a refusal shows the server\'s new number, and own words and the switch can still be saved', async ({ page }) => {
+  const sent = commands(page), limits = '**/api/v1/profile/change-limits', until = /^You can change this again from [A-Z][a-z]+ \d{1,2}, \d{4}, \d{1,2}:\d\d [AP]M\.$/;
+  await start(page, 'sign-in'); await room('auth/login', 1); await details(page, owner, 'sign-in'); await home(page); await look(page, 'profile', 'profile');
+  await look(page, 'field-gender', 'field-gender', async () => { await expect(active(page, 'last-change')).toHaveText(WORDS.last_change); await press(page, 'gender-non-binary'); await saves(page, 'profile'); });
+  // The app is told of one change that is left, where the server has none: its refusal brings the server's own number.
+  await page.route(limits, async route => { const response = await route.fetch(), body = await response.json() as { data: Record<string, unknown> }; body.data.gender = { changes_left: 1, next_change_at: null }; await route.fulfill({ response, body: JSON.stringify(body) }); }); await press(page, 'back'); await again(page, owner); await home(page); await look(page, 'profile', 'profile');
+  await look(page, 'field-gender', 'field-gender', async () => { await expect(active(page, 'last-change')).toBeVisible(); await press(page, 'gender-woman'); await page.unroute(limits); await press(page, 'save'); await told(page, OWN.no_change_now); await expect(active(page, 'again-from')).toHaveText(until); await expect(active(page, 'answer')).toHaveText(/Non-binary$/); await expect(active(page, 'gender-woman')).toHaveCount(0); });
+  await press(page, 'shows'); await saves(page, 'profile'); await row(page, 'field-gender', `Non-binary. ${OWN.is_not_shown}`); expect(sent).toEqual(['gender', 'gender', 'gender']);
+});
+
+test('both consents are taken back and given again: what each removes is said first, nobody is told that others see the profile without the first, and once it is given again the profile shows with nothing left to press', async ({ page }) => {
+  test.setTimeout(120_000);
+  const sent = commands(page); await start(page, 'sign-in'); await room('auth/login', 1); await details(page, owner, 'sign-in'); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown);
+  // The one for the two private fields, from one of them.
+  await look(page, 'profile', 'profile'); await look(page, 'field-orientation', 'field-orientation'); await press(page, 'take-back'); await expect(active(page, 'take-back-sheet')).toContainText(WORDS.withdraw_private); await press(page, 'keep-consent'); await expect(active(page, 'take-back-sheet')).toHaveCount(0); expect(sent).toEqual([]);
+  await press(page, 'take-back'); await press(page, 'take-back-now'); await expect(screen(page, 'profile')).toBeVisible(); await told(page, WORDS.private_gone); for (const name of ['field-orientation', 'field-relationship-status']) await row(page, name, WORDS.not_answered);
+  await press(page, 'back'); await look(page, 'preferences', 'preferences'); for (const name of ['see-orientation', 'see-relationship-status']) await row(page, name, WORDS.everyone); await row(page, 'see-gender', 'Man'); await press(page, 'back');
+  // The onboarding consent, which the profile needs.
+  await look(page, 'your-consent', 'your-consent'); await expect(active(page, 'consent-given')).toHaveText(OWN.consent_given); await press(page, 'take-back'); for (const words of [WORDS.stops_showing, WORDS.deletes_nothing, WORDS.again_shows]) await expect(active(page, 'take-back-sheet')).toContainText(words);
+  // Its answer is lost: neither the one nor the other is said until the server was asked.
+  await page.route('**/api/v1/profile/completion', route => route.abort('connectionfailed')); await press(page, 'take-back-now'); await home(page); await expect(active(page, 'unsure')).toBeVisible(); await expect(active(page, 'who-sees')).toHaveCount(0); await page.unroute('**/api/v1/profile/completion'); await press(page, 'check-again');
+  await expect(active(page, 'missing')).toHaveText(WORDS.took_back); expect(sent.splice(0)).toEqual(['sensitive_consent', 'consent']);
+  // A new sign-in opens the same page, and no step.
+  await again(page, owner); await home(page); await expect(active(page, 'missing')).toHaveText(WORDS.took_back);
+  await press(page, 'put-right'); await hangs(page, 'your-consent'); await press(page, 'save-consent'); await told(page, WORDS.consent_missing); await press(page, 'agree'); await press(page, 'save-consent'); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown); await expect(active(page, 'missing')).toHaveCount(0);
+  // The other one goes out by itself, for whom they see, with no answer of their own.
+  await look(page, 'preferences', 'preferences'); await press(page, 'row-see-orientation'); await hangs(page, 'private-consent'); await press(page, 'agree'); await press(page, 'save'); await hangs(page, 'see-orientation'); await press(page, 'accepts-queer'); await saves(page, 'preferences'); await row(page, 'see-orientation', 'Queer');
+  expect(sent.splice(0)).toEqual(['consent', 'sensitive_consent', 'preferences']); await press(page, 'back'); await again(page, owner); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown);
+  await look(page, 'profile', 'profile'); await row(page, 'field-orientation', WORDS.not_answered); await look(page, 'field-orientation', 'field-orientation'); await expect(active(page, 'orientation-none')).toBeChecked(); await press(page, 'back'); await press(page, 'back'); await home(page); expect(sent).toEqual([]);
+});
+
+test('a pause that was refused never says that the profile is hidden, and one whose answer was lost says neither; a pause that was saved is there after a new sign-in, and is resumed; the only photo that shows goes only after its sheet', async ({ page }) => {
+  test.setTimeout(120_000);
+  const sent = commands(page), visibility = '**/api/v1/profile/visibility'; await start(page, 'sign-in'); await room('auth/login', 1); await details(page, owner, 'sign-in'); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown);
+  const pause = async () => { await press(page, 'pause'); await expect(active(page, 'pause-sheet')).toContainText(WORDS.pause_text); await press(page, 'pause-now'); };
+  await refuses(page, visibility); await pause(); await told(page, WORDS.pause_failed); await expect(screen(page, 'own')).not.toContainText(WORDS.paused); await expect(active(page, 'pause')).toBeEnabled(); await page.unroute(visibility);
+  // It took effect, and neither its answer nor any reading after it came.
+  await page.route('**/api/v1/profile/completion', route => route.abort('connectionfailed')); await page.route(visibility, async route => { await route.fetch(); await route.abort('connectionfailed'); }); await pause();
+  await expect(active(page, 'unsure')).toHaveText(WORDS.pause_unknown); await expect(active(page, 'who-sees')).toHaveCount(0); await expect(screen(page, 'own')).not.toContainText(WORDS.shown);
+  await page.unroute(visibility); await page.unroute('**/api/v1/profile/completion'); await press(page, 'check-again'); await expect(active(page, 'who-sees')).toHaveText(WORDS.paused);
+  await again(page, owner); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.paused); await expect(active(page, 'pause')).toHaveCount(0); await press(page, 'resume'); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown);
+  expect(sent.splice(0)).toEqual(['visibility', 'visibility', 'visibility']);
+  await look(page, 'photos', 'photos'); await expect(active(page, 'photo')).toHaveCount(2); await expect(active(page, 'photo-state')).toHaveText([WORDS.on_profile, WORDS.on_profile], { timeout: 40_000 }); await active(page, 'remove-photo').first().click(); await expect(active(page, 'photo')).toHaveCount(1);
+  await press(page, 'remove-photo'); await expect(active(page, 'remove-sheet')).toContainText(WORDS.remove_only_text); await press(page, 'keep-photo'); await expect(active(page, 'photo')).toHaveCount(1); await press(page, 'remove-photo'); await press(page, 'remove-now'); await expect(active(page, 'photo')).toHaveCount(0);
+  await press(page, 'back'); await expect(active(page, 'missing')).toHaveText(`${WORDS.not_shown} ${WORDS.needs_photo}`); await again(page, owner); await home(page); await press(page, 'put-right'); await hangs(page, 'photos'); await choose(page, 'add-photo');
+  // While it goes up nothing on the page moves.
+  await expect(active(page, 'photo')).toHaveCount(1); await expect(active(page, 'add-photo').first()).toBeEnabled(); await press(page, 'back');
+  await expect(active(page, 'who-sees')).toHaveText(WORDS.shown, { timeout: 40_000 }); expect(sent).toEqual(['remove', 'remove', 'request_upload', 'upload']);
 });
 
 // -- Check 14 ------------------------------------------------------------------------------
@@ -728,16 +852,41 @@ test('at 320 points, with text and its letter spacing at 200%, each page of the 
   await page.unroute(birth); await change(page, birth, data => { data.resolution = 'ambiguous'; }); await press(page, 'check-now'); await holds('birth'); await says('birth', WORDS.nothing_changed);
   await page.unroute(birth); await page.unroute('**/api/v1/media'); await page.unroute(completion);
   await change(page, completion, data => { Object.assign(data, { visibility: 'restricted' }); }); await again(page, person); await holds('closed'); await page.unroute(completion);
-  // Whoever can give no date any more meets step 1 with no field.
+  // Whoever can give no date any more, and has never had a photo, meets step 1 with no field. With sign-up over the member's own page says it.
+  const none = '**/api/v1/media'; await change(page, none, data => { Object.assign(data, { items: [], version: 1 }); });
   await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['adult_check'] }); }); await change(page, '**/api/v1/eligibility/adult', data => { Object.assign(data, { state: 'unknown', birth_date: null }); }); await change(page, '**/api/v1/profile/change-limits', data => { data.birth_date = { corrections_left: 0 }; });
   await again(page, person); await holds('no-date');
+  await page.unroute(none); await again(page, person); await expect(active(page, 'missing')).toContainText(WORDS.age_over); await holds('own');
   for (const route of [completion, '**/api/v1/eligibility/adult', '**/api/v1/profile/change-limits']) await page.unroute(route);
   await page.route(completion, lose); await again(page, person); await holds('not-read'); await page.unroute(completion, lose);
   await again(page, person); await holds('own');
-  expect(seen).toHaveLength(40);
+  expect(seen).toHaveLength(41);
+});
+
+test('at 320 points, with text and its letter spacing at 200%, the member\'s own page and each page and sheet that hangs from it holds, in its main state and with what a press of its button says', async ({ page }) => {
+  test.setTimeout(150_000);
+  await start(page, 'sign-in'); await room('auth/login', 1); await details(page, owner, 'sign-in'); await home(page); await expect(active(page, 'who-sees')).toHaveText(WORDS.shown); await page.evaluate(() => document.fonts.ready); await page.setViewportSize({ width: 320, height: 568 });
+  const seen: string[] = [];
+  const fits = async (what: string) => { await expect.poll(() => faults(page, true), what).toEqual([]); await scaleText(page, 2); await expect.poll(() => faults(page, false), `${what} at 200%`).toEqual([]); await scaleText(page, 0.5); seen.push(what); };
+  const sheet = async (id: string, close: string) => { await expect(active(page, id)).toBeVisible(); await expect(active(page, id).getByRole('heading')).toBeFocused(); await fits(id); await press(page, close); await expect(active(page, id)).toHaveCount(0); };
+  const wrong = async (name: string, words: string) => { await press(page, 'save'); await expect(page.getByRole('alert')).toContainText(words); await expect(page.getByRole('alert')).toBeFocused(); await fits(`${name}: ${words}`); }, holdsUp = (name: string) => look(page, name, name, () => fits(name)), back = () => press(page, 'back');
+  await fits('own'); await press(page, 'pause'); await sheet('pause-sheet', 'keep-showing');
+  await holdsUp('profile'); await holdsUp('name'); await type(page, 'name', ''); await wrong('name', OWN.name_missing); await back(); await holdsUp('words'); await type(page, 'summary', 'Made up. '.repeat(60)); await wrong('words', OWN.words_long); await back();
+  await holdsUp('field-gender'); await back(); await holdsUp('field-looking-for'); await press(page, 'kind-friendship'); await press(page, `kind-${ROMANCE}`); await wrong('field-looking-for', WORDS.keep_one); await back();
+  await holdsUp('field-orientation'); await type(page, 'own-words', 'made up '.repeat(6)); await wrong('field-orientation', OWN.own_words_long); await press(page, 'take-back'); await sheet('take-back-sheet', 'keep-consent'); await back(); await holdsUp('field-relationship-status'); await back(); await back();
+  await holdsUp('preferences'); for (const name of ['see-gender', 'see-orientation', 'see-relationship-status', 'see-looking-for']) { await holdsUp(name); await back(); }
+  await holdsUp('see-gender'); await press(page, 'accepts-man'); await wrong('see-gender', OWN.nobody_chosen); await back(); await holdsUp('see-ages'); await type(page, 'age-from', '60'); await wrong('see-ages', OWN.ages_wrong); await back(); await back();
+  await holdsUp('your-consent'); await press(page, 'take-back'); await sheet('take-back-sheet', 'keep-consent'); await back(); await look(page, 'help', 'help', () => fits('help')); await back(); await look(page, 'photos', 'photos', () => fits('photos')); await press(page, 'remove-photo'); await sheet('remove-sheet', 'keep-photo'); await back(); await home(page);
+  // What Glow holds now is put into its answers: several things are missing, the consent has gone, and an answer can be changed no more for now.
+  const completion = '**/api/v1/profile/completion', consents = '**/api/v1/consent', limits = '**/api/v1/profile/change-limits', turn = async () => { await again(page, owner); await home(page); };
+  await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['photo', 'consent'] }); }); await turn(); await expect(active(page, 'missing')).toBeVisible(); await fits('own, several things are missing'); await page.unroute(completion);
+  await change(page, consents, data => { data.state = 'withdrawn'; });
+  await change(page, limits, data => { for (const name of ['gender', 'orientation', 'relationship_status']) data[name] = { changes_left: 0, next_change_at: '2027-01-26T10:00:00Z' }; }); await turn(); await look(page, 'your-consent', 'your-consent', () => fits('your-consent, to be given')); await press(page, 'save-consent'); await expect(page.getByRole('alert')).toBeFocused(); await fits('your-consent, with no tick'); await back();
+  await look(page, 'profile', 'profile'); await look(page, 'field-gender', 'field-gender', () => fits('field-gender, with no change left')); await back(); await page.unroute(consents); await back(); await turn(); await look(page, 'profile', 'profile'); await look(page, 'field-orientation', 'field-orientation', () => fits('field-orientation, with no change left')); await press(page, 'take-back'); await sheet('take-back-sheet', 'keep-consent');
+  await page.unroute(limits); await back(); await back(); await home(page); expect(seen).toHaveLength(34);
 });
 
 test('the run\'s own ledger holds a value of each kind that was typed or given here, so that the scans have looked for each', () => {
   const { held } = scan(readFileSync(LEDGER, 'utf8'), []);
-  expect((['token', 'password', 'code', 'address', 'date', 'time', 'place', 'name', 'area', 'reference'] as const).filter(kind => held[kind] === 0)).toEqual([]);
+  expect((['token', 'password', 'code', 'address', 'date', 'time', 'place', 'name', 'area', 'reference', 'text', 'words'] as const).filter(kind => held[kind] === 0)).toEqual([]);
 });

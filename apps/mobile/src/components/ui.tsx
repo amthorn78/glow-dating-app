@@ -53,13 +53,15 @@ export function StatusText({ kind, style, ...props }: ComponentProps<typeof Text
     <Text {...props} style={[kind === 'error' ? styles.error : styles.body, style, styles.flex]} /></View>;
 }
 
-export function ScreenTitle({ children, small = false }: { children: string; small?: boolean }) {
+/** The brand's two smaller sizes of a page's title: a word that would not fit across a small phone at large text gets one in which it does. */
+export type TitleSize = 'title' | 'heading';
+export function ScreenTitle({ children, size }: { children: string; size?: TitleSize }) {
   const ref = useRef<HostInstance>(null);
   useFocusEffect(useCallback(() => {
     const frame = requestAnimationFrame(() => focusText(ref.current));
     return () => cancelAnimationFrame(frame);
   }, []));
-  return <Text ref={ref} style={small ? styles.sheetTitle : styles.title} accessibilityRole="header" accessible>{children}</Text>;
+  return <Text ref={ref} style={size === 'title' ? styles.sheetTitle : size === 'heading' ? styles.subtitle : styles.title} accessibilityRole="header" accessible>{children}</Text>;
 }
 
 export function Feedback({ error, message, busy }: { error: string | null; message: string | null; busy: boolean }) {

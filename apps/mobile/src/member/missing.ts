@@ -78,7 +78,8 @@ export function ownPage({ where, held, way, untold }: Pick<SeenState, 'where' | 
   const doing = way.pressing ? way.doing : undefined, unsure = way.doubt === 'pause' ? { kind: 'error', text: WORDS.pause_unknown } as const : way.doubt === 'consent' ? { kind: 'error', text: WORDS.consent_unknown } as const : { kind: 'information', text: OWN.unsaid } as const;
   // Nobody has answered what came of a change: neither the one nor the other until somebody does (PA-3; OC-6; D3).
   if (untold && doing) return { ...NONE, line: { icon: 'clock', text: doing === 'pause' || doing === 'resume' ? WORDS.pause_asked : WORDS.consent_asked } };
-  if (untold || (!where && way.doubt)) return { ...NONE, unsure };
+  // So it is where a change was saved and who sees the profile could not be read after it: the page was there before, and "Nothing changed" would be false.
+  if (untold || (!where && (way.doubt || way.home))) return { ...NONE, unsure };
   if (!where) return { ...NONE, loaded: false };
   const found = whatIsMissing(where, held), paused = where.visibility === 'paused', shows = where.shown === 'shown',
     // A resume was refused for a photo alone: the line of that press stands in the notice's place, for as long as nothing else is so (PA-4).

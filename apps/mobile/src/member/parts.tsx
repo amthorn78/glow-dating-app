@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
 import { NOT_KEPT } from '../account/copy';
 import { Pressable, Text, TextInput } from '../components/primitives';
-import { Button, focusText, Page, ScreenTitle, StatusText, styles } from '../components/ui';
+import { Button, focusText, Page, ScreenTitle, StatusText, styles, type TitleSize } from '../components/ui';
 import { Icon, Logo, type IconName } from '../components/vectors';
 import { theme } from '../theme/tokens';
 import { OWN, WORDS } from './copy';
@@ -108,7 +108,7 @@ export type Frame = Readonly<{ kept: boolean; signOut: () => void }>;
  * The frame of every page of a signed-in person: the logo, the step, the title, and its buttons at the bottom of the
  * screen. "Sign out" is always there, last and quiet, and works also while something is being saved.
  */
-export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, below, buttons, signOutFirst = false, wide = false, small = false, onBack, bare = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; /** The page opened from the member's own page: an arrow back takes the place of the logo and of the step, and "Sign out" is on that page. */ onBack?: () => void; /** A smaller title, for one with a word that would not fit at large text. */ small?: boolean; /** The page has its own buttons, "Sign out" among them. */ bare?: boolean; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; /** Under what scrolls, always in view. */ below?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
+export function MemberPage({ name, step, title, lines = [], frame, said = null, aside, below, buttons, signOutFirst = false, wide = false, size, onBack, bare = false, children }: PropsWithChildren<{ name: string; step?: number; title: string; /** The page opened from the member's own page: an arrow back takes the place of the logo and of the step, and "Sign out" is on that page. */ onBack?: () => void; /** A smaller title, for one with a word that would not fit at large text. */ size?: TitleSize; /** The page has its own buttons, "Sign out" among them. */ bare?: boolean; lines?: readonly string[]; frame: Frame; said?: Heard; aside?: ReactNode; /** Under what scrolls, always in view. */ below?: ReactNode; buttons?: ReactNode; /** Signing out is the thing to do here. */ signOutFirst?: boolean; /** The title has a word that is wider than the column at large text. */ wide?: boolean }>) {
   return <Page testID={`screen-${name}`} below={below} footer={<>
     <Notice said={said} />
     {signOutFirst && <Button label={WORDS.sign_out} onPress={frame.signOut} testID="sign-out" />}
@@ -117,7 +117,7 @@ export function MemberPage({ name, step, title, lines = [], frame, said = null, 
     {!signOutFirst && !onBack && !bare && <Go label={WORDS.sign_out} onward={false} onPress={frame.signOut} testID="sign-out" />}
   </>}>
     {onBack ? <Pressable accessibilityRole="button" accessibilityLabel={WORDS.back} onPress={onBack} testID="back" style={({ pressed }) => [own.arrow, pressed && styles.pressed]}><Icon name="back" tone="primary" /></Pressable> : <View style={styles.headerRow}><Logo />{step !== undefined && <Text style={styles.small} testID="step">{WORDS.step(step)}</Text>}</View>}
-    <View style={styles.group}><View style={wide && own.wide}><ScreenTitle small={small}>{title}</ScreenTitle></View>{lines.map(line => <Text key={line} style={styles.body}>{line}</Text>)}</View>
+    <View style={styles.group}><View style={wide && own.wide}><ScreenTitle size={size}>{title}</ScreenTitle></View>{lines.map(line => <Text key={line} style={styles.body}>{line}</Text>)}</View>
     {!frame.kept && <Standing testID="account-not-kept">{NOT_KEPT}</Standing>}
     {children}
   </Page>;

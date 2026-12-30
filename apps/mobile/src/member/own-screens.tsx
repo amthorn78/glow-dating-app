@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType, type PropsWithChildren } from 
 import { StyleSheet, View } from 'react-native';
 import { shownName } from '../areas/names';
 import { Text } from '../components/primitives';
-import { Button, Checkbox, Choice, Sheet, Switch, styles } from '../components/ui';
+import { Button, Checkbox, Choice, Sheet, Switch, styles, type TitleSize } from '../components/ui';
 import { theme } from '../theme/tokens';
 import { OWN, WORDS } from './copy';
 import { ALL, privateConsentHolds, type Field } from './held';
@@ -52,9 +52,9 @@ export function TakeBack({ open, member, seen, lines, onTake, children }: PropsW
 }
 
 /** One page that hangs from the member's own, in each of its states. Its button stands in a bar that is always in view, with what was said of the last press above it. */
-function OwnPart({ member, seen, frame, page, title, small, lines, spots = [], label, onGo, sheet, children }: PropsWithChildren<Props & { page: PageName; title: string; small?: boolean; lines?: readonly string[]; spots?: readonly Spot[]; label?: string; onGo?: (member: Member) => Promise<void>; /** What was said is on the sheet that is open. */ sheet?: boolean }>) {
+function OwnPart({ member, seen, frame, page, title, size, lines, spots = [], label, onGo, sheet, children }: PropsWithChildren<Props & { page: PageName; title: string; size?: TitleSize; lines?: readonly string[]; spots?: readonly Spot[]; label?: string; onGo?: (member: Member) => Promise<void>; /** What was said is on the sheet that is open. */ sheet?: boolean }>) {
   const read = useRead(member, page), { held, way, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, busy = way.pressing, again = () => void press.askAgain(member), said = sheet || (ready && way.said?.at && spots.includes(way.said.at)) ? null : way.said;
-  return <MemberPage name={page.replaceAll('_', '-')} title={title} small={small} lines={ready ? lines : []} frame={frame} onBack={() => { press.back(member); }} below={ready && onGo ? <View style={styles.group}><Notice said={said} /><Button label={label ?? WORDS.save_answer} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressOn(member, page, onGo)} testID="save" /></View> : undefined}>
+  return <MemberPage name={page.replaceAll('_', '-')} title={title} size={size} lines={ready ? lines : []} frame={frame} onBack={() => { press.back(member); }} below={ready && onGo ? <View style={styles.group}><Notice said={said} /><Button label={label ?? WORDS.save_answer} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressOn(member, page, onGo)} testID="save" /></View> : undefined}>
     {!ready ? <NotYet failed={read && lacking} busy={busy} onAgain={again} /> : <>
       {!onGo && <Notice said={said} />}
       {children}
@@ -76,12 +76,12 @@ const WordsPage = (props: Props) => <OwnPart {...props} page="words" title={OWN.
 </OwnPart>;
 
 const FIELD = {
-  gender: { title: WORDS.gender_title, label: WORDS.save_gender, held: WORDS.your_gender, small: false }, orientation: { title: WORDS.orientation_title, label: WORDS.save_answer, held: WORDS.orientation, small: true }, relationship_status: { title: OWN.status_title, label: WORDS.save_answer, held: WORDS.relationship_status, small: true },
+  gender: { title: WORDS.gender_title, label: WORDS.save_gender, held: WORDS.your_gender, size: 'title' }, orientation: { title: WORDS.orientation_title, label: WORDS.save_answer, held: WORDS.orientation, size: 'heading' }, relationship_status: { title: OWN.status_title, label: WORDS.save_answer, held: WORDS.relationship_status, size: 'heading' },
 } as const;
 /** Gender, sexual orientation or relationship status: the answer, own words where the server takes them, and the switch with what each position means (FD-1 to FD-4). */
 function FieldPage({ field, ...props }: Props & { field: Limited }) {
-  const { member, seen } = props, { held, way } = seen, { catalog, fields, limits } = held, { title, label, held: name, small } = FIELD[field], { values, words, shows, until, last, again } = own.chosenField(seen, field), hidden = field !== 'gender', busy = way.pressing, sheet = way.sheet === 'withdraw_private';
-  return <OwnPart {...props} page={`field_${field}`} title={title} small={small} spots={['words']} label={label} onGo={own.pressField} sheet={sheet}>
+  const { member, seen } = props, { held, way } = seen, { catalog, fields, limits } = held, { title, label, held: name, size: titled } = FIELD[field], { values, words, shows, until, last, again } = own.chosenField(seen, field), hidden = field !== 'gender', busy = way.pressing, sheet = way.sheet === 'withdraw_private';
+  return <OwnPart {...props} page={`field_${field}`} title={title} size={titled} spots={['words']} label={label} onGo={own.pressField} sheet={sheet}>
     {fields?.[field].choose_again && <Standing>{OWN.choose_again}</Standing>}
     {until === null && last && <Standing testID="last-change">{WORDS.last_change}</Standing>}
     {!limits && <Standing testID="changes-unknown">{OWN.changes_unknown}</Standing>}
@@ -112,7 +112,7 @@ function KindsPage(props: Props) {
 
 function PrivateConsentPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { sensitive, catalog } = held, given = privateConsentHolds(held), stands = sensitive?.state === 'accepted', sheet = way.sheet === 'withdraw_private', ticked = press.agreedPrivately(seen);
-  return <OwnPart {...props} page="private_consent" title={press.newPrivateText(seen) && !given ? WORDS.consent_changed_title : WORDS.consent_yours} lines={[OWN.private_consent_text]} label={WORDS.save_consent} onGo={own.pressGivePrivate} sheet={sheet}>
+  return <OwnPart {...props} page="private_consent" title={press.newPrivateText(seen) && !given ? WORDS.consent_changed_title : WORDS.consent_yours} size="title" lines={[OWN.private_consent_text]} label={WORDS.save_consent} onGo={own.pressGivePrivate} sheet={sheet}>
     {catalog && <ConsentText>{catalog.consents.sensitive_profile.text}</ConsentText>}
     {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Checkbox text={WORDS.agree} checked={ticked} edged disabled={way.pressing} onPress={() => press.tickPrivate(member)} testID="agree" />}
     {emptied(seen, 'agreed_private') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}
@@ -129,7 +129,7 @@ const PreferencesPage = (props: Props) => <OwnPart {...props} page="preferences"
 /** Whom the member wants to see by one field. Each carries OD-64's notice, and saves that one set alone. */
 function SetPage({ field, ...props }: Props & { field: Field }) {
   const { member, seen } = props, { held: { catalog }, way } = seen, chosen = own.chosenSet(seen, field), off = catalog?.[field].narrowable === false, busy = way.pressing;
-  return <OwnPart {...props} page={`see_${field}`} title={OWN.by[field]} small={field === 'orientation' || field === 'relationship_status'} lines={[WORDS.whom_text]} spots={['genders']} label={WORDS.save_choices} onGo={own.pressSet}>
+  return <OwnPart {...props} page={`see_${field}`} title={OWN.by[field]} size={field === 'gender' ? 'title' : field === 'looking_for' ? undefined : 'heading'} lines={[WORDS.whom_text]} spots={['genders']} label={WORDS.save_choices} onGo={own.pressSet}>
     {own.onlyEveryone(seen, field) && <Standing testID="only-everyone">{OWN.only_everyone}</Standing>}
     <Group said={at(way.said, 'genders')}>{[{ id: ALL, label: WORDS.everyone }, ...(off ? [] : catalog?.[field].values ?? [])].map(({ id, label }) => <Checkbox key={id} text={label} checked={chosen.includes(id)} edged disabled={busy || off} onPress={() => own.chooseSet(member, id)} testID={`accepts-${id}`} />)}</Group>
     <Standing testID="both-ways">{WORDS.both_ways}</Standing>

@@ -370,7 +370,7 @@ const HelpPage = ({ member, frame }: Props) => <MemberPage name="help" title={BE
 function YourConsentPage({ member, seen, frame }: Props) {
   const read = useRead(member, 'your_consent'), { held, way } = seen, { consent, catalog } = held, stands = consent?.state === 'accepted', given = press.consentHeld(held), text = catalog?.consents.onboarding.text, lacking = press.lacks('your_consent', held), busy = way.pressing;
   const fresh = stands && !!catalog && !given, open = !lacking && !!text && !given, ready = read && !lacking, sheet = way.sheet === 'withdraw', again = () => void press.askAgain(member);
-  return <MemberPage name="your-consent" title={fresh ? WORDS.consent_changed_title : WORDS.consent_yours} lines={ready && text ? [given ? WORDS.consent_yours_text : WORDS.consent_changed_text] : []} frame={frame} onBack={() => { press.back(member); }}
+  return <MemberPage name="your-consent" title={fresh ? WORDS.consent_changed_title : WORDS.consent_yours} size="title" lines={ready && text ? [given ? WORDS.consent_yours_text : WORDS.consent_changed_text] : []} frame={frame} onBack={() => { press.back(member); }}
     below={ready && open ? <View style={styles.group}><Notice said={sheet ? null : way.said} />{emptied(seen, 'agreed') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}<Button label={WORDS.save_consent} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressGive(member)} testID="save-consent" /></View> : undefined}>
     {!ready && <NotYet failed={read && lacking} busy={busy} onAgain={again} />}
     {ready && text && <ConsentText>{text}</ConsentText>}
