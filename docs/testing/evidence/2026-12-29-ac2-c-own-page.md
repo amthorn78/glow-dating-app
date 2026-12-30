@@ -534,3 +534,108 @@ App Manager 20 read C1's difference, `216e3086` to `25b84d8f`: every file outsid
 **Not tried by the manager:** the journey on the real server, beyond CI's jobs; a phone, and with it an open keyboard over that bar; a screen reader; the pictures. Of the section above it did not check again: the counts of the first table and of the walks on `211109f1`, and the session's own 57 reversals.
 
 **Next:** DM-145, on the session's decisions and on a small correction, C2: the bar, the switch, the number of changes on the private consent's own page (Found, 5), a line for a photo that did not finish (Found, 6), the two tests, and `stuck`. Then one full exact-head review of C1 and C2 together, by somebody new. Found 2 to 4 are carried. **DM-145 is answered** ([the report](../../continuity/dev-manager/reviews/2026-12-30-dm-145-ac2-c-c1-and-c2.md)): C1 holds; the bar gets another form than the manager's, since that hid what Glow holds now (AM20-06); and Found 2, the distance's title, goes into C2.
+
+## C2 (30 December 2026)
+
+One session of Nathan's corrected the bar, the switch and the small points that DM-145 left, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/3575b2a8b5eda4c0fb644c1578c09ab1f99cf760/docs/ephemeral/2026-12-30-ac2-c-c2-prompt.md), revision 1, at `3575b2a8b5eda4c0fb644c1578c09ab1f99cf760`. Every point is built. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/loving-edison-gdxkw9`, `6402ee27b737c07d723581a7d6d967be7a003961`: `ec274727` Part 1, `a8d769b2` Part 2, `3a335b03` Part 3, `6402ee27` Part 4. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`, and the proxy's and the CA's. No value was read. Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size:** 25 lines more and 17 fewer in `src/` outside tests and what serves them; the walks, 8 and 4.
+
+### Each case, before and now
+
+| | On `25b84d8f` | Now | In |
+|---|---|---|---|
+| **The rule:** each button of such a bar lies wholly in the window | Found nothing before; with it, the two states below | None, in 40 states | `faults`, `browser.spec.ts` |
+| 320 points, 200%: **the longest line** (all eight choices of what people look for) | The button from 1,409 to 1,477 of 568; the line's end out of reach | In the window; the end can be scrolled to | The same |
+| 320 points, 200%: **the emptied box,** with no press | The button from 559 to 627 of 568 | In the window | The same |
+| 390 by 844, 200%, a short text: what Glow holds is in view, nothing scrolled | So | So. With the line held to two fifths of the window it fails | The same |
+| **`stuck`** at 725000799, 735001851, 812100783; **`details`** at 812100697 | Each rings | None rings | `walks.ts` |
+| **The switch turned off** with nothing to show, at both private fields, with 2, 1 and no change left | "There is nothing to show yet. …", at each press | Saved by the first press; the switch alone goes out; the number stays | `offered.test.ts` |
+| The same, beside an answer that has left the list; with a new text of the private consent | An answer is asked for; its page comes first | As it was. After the new text the switch is saved | The same |
+| **The private consent's sheet,** on its own page, after another phone's last change | Nothing said | The line with the day. Unread, the page opens and says that Glow cannot tell | The same |
+| **A photo that did not finish,** alone; a later one that was refused | "It needs an approved photo."; its own line | The new line, beside a pause too; its own line | `missing.test.ts` |
+| **"Distance."** at 320 points, 200% | Two lines, broken inside the word | One, 257 wide in 272 | By hand, below |
+| A set that may no longer be narrowed; a consent that cannot tell by doubt alone | So, with no test | A test each | `meanwhile.test.ts` |
+
+**On the real server,** once: the switch turned off alone is taken, with two changes left and with one, and neither number moves. **A sweep of that save** on the stand-in, against eight changes of another phone at 19 distances of the reading: 429 presses, nothing written over unsaid, nobody stuck.
+
+### The bar, measured
+
+In a browser, on the web build and the stand-in, with every size of text doubled, also of what comes later. "Arrow": with the page scrolled to its top. The last column is with room taken at the page's foot, as a keyboard takes it (216 points at 320, 336 at 390).
+
+| Window; line | `25b84d8f`: button, arrow, page keeps | Now | What Glow holds, lines in view before and now | Now, with a keyboard's room |
+|---|---|---|---|---|
+| 320 by 568: short, long, longest, emptied box | Out, out, 0 | In, in, 142 | 2 of 5, 2 of 19, 2 of 33; none | In, in, 88 |
+| 390 by 844: short | In, in, 205 | In, in, 211 | 5 of 5; 5 of 5 | In, in, 127 |
+| 390 by 844: long; longest | Out, out, 0 | In, in, 211 | 15 of 15, 18 of 31; 8 of 15, 8 of 31 | In, in, 127 |
+| 390 by 844: emptied box | In, in, 355 | In, in, 355 | | In, in, 127 |
+| 568 by 320: all four | Out, out, 0 | In, in, 80 | 1 of 1, 4 of 7, 4 of 15; none | Not tried |
+
+**At 100%,** by the same script: the boxes of the line, the button, the arrow and the bar in 52 states, thirteen of nine pages in four windows upright, on both. **51 are the same to the hundredth of a point. One is not:** the longest line at 320 by 568. Its bar was 473 points high, more than three quarters of the page, and is 426 now. The button and the arrow stand where they stood, and its last line has to be scrolled to. That is D17's measure; DM-145 had not tried that line.
+
+**"Distance."** was looked at on the stand-in, with a second choice of distance in its catalog, in pictures and by its box, at 100% and at 200%.
+
+### The walks
+
+On the code head, with the mended measure, on seeds that nobody had used:
+
+| Seeds | Kind | Presses | What rang |
+|---|---|---|---|
+| 910000000 to 910001999, 911000000 to 911001999 | A second phone, and Glow's lists | 81,295 | `alike` twice, 910000462 and 911001423 |
+| 920000000 to 920000999 | One phone | 17,979 | None |
+| 930000000 to 930000999 | Somebody else signs in | 15,731 | None |
+
+**Both are the carried `alike`,** by their whole trails: at step 5 the other phone gives the very same details, and the page stops once for them, with a line that is true. Both ring on `25b84d8f` too.
+
+**The mended measure still finds what it found:** on `211109f1`, seeds 61000000 to 61002499, all 23 rings of C1's measure, at the same seeds. `details` rings 41 times in 900 walks without the look at step 5, by either measure; `stuck` five times in 300 where nothing can be saved with no change left.
+
+### What this session decided by itself
+
+1. **What a person does about `stuck`:** the walk turns the switch back, and does not go back.
+2. **The longest line** is the one of all eight choices, by the server's own list; the member's own answers can make the same one. Other sets that were ended on the page could add to it, but no launch setting has a set stand in the way.
+3. **The journey puts the other phone's change into the server's answers,** with a refusal for the older version, as its other cases do.
+
+None of these is seen by a member. **Earlier tests changed:** the number of states, 37 to 40, and `walks.ts`, both on the prompt's list. No other assertion.
+
+**The new line for the brand,** on the member's own page, where a photo that did not finish is the only thing missing: "It needs an approved photo, and your last one did not finish."
+
+### What the sections above say, and no longer holds
+
+| Above | What holds |
+|---|---|
+| C1, "decided by itself", 8, and M6: the switch alone is refused in both directions | Only turned on |
+| C1: the sheet on the private consent's own page goes by the number as last read; "The pages": that page reads consent and catalog | It reads the number too |
+| C1, Found 1, 2, 5 and 6 | Built. 3 and 4 are carried |
+| The other titles are the brand's size, "Distance." among them | "Distance." has the next one |
+
+### Reversals
+
+Each in a copy; the browser's with the member's own cases, each copy with its own server and database.
+
+| Taken away | What fails |
+|---|---|
+| The bar's height | Both states at 320 points: "out of the window, from 559 to 627 of 568: save-consent", "from 1409 to 1477 of 568: save"; the line's end |
+| `flexShrink` on `below`; the same on what is in it | Four states each: "from 551 to 619", "from 701 to 769", "from 551 to 603 of 568: save" |
+| What was said, outside the part that scrolls; the emptied box, outside it | Three states, "from 551 to 619 of 568: save-consent"; one, "from 689 to 757 of 568: save-consent" |
+| The line held to two fifths of the window | The state at 390 points alone: "what Glow holds", expected true, received false |
+| The switch turned off, refused as before; turned on, not refused | 1 test; 3 tests |
+| `limits` on that page; the fields beside it | 1; 1 |
+| The photo's line; its place behind a later refusal | 1; 2 |
+| `onlyEveryone` as touched; the doubt in `cannotTell` | 1, `'man'` for `'all'`; 1, `false` for `true` |
+| Each of the two mended alarms | The four seeds ring, as in the first table |
+
+### Every check, and the run of record
+
+The trusted classifier of `main`: `"full": true`. The diff since the prompt's commit: 14 files with this record's 15th, all owned. `npm ci --ignore-scripts`, types and lint: clean. Unit tests: 1,926, up from 1,918, none fails or is skipped. `scan.test.ts` 5; `check:expo` up to date; both exports in `server` mode, bundles 3. With another browser revision than the pinned one: the journey 33 of 33 and 21 of 21, its scans clean; `test:rendered` 116 of 116.
+
+[Run 52792586994](https://github.com/amthorn78/glow-dating-app/actions/runs/52792586994), attempt 1, on `6402ee27b737c07d723581a7d6d967be7a003961`: **fourteen of fourteen jobs, "Application checks passed".** Mobile checks 10:47 (1,926 unit tests, 116 rendered). **App journey checks 8:22** of its 30 minutes (5, 3, 33 and 21), after 8:30 in C1's run and 9:37 in AC2-C's. The runs of `ec274727` and `3a335b03` were cancelled by the pushes after them.
+
+### Limits and open questions
+
+- **The environment:** the install, the last full check, the exports, the servers, the journeys and the pushes ran in an environment that began empty. `gh`, Docker, some reading Git commands, and the types, lint, tests, walks and measuring scripts on the way ran in the session's own shell. No value was read or printed. The local databases were throwaways from the pinned image, on loopback, with generated values. They are removed.
+- **Four of the browser's reversals ran twice.** The first time their pages came from another copy, by a cache that the copies shared. The results above are of the second time, with a cache for each and the bundle looked at.
+- **Not tried:** a phone, so the keyboard is imitated, and that a press goes through with one open is read in the code; a screen reader; the switch turned off with no change left, on the real server.
+- **Found, and not built:** a photo that another phone is sending at that moment is one that did not finish, by the server's word for it. The new line then says so until it has arrived, as the list's row did already.
+- **For P09.2's list, as DM-145 has it:** at 320 points and on its side, what Glow holds is below the cut as the line comes; so is part of a long text at 390.
