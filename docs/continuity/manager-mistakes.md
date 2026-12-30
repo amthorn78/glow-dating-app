@@ -423,8 +423,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-19 | 29 Dec 2026 | execution | The same sync wrote new "PR metrics" into the row of the review of C8 and C9 in the uses table, without reading what stood there, so the size of the reviewed change was lost. Breaks PF02-R09, a repeat | The manager, on reading the rows beside it. The old text was put back from the session's transcript, and Git gives the same figures |
 | AM20-01 | 29 Dec 2026 | completeness | AC2-C's prompt lists eight earlier tests that move by Part 3's rule, where the member's own page opens. The manager had tried that rule in a narrower form than the prompt's own sentence, which left out whoever's first photo never arrived. With the sentence as it is written, one test more moves (`press.test.ts`, "a first photo that did not finish …"). Breaks PF02-R25, a repeat | The manager, in verifying AC2-C: the session had met that test, kept it, and built an exception to D3 for it, which it named. The Dev Manager settles which of the two holds (M5 of the verification) |
 | AM20-02 | 30 Dec 2026 | completeness | The verification of AC2-C lists what it did not try, and leaves out a reading that ends between a press and its save on the new pages. Its own sweeps had each answer lost, refused or unread, and another person at each request, and no change of another phone's. Three of the review's five blocking findings come by such a moment. Breaks PF02-R54, a repeat: a check that finds nothing also says what it does not show | The exact-head review of AC2-C (F1, F2, F3) |
+| AM20-03 | 30 Dec 2026 | accuracy | Told Nathan, the Dev Manager and AC2-C's record that one case of the review's F1, the age range, is on `main` too, at step 4 of sign-up. The manager's trial had called the press by itself, before the page had read the ages; the page's own button reads them first, and sends nothing. The record also gave run 52651299686 as fourteen of fourteen jobs, where two ran and twelve were skipped. Breaks PF02-R54, which gains a sentence, and PF02-R57, a repeat | The Dev Manager (DM-144, CE2) |
 
 ## App Manager 20
+
+### AM20-03 — A fault of a trial, told as one that people meet (accuracy)
+
+- **What happened:** the manager looked for the review's F1 on `main` as well, and met the ages' case at step 4 of sign-up in 16 of 20 orders. It wrote so in AC2-C's record and in DM-144, and told Nathan that the same fault is in finished code. The trial had called the press directly, before the page had read the ages. The page shows no field before that, and its button then reads and sends nothing. In the same record the manager gave its own run of a Markdown commit as "fourteen of fourteen", without reading its jobs: two had run, and twelve were skipped.
+- **Caught by:** the Dev Manager (DM-144, CE2), who tried 100 distances in 24 forms by the page's own button, and read the run job by job.
+- **Effect:** Nathan was told of a fault in finished code that is not there. No code and no decision rests on it: the scope of C1 waited for this read, and step 4 stays out of it.
+- **Correction:** the record's two passages, in the Dev Manager's words. Nathan is told in the next message, first.
+- **Prevention:** PF02-R54, whose rule and check gain a sentence: a fault that a trial finds is met once more as a person would meet it, by the page's own button, after the page has read what it shows. The sweeps for C1 press by the page's own button. PF02-R57 stands for the run.
 
 ### AM20-02 — A list of what was not tried, with a gap in it (completeness)
 

@@ -252,7 +252,8 @@ App Manager 20 read AC2-C's difference at its code head, `211109f1`: each file o
 | Tried, on a copy of the code head | What came out |
 |---|---|
 | Types, lint, the unit tests | Clean; 1,758 |
-| The run of record, 52649561051, from its own logs, and the record's run, 52651299686 | First attempt, fourteen of fourteen, each. Every count above |
+| The run of record, 52649561051, from its own logs | First attempt, fourteen of fourteen. Every count above |
+| The record's run, 52651299686 | First attempt, passed: the change scope and the gate alone. The other twelve jobs were skipped, since only Markdown came after the code head |
 | **The words:** each of the 132 entries of `WORDS` that are new or changed, by script against the brand's files at `8dbd2aa` | Each stands there. The 26 new lines of `OWN` that do not are in "Lines and choices for the brand" |
 | **Sixteen of the new presses, with eight kinds of answer that is lost, refused or never comes,** and the readings after it working or failing | No page denies what took effect, and nobody is stuck |
 | **Another person signs in, or this one signs out,** at each request of those presses: 154 orders | Nothing of the first reached the second |
@@ -297,7 +298,7 @@ One session of Nathan's read `211109f1` in his Codex environment, by [its prompt
 | Finding | What it is | Tried by the manager |
 |---|---|---|
 | **M7, blocking** | As above | As above |
-| **F1, blocking.** A newer choice in the preferences is written over unsaid | A gender set that Glow retired is to go back to everyone, from another set's page; another phone has chosen a valid one meanwhile, and the app has read it. The save puts everyone in its place. The same for the set of the gender page itself, beside another set that is ended there. And whoever changes the youngest age alone writes over a newer oldest age | **So.** With the reading at 40 distances around the press: 20, 16 and 16 times. **The ages' case is on `main` too,** at step 4 of sign-up, 16 of 20 times |
+| **F1, blocking.** A newer choice in the preferences is written over unsaid | A gender set that Glow retired is to go back to everyone, from another set's page; another phone has chosen a valid one meanwhile, and the app has read it. The save puts everyone in its place. The same for the set of the gender page itself, beside another set that is ended there. And whoever changes the youngest age alone writes over a newer oldest age | **So.** With the reading at 40 distances around the press: 20, 16 and 16 times. **The ages' case is not on `main`.** At step 4 of sign-up, where it was met 16 of 20 times, it comes only if a press is called before the page has read the ages. The page's own button reads them first, and sends nothing (DM-144, CE2) |
 | **F2, blocking.** The only photo that shows can go without its sheet | A photo is still being checked as "Remove photo" is pressed, and shows by the time that its removal goes out; or two show, and another phone removes the other one at that moment | **So,** both; the first 8 of 40 times |
 | **F3, blocking.** Taking back the private consent acts on a newer one | The sheet is open; the consent is given to a new text on another phone, and the app reads that. The press takes back the newer one and says that it is done. The onboarding consent stops there and names it | **So** |
 | **F4, blocking.** "You have agreed to this." where the consent is taken back | The answer to a withdrawal is lost, and nothing can be read. The member's own page says that it cannot tell. The page of the consent, opened again, goes by the older consent that the app still holds | **So** |
@@ -320,4 +321,6 @@ One session of Nathan's read `211109f1` in his Codex environment, by [its prompt
 
 **What the manager's verification had not tried:** a reading that ends between a press and its save, on the new pages. The walks do it, and their measure passes this over (F1). The verification did not say so (AM20-02).
 
-**Next:** the Dev Manager's read (DM-144): how far the correction goes, and four of its forms. Then C1, in one session, and its own exact-head review.
+**The Dev Manager's read (DM-144, 30 December 2026):** C1's scope and its forms are settled, with one finding more that blocks. On the page of one of the three fields, a save can go out with the switch turned on, after the page said "Off. Others do not see this answer." at the press, since another phone turned it on meanwhile (CE4). Two passages above are corrected in its words (CE2, AM20-03).
+
+**Next:** C1, in one session, and its own exact-head review.

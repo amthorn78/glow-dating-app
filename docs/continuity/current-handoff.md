@@ -1,4 +1,4 @@
-# Current handoff — App Manager 20 (30 December 2026; DM-144 is with Nathan)
+# Current handoff — App Manager 20 (30 December 2026; C1's prompt is next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 20** (`session_01Q789u2mfwbywhfnRn1LoeN`; OD-120). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 19 has ended.
-- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CE.
+- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CF.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions only read GitHub.
 - **`main`** is at `e74d376` (PR80: AC2-B, the pages of sign-up); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -19,18 +19,17 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 20 | Dev Manager 10, by Nathan | [DM-144](../ephemeral/2026-12-30-dm-144-ac2-c-review.md): C1's scope and forms; PF01 1.27 | Ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). The brand has answered (`8dbd2aa`; the brief's D17). **Now: AC2-C,** the member's own page: built, verified (M1 to M8) and merged into this branch ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); code head `211109f`. **Reviewed:** changes requested, five findings block (the record's last section). **Then:** DM-144's answer, C1 in one session, its verification and exact-head review, the merge. After it M12's brief, then AC3's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). The brand has answered (`8dbd2aa`; the brief's D17). **Now: AC2-C,** the member's own page: built, verified (M1 to M8) and merged into this branch ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); code head `211109f`. **Reviewed:** changes requested, five findings block (the record's last section). **DM-144 is answered** ([the report](dev-manager/reviews/2026-12-30-dm-144-ac2-c-review-and-c1.md)). **Next:** C1's prompt, then C1 in one session, its verification and exact-head review, the merge on CE12's terms. After it M12's brief, then AC3's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
-2. **Manager records:** PF02 is at revision 1.10; R54's two new sentences are in DM-144. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.
+2. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.
 
 **Carried follow-ups:** [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs (30 December 2026)
 
 - **Open PRs:** one, a draft, from this branch: AC2-C.
-- **Remote branches, eight:** `main` (`e74d376`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`6ae4d82`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C, in this branch); and two that are not merged: `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, which nothing needs any more.
+- **Remote branches, eight:** `main` (`e74d376`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`ed287de`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C, in this branch); and two that are not merged: `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, which nothing needs any more.
