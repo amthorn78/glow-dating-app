@@ -296,6 +296,11 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - the stand-in takes birth details after a new onboarding text, and the server refuses them (N7);
   - three tests more: the age state is read as the person's question; another change whose reading fails while an unsure one waits; a sent command that stays after `changed` (N8).
 
+## Carried to the next change to sign-up's pages (AC2-C C1's trial, 30 December 2026)
+
+- **Step 4, a set that stands in the way for two reasons,** such as a retired value and a new text of the private consent, has two rows with one key (`standInTheWay` in `apps/mobile/src/member/press.ts`). AC2-C C1 gives the page of a set one row, by its first reason (DM-144, CE3), and leaves step 4 as it is, since step 4 is no part of it (CE2).
+- **One walk leads somebody through step 5 once more** (`walks.ts`, one phone, seed 310002745, `again`): their birth details were saved, they had typed another date at "Change the date" without a press, and a new consent text came. It is so on `211109f1`. Whether it is a fault, or the measure's, is to be settled.
+
 ## Carried to the next change to the app's sessions (`src/account/sessions.ts`; DM-137, 27 December 2026)
 
 - **A token refresh saves its own entry, and can make two that say `open`** ([AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), point B): if that entry's write was refused before, it goes out as `open` while an older one is still unread. The worst effect is one more sign-in. `overlap.test.ts` shows it with `SEED=41 ONLY=218`. The form needs a design: a save that waits for the unread entries, or one that a load gives its turn.

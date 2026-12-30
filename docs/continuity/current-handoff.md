@@ -1,4 +1,4 @@
-# Current handoff — App Manager 20 (30 December 2026; C1's prompt is next)
+# Current handoff — App Manager 20 (30 December 2026; AC2-C's correction C1 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,11 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
+| App Manager 20 | C1's session, by Nathan | Its report ([prompt](../ephemeral/2026-12-30-ac2-c-c1-prompt.md)) | Look for its branch; ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). The brand has answered (`8dbd2aa`; the brief's D17). **Now: AC2-C,** the member's own page: built, verified (M1 to M8) and merged into this branch ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); code head `211109f`. **Reviewed:** changes requested, five findings block (the record's last section). **DM-144 is answered** ([the report](dev-manager/reviews/2026-12-30-dm-144-ac2-c-review-and-c1.md)). **Next:** C1's prompt, then C1 in one session, its verification and exact-head review, the merge on CE12's terms. After it M12's brief, then AC3's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). The brand has answered (`8dbd2aa`; the brief's D17). **Now: AC2-C,** the member's own page: built, verified (M1 to M8) and merged into this branch ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); code head `211109f`. **Reviewed:** changes requested, five findings block (the record's last section). **DM-144 is answered** ([the report](dev-manager/reviews/2026-12-30-dm-144-ac2-c-review-and-c1.md)). **Now:** C1, in one session. **Then:** its verification and exact-head review, the merge on CE12's terms. After it M12's brief, then AC3's. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.
 

@@ -323,4 +323,4 @@ One session of Nathan's read `211109f1` in his Codex environment, by [its prompt
 
 **The Dev Manager's read (DM-144, 30 December 2026):** C1's scope and its forms are settled, with one finding more that blocks. On the page of one of the three fields, a save can go out with the switch turned on, after the page said "Off. Others do not see this answer." at the press, since another phone turned it on meanwhile (CE4). Two passages above are corrected in its words (CE2, AM20-03).
 
-**Next:** C1, in one session, and its own exact-head review.
+**Next:** C1, in one session ([its prompt](../../ephemeral/2026-12-30-ac2-c-c1-prompt.md)), and its own exact-head review. The manager built nearly all of it on a copy first. Five earlier unit tests move, two more than DM-144 lists, by its own new lines ([the trial](../../ephemeral/2026-12-30-ac2-c-c1-trial.md)).
