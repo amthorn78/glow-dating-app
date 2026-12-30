@@ -15,7 +15,7 @@ import type { PageMember as Member, SeenState } from './member';
 import { ownPage } from './missing';
 import { offers } from './own';
 import { Answers, OWN_PAGES, TakeBack, useRead } from './own-screens';
-import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, Line, MemberPage, Notice, NotLoaded, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
+import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, InBar, Line, MemberPage, Notice, NotLoaded, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
 import { askedPrivately, before, emptied, inside, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
@@ -371,7 +371,7 @@ function YourConsentPage({ member, seen, frame }: Props) {
   const read = useRead(member, 'your_consent'), { held, way } = seen, { consent, catalog } = held, stands = consent?.state === 'accepted', given = press.consentHeld(held), text = catalog?.consents.onboarding.text, lacking = press.lacks('your_consent', held), busy = way.pressing;
   const fresh = stands && !!catalog && !given, open = !lacking && !!text && !given, ready = read && !lacking, sheet = way.sheet === 'withdraw', again = () => void press.askAgain(member);
   return <MemberPage name="your-consent" title={fresh ? WORDS.consent_changed_title : WORDS.consent_yours} size="title" lines={ready && text ? [given ? WORDS.consent_yours_text : WORDS.consent_changed_text] : []} frame={frame} onBack={() => { press.back(member); }}
-    below={ready && open ? <View style={styles.group}><Notice said={sheet ? null : way.said} />{emptied(seen, 'agreed') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}<Button label={WORDS.save_consent} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressGive(member)} testID="save-consent" /></View> : undefined}>
+    below={ready && open ? <InBar said={sheet ? null : way.said} button={<Button label={WORDS.save_consent} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressGive(member)} testID="save-consent" />}>{emptied(seen, 'agreed') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}</InBar> : undefined}>
     {!ready && <NotYet failed={read && lacking} busy={busy} onAgain={again} />}
     {ready && text && <ConsentText>{text}</ConsentText>}
     {ready && stands && !text && <View style={styles.group} testID="text-not-loaded"><NotLoaded busy={busy}>{OWN.text_not_loaded}</NotLoaded><Button label={WORDS.try_again} secondary waiting={busy ? WORDS.checking : undefined} onPress={again} testID="ask-again" /></View>}

@@ -9,7 +9,7 @@ import { Icon, LightField, Logo, Tick } from './vectors';
 
 const { color, type, space, radius, size, border, opacity } = theme;
 
-/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. `below` stands under what scrolls, and so is always in view. */
+/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. `below` stands under what scrolls, in a bar that is always in view: it takes at most three quarters of the room that the page has, which an open keyboard makes less, and a part of it that can shrink gives way (AC2's brief, D17). */
 export function Page({ children, footer, below, testID }: PropsWithChildren<{ footer?: ReactNode; below?: ReactNode; testID?: string }>) {
   return <SafeAreaView style={styles.safe} testID={testID}><KeyboardAvoidingView style={styles.flex}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -234,9 +234,9 @@ export const styles = StyleSheet.create({
   group: { gap: space[3] },
   tall: { flexGrow: 1 },
   footer: { marginTop: 'auto', gap: space[3] },
-  // The page scrolls behind it: its own colour, and a line above it (interface standard, SU-9).
-  bar: { backgroundColor: color.bg.base, borderTopWidth: border.width, borderTopColor: color.line.subtle },
-  below: { paddingHorizontal: space[6], paddingVertical: space[3], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
+  // The page scrolls behind it: its own colour, and a line above it (interface standard, SU-9). The room is the page's, and not the window's (DM-145, CF4).
+  bar: { maxHeight: '75%', backgroundColor: color.bg.base, borderTopWidth: border.width, borderTopColor: color.line.subtle },
+  below: { flexShrink: 1, paddingHorizontal: space[6], paddingVertical: space[3], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
   shrinks: { flexShrink: 1 },
   waiting: { flexDirection: 'row', gap: space[2] },
   // The stronger edge takes its point from the padding, so that nothing moves as the choice does.

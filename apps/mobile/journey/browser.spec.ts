@@ -932,7 +932,7 @@ test('at 320 points, with text and its letter spacing at 200%, the member\'s own
   // At 200% its end can be scrolled to, over the button, as a finger does it.
   await scaleText(page, 2); await active(page, 'said').hover({ position: { x: 20, y: 20 } }); await page.mouse.wheel(0, 5_000); await expect.poll(() => heldInView(page, 2), 'the end of the longest line').toBe(true); await scaleText(page, 0.5); await still(); await back(); await back(); await home(page);
   // On a usual phone, with a short text, what Glow holds is in view as the line comes, with nothing scrolled.
-  await page.setViewportSize({ width: 390, height: 844 }); const { summary } = newAnswers(); await look(page, 'profile', 'profile'); await look(page, 'words', 'words'); await type(page, 'summary', 'Made up.');
+  await page.setViewportSize({ width: 390, height: 844 }); const summary = newAnswers().summary.slice(-10); await look(page, 'profile', 'profile'); await look(page, 'words', 'words'); await type(page, 'summary', 'Made up.');
   still = await elsewhere('', data => { data.summary = summary; }); await press(page, 'save'); await told(page, OWN.changed); await scaleText(page, 2); expect(await screen(page, 'words').evaluate(node => [...node.querySelectorAll('*')].filter(each => each.scrollTop > 0).length), 'nothing is scrolled').toBe(0);
   expect(await heldInView(page), 'what Glow holds').toBe(true); await scaleText(page, 0.5); await fits('words, with what Glow holds, at 390 points'); await still(); await back(); await back(); await home(page); expect(seen).toHaveLength(40);
 });

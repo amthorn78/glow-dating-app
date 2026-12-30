@@ -1,6 +1,6 @@
 import { useCallback, useRef, type PropsWithChildren, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
+import { ScrollView, StyleSheet, View, type HostInstance, type TextInputProps } from 'react-native';
 import { NOT_KEPT } from '../account/copy';
 import { Pressable, Text, TextInput } from '../components/primitives';
 import { Button, focusText, Page, ScreenTitle, StatusText, styles, type TitleSize } from '../components/ui';
@@ -125,6 +125,13 @@ export function MemberPage({ name, step, title, lines = [], frame, said = null, 
     {children}
   </Page>;
 }
+/** What stands in the bar under a page (`below`): its button, and above it all that is said there, in one part that scrolls by itself where it is longer than its room. So the button and the arrow back stay within reach at large text (D17). With nothing to say that part is not there. */
+export function InBar({ said, button, children }: PropsWithChildren<{ said: Heard; button: ReactNode }>) {
+  return <View style={[styles.group, styles.shrinks]}>
+    {(said || children) && <ScrollView keyboardShouldPersistTaps="handled" style={own.above} contentContainerStyle={styles.group} testID="above"><Notice said={said} />{children}</ScrollView>}
+    {button}
+  </View>;
+}
 /** "Back" beside the one thing to do (SU-3). While it saves, that one says so, and nothing else on the page can be pressed (SU-5). */
 export function Ways({ onBack, onGo, label = WORDS.go_on, busy = false, waiting = WORDS.saving, closed = false, testID = 'continue' }: { onBack?: (() => void) | null; onGo?: () => void; label?: string; busy?: boolean; waiting?: string; closed?: boolean; testID?: string }) {
   return <View style={own.ways}>
@@ -171,6 +178,7 @@ const own = StyleSheet.create({
   consent: { padding: space[5] },
   words: { ...type.body, color: color.text.primary },
   fact: { gap: space[1] },
+  above: { flexGrow: 0 },
   ways: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   back: { flexGrow: 1, flexBasis: size.touchMin * 2 },
   on: { flexGrow: 3, flexBasis: size.touchMin * 4 },

@@ -76,7 +76,7 @@ export const pressName = (member: Member) => press(member, (seen, by) => {
   if ([...name].length > 80) return wrong(OWN.name_long, 'name');
   return saves(member, seen, 'name', by, { change: name === profile?.display_name ? null : { do: 'profile', display_name: name }, thing: 'profile', met: held => held.profile?.display_name === name, holds: () => [member.getSeen().held.profile?.display_name ?? ''].filter(Boolean) });
 });
-/** What Glow holds of the words is named on one line, and only how it begins: the bar that has the line and the button does not scroll. */
+/** What Glow holds of the words is named on one line, and only how it begins: that stands above the button, whose bar has little room at large text. */
 export const pressWords = (member: Member) => press(member, (seen, by) => {
   const { profile } = seen.held, summary = chosenWords(seen).trim(), holds = () => { const now = member.getSeen().held.profile?.summary.replace(/\s+/g, ' ').trim() ?? '', short = [...now].slice(0, 80).join(''); return [now !== short ? `${short.trimEnd()}…` : short.replace(/[.\s]+$/, '') || OWN.holds_no_words]; };
   if ([...summary].length > 500) return wrong(OWN.words_long, 'summary');
