@@ -61,7 +61,7 @@ The [store, legal and safety requirements matrix](store-legal-safety-requirement
 
 ## Carried to M11 (why the concurrency run waits for locks on a slow machine; OD-21, DM-133)
 
-An item of its own, after M10 and before the next item that adds a command to the server (DM-134): by today's order P07.2, or AC3 if its brief takes a new command. M10 and AC2 add none. Stage 2, which brings the first server that people reach, is the last date for it and not the aim. PF01 places it at its next revision.
+An item of its own, after M10 and before the next item that adds a command to the server (DM-134): by today's order P07.2, or AC3 if its brief takes a new command. M10 and AC2 add none. Stage 2, which brings the first server that people reach, is the last date for it and not the aim. PF01 1.27 places it there, in §8's stage 1.
 
 - **What is known:** `storm.every_writer_at_once_and_no_deadlock` (the composed suite) met the time limit of a wait for an account's row, 4 seconds for a request, in the reviews of SV5 C2, SV2-L and SV2-S, each in Nathan's Codex environment, and never in CI or in the sessions' containers (DM-133, BT5). The answer is then a 503 that can be tried again; no deadlock was found.
 - **It starts by measuring,** in the environment where the failure shows, on `main` as it then is and on no other side: this case alone, five times, with one thing added to the proof's helper in a scratch copy. For each transaction that locks an account's row it notes the command, the lock's mode, how long it waited, how long it then held the row, how many statements it sent while it held it, and how that time divides: waiting for another row, in the database, and between two statements. The last is mostly the run's own weight, since this case has eight servers, eight clients and the worker in one process, which no deployed server has. For each wait over two seconds it follows the chain to its first holder.
@@ -499,6 +499,15 @@ Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exa
 ## Carried to P06.3 (notifications)
 
 - **From P09.3a's matrix** (DM-37 3.1): the brief rechecks AP-50, AP-51 and GP-51, all planned. **Done** on 8 November 2026: all three confirmed in the sources' own words ([recheck record](../testing/evidence/2026-11-08-p06-3-matrix-recheck.md)); the brief is [`p06-3-notifications.md`](p06-3-notifications.md).
+
+## Carried to M12 and P09.4 (security testing; OD-121)
+
+PF01 1.27 has the four parts and their rules (P09, "Security testing"). M12, the scans in CI, comes right after AC2. For M12's brief:
+
+- **What there is today:** one `npm audit` line in each phase's evidence (the CI policy, "Dependency drift"), and scans of the runs' own output for the values of that run. There is no static analysis, no look at the Python packages' advisories, and no search for secrets in the repository's history.
+- **The first run finds something:** 21 packages of the app's lockfile had a published advisory on 29 December 2026 ("Routed by M09", its line on P09, below). Each is mended or listed with its reason, and P09.2 keeps its look at what the app's own bundle reaches.
+- **What tools can and cannot do** (read on 30 December 2026; prices and terms are read again): GitHub's own code and secret scanning costs nothing while the repository is public, and needs a paid product once it is private. SonarQube's free edition does not follow input through Python code to where it does harm. Semgrep's free edition looks at one file at a time. ZAP is no longer an OWASP project. None of them finds a member who reaches another's data; P09.4a's list does.
+- **For P09.4c, when it is priced:** vendors' own pages name US$7,000 to US$35,000 for one phone platform, and US$18,000 to US$25,000 for both. They are no quotes, and not independent.
 
 ## Carried to P09 (security, native quality and release preparation)
 
