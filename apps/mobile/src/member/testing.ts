@@ -184,10 +184,14 @@ export class PlayGlow {
         account.profile = { kind: 'own_profile', profile_id: uuid(800), visibility: 'incomplete', ...profile, version: expected_version + 1, display_name: intent.display_name, summary: intent.summary };
         break;
       case 'profile_field': {
-        const { field, value_ids, own_words, shown } = intent, held = account.fields[field], { values: live } = offered[field];
+        const { field, value_ids, own_words, shown } = intent, held = account.fields[field], { values: live, pick_limit } = offered[field], optional = field === 'orientation' || field === 'relationship_status';
+        // By its own form: what the server refuses before it looks at anything (`contract.py`, `_profile_field_intent`; `profile_fields.py`, `text_ok`).
+        if (value_ids.length === 0 || new Set(value_ids).size !== value_ids.length || (own_words !== null && (field === 'looking_for' || field === 'relationship_status' || !own_words.trim() || [...own_words].length > 40)) || (field === 'looking_for' && !shown)) return refuse(400, 'invalid_request');
         if (expected_version !== (held?.version ?? 0)) return stale;
-        if (value_ids.some(value => value !== NOT_STATED && !live.some(({ id }) => id === value))) return refuse(400, 'invalid_request');
-        if ((field === 'orientation' || field === 'relationship_status') && !sensitiveHolds) return refuse(403, 'forbidden');
+        // "Not stated" stands alone, and only where a question can be left open; then the number of choices and the list, and for "looking for" a main answer, and beside each finer one its own (`profile_fields.py`, `own_value_refusal`, `answer_refusal`).
+        if (!(optional && value_ids.join() === NOT_STATED) && ((pick_limit !== null && value_ids.length > pick_limit) || value_ids.some(value => !live.some(({ id }) => id === value)))) return refuse(400, 'invalid_request');
+        if (field === 'looking_for') { const mains = offered.looking_for_answers.filter(({ id }) => (value_ids as readonly string[]).includes(id)); if (mains.length === 0 || value_ids.some(value => !mains.some(({ id, finer_ids }) => id === value || finer_ids.includes(value)))) return refuse(400, 'invalid_request'); }
+        if (optional && !sensitiveHolds) return refuse(403, 'forbidden');
         if (field !== 'looking_for' && held && held.value_ids.join() !== value_ids.join() && !this.#retired(account, field)) {
           const { changes_left } = account.limits[field];
           if (changes_left === 0) return refuse(429, 'rate_limited');
