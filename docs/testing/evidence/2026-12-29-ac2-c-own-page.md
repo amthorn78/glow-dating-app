@@ -665,3 +665,27 @@ App Manager 20 read C2's difference, `3575b2a8` to `6402ee27`, whole: 14 files, 
 **Not tried by the manager:** the journey on the real server, beyond CI's jobs; an open keyboard; a phone; a screen reader. Not checked again: the session's 52 states at 100%, its own reversals and its walks.
 
 **Next:** one full exact-head review of C1 and C2 together, by somebody new (CF9).
+
+## Exact-head review of C1 and C2 (30 December 2026)
+
+One new session of Nathan's read `6402ee27` against `211109f1`, by its prompt, `docs/ephemeral/2026-12-30-ac2-c-corrections-review-prompt.md`, revision 1, at `b7e0b93fcfa8d3cff2417f00d051c845f2e1bd89`. **Its verdict: changes requested. One finding blocks (R1), and three small ones are to be fixed with it (R2 to R4).** M1 to M8, F1 to F16, CE4 on the pages of the fields and C2's points are closed, but for F5 where the reading before a save fails (R2).
+
+**What it ran:** the start gate and the classification as expected; 1,926 unit tests, types and lint; the scan's five; both exports and the three checks on the bundles; both journeys on a throwaway PostgreSQL, 33 of 33 and 21 of 21, scans clean; the rendered suite, 116 of 116; 148,313 orders at step 5, no fault; 8,000 random walks, which met the carried `alike` twice; a sweep of its own over every page that saves, 68,576 presses, and 54,544 with the first answer lost, refused or unreadable; 37 reversals, of which 36 fail a test; and R1 on the real server, with two browser sessions of one made-up member.
+
+**The manager met R1 to R4 and P1 on a copy of the code head, each by the page's own presses.**
+
+| Finding | What it is | What the manager met |
+|---|---|---|
+| **R1, blocking.** The page says that an answer does not show, and it shows | **The two private questions:** the page always says "Your answers do not show on your profile.", and the save sends the answer alone, with the switch as Glow holds it. **Step 3's gender:** its line follows the switch, but the look before the save (`#each` in `member.ts`) compares only the answer | **So.** The first with no race at all, where own words alone were saved elsewhere with the switch on. The second wherever the switch is turned on elsewhere and comes to be read as the press runs. It is CE4's fault on two pages that CE4 did not name. In what is on `main` no page can turn a switch on |
+| **R2, should fix.** "still" without a reading | The profile could not be read, so a pause or a resume is refused before it goes out. "Your profile is still paused." stands there while Glow shows it (F5; D13) | **So,** both, after a new sign-in |
+| **R3, should fix.** A newer onboarding consent is taken back unsaid | After a pause whose answer was lost, the sheet closes as "Take back consent" is pressed, before anything goes out. The look for a newer consent goes by that sheet | **So,** at each of 13 distances. Without that pause it is named at each |
+| **R4, should fix.** A button that does nothing | "Check again" on the private consent's page, while only Glow's own work is left | **So,** four times |
+| **P1, should fix, on `main` too.** The wrong picture | With a photo that did not finish here, and one of another phone's, "Try again" on the other one removes that one and sends the picture chosen here | **So,** also on `main`'s code at step 7. Nothing is lost by it: the photo that goes had never arrived |
+
+**Nits:** N1, a set that may no longer be narrowed is written over by everyone where another phone's newer choice comes to be read as Glow allows it again, and the name of its test says more than that; N2, "Save consent" on a page that cannot tell leads on and sends nothing; N3 and N4, two comments that say more than the code does; N5, the browser's new rule needs the bar's name, as known; N6, two sentences of the app's README that hold once R1 and R2 are mended.
+
+**What the sections above say, and does not hold:** "CE4 … It is mended" and "Only after a reading" in C1's table; and in both of the manager's verifications that nothing is left of what they were for, or to be mended. **The manager's sweeps had gone over the member's own pages alone,** and its comparison of steps 1 to 6 looked for what C1 had changed. R1's first half stood in those rows, in both versions (AM20-08).
+
+**The manager's sweep now goes over the pages of sign-up and the page that comes once too.** On `6402ee27` it meets R1 on each page that has it. With a small correction on a copy it does not.
+
+**Next:** DM-146, on the form of a third correction, C3. Then C3, its verification, and its delta review by somebody new.

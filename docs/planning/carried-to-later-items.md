@@ -310,6 +310,8 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 ## Carried to the next change to the member's own pages or to the walks (AC2-C C2, 30 December 2026)
 
 - **The walks' measure compares the labels of a named set in one order** (`nameIt` and `tells` in `apps/mobile/src/member/walks.ts`), and the page names them in the other phone's. So `over` can ring where the page has named the choice (a second phone, seed 1020000876).
+- **A set that may no longer be narrowed** (the review of C1 and C2, N1): where Glow allows it again and another phone uses that, and both come to be read as a save waits, everyone is written over that choice. The server names it in every other order.
+- **"Save consent" on the private consent's page that cannot tell, since a reading failed,** leads on and sends nothing (the same review, N2). The next save corrects it.
 - **A photo that another phone is sending at that moment** is `upload_pending` for the server, as one that never arrives is. The member's own page then says "your last one did not finish" until it has arrived (AC2-C C2's record). The way out would be the server's: a time, or a word of its own. With the real photo store (P11).
 
 ## Carried to the next change to the workflow (AC2-C C1, 30 December 2026)

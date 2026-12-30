@@ -428,8 +428,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-05 | 30 Dec 2026 | completeness | C1's prompt lists the earlier tests that move, and leaves out three that follow from the longer list of the scan and from the further states that the same prompt asks for: `journey/scan.test.ts`, the browser's last case and its layout case. The trial had run the unit tests, and not the journey's own. Breaks PF02-R25, a repeat | AC2-C C1's session, which changed each as the prompt allows and named it |
 | AM20-06 | 30 Dec 2026 | completeness | DM-145 proposed a form for the bar under a page, and did not say what it takes away: at 200% text it hides what Glow holds now, which today is in view at 390 and at 430 points. Its words for D12 said "always", where two states are not so. Breaks PF02-R54 and PF02-R51, repeats | The Dev Manager (DM-145, CF4 and CF6) |
 | AM20-07 | 30 Dec 2026 | accuracy | C2's prompt says "At 100% nothing moves", as a thing that has to come. DM-145 had found that in the cases that it tried, and did not claim more. The longest line at 320 by 568 is higher than three quarters of the page at 100% too, so the prompt asked for two things that cannot both be. Breaks PF02-R51, a repeat: a source's qualifiers in its own words | AC2-C C2's session |
+| AM20-08 | 30 Dec 2026 | completeness | Told Nathan and the Dev Manager that C1 had closed every fault it was for. CE4's fault, an answer that shows where the page says that it does not, still stood on two pages: step 3 and the two private questions. The manager's sweeps went over the member's own pages alone. Its comparison of steps 1 to 6 before and after C1 had the fault in its rows, in both versions, and the manager had read only what differed. Breaks PF02-R54, for which the manager proposes a sentence | The exact-head review of C1 and C2 (R1) |
 
 ## App Manager 20
+
+### AM20-08 — A fault that stood in the manager's own rows (completeness)
+
+- **What happened:** DM-144 named CE4 on the pages of the three fields, and the manager checked C1 there. Its sweep took each save of the member's own pages. For sign-up it compared 4,095 pairs of presses before and after C1, and wrote "No difference". One row of that comparison is another phone that turns orientation's switch on, on the page of the two private questions. In both versions it ends with the answer shown, while the page says "Your answers do not show on your profile.". The two rows were the same, so nobody read them. The manager then told Nathan that every fault C1 was meant to fix is gone, and wrote it in the record and in DM-145.
+- **Caught by:** the exact-head review of C1 and C2, whose sweep went over every page that saves and asked of each what it had said.
+- **Effect:** the review of C1 and C2 could not approve. One more small correction follows, with a delta review. Nothing is served, and nothing was merged.
+- **Correction:** the record says which sentences do not hold. The sweep now goes over the pages of sign-up and the page that comes once. Nathan is told in the next message, first.
+- **Prevention:** the manager proposes a sentence for PF02-R54, in DM-146: a comparison with the code before shows what a change brings, and never that either is right. C3's verification sweeps every page that saves an answer, and asks of each what it says of who sees it.
 
 ### AM20-07 — A finding made into a rule, without its bounds (accuracy)
 
