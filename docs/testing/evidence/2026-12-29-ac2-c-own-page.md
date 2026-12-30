@@ -1,0 +1,246 @@
+# AC2-C: the member's own page, and what hangs from it (evidence)
+
+- **Work item:** AC2-C ([brief](../../planning/ac2-onboarding-to-a-visible-profile.md), "AC2-C — Looking after it", D17; the Dev Manager's words in D1 to D16).
+- **What it does:** whoever has signed up has a page of their own. It says who sees the profile or what is missing, and from there they pause and resume, take each consent back and give it again, look after their photos, change the profile field by field, and set whom they want to see. The brand's corrections of sign-up came first. **All eight parts are built.** The session did not stop after Part 5.
+- **Development and test only.** No deployment, live provider, HDE call or stored credential. Every person is made up, and no photo reached a real store. On a phone nobody can choose a photo yet (D8).
+- **The evidence of record** is the CI run on the last code head, below. Every local run is iteration.
+
+## The session
+
+- **The prompt:** `docs/ephemeral/2026-12-29-ac2-c-prompt.md`, revision 1, at `89beb4d7517d8b8879b97938de48d984912b9f6b` of `claude/practical-maxwell-nw906f`, started by Nathan. Its start gate passed. The checkout was shallow and was made whole first.
+- **The branch:** `claude/nice-ramanujan-3rkqtz`, this session's own.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name: none of the three HDE names, and none beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`, and the proxy's and the CA's. No value was read.
+- **Versions:** Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The empty environment:** installs, types, lint, tests, exports, the server and the runs against it had an environment that began empty. Git, `gh`, Docker and the scratch scripts that took pictures ran in the session's own shell; see "Limits and deviations".
+- **The brand's files** were read from an export of `8dbd2aa` in a scratch folder, and both sets of pictures were drawn there. Nothing was written in `glow-docs`.
+- **GitHub** was read by `gh api` (REST). No pull request, comment or review.
+
+| Commit | What |
+|---|---|
+| `96de7877` | Part 1, the walks' and the tests' own points, and the way back that they met |
+| `7905448e` | Part 2, what the brand corrected in sign-up |
+| `bcd0d9f0` | Parts 3 to 5: the member's page, pause, the consent, photos |
+| `4c2fc9b1` | Parts 6 and 7: the profile, the private consent, the page that offers the rest, the preferences |
+| `d3b17fe7` | Part 8: the journey in a browser and the guides, with two faults that the browser met |
+| `b58eb8db` | What longer walks and CI's browser met |
+| `211109f1` | An answer that was not chosen goes as it is held. **The final code head,** `211109f12cff2eab390b6e8e0f157cbb14ce5bfe` |
+
+Without tests and walks, 1,098 lines came in `src/` and 205 went.
+
+## The pages
+
+Each reads what it shows before it shows it, and opens as Glow holds it. The arrow and Android's own button lead to the page that opened it, and so does a save that took effect. The words are the brand's where it has them (`WORDS`); `OWN` has the rest, listed below.
+
+| Page | When it opens | Reads | Sends | Words |
+|---|---|---|---|---|
+| The member's own | Sign-up is over, by a start or a sign-in, or the member is paused; "Go to your page" | Where they are, and what is missing | `visibility` | Drafts 9 and 10 |
+| Pause, a sheet | "Pause profile", while Glow says `visible` | | `visibility` | Drafts 9 |
+| Your consent | Its row, "Give consent again", "Read the new text" | Consent, catalog | `consent`, given | Drafts 9 to 11 |
+| Take it back, a sheet | From there, also where the text cannot be read | | `consent`, withdrawn, with the held one's version | Drafts 11 |
+| Photos | Its row, "Add a photo" | Photos | An upload, `remove` | Drafts 9 |
+| Remove the only photo, a sheet | Before the only one that shows goes | | `remove` | Drafts 9; two lines of `OWN` |
+| Help and about | Its row | | | "How it works" |
+| Your profile | Its row | Profile, fields, catalog, area | | Drafts 9 |
+| Name; a few words about you | Their rows; the words also from the page that offers the rest | Profile | `profile`: the one that was changed, the other as held | `OWN`, but for the labels |
+| Gender; sexual orientation; relationship status | Their rows | Fields, catalog, limits; the private consent | The field: the answer if it was chosen, own words and the switch if they were touched | Drafts 9 |
+| What you are looking for | Its row; two rows of the page that offers the rest | Fields, catalog | `looking_for` | Drafts 9 |
+| Home area; birth details; the date | Their rows; what is missing | As at steps 6, 5 and 1 | As there | As there |
+| The consent for the two private fields | Before one of the two, or its "show me" set, without that consent or with an older one | Private consent, catalog | `sensitive_consent`, by itself | `OWN` for its first line |
+| Take it back, a sheet | From each of the two, and from its own page | Limits | The same, withdrawn, with the held one's version | Drafts 9 |
+| Preferences; one page for each set; ages; distance | Their row; a field that may not be narrowed has none, the distance only with more than one choice | Sets, filters, fields, private consent, catalog | `preferences`: one set changed, three as held; `filters` | Step 4's, and `OWN` |
+| The page that offers the rest | Once, as before | Profile, fields, catalog | | Drafts 4.7's |
+
+## Each part
+
+1. **The tests' own points.** The walks' mark of who went back is the app's; a tick counts as typed; "the very same" counts only where Glow holds just those; no gender is `not-stated`; one thing can fail for a whole press, in `orders.ts` too. C7's two conditions and N3 have tests. `useMember` gives `PageMember`.
+2. **Sign-up.** Every row of the prompt's table, and **the wider way back was taken:** it is a small change of `followed` in `way.ts`, and no walk got worse.
+3. **The member's page.** `missing.ts` says what is missing in one function, with a test for each row of MS-1 to MS-9. While Glow works on something the page asks again by itself.
+4. **The onboarding consent,** 5. **photos,** 6. **the profile** and 7. **the preferences** follow the brief and the drawings. `own.ts` has what the pages of the last two do.
+8. **The journey** has five cases more. The client does nothing anew, so `member.test.ts` gains none.
+
+## What the walks and the browser met
+
+**On `main`'s code** the mended walks met one fault of sign-up often: whoever used the time help or "Change the date" was led through steps 6 and 7 once more. It is mended (Part 1). The rare ones are in "The walks" below.
+
+**In this session's own code,** each mended, with a test of its own:
+
+| Met by | What |
+|---|---|
+| Walks | At step 5, a save that sent nothing led to the member's own page without a word, where only its sheet had held the page |
+| Walks | A private answer that Glow no longer offers was taken back by a save that never touched it |
+| Walks | An answer went out although its consent had been read as taken back in the same press. The server refuses it |
+| Walks | A consent that could not be read was given again though Glow held it. No page shows a button then |
+| Walks | A save of own words, of the switch or of the words about oneself sent the answer or the name as it stood at the press. Another phone's newer one, read while the save waited, was put back |
+| Walks | "Your profile is still shown" stayed after Glow had said otherwise. Such a line goes now with what it says |
+| Walks | Whoever stood back at step 5 and was paused by then was refused for a consent that no page asked for |
+| Walks | "Change the date", closed with the last correction, opened again by itself where their number could not be read |
+| Browser | After a pause or a consent taken back that was saved, with completion not read after it, the page said "Nothing changed." |
+| Browser | Titles and one row broke inside a word at 320 points with text at 200% |
+
+## The checks
+
+| Check | Shown by |
+|---|---|
+| 1. Each thing changed and read back after a new sign-in | The browser: "the page that comes once offers the rest; then each thing …" |
+| 2. The last change, the day of the next, a refusal's number | The browser: "before the last change of an answer …"; `fields.test.ts`, the limit |
+| 3. The notice on every "show me" page; nothing private without its consent; what taking it back removes | The browser, the same cases and "both consents …"; `fields.test.ts` |
+| 4. A pause and the consent, refused, lost and saved | The browser: "a pause that was refused …"; `own.test.ts` |
+| 5. A photo's state in words, and that the profile stopped being ready because of it | The browser: "each step waits …", "a pause that was refused …"; `missing.test.ts` |
+| 6. Taking the onboarding consent back, and giving it again | The browser: "both consents …"; `own.test.ts` |
+| 7. One set changed and three as they were, `looking_for_follows` too, after `stale_version` too; a set in the way named first | `fields.test.ts`; the browser reads the command that goes out |
+| 8. AC2-B's 4, 7 and 8 for these pages; a tick for one consent | `fields.test.ts` and `own.test.ts`, the rows of D5 and the second press; `person.test.ts`; the two cases at 320 points |
+
+**The interface standard, section 8.** One line where it holds for all the new pages by the same parts:
+
+| | Every new page and sheet |
+|---|---|
+| A-1 | `only-tokens.test.ts`; in the browser, each colour and style is one of the tokens' |
+| A-2 | States have a mark and words; the chosen one has a stronger edge and its box; the switch says "On" or "Off" |
+| A-3 | Each control has its role and name. A row says its value too, and each of several photos' buttons says which |
+| A-4 | The title has the focus on arrival, and an error or a sheet's title when it comes. The browser holds both |
+| A-5, A-6 | The browser at 320 points, also with text at 200%: 34 states of these pages, and the page that offers the rest |
+| A-7 | No gesture. Android's own button does what the arrow does |
+| A-8, A-10 | Nothing moves, times out, flashes or plays sound |
+| A-9 | No band stands on these pages |
+
+## Earlier assertions changed
+
+**On the prompt's list,** as it says: `closed.test.ts` (the constant, the helper's kind, unread lines), `newer.test.ts` (the constant), `orders.test.ts` (two lines), `copy.test.ts` (`unread`; the two approved lines that say "by itself"), `said.test.ts` (the end of the sentence), `past.test.ts` and `stays.test.ts` (Part 3's rule), `press.test.ts` (`whoSees`, and "stands once"), and `journey/browser.spec.ts`.
+
+**Not on it,** each by the old line alone, with the new one in the prompt's or the drafts' words, and nothing else of the test changed:
+
+| Test | Old, new |
+|---|---|
+| `asks.test.ts`, three places; `open.test.ts`; `past.test.ts`, one | The private page that went while its save ran: "That did not save, because …" is now that the last answer was not saved, and what they are looking for |
+| `failed.test.ts`; `unsettled.test.ts`, three; `press.test.ts`, one | Step 5 where Glow could not check: `OWN.unread` is now BA-8's line |
+
+`person.test.ts` compares more than it did. In the walks one measure of sign-up is narrower than before: a refused save counts as wrongly denied only where Glow holds it, or the app cannot know (`replaced`, and "anew" also by what the app holds). `main` says the same line there, and it is true.
+
+## The carried points
+
+| Point | What became of it |
+|---|---|
+| The version of a consent that is taken back; something true for a paused member | Part 4; Part 3, and the sheets |
+| Words of the brand for the private page, step 5 and "Change the date" | Part 2 |
+| A page that stands as saved, whose consent was taken back elsewhere | Part 2: the box is open, and the page says why |
+| The way back: too long, lost, passed by a consent text, or by what was typed and not pressed | Parts 1 and 2 |
+| "Saved. Glow could not load what comes next." after a press that saved nothing | Part 2 |
+| The walks' own mark and "very same"; the second reading; "Checking."; N3, N4, N5 | Parts 1 and 2 |
+| `useMember` | Part 1 |
+| A date among the details | None is given there: "Change the date" stays the only way |
+| The waiting page's `long` sign; a slow outcome; a photo's four outcomes; `instead`; `away()` | As AC2-B left them. The photos page uses the same press and words |
+| The four that the prompt does not take | Left as they are |
+
+## Lines and choices for the brand
+
+**Lines written here,** by page:
+- **The member's own page:** "Glow can only show your profile with your consent."; "It is not given yet."; "Your birth time and place are missing."; "one more thing"; "That did not save. Try again."; "Glow could not finish that just now. Wait a few minutes, then try again."
+- **The consent:** "If you agree again, Glow shows your profile when nothing else is missing, unless it is paused." (where Glow does not say whether it is paused); "The text could not load. You can take back your consent all the same, or try again."
+- **Photos:** "There is room for 4 photos."; "This development version cannot take a photo from a phone yet."; before the only one goes, for a paused member "Your profile is paused. You cannot resume it until another photo is approved.", and where it does not show anyway "Your profile cannot show until another photo is approved."
+- **The profile:** the titles "Your name.", "A few words about you.", "Relationship status."; "Save name", "Save words"; "Always shown.", "Shown.", "Not shown."; the two lines for words that are too long, and "Up to 500 characters. You can leave this empty."; "No answer is chosen yet. Choose one, and your own words and the switch go with it."; "Your own words still show while the switch is on."; "These show on your profile."; "That did not save, because you have no change left for now."; "Glow cannot tell right now whether you have a change left. A change may be the last one for now."; what is held, named after a newer choice ("your own words, …", "no words", "shown on your profile", "not shown on your profile").
+- **The private consent's page:** "Glow needs your consent before you can answer sexual orientation or relationship status, or choose who you see by them."
+- **Preferences:** the titles "Preferences.", "Genders.", "What people look for.", "Ages.", "Distance."; "If you choose exactly what you are looking for yourself, the two go together from then on."; "Glow no longer offers this choice, so this page now saves Everyone."; "Nothing is chosen yet. Choose one, or Everyone."; a set in the way, on another page than the genders': "This choice cannot be saved until …".
+
+**Choices:**
+- **"Choose a new password."** has the smallest title size, one step under the brand's. In the brand's it still broke at 320 points with text at 200%, which is what it was to mend.
+- **The time of the next change** reads "January 26, 2027, 6:12 PM", as in sign-up. The drawing writes it shorter, without the year.
+- **"Birth details" and "Home area"** keep their button "Continue", also from the profile.
+- **Name and words are two pages.** The rows of the profile are two.
+- **The line about own words** stands where the answer is left open with the switch on: the server goes on showing them.
+- **Somebody whose first photo never arrived** still opens at step 7 (D11), and not at their own page.
+
+## Reversals
+
+Each in a copy of the code, with the tests named by file. The number is that of failing tests; 22 is one test run by itself, since the whole file does not end.
+
+| Taken away | Fails |
+|---|---|
+| The news at step 5 holds its page; a tick outlives the onboarding consent; the private one | 2; 8; 9 |
+| The member's page after a new start; an address of its own; a page by a mark; what the one before opened; typed | 3; 1; 552; 16; 18 |
+| A pause called failed after a lost answer; "still shown" without a reading; "shown" beside a new text; "by itself" to a paused member | 2; 9; 6; 1 |
+| Not taken back where the text could not be read; the catalog's version, for each of the two; the sentence for a shown profile | 1; 1, 1; 1 |
+| A switch sent untouched; standing as typed after the way back | 1; 4 |
+| A private answer, a private set before its consent; "not stated" for a question left alone | 2, 2; 1 |
+| Another set changed; "looking for" as everyone; a first answer that loses its place | 11; 1; 3 |
+| The only photo without its sheet; a fifth place; a second press; what was typed lost after an error | 1; 1; 1; 8 |
+| Each of the mended faults of "What the walks and the browser met" but the layout, which the browser's case holds; the limit met by a refusal alone; TB-2's line | 1 each, 2, 1 |
+
+**Two were not noticed at first,** and have a test since: the catalog's version for the private consent, and a consent given again unread. A switch sent as it is held, though untouched, changes nothing that goes out, so the reversal sends it as on. An example of the output, for the switch:
+
+```text
+✖ a save gives the answer, and own words and the switch only where the person touched them: …
+  + actual - expected
+      'own', 'other words',
+  +   true, true
+  -   false, false
+```
+
+## The walks
+
+On the final code, with seeds that nobody had used, and the same seeds on `main`'s code with the walks as mended in Part 1, which know no page of the member's own:
+
+| Seeds | Kind | The final code | `main` |
+|---|---|---|---|
+| 970000 to 975899, 900 of each thousand: 5,400 | A second phone, and Glow's lists | 109,659 presses: `alike` 2 | `again` 81, `shut` 2, `alike` 2, `other` 1 |
+| 976000 to 976899: 900 | One phone | 16,292 presses, none | `again` 40 |
+| 977000 to 977899: 900 | Somebody else signs in | 13,995 presses, none | `again` 113 |
+
+- **`alike` stays:** the page stops once too often at step 5, for the very same details from another phone, with a line that is true. `main` has it as often. Nothing is lost.
+- **They look over the new pages** for what the prompt lists: `who`, `tick`, `untouched` with `over`, `early`, `follows`, `left` with `other`, and `settled`: that whatever is missing can be put right from the member's page. `early` counts by the consent that the app holds: one that another phone took back unread is refused by the server.
+- **Every order of five events at step 5,** with two events more than before: 45,657 orders for somebody new, 55,078 for somebody who has gone back and 47,578 for somebody whose details gave no chart. None of the nine faults.
+
+## Every check
+
+| Check | Result |
+|---|---|
+| The trusted classifier of `main`, extracted, `python3 -I`, full SHAs, `--merge-base` | `"full": true` |
+| The diff since the prompt's commit | 40 files with this record's 41st, all owned |
+| `npm ci --ignore-scripts`; types; lint | Clean |
+| Unit tests | 1,758, up from 1,616; none fails or is skipped |
+| `journey/scan.test.ts`; `check:expo` | 5; up to date |
+| Both phones' bundles in each mode; `test:journey:bundles` | Exported; 3 |
+| `test:rendered` | In CI, 116 of 116, unchanged. Not run locally |
+| The journey without a browser, locally | 33 of 33 |
+| The journey in a browser, locally (another revision than the pinned one) | 21 of 21 in 4.1 minutes: the 16 that were there, and 5 |
+
+## The run of record
+
+[Run 52649561051](https://github.com/amthorn78/glow-dating-app/actions/runs/52649561051), attempt 1, on `211109f12cff2eab390b6e8e0f157cbb14ce5bfe`: **fourteen of fourteen jobs, "Application checks passed".**
+
+| Job | Minutes | Job | Minutes |
+|---|---|---|---|
+| Change scope | 0:08 | Database proof checks (composed) | 7:00 |
+| Mobile checks: 1,758 unit tests, 116 rendered | 10:42 | Database proof checks (ordering) | 6:34 |
+| **App journey checks:** 5, 3, 33 and 21 | **9:37** | Database proof checks (discovery) | 6:05 |
+| API checks | 3:00 | Database proof checks (chat) | 5:32 |
+| API mobile smoke | 1:41 | Database proof checks (profile) | 4:54 |
+| API artifact checks | 0:26 | Database proof checks (identity) | 2:57 |
+| Stream proof checks | 1:14 | Foundation gate | 0:03 |
+
+The journey job took 6:54 before, of its 30 minutes; the prompt's bound is 15.
+
+## For the review
+
+**A choice that is shown against the member's switch.** Looked for: a switch sent with another save, sent again after `stale_version`, kept as typed after the way back, or read while a save waits; own words beside an open answer; an answer that went back to an older one. Found and mended: the answer that was put back, whose own words and switch then stood beside another answer than the member's newer one. **What stands:** the server shows own words for as long as the switch is on, also with the answer left open. The page says so before the save.
+
+**A pause or a consent said to hold that does not.** Looked for in every state of `where` with each answer lost, refused or unread, at each moment of a press (`says` in `walks.ts`). Found and mended: "still shown" after Glow had said otherwise, and "Nothing changed." after a change that was saved.
+
+**A limit that is met only by a refusal.** The page says the last change and the day of the next by the limits that it reads as it opens. Where they cannot be read it says so before the press. Only another phone's change between that reading and the save leads to a refusal, and then the server's number stands there.
+
+**The sharpest places:** `follow` and `followed` in `way.ts`; `saves` in `own.ts`, the one way of saving on the profile's and preferences' pages; `setVisibility` and `pressWithdraw` in `press.ts`; `ownPage` in `missing.ts`.
+
+## What AC3 can build on
+
+- **A page that hangs from the member's own** is a name in `OwnView` (`way.ts`), what it reads in `SHOWS`, its form in `formOf`, its points in `pointsOf`, a press through `saves`, and a component on `OwnPart`. The way there and back, forgetting what was typed, and naming a newer choice come with that.
+- **`openPage` takes a page that has to come first,** as the private consent does, and leads on to the one that was asked for.
+- **A change can leave out what the page does not show** (`change.ts`): it is filled in as it is held when the command is made.
+- **`stillSo`** marks a line that has to go with what it says.
+
+## Limits and deviations
+
+- **Parts 3 to 5 are one commit, and so are 6 and 7,** since they share their files. Later commits mend earlier parts.
+- **Four runs failed in the journey job:** those of `7905448e`, `bcd0d9f0`, `4c2fc9b1` and `d3b17fe7`, the first three since the browser's cases still told of the old pages, the last for a word that CI's browser measured one point wider. `96de7877`'s was green. `b58eb8db`'s was cancelled by the push after it, with the journey job green.
+- **Git and `gh` ran with the session's variables,** and not in the empty environment. No value was read or printed.
+- **`npm test` takes longer than it did:** about 60 to 75 seconds alone on the session's machine, 52 before.
+- **Not proven:** a phone, a screen reader (A-11, P09.2), a real network. A second choice of distance, a set that stands in the way, and a photo that is refused were shown by changing an answer on its way, since the run's own server gives none.
+- **The local database** was a throwaway PostgreSQL from the pinned image, on loopback, with generated values. It is removed.
