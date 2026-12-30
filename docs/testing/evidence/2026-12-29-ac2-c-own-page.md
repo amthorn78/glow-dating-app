@@ -285,3 +285,39 @@ App Manager 20 read AC2-C's difference at its code head, `211109f1`: each file o
 **Not tried by the manager:** the journey on the real server, beyond CI's logs; a screen reader; a phone; the pictures, which the session sent to Nathan.
 
 **Next:** its full exact-head review, by somebody new.
+
+## Exact-head review of AC2-C (30 December 2026)
+
+One session of Nathan's read `211109f1` in his Codex environment, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/ca8824de4c96f5dcb9a807bb36b973fb5f50f066/docs/ephemeral/2026-12-30-ac2-c-review-prompt.md) at `ca8824de`. **Its verdict: changes requested, with five findings that block.** Its report is in the private repository `glow-docs`, at `bd9e35f` of `docs/20261230-ac2-c-exact-head-review`. One point of it, on what CI may show, is on a private page under AC2's row in Notion.
+
+**What it ran:** the start gate and the classification as expected; types, lint and 1,758 unit tests; the scan's five; both exports and the three checks on the bundles; the journey without a browser on a throwaway PostgreSQL, 33 of 33; 6,000 random walks, which met `alike` once; 148,313 orders at step 5, with none of the nine faults; 23 reversals, 19 caught; and 96 cases of the four presses that change who sees the profile. It had no browser of its own. Nobody is affected: nothing is served, and nothing is merged.
+
+**The manager tried M7, F1 to F11 and P3 to P7's subjects on a copy or in the code,** each as the table says.
+
+| Finding | What it is | Tried by the manager |
+|---|---|---|
+| **M7, blocking** | As above | As above |
+| **F1, blocking.** A newer choice in the preferences is written over unsaid | A gender set that Glow retired is to go back to everyone, from another set's page; another phone has chosen a valid one meanwhile, and the app has read it. The save puts everyone in its place. The same for the set of the gender page itself, beside another set that is ended there. And whoever changes the youngest age alone writes over a newer oldest age | **So.** With the reading at 40 distances around the press: 20, 16 and 16 times. **The ages' case is on `main` too,** at step 4 of sign-up, 16 of 20 times |
+| **F2, blocking.** The only photo that shows can go without its sheet | A photo is still being checked as "Remove photo" is pressed, and shows by the time that its removal goes out; or two show, and another phone removes the other one at that moment | **So,** both; the first 8 of 40 times |
+| **F3, blocking.** Taking back the private consent acts on a newer one | The sheet is open; the consent is given to a new text on another phone, and the app reads that. The press takes back the newer one and says that it is done. The onboarding consent stops there and names it | **So** |
+| **F4, blocking.** "You have agreed to this." where the consent is taken back | The answer to a withdrawal is lost, and nothing can be read. The member's own page says that it cannot tell. The page of the consent, opened again, goes by the older consent that the app still holds | **So** |
+| F5. "Still paused" and "still stands" without a reading | After a refusal that brings no reading (`invalid_request`, `rate_limited`, `idempotency_conflict`), the line goes by what was held before. Two smaller ones: a test that sees two lines where the page draws one; and a pause sheet that stays after its reason has gone | **So,** the first |
+| F6. What Glow no longer offers counts as taken back | A chosen orientation is withdrawn from the list. The first press names it, and the second sends "Not answered" and spends a change. On the page of what they are looking for, a held answer that left the list goes with a save that changed nothing. And a smaller limit of choices is not looked at | **So,** the first two |
+| F7. A lost command that was settled goes again | M2, wider: also for a name, where the page closed with all of it held as asked | **So** |
+| F8. An older number of changes counts as today's | Reading the limits fails, and the page and the sheet go by the number from before | **So** |
+| F9. An offer that loses its reason leads into sign-up | From the page that comes once, the private questions open; what the person looks for changes elsewhere; step 4 opens in their place | **So** |
+| F10. One photo stands there twice | A photo that did not finish is refused by Glow: it stands there as refused, and once more as not finished, and takes two places | **So** |
+| F11. Three on the preferences | A line that says that two things go together from then on, where a save with nothing changed sends nothing; one set that stands in the way for two reasons has two rows; and the distance has no notice | **The first two are so.** The third is not taken: the distance works in the viewer's direction alone (`glow_discovery/predicates.py`), and the notice would say something untrue |
+| F12. A long text in a line | What Glow holds is named whole, also 500 characters, in the bar that holds the button and does not scroll | Read in the code |
+| F13. A browser case can fail by chance | Two made-up birth times can be the same, about once in 1,800 runs | Read in the code |
+| F14. Sentences of the guide and of this record that say more than the code does | On what is kept, when it is read, and where "Sign out" is | Each goes with its correction |
+| F15. A notice that is no error looks and sounds like one, and one that is has no focus | Under the box of a consent; and where a page could not load | Read in the code |
+| F16, a nit | Three tests that take more than one text | |
+| The day of the next change can be early | The time drops the seconds, and the server rounds them up: up to 59 seconds too early. On `main` too | Read in the code |
+| The stand-in takes what the server refuses | Beside M7: the number of choices, the finer answers | Read in the code |
+
+**M1 to M4 and M8 are confirmed,** M2 as F7 and M3 with it. **On M5 the review is for D3 as it is written,** the member's own page: at step 7 such a person has no way to their consent, on a phone they cannot choose a photo yet, and their own page can name the photo that did not finish. The manager agrees now, and withdraws its own proposal. **On M6 it is for taking own words alone,** with the person told what that costs.
+
+**What the manager's verification had not tried:** a reading that ends between a press and its save, on the new pages. The walks do it, and their measure passes this over (F1). The verification did not say so (AM20-02).
+
+**Next:** the Dev Manager's read (DM-144): how far the correction goes, and four of its forms. Then C1, in one session, and its own exact-head review.

@@ -422,8 +422,16 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-18 | 29 Dec 2026 | accuracy | The sync that closed AC2-B gave the time of the branch listing on Implementation Control as 20:27 UTC, with no clock read before it. It was 20:26. Breaks PF02-R01, a repeat | The manager, on the next reading of the clock; put right in the next write |
 | AM19-19 | 29 Dec 2026 | execution | The same sync wrote new "PR metrics" into the row of the review of C8 and C9 in the uses table, without reading what stood there, so the size of the reviewed change was lost. Breaks PF02-R09, a repeat | The manager, on reading the rows beside it. The old text was put back from the session's transcript, and Git gives the same figures |
 | AM20-01 | 29 Dec 2026 | completeness | AC2-C's prompt lists eight earlier tests that move by Part 3's rule, where the member's own page opens. The manager had tried that rule in a narrower form than the prompt's own sentence, which left out whoever's first photo never arrived. With the sentence as it is written, one test more moves (`press.test.ts`, "a first photo that did not finish …"). Breaks PF02-R25, a repeat | The manager, in verifying AC2-C: the session had met that test, kept it, and built an exception to D3 for it, which it named. The Dev Manager settles which of the two holds (M5 of the verification) |
+| AM20-02 | 30 Dec 2026 | completeness | The verification of AC2-C lists what it did not try, and leaves out a reading that ends between a press and its save on the new pages. Its own sweeps had each answer lost, refused or unread, and another person at each request, and no change of another phone's. Three of the review's five blocking findings come by such a moment. Breaks PF02-R54, a repeat: a check that finds nothing also says what it does not show | The exact-head review of AC2-C (F1, F2, F3) |
 
 ## App Manager 20
+
+### AM20-02 — A list of what was not tried, with a gap in it (completeness)
+
+- **What happened:** the manager swept sixteen presses of AC2-C with every kind of upset answer, and changed the person at each request. It wrote under "Not tried by the manager" the real server, a screen reader, a phone and the pictures. It had also not tried what another phone changes and the app reads while a press runs, but for the random walks. The walks do that, and their measure passes over a set that the person puts back, and takes the two ages for one thing.
+- **Caught by:** the exact-head review, whose F1, F2 and F3 come by such a reading.
+- **Effect:** none on the review, which looked for itself. Three findings that block came with it, and not before it.
+- **Prevention:** PF02-R54 stands. The verification of C1 sweeps each save of these pages with a reading at each distance around it, as the manager's tries of F1 and F2 did, and C1 mends the walks' measure.
 
 ### AM20-01 — A trial narrower than the sentence that it stood for (completeness)
 
