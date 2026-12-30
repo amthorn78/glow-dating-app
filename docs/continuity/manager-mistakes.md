@@ -426,8 +426,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-03 | 30 Dec 2026 | accuracy | Told Nathan, the Dev Manager and AC2-C's record that one case of the review's F1, the age range, is on `main` too, at step 4 of sign-up. The manager's trial had called the press by itself, before the page had read the ages; the page's own button reads them first, and sends nothing. The record also gave run 52651299686 as fourteen of fourteen jobs, where two ran and twelve were skipped. Breaks PF02-R54, which gains a sentence, and PF02-R57, a repeat | The Dev Manager (DM-144, CE2) |
 | AM20-04 | 30 Dec 2026 | accuracy | C1's prompt gives the false alarm at seed 320000295 of the walks a cause that it does not have ("something that was typed as the app held it, which another phone changed afterwards"), and C1's trial says that the trail explains it. The manager had read the end of that trail and not the whole. The private page had lost its reason, and got it back while a later page stood open. Breaks PF02-R51, a repeat: a source's own words | AC2-C C1's session |
 | AM20-05 | 30 Dec 2026 | completeness | C1's prompt lists the earlier tests that move, and leaves out three that follow from the longer list of the scan and from the further states that the same prompt asks for: `journey/scan.test.ts`, the browser's last case and its layout case. The trial had run the unit tests, and not the journey's own. Breaks PF02-R25, a repeat | AC2-C C1's session, which changed each as the prompt allows and named it |
+| AM20-06 | 30 Dec 2026 | completeness | DM-145 proposed a form for the bar under a page, and did not say what it takes away: at 200% text it hides what Glow holds now, which today is in view at 390 and at 430 points. Its words for D12 said "always", where two states are not so. Breaks PF02-R54 and PF02-R51, repeats | The Dev Manager (DM-145, CF4 and CF6) |
 
 ## App Manager 20
+
+### AM20-06 — A form proposed without what it takes away (completeness)
+
+- **What happened:** the manager tried a bar whose line takes at most two fifths of the window, in a browser at four sizes. It measured the button, the page and the arrow, and proposed the form. It did not look for what stands at the end of that line, which is what Glow holds now, and which the next press writes over. In all 12 cases that the Dev Manager tried it was out of view as the line came. The second line above the same button, about an emptied box, was not measured either. And the words for D12 said that turning the switch off is "always" saved: it is not for an answer that has left the list, or under a new text of the consent.
+- **Caught by:** the Dev Manager (DM-145, CF4 and CF6), who built both forms and measured twelve cases of each.
+- **Effect:** none on the code. The form that goes into C2 is the Dev Manager's.
+- **Correction:** the brief has the Dev Manager's words (D12, D17 and AC2-C's check 8), and C2's prompt its form. The manager tried that form in the same twelve cases, with the emptied box and with the states of the switch, before it wrote the prompt.
+- **Prevention:** PF02-R54 stands, "what a correction displaces": a form that bounds, hides or moves something is measured for what a person has to read there, and not only for what they have to press. PF02-R51 stands for "always".
 
 ### AM20-05 — Three earlier tests that a longer list moves (completeness)
 
