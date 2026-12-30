@@ -688,4 +688,6 @@ One new session of Nathan's read `6402ee27` against `211109f1`, by its prompt, `
 
 **The manager's sweep now goes over the pages of sign-up and the page that comes once too.** On `6402ee27` it meets R1 on each page that has it. With a small correction on a copy it does not.
 
-**Next:** DM-146, on the form of a third correction, C3. Then C3, its verification, and its delta review by somebody new.
+**Next:** DM-146, on the form of a third correction, C3. Then C3, its verification, and its delta review by somebody new. **DM-146 is answered** (`fc34674`): all five findings are real, and three of the forms change.
+
+**One fault more, W1,** met as the manager built C3 on a copy, by a walk on new seeds (`who`, a second phone, 1730000172 and 1730000670). Where another phone has resumed the profile and its only photo was refused since, a press of "Resume" says *"Your profile is still paused. It needs an approved photo before you can resume."* Glow holds it as `incomplete`, and shows it by itself once a photo is approved. It stands on `211109f1`, on `25b84d8f` and on `6402ee27`, and not on `main`. Neither the manager's sweeps nor the two reviews had met it. DM-147 asks for it in C3.

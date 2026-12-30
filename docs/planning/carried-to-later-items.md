@@ -296,18 +296,18 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
   - the stand-in takes birth details after a new onboarding text, and the server refuses them (N7);
   - three tests more: the age state is read as the person's question; another change whose reading fails while an unsure one waits; a sent command that stays after `changed` (N8).
 
-## Carried to the next change to sign-up's pages (AC2-C C1's trial, 30 December 2026)
+## Carried to the next change to sign-up's pages after AC2-C (AC2-C C1's trial, 30 December 2026; C3 leaves them, DM-146)
 
 - **Step 4, a set that stands in the way for two reasons,** such as a retired value and a new text of the private consent, has two rows with one key (`standInTheWay` in `apps/mobile/src/member/press.ts`). AC2-C C1 gives the page of a set one row, by its first reason (DM-144, CE3), and leaves step 4 as it is, since step 4 is no part of it (CE2).
-- **One walk leads somebody through step 5 once more** (`walks.ts`, one phone, seed 310002745, `again`): their birth details were saved, they had typed another date at "Change the date" without a press, and a new consent text came. It is so on `211109f1`. Whether it is a fault, or the measure's, is to be settled.
+- **One walk leads somebody through step 5 once more** (`walks.ts`, one phone, seed 310002745, `again`): their birth details were saved, they had typed another date at "Change the date" without a press, and a new consent text came. It is so on `211109f1`. Whether it is a fault, or the measure's, is to be settled. **One more of its kind** (AC2-C C3's trial): "somebody else signs in", seed 1743000471, on every version since `211109f1`. Step 5 was saved while Glow could not say what comes next, and the person opened the time help. That brings them back to step 5, and the next press shows step 6 once more, which is saved. One press more, and nothing is lost.
 - **Step 7, a photo that did not finish,** that has arrived after all and that is the only one that shows, goes without a sheet, where the app's reading of it is on its way as "Remove photo" is pressed. `removePhoto` in `apps/mobile/src/member/press.ts` has no such look; the member's own page has it since AC2-C C1 (DM-144, CE5). It is on `main` (AC2-C C1's record, Found, 3).
 - **Step 5, the time help opened twice:** where another phone has done the step meanwhile, the person is led through step 6 once more. On `main` once is enough. Nothing is lost (the same record, Found, 4).
 
-## Carried to the next change to the app's store of a member (AC2-C C1, 30 December 2026)
+## Carried to the next change to the app's store of a member after AC2-C (AC2-C C1, 30 December 2026; C3 leaves it, DM-146)
 
 - **A lost command that a later reading shows as done** (DM-145, CF3). Somebody takes a consent back, or pauses. The answer is lost, and nothing can be read in that press either. A later reading shows it as done. The page says so, or its sheet closes by itself, and the lost command still stays the one to send. If another phone then turns the same thing round, and the person asks for it once more, the first press says that it did not save, which is so, and the second one saves. It was so before C1. The way out is in the store, which step 5 goes by too: a reading that shows a lost command as done ends it (`over` in `apps/mobile/src/member/member.ts`).
 
-## Carried to the next change to the member's own pages or to the walks (AC2-C C2, 30 December 2026)
+## Carried to the next change to the member's own pages or to the walks after AC2-C (AC2-C C2, 30 December 2026; what C3 takes goes with it, DM-146)
 
 - **The walks' measure compares the labels of a named set in one order** (`nameIt` and `tells` in `apps/mobile/src/member/walks.ts`), and the page names them in the other phone's. So `over` can ring where the page has named the choice (a second phone, seed 1020000876).
 - **A set that may no longer be narrowed** (the review of C1 and C2, N1): where Glow allows it again and another phone uses that, and both come to be read as a save waits, everyone is written over that choice. The server names it in every other order.
