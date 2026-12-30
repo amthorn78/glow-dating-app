@@ -315,8 +315,8 @@ export function privateAnswer({ held, way }: Pick<SeenState, 'held' | 'way'>, fi
   const chosen = changesLeft(held, field).until === null ? way.typed[field] : undefined, values = chosen === undefined ? (held.fields?.[field].value_ids ?? []).filter(value => value !== NOT_STATED) : live(held, field, chosen ?? []);
   return values.length > 0 ? values : null;
 }
-/** What the page of the two says first: which of the answers show on the profile, by their switches as Glow holds them (D12). */
-export const privateText = (held: Held): string => { const [one, two] = shownOn('private_questions', held); return !one ? WORDS.private_text : two ? OWN.both_show : OWN.one_shows(WORDS[one], WORDS[PRIVATE_FIELDS.find(field => field !== one)!]); };
+/** What the page of the two says first: which of the answers show on the profile, by their switches as Glow holds them, and neither while those are not read (D12). Before the profile there are none, and nothing shows. */
+export const privateText = (held: Held): string => { const [one, two] = shownOn('private_questions', held); return held.fields === undefined ? OWN.shows_unread : !one ? WORDS.private_text : two ? OWN.both_show : OWN.one_shows(WORDS[one], WORDS[PRIVATE_FIELDS.find(field => field !== one)!]); };
 /** The row of a question: its answer, beside it that it shows, while it does, and with no change left the day of the next. */
 export function privateRow(seen: Pick<SeenState, 'held' | 'way'>, field: Private): string {
   const { held } = seen, answer = privateAnswer(seen, field), { until } = changesLeft(held, field), more = [...(answer && held.fields?.[field].shown ? [WORDS.name_shows] : []), ...(until ? [WORDS.again_from(sayMoment(until))] : [])];
