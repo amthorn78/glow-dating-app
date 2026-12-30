@@ -293,7 +293,7 @@ function WaitingPage({ member, seen, frame }: Props) {
 /** Once, when the profile becomes ready in the run in which the person finished the steps (D11). It offers what they can add, and one press goes on without any. */
 function ReadyPage({ member, seen, frame }: Props) {
   useRead(member, 'profile');
-  return <MemberPage name="ready" title={WORDS.ready} lines={[WORDS.ready_text]} frame={frame} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />}>
+  return <MemberPage name="ready" title={WORDS.ready} lines={[WORDS.ready_text]} frame={frame} said={seen.way.said} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />}>
     <Panel>{offers(seen).map(({ opens, label, line, added }, index) => <Entrance key={label} first={index === 0} label={label} line={line} done={added} onPress={() => press.openPage(member, opens)} testID={`offer-${index}`} />)}</Panel>
   </MemberPage>;
 }

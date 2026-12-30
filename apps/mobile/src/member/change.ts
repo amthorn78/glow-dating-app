@@ -1,6 +1,6 @@
 import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
 import type { MediaLifecycle } from '../contracts/generated/gapp-api-v1.ts';
-import { FIELDS, isPrivate, type Field, type Held, type Thing } from './held.ts';
+import { FIELDS, hasWords, isPrivate, type Field, type Held, type Thing } from './held.ts';
 import { anyOrder, heldSets, type Sets } from './show-me.ts';
 
 type Consents = Readonly<{ decision: 'accepted' | 'withdrawn'; /** The version of the text that was shown, so that no other is ever accepted. */ policy_version: string }>;
@@ -84,7 +84,7 @@ export function ruleFor(change: Change): Rule {
       return { needs: ['fields', 'catalog', 'limits', ...(isPrivate(field) ? ['sensitive'] as const : [])], without: isPrivate(field) ? ['limits', 'sensitive'] : ['limits'], answers: 'fields', moves: ['completion', 'limits', ...PROFILE, ...(limited ? [] : PREFERENCES)],
         saw: ({ fields, catalog, limits, sensitive }) => [fields && { ...fields[field], version: 0 }, catalog?.[field], limited ? limits?.[field] : catalog?.looking_for_answers, isPrivate(field) && [sensitive?.state, sensitive?.policy_version]],
         intent: ({ fields, catalog }, idempotency_key) => ({ operation: 'profile_field', meta: { idempotency_key, expected_version: fields?.[field].version ?? 0 }, policy_version: catalog?.policy_version ?? '', field,
-          value_ids: [...change.value_ids ?? fields?.[field].value_ids ?? []] as [string, ...string[]], own_words: change.own_words !== undefined ? change.own_words : fields?.[field].own_words ?? null, shown: !limited || (change.shown ?? fields?.[field].shown ?? false) }) };
+          value_ids: [...change.value_ids ?? fields?.[field].value_ids ?? []] as [string, ...string[]], own_words: !hasWords(field) ? null : change.own_words !== undefined ? change.own_words : fields?.[field].own_words ?? null, shown: !limited || (change.shown ?? fields?.[field].shown ?? false) }) };
     }
     case 'preferences': {
       const chosen = FIELDS.filter(field => change.sets[field]);

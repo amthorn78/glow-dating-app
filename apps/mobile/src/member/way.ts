@@ -1,6 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { ALL, ASKS_AGAIN, changesLeft, FIELDS, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held, type Thing } from './held.ts';
+import { ALL, ASKS_AGAIN, changesLeft, FIELDS, hasWords, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import { anyOrder, heldSets } from './show-me.ts';
 import { readAge, readTime } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
@@ -105,6 +105,8 @@ export type Way = Readonly<{
   doing?: Doing | undefined;
   /** The photo that the running press takes away. */
   removing?: string | undefined;
+  /** Glow's name for the chosen photo that did not finish. Once Glow has refused it or has let it go, it stands there by that name or not at all, and the app's own copy goes. */
+  unfinished?: string | undefined;
   /** What a press did whose answer did not tell what came of it, for as long as the store cannot tell (PA-3; OC-6). */
   doubt?: 'pause' | 'consent' | null;
   /** The answer to the running press did not tell. */
@@ -151,6 +153,8 @@ const place = (view: View): number => { const at = (ORDER as readonly View[]).in
 const OWN_FORMS: Partial<Record<View, readonly (keyof Typed)[]>> = { your_consent: ['agreed'], change_date: ['new_date'], under_18: ['date'], photos: ['photo'], name: ['name'], words: ['summary'], private_consent: ['agreed_private'],
   field_gender: ['gender', 'words', 'shows'], field_orientation: ['orientation', 'words', 'shows'], field_relationship_status: ['relationship_status', 'shows'], field_looking_for: ['kinds'], see_gender: ['accepts', 'everyone'], see_orientation: ['accepts', 'everyone'], see_looking_for: ['accepts', 'everyone'], see_relationship_status: ['accepts', 'everyone'], see_ages: ['from', 'to'], see_distance: ['distance'] };
 export const formOf = (view: View): readonly (keyof Typed)[] => isStep(view) ? FORMS[view] : OWN_FORMS[view] ?? [];
+/** Only these pages stay open. Whatever closes a page forgets its form, however many close at once (D17). */
+export const onlyOpen = ({ opened = [], typed }: Way, stay: readonly View[]): Pick<Way, 'opened' | 'typed'> => ({ opened: stay, typed: without(typed, ...opened.filter(view => !stay.includes(view)).flatMap(formOf)) });
 export const isStep = (view: View): view is StepView => (ORDER as readonly View[]).includes(view);
 /** A page of a step's own that closes, and the page of that step that then says why. */
 export const STAYS_WITH: Partial<Record<View, StepView>> = { change_date: 'birth', under_18: 'date' };
@@ -164,6 +168,9 @@ export const askedPrivately = (seen: Pick<Seen, 'held' | 'way'>): readonly (type
 
 /** By what is held, whoever stands on this page looks for something else by now, and nobody asks for its answers any more (D11). */
 export const unasked = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean => view === 'private_questions' && !!seen.held.fields && !answersFor(seen).includes(ROMANCE);
+
+/** The same where the page that comes once has opened it, from there: that one stands again, and no step of sign-up (D17). It is told by the same as `pageOf` has it. */
+const noReason = ({ held, way }: Seen): boolean => way.opened?.at(-1) === 'private_questions' && !!held.catalog && (!!held.fields || way.looking_for !== null) && askedPrivately({ held, way }).length === 0;
 
 /** No more birth date can be given: none is held, and no correction is left. Where the number was not read, nobody is shut out (D9, D10). */
 export const noDateLeft = ({ age, limits }: Held): boolean => age?.birth_date === null && limits?.birth_date.corrections_left === 0;
@@ -179,8 +186,8 @@ function pageBy(seen: Seen & { where: Where }): StepView | 'waiting' | 'ready' |
   const { where, way } = seen;
   if (where.opens === 'closed' || where.opens === 'waiting') return where.opens;
   const page: StepPage | undefined = where.open?.page;
-  // Once sign-up is over a start or a sign-in opens the member's own page, and a paused member is always there. In the run in which they finished the steps, or came by the page that waits, that one still leads to the step (D3, D17): the last page of the server's was a step or that one, or they still stand on a page of a step. Whoever has never had a photo arrive has not finished them, and opens at step 7 as before (D11).
-  if (page && where.signUpOver && (where.visibility === 'paused' || (way.last === null && way.first !== 'waits' && way.at === null && !way.held?.length))) return 'own';
+  // Once sign-up is over a start or a sign-in opens the member's own page, and a paused member is always there. In the run in which they finished the steps, or came by the page that waits, that one still leads to the step (D3, D17): the last page of the server's was a step or that one, or they still stand on a page of a step.
+  if (page && where.signUpOver && (where.visibility === 'paused' || (way.last === null && way.at === null && !way.held?.length))) return 'own';
   if (!page) return way.first === 'shows' ? 'ready' : 'own';
   switch (page) {
     case 'age_and_consent': return where.missing.includes('adult_check') ? 'date' : 'consent';
@@ -266,7 +273,7 @@ function pointsOf({ held, way }: Pick<Seen, 'held' | 'way'>): readonly (readonly
     ...(consent ? [point('consent', [consent.state, consent.policy_version], way.sheet === 'withdraw' ? ['withdrawn', consent.policy_version] : undefined)] : []),
     ...(profile !== undefined ? [point('name', profile?.display_name, typed.name?.trim()), point('summary', profile?.summary ?? '', typed.summary?.trim())] : []),
     ...(fields !== undefined ? [point('gender', fields?.gender.value_ids ?? [], own('gender')), point('looking_for', fields?.looking_for.value_ids ?? [], typed.kinds ? offered('looking_for', typed.kinds) : answer && [answer]),
-      ...FIELDS.flatMap(field => [point(`words ${field}`, fields?.[field].own_words ?? '', field === about ? typed.words?.trim() : undefined), point(`shown ${field}`, fields?.[field].shown ?? false, field === about ? typed.shows : undefined)]),
+      ...FIELDS.flatMap(field => [point(`words ${field}`, fields?.[field].own_words ?? '', field === about && hasWords(field) ? typed.words?.trim() : undefined), point(`shown ${field}`, fields?.[field].shown ?? false, field === about ? typed.shows : undefined)]),
       ...PRIVATE_FIELDS.map(field => point(field, stated(fields?.[field].value_ids), own(field) && stated(own(field))))] : []),
     ...(filters ? [point('ages', [filters.minimum_age, filters.maximum_age], typed.from === undefined && typed.to === undefined ? undefined : [age(typed.from, filters.minimum_age), age(typed.to, filters.maximum_age)])] : []),
     ...(filters ? [point('distance', filters.distance_choice, typed.distance)] : []),
@@ -317,9 +324,12 @@ export function follow(seen: Seen): Way {
 function followed(told: Seen): Way {
   // While a press runs whose answer did not tell, the page says that Glow is checking. Taking the consent back closes its sheet then, since "Keep my consent" on it could be a false label by now (the interface standard, OC-6). Once the store can tell, nothing is in doubt.
   const { doing, pressing, doubt } = told.way, unclear = told.untold === true && pressing && doing !== undefined;
-  const seen = unclear ? { ...told, way: { ...told.way, unclear: true, doubt: doing === 'pause' || doing === 'resume' ? 'pause' : 'consent', ...(doing === 'withdraw' && { sheet: null, opened: [] }) } as Way } : doubt && !told.untold && told.where && !pressing ? { ...told, way: { ...told.way, doubt: null } } : told;
+  const seen = unclear ? { ...told, way: { ...told.way, unclear: true, doubt: doing === 'pause' || doing === 'resume' ? 'pause' : 'consent', ...(doing === 'withdraw' && { sheet: null, ...onlyOpen(told.way, []) }) } as Way } : doubt && !told.untold && told.where && !pressing ? { ...told, way: { ...told.way, doubt: null } } : told;
+  if (noReason(seen)) return followed({ ...seen, way: { ...seen.way, ...onlyOpen(seen.way, seen.way.opened!.slice(0, -1)) } });
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
   if (!where) return way;
+  // A photo that did not finish and has been refused since, or is gone, does not stand there twice.
+  if (way.unfinished && held.photos && !held.photos.items.some(({ asset_id, state }) => asset_id === way.unfinished && state === 'upload_pending')) return followed({ ...seen, way: { ...way, unfinished: undefined, typed: without(way.typed, 'photo') } });
   const ready = isReady(where), first = neverReady(where, held) ? 'waits' : way.first === 'waits' && ready ? 'shows' : way.first === 'shows' && !ready ? 'no' : way.first;
   const own = serversPage({ ...seen, where, way: { ...way, first } }), last = isStep(own) || own === 'waiting' ? own : null;
   // The sheet of step 5 goes with its page, and where it has nothing left to ask.

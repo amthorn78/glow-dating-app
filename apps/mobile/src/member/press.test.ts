@@ -447,11 +447,11 @@ test('at "Change the date" with more than one correction left, a date that was c
   assert.deepEqual([page(member), text(member), account.age.birth_date], ['birth', OWN.date_changed('March 3, 1994'), '1994-03-03']);
   await at.pressBirth(member); assert.equal(sent().length, start); assert.equal(account.corrections, 2);
 });
-test('a first photo that did not finish before the app was closed, and is finished in the next run: the page that comes once comes then', async () => {
+test('a first photo that did not finish before the app was closed, and is finished in the next run: a new start opens the member\'s own page, and the page that comes once does not come', async () => {
   const world = await on('photo'), { server, glow } = world; server.upset('photo-upload', 'never'); await at.addPhoto(world.member, PHOTO);
-  const { member } = await world.open(); assert.deepEqual([page(member), member.getSeen().where!.signUpOver], ['photo', true]);
-  await at.addPhoto(member, { ...PHOTO, selectionId: 'again' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); await at.pressPhoto(member); glow.work(); await at.askAgain(member);
-  assert.equal(page(member), 'ready');
+  const { member } = await world.open(); assert.deepEqual([page(member), member.getSeen().where!.signUpOver], ['own', true]);
+  at.openPage(member, 'photos'); await at.addPhoto(member, { ...PHOTO, selectionId: 'again' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); at.back(member); glow.work(); await at.askAgain(member);
+  assert.equal(page(member), 'own');
 });
 
 // -- Photos, the waiting page, and "once" --------------------------------------------------------

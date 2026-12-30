@@ -9,7 +9,7 @@ import { whatIsMissing, whoSees } from './missing.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, asAsked, askedPrivately, before, beside, emptied, fieldOf, formOf, FORMS, hold, holding, inside, isBefore, isStep, leave, opener, pageOf, returns, setOf, STAYS_WITH, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type Sheet, type StepView, type Tick, type Typed, type View, type Way, factOf, type Fact } from './way.ts';
+import { after, answersFor, asAsked, askedPrivately, before, beside, emptied, fieldOf, formOf, FORMS, hold, holding, inside, isBefore, isStep, leave, onlyOpen, opener, pageOf, returns, setOf, STAYS_WITH, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type Sheet, type StepView, type Tick, type Typed, type View, type Way, factOf, type Fact } from './way.ts';
 export { birthClosed, changesLeft, correctionsLeft, whoSees };
 
 /**
@@ -72,7 +72,7 @@ export function edit(member: Member, typed: Typed): void { const seen = member.g
  * the interface standard, SU-5). `more` is what else is remembered once the page leads on.
  */
 /** Back to the page that opened this one, from the member's own page on. What was typed here is forgotten: each page opens as Glow holds it (D17). */
-export const closes = (member: Member, of: object, more: Partial<Omit<Way, 'of' | 'typed' | 'opened'>> = {}) => { const { way } = member.getSeen(), { opened = [] } = way, last = opened.at(-1); member.note(of, { sheet: null, done: undefined, check: null, ...more, opened: opened.slice(0, -1), typed: last ? without(way.typed, ...formOf(last)) : way.typed }); };
+export const closes = (member: Member, of: object, more: Partial<Omit<Way, 'of' | 'typed' | 'opened'>> = {}) => { const { way } = member.getSeen(), { opened = [] } = way, { opened: stay, typed } = onlyOpen(way, opened.slice(0, -1)); member.note(of, { sheet: null, done: undefined, check: null, ...more, opened: stay, typed }); };
 /** A page that a row or a button of the member's own page opens, or one of a page that opened from there. */
 export function openPage(member: Member, view: View): void {
   const { way } = member.getSeen(), { opened = [] } = way;
@@ -583,7 +583,7 @@ export const pressArea = (member: Member, shown: readonly { id: string }[]) => o
 export const livePhotos = ({ photos }: Held) => (photos?.items ?? []).filter(({ state }) => state !== 'removed' && state !== 'removal_pending');
 /** One chosen photo goes up. The page stays, and shows what became of it, until the person goes on. */
 export const addPhoto = (member: Member, photo: MediaSelection, instead?: string) => press(member, async (seen, saves) => {
-  type(member, seen, { photo }, inside(seen.way) ? {} : { at: 'photo', from: undefined, done: undefined });
+  type(member, seen, { photo }, { unfinished: undefined, ...(!inside(seen.way) && { at: 'photo', from: undefined, done: undefined }) });
   const outcome = await saves.addPhoto(photo, instead);
   switch (outcome.kind) {
     case 'signed_out': return none;
@@ -594,8 +594,9 @@ export const addPhoto = (member: Member, photo: MediaSelection, instead?: string
     // Only photos that count can fill the room there is: the server refuses one, and a removal, for other reasons too (`media.py`).
     case 'conflict': return wrong(livePhotos(member.getSeen().held).filter(({ state }) => state !== 'rejected').length >= FIXTURE_MEDIA_POLICY.maxPhotos ? OWN.photo_full : wordsFor(outcome), 'photo');
     case 'unknown': return wrong(OWN.photo_unknown, 'photo');
-    // Glow has a name for it by now, by which it stands there or not, and goes up once more.
-    case 'not_known': member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') }); return wrong(wordsFor(outcome), 'photo');
+    // Glow has a name for it by now, by which it stands there or not, and goes up once more. One that it has refused or let go does not.
+    case 'not_known': case 'not_approved': case 'removed': member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') }); return wrong(wordsFor(outcome), 'photo');
+    case 'unfinished': member.note(seen.way.of, { unfinished: outcome.asset_id }); return wrong(wordsFor(outcome), 'photo');
     default: return wrong(wordsFor(outcome), 'photo');
   }
 });
@@ -644,8 +645,8 @@ async function removes(member: Member, { save }: Saves, asset_id: string): Promi
   if (outcome.kind === 'unavailable') return wrong(OWN.not_now, 'photo');
   return outcome.kind !== 'unknown' && outcome.kind !== 'fault' && read ? stillSo(member, 'photos', wrong(WORDS.photo_still, 'photo')) : wrong(outcome.kind === 'unknown' || outcome.kind === 'fault' ? OWN.photo_not_removed : OWN.unread, 'photo');
 }
-/** What the sheet says before the only photo that shows goes, by what Glow says of the profile: it shows or may show, it is paused, or it does not show anyway. */
-export const whatRemovingDoes = ({ where, untold }: Pick<SeenState, 'where' | 'untold'>): string => !where || untold || where.shown !== 'not_shown' ? WORDS.remove_only_text : where.visibility === 'paused' ? OWN.remove_only_paused : OWN.remove_only_hidden;
+/** What the sheet says before the only photo that shows goes, by what Glow says of the profile: it is paused, also where a new consent text leaves open who sees the profile; it shows or may show; or it does not show anyway. */
+export const whatRemovingDoes = ({ where, untold }: Pick<SeenState, 'where' | 'untold'>): string => !where || untold ? WORDS.remove_only_text : where.visibility === 'paused' ? OWN.remove_only_paused : where.shown !== 'not_shown' ? WORDS.remove_only_text : OWN.remove_only_hidden;
 export const pressPhoto = (member: Member) => onward(member, 'photo', async before => {
   if (!await sure(member, before.way.of, 'photos')) return wrong(OWN.unread, 'photo');
   const seen = { ...before, held: member.getSeen().held };

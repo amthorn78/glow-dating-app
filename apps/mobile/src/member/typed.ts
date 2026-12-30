@@ -48,9 +48,9 @@ export function sayTime(time: string): string {
   const [hour, minute, second] = time.split(':');
   return `${Number(hour) % 12 || 12}:${minute}${second === '00' ? '' : `:${second}`} ${Number(hour) < 12 ? 'AM' : 'PM'}`;
 }
-/** A moment of the server's, in the phone's own time (OD-64; BD-24): "January 26, 2027, 5:00 AM". */
+/** A moment of the server's from which something is possible, in the phone's own time (OD-64; BD-24): "January 26, 2027, 5:00 AM". The minute is rounded up, so that it is never too early. */
 export function sayMoment(moment: string): string {
-  const at = new Date(moment);
+  const at = new Date(Math.ceil(new Date(moment).getTime() / 60_000) * 60_000);
   return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear()}, ${sayTime(`${two(at.getHours())}:${two(at.getMinutes())}:00`)}`;
 }
 

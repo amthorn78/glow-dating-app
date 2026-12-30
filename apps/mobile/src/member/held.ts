@@ -14,6 +14,8 @@ export type Field = typeof FIELDS[number];
 /** The two that need the sensitive-fields consent. */
 export const PRIVATE_FIELDS = ['orientation', 'relationship_status'] as const satisfies readonly Field[];
 export const isPrivate = (field: Field): boolean => (PRIVATE_FIELDS as readonly Field[]).includes(field);
+/** The two that have own words beside the answer (`profile_fields.py`, `OWN_WORDS_FIELDS`): the server refuses them with any other. */
+export const hasWords = (field: Field): boolean => field === 'gender' || field === 'orientation';
 /** The server's own marks: a "show me" set that leaves nobody out, and a private question that was not answered. */
 export const ALL = 'all', NOT_STATED = 'not-stated';
 /** The answer to "looking for" that the two private questions belong to. An answer keeps its place for good (DM-133). */

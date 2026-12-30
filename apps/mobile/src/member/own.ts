@@ -1,12 +1,12 @@
 import type { Change } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
-import { ALL, changesLeft, isPrivate, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held } from './held.ts';
+import { ALL, changesLeft, hasWords, isPrivate, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held } from './held.ts';
 import type { PageMember as Member, SeenState } from './member.ts';
 import type { Outcome } from './outcome.ts';
 import { ask, closes, comesFirst, labelsOf, named, NEXT, none, nowHolds, press, stillSo, sure, takenBack, wrong, type Named } from './press.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { readAge, sayMoment } from './typed.ts';
-import { askedPrivately, fieldOf, setOf, unshown, type Said, type View, type Way } from './way.ts';
+import { askedPrivately, fieldOf, onlyOpen, setOf, unshown, type Said, type View, type Way } from './way.ts';
 
 /**
  * The profile field by field, and whom the member wants to see (AC2's brief, D11, D12 and D17; the interface standard, 12.2, 12.3 and 4.7): what each
@@ -82,7 +82,7 @@ export function chosenField(seen: Seen, field: Limited): Readonly<{ values: read
   const { held, way: { typed } } = seen, own = held.fields?.[field], { until, last } = changesLeft(held, field), typing = until === null ? typed[field] : undefined, raw = typing === undefined ? own?.value_ids ?? [] : typing ?? [];
   const values = raw.filter(value => value !== NOT_STATED);
   const offered = until === null ? live(held, field, values) : values;
-  return { again: typing === undefined && offered.length < values.length, values: offered, words: typed.words ?? own?.own_words ?? '', shows: typed.shows ?? own?.shown ?? false, until, last, chosen: typing !== undefined };
+  return { again: typing === undefined && offered.length < values.length, values: offered, words: hasWords(field) ? typed.words ?? own?.own_words ?? '' : '', shows: typed.shows ?? own?.shown ?? false, until, last, chosen: typing !== undefined };
 }
 /** Whether own words show although the answer beside them is open: the server shows them for as long as the switch is on. */
 export const wordsStillShow = (seen: Seen, field: Limited): boolean => { const { values, words, shows } = chosenField(seen, field); return field === 'orientation' && values.length === 0 && words.trim() !== '' && shows; };
@@ -96,7 +96,7 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
   // Nothing of a private field goes out before its consent.
   if (isPrivate(field) && !privateConsentHolds(held)) return comesFirst(member, of, 'private_consent');
   if (chosen && typed[field] && values.length < typed[field].filter(value => value !== NOT_STATED).length) { member.note(of, { typed: { ...typed, [field]: values } }); return wrong(OWN.gone, 'gender'); }
-  const text = words.trim(), touched = (typed.words !== undefined && text !== (own?.own_words ?? '')) || (typed.shows !== undefined && typed.shows !== (own?.shown ?? false));
+  const text = words.trim(), typing = hasWords(field) && typed.words !== undefined, touched = (typing && text !== (own?.own_words ?? '')) || (typed.shows !== undefined && typed.shows !== (own?.shown ?? false));
   if ([...text].length > 40) return wrong(OWN.own_words_long, 'words');
   // One that Glow no longer offers stays as it is until the person answers anew: a save that they did not mean would take it back.
   if (again) return wrong(OWN.choose_again, 'gender');
@@ -104,7 +104,7 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
   const answered = (own?.version ?? 0) > 0, value_ids = until !== null ? own!.value_ids : values.length > 0 ? values : answered && isPrivate(field) ? [NOT_STATED] : null;
   if (!value_ids) return touched || !isPrivate(field) ? wrong(own?.choose_again ? OWN.choose_again : touched ? OWN.answer_first : OWN.no_gender_of_yours, 'gender') : saves(member, seen, view, by, { change: null, thing: 'fields', met: () => true, holds: () => [] });
   // An answer that was not chosen here is no part of what is asked for.
-  const asked = { ...(chosen && { value_ids }), ...(typed.words !== undefined && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
+  const asked = { ...(chosen && { value_ids }), ...(typing && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
   const met = ({ fields }: Held) => { const now = fields?.[field]; return !!now && (asked.value_ids === undefined || same(now.value_ids, asked.value_ids)) && (asked.own_words === undefined || now.own_words === asked.own_words) && (asked.shown === undefined || now.shown === asked.shown); };
   return saves(member, seen, view, by, { change: met(held) ? null : { do: 'profile_field', field, ...asked }, thing: 'fields', met, holds: () => fieldNow(member.getSeen(), field), privately: isPrivate(field),
     // The server's new number stands on the page by now, with the day and time of the next change (AC2-C's check 2).
@@ -153,7 +153,7 @@ export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>): Readonly<{
 export const pressWithdrawPrivate = (member: Member) => press(member, async ({ way: { of, ticks } }, { save }) => {
   member.note(of, { sheet: 'withdraw_private', ticks: { ...ticks, agreed_private: undefined } as Way['ticks'] & object });
   if (!member.getSeen().held.sensitive && await ask(member, of, () => member.read('sensitive')) !== 'read') return wrong(OWN.unread);
-  const { sensitive } = member.getSeen().held, done = (): Named => { closes(member, of); member.note(of, { opened: ['profile'], then: undefined }); return { kind: 'success', text: WORDS.private_gone, on: 'profile' }; };
+  const { sensitive } = member.getSeen().held, done = (): Named => { closes(member, of); member.note(of, { ...onlyOpen(member.getSeen().way, ['profile']), then: undefined }); return { kind: 'success', text: WORDS.private_gone, on: 'profile' }; };
   if (sensitive?.state !== 'accepted') return done();
   member.note(of, { asks: false }); const outcome = await save({ do: 'sensitive_consent', decision: 'withdrawn', policy_version: sensitive.policy_version! });
   if (outcome.kind === 'signed_out') return none;
