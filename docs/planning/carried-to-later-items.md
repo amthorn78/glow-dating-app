@@ -300,6 +300,16 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 
 - **Step 4, a set that stands in the way for two reasons,** such as a retired value and a new text of the private consent, has two rows with one key (`standInTheWay` in `apps/mobile/src/member/press.ts`). AC2-C C1 gives the page of a set one row, by its first reason (DM-144, CE3), and leaves step 4 as it is, since step 4 is no part of it (CE2).
 - **One walk leads somebody through step 5 once more** (`walks.ts`, one phone, seed 310002745, `again`): their birth details were saved, they had typed another date at "Change the date" without a press, and a new consent text came. It is so on `211109f1`. Whether it is a fault, or the measure's, is to be settled.
+- **Step 7, a photo that did not finish,** that has arrived after all and that is the only one that shows, goes without a sheet, where the app's reading of it is on its way as "Remove photo" is pressed. `removePhoto` in `apps/mobile/src/member/press.ts` has no such look; the member's own page has it since AC2-C C1 (DM-144, CE5). It is on `main` (AC2-C C1's record, Found, 3).
+- **Step 5, the time help opened twice:** where another phone has done the step meanwhile, the person is led through step 6 once more. On `main` once is enough. Nothing is lost (the same record, Found, 4).
+
+## Carried to the next change to the member's own pages (AC2-C C1, 30 December 2026)
+
+- **The page of the distance** breaks its title inside a word at 320 points with text at 200%. No launch setting shows that page (AC2-C C1's record, Found, 2).
+
+## Carried to the next change to the workflow (AC2-C C1, 30 December 2026)
+
+- **The comment on the journey's scan** in `.github/workflows/foundation.yml` says that it does not look for what a member picks from a list. Since AC2-C C1 the scan looks for a little more; the comment follows with M12, which changes that file.
 
 ## Carried to the next change to the app's sessions (`src/account/sessions.ts`; DM-137, 27 December 2026)
 

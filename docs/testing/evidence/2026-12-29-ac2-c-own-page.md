@@ -491,3 +491,46 @@ The journey job took 9:37 in AC2-C's run, of its 30 minutes.
 - **By the stand-in alone:** every case of the table above but F4 at the onboarding consent and F11's line, which the browser walks too. Another phone's change around a press was not tried on the real server.
 - **Not tried:** a phone; a screen reader, so F15's roles and focus are read in the code and seen in the browser's cases, but for the page that could not load; a real network.
 - **Open:** whether the first point above holds up the merge. It touches AC2-B's check 8, which check 8 of AC2-C takes over.
+
+## Manager verification of C1 (30 December 2026)
+
+App Manager 20 read C1's difference, `216e3086` to `25b84d8f`: every file outside tests and Markdown, the changed earlier tests, the stand-in, the walks and their measures, the journey's changes, the app's README and the section above. Only owned paths changed, and nothing but this record came after the code head. The branch is merged into the manager branch. **C1 does what its prompt asks. One fault against check 8 is left, which was there before (Found, 1), and it holds up the merge.**
+
+**The way by which each fault is met below is a person's:** by the page's own button, after the page has read what it shows (PF02-R54).
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 1,918, none fails |
+| The run of record, 52765793184, from its own jobs | First attempt, fourteen of fourteen. 52767576270, on the record's commit, passed |
+| **29 small cases of the manager's own,** on M1, M3, M7, F5 to F10 and own words alone | Each as the prompt has it |
+| **Each save of these pages, with a change of another phone and a reading at each distance around the press:** the sweep of C1's trial, 22,869 presses, CE4's switch among them | None of its 24 kinds of fault. On `211109f1` the same sweep finds all 24 |
+| **The same, and then the button once more, until it is done:** 13,068 | Nobody is stuck. One press more at most, but where the person has to choose |
+| **Steps 1 to 6 of sign-up,** by pairs of presses, against the code before C1: 4,095 pairs | No difference (CE2: step 4 swept again) |
+| **Every order of five events at step 5** | 45,657, 55,078 and 47,578, as the session has them. None of the nine faults |
+| **Random walks on seeds that nobody had used,** with C1's measure. One phone: 710000000 to 710000952, 715000000 to 715002573. A second phone, and Glow's lists: 720000000 to 720000650, 725000000 to 725001876, 730000000 to 730000677, 735000000 to 735001935. Somebody else signs in: 740000000 to 740001015, 745000000 to 745002777 | `stuck` at 725000799 and at 735001851, which is the measure's, below. Nothing else |
+| **52 reversals of the manager's own** | 45 fail a test in `src/member/`. The seven others are below |
+| **The bar under these pages, in a browser** (the web build on the stand-in, text at 200%) | Found, 1, is so, below |
+
+**`stuck`, twice, is a false alarm.** No change is left for relationship status, no answer stands there, and the switch is on. The page then has the day of the next change in the answer's place, and nothing to choose. The walk presses "Save" twelve times all the same, and meets "There is nothing to show yet. Choose an answer first." each time. A person turns the switch back, or goes back. The line asks for something that the page offers only from that day on; the day stands above it.
+
+**The seed 320000295** is as the session says, and not as the prompt says. The manager had not read the whole of its trail (AM20-04).
+
+**Found, 1: the bar, measured.** What was said of the last press stands above the button, in a bar that does not scroll. Only the pages that hang from the member's own have it; in sign-up that line scrolls with the page.
+
+| Window, text at 200% | The line that names a newer choice |
+|---|---|
+| 320 by 568 | With a short text already 684 points high. It covers the page and the arrow back, and the button begins at 709, below the window |
+| 375 by 667, 390 by 844 | With a short text it fits. With a long one the button is below the window |
+| Any of these at 100% | It fits |
+
+**The switch cannot be turned off with nothing to show** ("What this session decided by itself", 8). That follows D12's words, and the prompt's. Whoever shows an answer, takes it back and turns the switch off afterwards is refused. The switch stays on at Glow, and an answer given later shows at once. The page says "On" by then. The manager proposes that turning it off is always saved.
+
+**The seven reversals that no test catches:**
+- **two that deserve a test:** the page of a "show me" set that may no longer be narrowed, where the save puts it at everyone with nothing touched (`onlyEveryone`, among what counts as touched); and a consent's page that cannot tell by doubt alone (`cannotTell`);
+- a lost pause, which is over once a reading shows it held;
+- the line about own words alone, where the answer is asked for anew;
+- three that another rule covers: the point at relationship status for own words, which it does not have; a field left out of what the page compares with itself; and the answer in a save of own words alone, which the session names too.
+
+**Not tried by the manager:** the journey on the real server, beyond CI's jobs; a phone, and with it an open keyboard over that bar; a screen reader; the pictures. Of the section above it did not check again: the counts of the first table and of the walks on `211109f1`, and the session's own 57 reversals.
+
+**Next:** DM-145, on the session's decisions and on a small correction, C2: the bar, the switch, the number of changes on the private consent's own page (Found, 5), a line for a photo that did not finish (Found, 6), the two tests, and `stuck`. Then one full exact-head review of C1 and C2 together, by somebody new. Found 2 to 4 are carried.

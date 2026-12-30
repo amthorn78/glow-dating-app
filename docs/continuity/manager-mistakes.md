@@ -424,8 +424,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-01 | 29 Dec 2026 | completeness | AC2-C's prompt lists eight earlier tests that move by Part 3's rule, where the member's own page opens. The manager had tried that rule in a narrower form than the prompt's own sentence, which left out whoever's first photo never arrived. With the sentence as it is written, one test more moves (`press.test.ts`, "a first photo that did not finish …"). Breaks PF02-R25, a repeat | The manager, in verifying AC2-C: the session had met that test, kept it, and built an exception to D3 for it, which it named. The Dev Manager settles which of the two holds (M5 of the verification) |
 | AM20-02 | 30 Dec 2026 | completeness | The verification of AC2-C lists what it did not try, and leaves out a reading that ends between a press and its save on the new pages. Its own sweeps had each answer lost, refused or unread, and another person at each request, and no change of another phone's. Three of the review's five blocking findings come by such a moment. Breaks PF02-R54, a repeat: a check that finds nothing also says what it does not show | The exact-head review of AC2-C (F1, F2, F3) |
 | AM20-03 | 30 Dec 2026 | accuracy | Told Nathan, the Dev Manager and AC2-C's record that one case of the review's F1, the age range, is on `main` too, at step 4 of sign-up. The manager's trial had called the press by itself, before the page had read the ages; the page's own button reads them first, and sends nothing. The record also gave run 52651299686 as fourteen of fourteen jobs, where two ran and twelve were skipped. Breaks PF02-R54, which gains a sentence, and PF02-R57, a repeat | The Dev Manager (DM-144, CE2) |
+| AM20-04 | 30 Dec 2026 | accuracy | C1's prompt gives the false alarm at seed 320000295 of the walks a cause that it does not have ("something that was typed as the app held it, which another phone changed afterwards"), and C1's trial says that the trail explains it. The manager had read the end of that trail and not the whole. The private page had lost its reason, and got it back while a later page stood open. Breaks PF02-R51, a repeat: a source's own words | AC2-C C1's session |
+| AM20-05 | 30 Dec 2026 | completeness | C1's prompt lists the earlier tests that move, and leaves out three that follow from the longer list of the scan and from the further states that the same prompt asks for: `journey/scan.test.ts`, the browser's last case and its layout case. The trial had run the unit tests, and not the journey's own. Breaks PF02-R25, a repeat | AC2-C C1's session, which changed each as the prompt allows and named it |
 
 ## App Manager 20
+
+### AM20-05 — Three earlier tests that a longer list moves (completeness)
+
+- **What happened:** C1's prompt asked for one kind more in the scan of the journey's output, and for further states in the browser's layout case. Three earlier assertions count exactly these: the made-up ledger of `journey/scan.test.ts`, the browser's last case, and "34 states". The prompt's table named none of the three. The manager's trial had run the unit tests and read the journey's cases for the pages' words alone.
+- **Caught by:** AC2-C C1's session.
+- **Effect:** none on the code. The prompt's own allowance covered them, and the session named each one in its record.
+- **Correction:** none in the prompt, which is used. The record names the three.
+- **Prevention:** PF02-R25 stands, its first step above all: a list that comes to hold more is a count that changes, and each place that reads it is named. C2's prompt searches `journey/` for each number that it moves.
+
+### AM20-04 — A cause that was read off the end of a trail (accuracy)
+
+- **What happened:** a random walk on the manager's trial of C1 rang at seed 320000295 (`left`). The manager read the last lines of its trail, saw another phone's change, and wrote in C1's trial and prompt that something typed as the app held it had been changed afterwards. The trail begins otherwise: the page of the two private questions had lost its reason, and got it back while a later page of sign-up stood open.
+- **Caught by:** AC2-C C1's session, which read the walk again. The manager then read the whole trail, and it is so.
+- **Effect:** small. The session mended the measure by the right cause (`reason`), and says so in its record.
+- **Correction:** the record of C1 has the right cause. The prompt and the trial stay as they were used.
+- **Prevention:** PF02-R51 stands: a cause is given only from the whole source, and a trail counts as one. Where only its end was read, the prompt says that the cause is open.
 
 ### AM20-03 — A fault of a trial, told as one that people meet (accuracy)
 
