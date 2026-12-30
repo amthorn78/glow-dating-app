@@ -108,7 +108,7 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
   // What was chosen here and is no longer offered is named. With others left it is named once; with none left it stands as chosen by nobody, and nothing goes out until the person chooses (D5).
   if (chosen && again) return wrong(OWN.gone, 'gender');
   if (chosen && typed[field] && values.length < typed[field].filter(value => value !== NOT_STATED).length) { member.note(of, { typed: { ...typed, [field]: values } }); return wrong(OWN.gone, 'gender'); }
-  const text = words.trim(), typing = hasWords(field) && typed.words !== undefined;
+  const text = words.trim(), typing = typed.words !== undefined;
   if ([...text].length > 40) return wrong(OWN.own_words_long, 'words');
   // One that Glow no longer offers stays as it is until the person answers anew: a save that they did not mean would take it back.
   if (again) return wrong(OWN.choose_again, 'gender');
