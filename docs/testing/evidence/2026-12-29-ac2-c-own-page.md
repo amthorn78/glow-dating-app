@@ -324,3 +324,170 @@ One session of Nathan's read `211109f1` in his Codex environment, by [its prompt
 **The Dev Manager's read (DM-144, 30 December 2026):** C1's scope and its forms are settled, with one finding more that blocks. On the page of one of the three fields, a save can go out with the switch turned on, after the page said "Off. Others do not see this answer." at the press, since another phone turned it on meanwhile (CE4). Two passages above are corrected in its words (CE2, AM20-03).
 
 **Next:** C1, in one session ([its prompt](../../ephemeral/2026-12-30-ac2-c-c1-prompt.md)), and its own exact-head review. The manager built nearly all of it on a copy first. Five earlier unit tests move, two more than DM-144 lists, by its own new lines ([the trial](../../ephemeral/2026-12-30-ac2-c-c1-trial.md)).
+
+## C1 (30 December 2026)
+
+One session of Nathan's corrected what the review, the manager and the Dev Manager found, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/216e308676ade30c820ef943c7ce2352af219446/docs/ephemeral/2026-12-30-ac2-c-c1-prompt.md), revision 1, at `216e308676ade30c820ef943c7ce2352af219446`. Every point of it is built. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/exciting-goldberg-7fkj7k`, `25b84d8f369c8f1f8d4836604000c5303f551778`. Every local run below was on `f8767de4`, but where it says otherwise; one comment of `journey/browser.spec.ts` is all that came after it. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`, and the proxy's and the CA's. No value was read.
+- **Versions:** Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size:** 193 lines more and 120 fewer in `src/` outside tests and what serves them. With the stand-in, the walks and the journey's helpers, 302 and 173.
+
+| Commit | What |
+|---|---|
+| `42e1f973` | Part 1, the measure and the stand-in |
+| `a5a9edd2` | Part 2, what a page forgets, and the smallest points |
+| `bcbe885c` | Part 3, what another phone has changed |
+| `d02ba255` | Part 4, what is said after a refusal, and what a lost command leaves |
+| `ce46d608` | Part 5, answers, limits and long texts |
+| `f13e772c`, `f8767de4`, `25b84d8f` | Part 6, the journey, the notices and the guide; one guard less; a shorter comment. **The last is the final code head** |
+
+### Each case, before and now
+
+The new tests ran on `211109f1` and on the code head: 160, of which 121 failed there. By the page's own button, after the page has read what it shows. Where a reading counts, it was tried at eleven distances: ended before the press, begun up to 30 promises before it, begun during it, and none.
+
+| | On `211109f1` | Now | In |
+|---|---|---|---|
+| **M7** | The typed words stay, and go out with relationship status | The answer alone; no command has words for a field that has none | `forgets.test.ts` |
+| **F9** | Step 4 of sign-up | The page that comes once, with the line on what the press came to | The same |
+| **M1; M5** | "Your profile stops showing, …"; step 7 | "Your profile is paused. …"; the member's own page | The same |
+| **F10; the day of the next change** | Two places; up to 59 seconds early | One, by Glow's name; the minute rounded up | The same |
+| **F1, 1** | Everyone in the place of the newer choice, at 8 of 11 distances | Named, nothing goes out; the next press ends it | `meanwhile.test.ts` |
+| **F1, 2; F1, 3** | The older genders, or the older other age, at 10 of 11 | They stay as the other phone has them | The same |
+| **F1, 4** | "Those ages do not fit." alone, where the app had read it | The same, and what Glow holds | The same |
+| **CE4** | Goes out with the switch on, in each of 12 cases over the three fields | "… Glow holds this now: Label of queer, shown on your profile."; the next press saves | The same |
+| **F2** | Gone without its sheet, or "Your photo is still here.", at 8 of 11 | The sheet, and nothing goes out | The same |
+| **F3; M8** | The newer private consent is taken back; "Nothing was removed." | The new line, and the next press takes it back; it is taken back, with no error | The same |
+| **F4** | "You have agreed to this." after a lost withdrawal | "Glow cannot tell yet whether it has your consent. …", and taking it back works | The same, and the browser |
+| **F5** | "Still" by what was held before, in 17 of 20 pairs of place and refusal; sheets stay | Only after a reading; a sheet closes by itself | `refused.test.ts` |
+| **F7, M2** | One press more after a lost answer, or after the page had closed, for each thing that is saved | The next press saves | The same |
+| **M3** | "Something here was changed …" | Saved by the first press, beside the other phone's change | The same |
+| **M4** | Held, and no test said so | A test for each consent | The same |
+| **F6** | "Not stated" goes out by the second press; "looking for" goes out untouched | Nothing goes out until the person chooses | `offered.test.ts` |
+| **F8** | An older number counts as today's | "Glow cannot tell right now …"; that none is left still stands | The same |
+| **M6** | One refusal for all | Own words alone are saved; the switch alone has each field's own line | The same |
+| **F11, F12** | A line that promises nothing; two rows; 500 characters | None; one row; 80, and "…" | The same |
+
+**F13 to F16** and the review's point on the journey have no case of their own. The second birth time is always another one. The browser now reads each set and both ages by the server's own answers after a new sign-in, compares the moment of the next change with the server's, saves own words with no change left, and really loses the answer that takes the onboarding consent back. The comment on the pause says less. The scan's list is longer.
+
+### The walks
+
+**What the measure looks for now, beside the rest:** each "show me" set and each of the two ages by itself, also in what a page names; `hidden`, an answer that went out with the switch on where the page had said "Off"; `only`, the only photo gone without its sheet; and `newer`, a newer consent taken back unnamed. The second phone now changes both ages, retires a choice that is held, agrees to a new text, and adds, passes or removes a second photo. In a third of the presses on these pages it acts right before the button, with the reading of that on its way. The gap that D8 states is counted by its name (`gap`), and is no fault.
+
+The same seeds, which nobody had used, on both, with the final measure:
+
+| Seeds | Kind | `211109f1` | The code head |
+|---|---|---|---|
+| 61000000 to 61002499 | A second phone, and Glow's lists | 50,829 presses: `untouched` 5, `over` 5, `hidden` 5, `only` 3, `newer` 2, `alike` 2, `who` 1 | 50,912: `alike` 1, `who` 1 |
+| 62000000 to 62002499 | The same | 51,056: `over` 8, `untouched` 6, `only` 3, `newer` 2, `hidden` 1 | 51,074: none |
+| 63000000 to 63002499 | One phone | 45,569: none | 45,539: none |
+| 64000000 to 64002499 | Somebody else signs in | 38,957: none | 38,959: none |
+
+- **By finding, on `211109f1`:** F1 is `over` and `untouched` (for example 62000013, 61000622), CE4 is `hidden` (61000509), F2 `only` (61000012), F3 `newer` (61001596).
+- **The two that are left** come at the same seeds on `211109f1`. `alike` (61000621) is the carried one at step 5. `who` (61000654) is the measure's: one reading asks for completion twice before the app takes either answer in, and the measure takes both for said.
+- **On the way** 12,000 walks of the second kind and 5,600 of the others, on other seeds, met F6 twice before Part 5, the carried `alike` once, and in sign-up `again` once (somebody else signs in, 45200456), which comes on `211109f1` too.
+- **False alarms mended:** `tells` on the page of a private field; `left` for what the app had held just so meanwhile (4601737); `alike` where the switch or the words are another. **The seed 320000295 has another cause than the prompt gives:** the private page got its reason back while a later page of sign-up stood open. It is counted as `reason` now.
+- **The manager's sweep,** 22,869 presses: its 24 kinds of fault on `211109f1`, with the trial's own counts, and none on the code head.
+- **Every order of five events at step 5:** 45,657, 55,078 and 47,578. None of the nine faults.
+
+### What this session decided by itself
+
+1. **"Those ages do not fit."** names what Glow holds wherever one of the two is Glow's, also where no other phone changed it: the app cannot tell the two apart.
+2. **A photo's removal, after an answer that cannot be read,** says "still here" once a reading shows it. The app cannot tell that answer from `idempotency_conflict`. Without a reading its line is the old one.
+3. **The pause's sheet** closes too where the profile no longer shows for another reason. What was said on a sheet goes with it.
+4. **F7 goes for both consents and the pause as well,** by D5's general sentence. Each was one press too many.
+5. **F4 counts the text too:** where only that could not be read again, the page cannot tell either. It goes for a consent to the present text; the page of an older one is as it was.
+6. **With no answer left of what was chosen,** "A choice of yours is no longer offered. Choose again." is said at each press until the person chooses.
+7. **A finer answer goes with its main one** that has left the list, since the page has no place for it and the server refuses it. That page also has the standing line of the other three fields.
+8. **The switch alone** is refused with nothing to show for whoever has answered before too, and in both directions, as D12's sentence has it.
+9. **Under the private consent's sheet** both lines can stand: that none is left for one field, and that Glow cannot tell for the other.
+10. **The page "That did not load."** keeps the focus at its title, which says the same. After "…" comes no full stop.
+
+### Earlier tests changed
+
+**On the prompt's list, as it says:** `press.test.ts`, one; `fields.test.ts`, four; `own.test.ts`, the pause and the resume that Glow cannot do now; `said.test.ts`, `missing.test.ts` and `past.test.ts`; `journey/browser.spec.ts`, `goes-together`; the walks and their helpers.
+
+**Not on it, by the longer list alone:** `journey/scan.test.ts` has one kind more in its made-up ledger and in the line that says the counts; `journey/browser.spec.ts`, one kind more in its last case, and 37 states in place of 34. The case on own words with no change left saves some now.
+
+### New lines for the brand
+
+- Under each consent's sheet: "You agreed to a newer text after this opened. To take that back, press Take back consent again."
+- At orientation: "There is nothing to show yet. Choose an answer, or write your own words." At relationship status: "There is nothing to show yet. Choose an answer first."
+- Before the save of own words alone: "You can save your own words without an answer. If you choose one later, that counts as a change."
+- **Old lines in a new place:** "Glow cannot tell yet whether it has your consent. …" with "Check again", on both consents' pages; "Glow no longer offers the answer you gave. Choose again." on the page of what they are looking for; "Those ages do not fit. …", followed by what Glow holds.
+- **Gone:** "No answer is chosen yet. Choose one, and your own words and the switch go with it."
+
+### What the sections above say, and no longer holds
+
+| Above | What holds |
+|---|---|
+| "Consent, catalog", "Limits" and the like under "Reads", and "Each reads what it shows before it shows it" | The sheet of the private consent on that consent's own page goes by the number of changes as it was last read, and not anew |
+| "The arrow and Android's own button lead to the page that opened it" | Also from the two private questions that lost their reason: to the page that comes once |
+| "Somebody whose first photo never arrived still opens at step 7 (D11)" | At their own page |
+| "No answer is chosen yet. …"; "The line about own words" | Own words alone are saved at orientation, with a line of their own before |
+| "A limit that is met only by a refusal" | Where the number could not be read, the page says so, and an older one no longer counts |
+| "A choice that is shown against the member's switch … What stands" | CE4 was missed there. It is mended |
+| "34 states of these pages" | 37. The page of the distance is not among them, since no launch setting shows it |
+
+### Reversals
+
+57 of the session's own, each in a copy with the tests named by file: 54 fail. **The three that do not** took away one of two halves:
+- the look at the private consent as the button is pressed: the look in the save's own turn says the same, and with both gone two tests fail;
+- the answer written into a save of own words alone: CE4's look stops the same case first;
+- own words that count as typed at relationship status: `chosenField` has none there. That guard was superfluous and is gone.
+
+The rest, with the number of failing tests: a form kept as the pages close, 1; words sent with relationship status, 1; a set that is ended, 8, and one left alone, 10, as at the press; the oldest age, 20, the youngest, 10; the three not looked at in the turn, 13; the photos, 5; the private consent in the turn, 2; each tick's last look, 1 and 1; "You have agreed to this." after a failed reading, 1; "still" without a reading, 8, 4, 4 and 4; each sheet that stays, 1, 2, 1 and 1; a lost command by either way of closing, 9 and 6; "Not answered" for an answer that has left the list, 3; an older number, 1 and 1. For the look in the turn:
+
+```text
+✖ CE4, orientation, {"orientation":["bisexual"]}, and {"shown":true} on another phone: what is another by the time that the save goes out is named, …
+  +   'own', null
+  -   'field_orientation', 'Something here was changed while this page was open. … Glow holds this now: Label of queer, shown on your profile.'
+```
+
+### Every check
+
+| Check | Result |
+|---|---|
+| The trusted classifier of `main`, extracted, `python3 -I`, full SHAs, `--merge-base` | `"full": true` |
+| The diff since the prompt's commit | 29 files with this record's 30th, all owned |
+| `npm ci --ignore-scripts`; types; lint | Clean |
+| Unit tests | 1,918, up from 1,758; none fails or is skipped |
+| `journey/scan.test.ts`; `check:expo` | 5; up to date |
+| Both exports in `server` mode; `test:journey:bundles` | Exported; 3 |
+| `test:rendered`, locally, another browser revision than the pinned one | 116 of 116 |
+| The journey without a browser; in one, the same revision, both on the code of `f13e772c` | 33 of 33; 21 of 21 in 4.4 minutes; both scans and that of the server's log clean |
+
+### The run of record
+
+[Run 52765793184](https://github.com/amthorn78/glow-dating-app/actions/runs/52765793184), attempt 1, on `25b84d8f369c8f1f8d4836604000c5303f551778`: **fourteen of fourteen jobs, "Application checks passed".**
+
+| Job | Minutes | Job | Minutes |
+|---|---|---|---|
+| Change scope | 0:12 | Database proof checks (composed) | 6:45 |
+| Mobile checks: 1,918 unit tests, 116 rendered | 9:32 | Database proof checks (ordering) | 7:12 |
+| **App journey checks:** 5, 3, 33 and 21 | **8:30** | Database proof checks (discovery) | 7:20 |
+| API checks | 2:18 | Database proof checks (chat) | 5:34 |
+| API mobile smoke | 1:14 | Database proof checks (profile) | 6:07 |
+| API artifact checks | 0:20 | Database proof checks (identity) | 2:54 |
+| Stream proof checks | 1:20 | Foundation gate | 0:03 |
+
+The journey job took 9:37 in AC2-C's run, of its 30 minutes.
+
+**Earlier runs of this branch:** 52764051377, on `f8767de4`, fourteen of fourteen; 52761196380, on `f13e772c`, passed. Two failed by what their commits had left open: 52753306252, on `42e1f973`, in the walks of `npm test`, since the measure was mended before the code; and 52757568057, on `ce46d608`, in the browser's `goes-together`, which Part 6 changed. `bcbe885c`'s and `d02ba255`'s were cancelled by the push after them.
+
+### Found, and not built
+
+1. **At 320 points with text at 200% the line that names a newer choice fills the window, and the button under it is out of reach,** since that bar does not scroll. With the longest text of F12 the line is 1,034 points high in a window of 568. The sentence before the name alone takes about 600, so F12's 80 characters do not mend it. It is so on each page with that bar, and by the same sentence on `211109f1`, where it was not measured. At 100% it fits.
+2. **The page of the distance** breaks its title inside a word at the same size. No launch setting shows that page.
+3. **At step 7 of sign-up a photo that did not finish, and that has arrived after all and is the only one that shows, goes without a sheet,** where the app's reading of that is on its way as "Remove photo" is pressed. `removePhoto` has no such look, on `main` either.
+4. **At step 5 of sign-up,** where another phone has done the step meanwhile, whoever opens the time help twice is led through step 6 once more. On `main` once is enough. Nothing is lost.
+5. **The private consent's own page** does not read the number of changes that its sheet names.
+6. **The member's own page** gives a photo that did not finish the general reason where it is the only thing missing, and its own one in a list (the review, F10).
+
+### Limits and open questions
+
+- **Git, `gh` and Docker ran with the session's own variables,** and not in the empty environment. No value was read or printed. The local database was a throwaway PostgreSQL from the pinned image, on loopback, with generated values. It is removed.
+- **By the stand-in alone:** every case of the table above but F4 at the onboarding consent and F11's line, which the browser walks too. Another phone's change around a press was not tried on the real server.
+- **Not tried:** a phone; a screen reader, so F15's roles and focus are read in the code and seen in the browser's cases, but for the page that could not load; a real network.
+- **Open:** whether the first point above holds up the merge. It touches AC2-B's check 8, which check 8 of AC2-C takes over.
