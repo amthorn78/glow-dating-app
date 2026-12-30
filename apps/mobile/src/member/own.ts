@@ -76,21 +76,26 @@ export const pressName = (member: Member) => press(member, (seen, by) => {
   if ([...name].length > 80) return wrong(OWN.name_long, 'name');
   return saves(member, seen, 'name', by, { change: name === profile?.display_name ? null : { do: 'profile', display_name: name }, thing: 'profile', met: held => held.profile?.display_name === name, holds: () => [member.getSeen().held.profile?.display_name ?? ''].filter(Boolean) });
 });
+/** What Glow holds of the words is named on one line, and only how it begins: the bar that has the line and the button does not scroll. */
 export const pressWords = (member: Member) => press(member, (seen, by) => {
-  const { profile } = seen.held, summary = chosenWords(seen).trim();
+  const { profile } = seen.held, summary = chosenWords(seen).trim(), holds = () => { const now = member.getSeen().held.profile?.summary.replace(/\s+/g, ' ').trim() ?? '', short = [...now].slice(0, 80).join(''); return [now !== short ? `${short.trimEnd()}…` : short.replace(/[.\s]+$/, '') || OWN.holds_no_words]; };
   if ([...summary].length > 500) return wrong(OWN.words_long, 'summary');
-  return saves(member, seen, 'words', by, { change: summary === profile?.summary ? null : { do: 'profile', summary }, thing: 'profile', met: held => held.profile?.summary === summary, holds: () => [member.getSeen().held.profile?.summary.replace(/[.\s]+$/, '') || OWN.holds_no_words] });
+  return saves(member, seen, 'words', by, { change: summary === profile?.summary ? null : { do: 'profile', summary }, thing: 'profile', met: held => held.profile?.summary === summary, holds });
 });
 
 /** What stands on the page of a field: the answer that was chosen, or the one that is held, without what Glow no longer offers. With no change left it is the one that is held (FD-2). */
-export function chosenField(seen: Seen, field: Limited): Readonly<{ values: readonly string[]; words: string; shows: boolean; /** Held as text, until then. */ until: string | null; last: boolean; /** The answer was chosen here. */ chosen: boolean; /** What is held is no longer offered, and nothing was chosen in its place: the page asks for it anew, and nothing says that it was never answered. */ again: boolean }> {
+export function chosenField(seen: Seen, field: Limited): Readonly<{ values: readonly string[]; words: string; shows: boolean; /** Held as text, until then. */ until: string | null; last: boolean; /** The answer was chosen here. */ chosen: boolean; /** What is held is no longer offered, and nothing was chosen in its place, or nothing is left of what was chosen: the page asks for it anew, and nothing says that it was never answered. */ again: boolean }> {
   const { held, way: { typed } } = seen, own = held.fields?.[field], { until, last } = changesLeft(held, field), typing = until === null ? typed[field] : undefined, raw = typing === undefined ? own?.value_ids ?? [] : typing ?? [];
   const values = raw.filter(value => value !== NOT_STATED);
   const offered = until === null ? live(held, field, values) : values;
-  return { again: typing === undefined && offered.length < values.length, values: offered, words: hasWords(field) ? typed.words ?? own?.own_words ?? '' : '', shows: typed.shows ?? own?.shown ?? false, until, last, chosen: typing !== undefined };
+  return { again: offered.length < values.length && (typing === undefined || offered.length === 0), values: offered, words: hasWords(field) ? typed.words ?? own?.own_words ?? '' : '', shows: typed.shows ?? own?.shown ?? false, until, last, chosen: typing !== undefined };
 }
 /** Whether own words show although the answer beside them is open: the server shows them for as long as the switch is on. */
 export const wordsStillShow = (seen: Seen, field: Limited): boolean => { const { values, words, shows } = chosenField(seen, field); return field === 'orientation' && values.length === 0 && words.trim() !== '' && shows; };
+/** What the page of a field says of the number of its changes: that one is the last for now, or that Glow cannot tell, where the last reading of that failed. With none left the page has the day of the next in the answer's place, also by an older number (D12). */
+export function changesLine(member: Pick<Member, 'getSeen' | 'failed'>, field: Limited): string | null { const { held } = member.getSeen(), { until, last } = changesLeft(held, field); return until !== null ? null : !held.limits || member.failed('limits') ? OWN.changes_unknown : last ? WORDS.last_change : null; }
+/** Whether own words stand there with no answer, for whoever never gave one: the page says before the save what an answer chosen later counts as (D12). */
+export const wordsAlone = (seen: Seen, field: Limited): boolean => { const { values, words, again } = chosenField(seen, field); return field === 'orientation' && !again && values.length === 0 && words.trim() !== '' && !seen.held.fields?.[field].version; };
 /** What Glow holds of a field, in words: the answer, and own words and the switch where something else stands here, or where they are others than as the button was pressed (`was`). */
 function fieldNow({ held, way: { typed } }: Seen, field: Limited, was: OwnFieldValue | undefined): string[] {
   const own = held.fields?.[field]; if (!own) return [];
@@ -100,16 +105,20 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
   const field = openField(seen) as Limited, { held, way: { of, typed } } = seen, own = held.fields?.[field], view = `field_${field}` as const, { values, words, shows, until, chosen, again } = chosenField(seen, field);
   // Nothing of a private field goes out before its consent.
   if (isPrivate(field) && !privateConsentHolds(held)) return comesFirst(member, of, 'private_consent');
+  // What was chosen here and is no longer offered is named. With others left it is named once; with none left it stands as chosen by nobody, and nothing goes out until the person chooses (D5).
+  if (chosen && again) return wrong(OWN.gone, 'gender');
   if (chosen && typed[field] && values.length < typed[field].filter(value => value !== NOT_STATED).length) { member.note(of, { typed: { ...typed, [field]: values } }); return wrong(OWN.gone, 'gender'); }
-  const text = words.trim(), typing = hasWords(field) && typed.words !== undefined, touched = (typing && text !== (own?.own_words ?? '')) || (typed.shows !== undefined && typed.shows !== (own?.shown ?? false));
+  const text = words.trim(), typing = hasWords(field) && typed.words !== undefined;
   if ([...text].length > 40) return wrong(OWN.own_words_long, 'words');
   // One that Glow no longer offers stays as it is until the person answers anew: a save that they did not mean would take it back.
   if (again) return wrong(OWN.choose_again, 'gender');
   // An answer that was never given is left alone: "not stated" would use the free first choice (D12).
   const answered = (own?.version ?? 0) > 0, value_ids = until !== null ? own!.value_ids : values.length > 0 ? values : answered && isPrivate(field) ? [NOT_STATED] : null;
-  if (!value_ids) return touched || !isPrivate(field) ? wrong(own?.choose_again ? OWN.choose_again : touched ? OWN.answer_first : OWN.no_gender_of_yours, 'gender') : saves(member, seen, view, by, { change: null, thing: 'fields', met: () => true, holds: () => [] });
-  // An answer that was not chosen here is no part of what is asked for.
-  const asked = { ...(chosen && { value_ids }), ...(typing && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
+  if (!value_ids && !isPrivate(field)) return wrong(own?.choose_again ? OWN.choose_again : OWN.no_gender_of_yours, 'gender');
+  // The switch alone, with nothing to show, saves nothing: at a first save it would use the free first choice too.
+  if (values.length === 0 && !text && typed.shows !== undefined && typed.shows !== (own?.shown ?? false) && !(typing && own?.own_words) && !(chosen && value_ids && !same(value_ids, own?.value_ids))) return wrong(field === 'orientation' ? OWN.nothing_to_show : OWN.nothing_to_show_status, 'gender');
+  // An answer that was not chosen here, or never given, is no part of what is asked for: own words alone leave it out, so that it goes as Glow holds it by then.
+  const asked = { ...(chosen && value_ids && { value_ids }), ...(typing && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
   const met = ({ fields }: Held) => { const now = fields?.[field]; return !!now && (asked.value_ids === undefined || same(now.value_ids, asked.value_ids)) && (asked.own_words === undefined || now.own_words === asked.own_words) && (asked.shown === undefined || now.shown === asked.shown); };
   // The three stand together there, and show together: one that is another than as the button was pressed, and is not what is asked for, is named first, so that nothing shows that the page called hidden (D12).
   const another = ({ fields }: Held) => { const now = fields?.[field]; return !!now && !!own && ([[now.value_ids, own.value_ids, asked.value_ids], [now.own_words, own.own_words, asked.own_words], [now.shown, own.shown, asked.shown]] as const).some(([is, was, wanted]) => !same(is, was) && !(wanted !== undefined && same(is, wanted))); };
@@ -121,8 +130,10 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
 // -- What they are looking for ---------------------------------------------------------------------
 
 const mains = ({ catalog }: Held) => catalog?.looking_for_answers ?? [];
-/** Every answer that stands there, in its order, without what Glow no longer offers. */
-export const chosenKinds = ({ held, way }: Seen): readonly string[] => live(held, 'looking_for', way.typed.kinds ?? held.fields?.looking_for.value_ids ?? []);
+/** What was chosen, or else what is held. */
+const allKinds = ({ held, way }: Seen): readonly string[] => way.typed.kinds ?? held.fields?.looking_for.value_ids ?? [];
+/** Every answer that stands there, in its order, without what Glow no longer offers: a finer one goes with its main one. */
+export const chosenKinds = (seen: Seen): readonly string[] => { const offered = live(seen.held, 'looking_for', allKinds(seen)), main = mains(seen.held).filter(({ id }) => offered.includes(id)); return offered.filter(id => main.some(each => each.id === id || each.finer_ids.includes(id))); };
 /** The one that comes first sets the member's priorities (SV2-S, D2). */
 export const firstKind = (seen: Seen): string | null => chosenKinds(seen).find(id => mains(seen.held).some(main => main.id === id)) ?? null;
 /** A new answer goes after those that are there. One that is taken off goes with its finer ones. */
@@ -131,9 +142,10 @@ export function chooseKind(member: Member, id: string): void {
   if (!seen.way.pressing) member.note(seen.way.of, { typed: { ...seen.way.typed, kinds: now.includes(id) ? now.filter(each => each !== id && !finer.includes(each)) : [...now, id] }, said: null });
 }
 export const pressKinds = (member: Member) => press(member, (seen, by) => {
-  const value_ids = chosenKinds(seen), { held } = seen;
+  const value_ids = chosenKinds(seen), { held, way: { of, typed } } = seen;
+  // With nothing touched here, an answer that has left the list is asked for anew, and stays as Glow holds it. One that was chosen here is named, once where a main one is left beside it (D5).
+  if (value_ids.length < allKinds(seen).length) { if (typed.kinds === undefined) return wrong(OWN.choose_again); if (firstKind(seen) !== null) member.note(of, { typed: { ...typed, kinds: value_ids } }); return wrong(OWN.gone); }
   if (firstKind(seen) === null) return wrong(WORDS.keep_one);
-  if ((seen.way.typed.kinds ?? []).length > value_ids.length) { member.note(seen.way.of, { typed: { ...seen.way.typed, kinds: value_ids } }); return wrong(OWN.gone); }
   const met = ({ fields }: Held) => same(fields?.looking_for.value_ids, value_ids);
   return saves(member, seen, 'field_looking_for', by, { change: met(held) ? null : { do: 'profile_field', field: 'looking_for', value_ids }, thing: 'fields', met, holds: () => [labelsOf(member.getSeen().held.catalog, 'looking_for', member.getSeen().held.fields?.looking_for.value_ids ?? [])].filter(Boolean) });
 });
@@ -153,9 +165,10 @@ export const pressGivePrivate = (member: Member) => press(member, async (seen, {
   return takenBack(member, 'agreed_private') ?? wrong(outcome.kind === 'unknown' ? WORDS.saved_unknown : wordsFor(outcome), outcome.kind === 'new_text' ? 'agree' : undefined);
 });
 /** All that follows from taking it back, before anything happens (TB-1), and a line for each of the two that could not be answered again before its day (TB-2). */
-export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>): Readonly<{ text: string; limits: readonly string[] }> {
+export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>, /** The last reading of the number of changes failed. */ unread = false): Readonly<{ text: string; limits: readonly string[] }> {
   const NAMES = { orientation: 'sexual orientation', relationship_status: 'relationship status' } as const;
-  return { text: WORDS.withdraw_private, limits: held.limits ? PRIVATE_FIELDS.flatMap(field => { const { until } = changesLeft(held, field); return until ? [WORDS.no_change_until(NAMES[field], sayMoment(until))] : []; }) : [OWN.changes_unknown] };
+  const none = PRIVATE_FIELDS.flatMap(field => { const { until } = changesLeft(held, field); return until ? [WORDS.no_change_until(NAMES[field], sayMoment(until))] : []; });
+  return { text: WORDS.withdraw_private, limits: [...none, ...((!held.limits || unread) && none.length < PRIVATE_FIELDS.length ? [OWN.changes_unknown] : [])] };
 }
 export const pressWithdrawPrivate = (member: Member) => press(member, async ({ way: { of, ticks } }, { save }) => {
   member.note(of, { sheet: 'withdraw_private', ticks: { ...ticks, agreed_private: undefined } as Way['ticks'] & object });
@@ -211,8 +224,10 @@ export function chooseSet(member: Member, id: string): void {
   const seen = member.getSeen(), chosen = chosenSet(seen, openSet(seen));
   if (!seen.way.pressing) member.note(seen.way.of, { typed: { ...seen.way.typed, accepts: id === ALL ? chosen.includes(ALL) ? [] : [ALL] : chosen.includes(id) ? chosen.filter(each => each !== id) : [...chosen.filter(each => each !== ALL), id] }, said: null });
 }
-/** The other sets that would have this save refused, and that the person has not ended (D12). */
-export function othersInTheWay(seen: Seen, field: Field): readonly InTheWay[] { const sets = heldSets(seen.held), back = seen.way.typed.everyone ?? []; return sets ? inTheWay({ ...sets, [field]: chosenSet(seen, field) }, seen.held).filter(each => each.field !== field && !back.includes(each.field)) : []; }
+/** Whether the page says that this set and the member's own answers go together from then on: not where the set held is just those already, since a save would change nothing (SV2-S, D3; D12). */
+export const goTogether = ({ held }: Pick<Seen, 'held'>): boolean => { const set = heldSets(held)?.looking_for; return held.catalog?.looking_for.narrowable === true && !!set && !same(anyOrder(set), anyOrder(held.fields?.looking_for.value_ids ?? [])); };
+/** The other sets that would have this save refused, and that the person has not ended (D12). One that does for two reasons stands there once, by its first: to end it is a way on from both. */
+export function othersInTheWay(seen: Seen, field: Field): readonly InTheWay[] { const sets = heldSets(seen.held), back = seen.way.typed.everyone ?? []; return sets ? inTheWay({ ...sets, [field]: chosenSet(seen, field) }, seen.held).filter((each, at, all) => each.field !== field && !back.includes(each.field) && all.findIndex(one => one.field === each.field) === at) : []; }
 /** To the new text of the private consent, and back to what stands here. */
 export const readTextFirst = (member: Member): void => { const { way } = member.getSeen(); if (!way.pressing) { comesFirst(member, way.of, 'private_consent'); member.note(way.of, { said: null }); } };
 export const pressSet = (member: Member) => press(member, (seen, by) => {

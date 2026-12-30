@@ -107,7 +107,7 @@ export const OWN = {
   fault: 'Something went wrong on our side. Your answers are kept. Wait a few minutes, then try again.',
   unread: 'Glow could not check what it holds, so it saved nothing more. Your answers are kept. Try again.',
   changed: 'Something here was changed while this page was open. Your answers are kept. Check them, then try again.',
-  now_holds: (value: string) => `Glow holds this now: ${value}.`,
+  now_holds: (value: string) => `Glow holds this now: ${value}${value.endsWith('…') ? '' : '.'}`,
   gone: 'A choice of yours is no longer offered. Choose again.',
   not_taken: 'Glow could not take that. Check your answers, then try again.',
   conflict: 'That did not save, because something else changed first. Your answers are kept. Try again.',
@@ -152,7 +152,7 @@ export const OWN = {
   // -- the profile, and whom they want to see
   newer_consent: 'You agreed to a newer text after this opened. To take that back, press Take back consent again.',
   name_title: 'Your name.', words_title: 'A few words\nabout you.', words_hint: 'Up to 500 characters. You can leave this empty.', words_long: 'That is too long. Use up to 500 characters.', own_words_long: 'Those words are too long. Use up to 40 characters.', status_title: 'Relationship status.', save_name: 'Save name', save_words: 'Save words', always_shown: 'Always shown.', is_shown: 'Shown.', is_not_shown: 'Not shown.',
-  answer_first: 'No answer is chosen yet. Choose one, and your own words and the switch go with it.', words_still_show: 'Your own words still show while the switch is on.', looking_text_alone: 'These show on your profile.', no_change_now: 'That did not save, because you have no change left for now.', changes_unknown: 'Glow cannot tell right now whether you have a change left. A change may be the last one for now.',
+  nothing_to_show: 'There is nothing to show yet. Choose an answer, or write your own words.', nothing_to_show_status: 'There is nothing to show yet. Choose an answer first.', words_alone: 'You can save your own words without an answer. If you choose one later, that counts as a change.', words_still_show: 'Your own words still show while the switch is on.', looking_text_alone: 'These show on your profile.', no_change_now: 'That did not save, because you have no change left for now.', changes_unknown: 'Glow cannot tell right now whether you have a change left. A change may be the last one for now.',
   private_consent_text: 'Glow needs your consent before you can answer sexual orientation or relationship status, or choose who you see by them.', holds_words: (words: string) => `your own words, ${words}`, holds_shown: 'shown on your profile', holds_not_shown: 'not shown on your profile', holds_no_words: 'no words',
   preferences: 'Preferences.', by_looking: 'What people look for', by: { gender: 'Genders.', orientation: 'Sexual orientation.', looking_for: 'What people\nlook for.', relationship_status: 'Relationship status.' }, ages_title: 'Ages.', distance_title: 'Distance.', goes_together: 'If you choose exactly what you are looking for yourself, the two go together from then on.', only_everyone: 'Glow no longer offers this choice, so this page now saves Everyone.', nobody_chosen: 'Nothing is chosen yet. Choose one, or Everyone.',
   unsaid: 'Glow cannot tell yet whether others can see your profile.', not_saved: 'That did not save. Try again.', not_now: 'Glow could not finish that just now. Wait a few minutes, then try again.',

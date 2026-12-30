@@ -80,15 +80,15 @@ const FIELD = {
 } as const;
 /** Gender, sexual orientation or relationship status: the answer, own words where the server takes them, and the switch with what each position means (FD-1 to FD-4). */
 function FieldPage({ field, ...props }: Props & { field: Limited }) {
-  const { member, seen } = props, { held, way } = seen, { catalog, fields, limits } = held, { title, label, held: name, size: titled } = FIELD[field], { values, words, shows, until, last, again } = own.chosenField(seen, field), hidden = field !== 'gender', busy = way.pressing, sheet = way.sheet === 'withdraw_private';
+  const { member, seen } = props, { held, way } = seen, { catalog, fields } = held, { title, label, held: name, size: titled } = FIELD[field], { values, words, shows, until, again } = own.chosenField(seen, field), changes = own.changesLine(member, field), hidden = field !== 'gender', busy = way.pressing, sheet = way.sheet === 'withdraw_private';
   return <OwnPart {...props} page={`field_${field}`} title={title} size={titled} spots={['words']} label={label} onGo={own.pressField} sheet={sheet}>
     {fields?.[field].choose_again && <Standing>{OWN.choose_again}</Standing>}
-    {until === null && last && <Standing testID="last-change">{WORDS.last_change}</Standing>}
-    {!limits && <Standing testID="changes-unknown">{OWN.changes_unknown}</Standing>}
+    {changes && <Standing testID={changes === WORDS.last_change ? 'last-change' : 'changes-unknown'}>{changes}</Standing>}
     {until !== null ? <View style={styles.fieldGroup}><Fact label={name} testID="answer">{press.labelsOf(catalog, field, values) || WORDS.not_answered}</Fact><Text style={styles.small} testID="again-from">{WORDS.again_from(sayMoment(until))}</Text></View>
       : <Group><Answers values={catalog?.[field].values ?? []} limit={catalog?.[field].pick_limit ?? null} chosen={values} disabled={busy} onChange={chosen => press.edit(member, { [field]: chosen })} testID={field} />
         {hidden && <Choice label={WORDS.not_answered} selected={values.length === 0 && !again} edged disabled={busy} onPress={() => press.edit(member, { [field]: null })} testID={`${field}-none`} />}</Group>}
     {field !== 'relationship_status' && <Entry label={WORDS.own_words} hint={WORDS.own_words_hint} testID="own-words" value={words} onChangeText={text => press.edit(member, { words: text })} editable={!busy} maxLength={120} said={at(way.said, 'words')} />}
+    {own.wordsAlone(seen, field) && <Standing testID="words-alone">{OWN.words_alone}</Standing>}
     <Switch label={WORDS.show} line={shows ? WORDS.show_on : WORDS.show_off} on={shows} disabled={busy} onPress={() => press.edit(member, { shows: !shows })} testID="shows" />
     {own.wordsStillShow(seen, field) && <Standing testID="words-still-show">{OWN.words_still_show}</Standing>}
     {hidden && <Go label={WORDS.take_back} disabled={busy} onPress={() => press.openSheet(member, 'withdraw_private')} testID="take-back" />}
@@ -97,12 +97,13 @@ function FieldPage({ field, ...props }: Props & { field: Limited }) {
 }
 /** What is removed, what changes for who sees whom, and what could not be answered again: all of it before anything happens (TB-1 to TB-3). */
 function TakeBackPrivate({ member, seen, open }: { member: Member; seen: SeenState; open: boolean }) {
-  const { text, limits } = own.whatWithdrawingRemoves(seen);
+  const { text, limits } = own.whatWithdrawingRemoves(seen, member.failed('limits'));
   return <TakeBack open={open} member={member} seen={seen} lines={[text]} onTake={() => void own.pressWithdrawPrivate(member)}>{limits.map(line => <Standing key={line} testID="no-change-left">{line}</Standing>)}</TakeBack>;
 }
 function KindsPage(props: Props) {
-  const { member, seen } = props, { held: { catalog }, way } = seen, chosen = own.chosenKinds(seen), first = own.firstKind(seen), box = (id: string, testID = 'kind') => <Checkbox key={id} text={press.labelsOf(catalog, 'looking_for', [id])} line={id === first ? WORDS.comes_first : undefined} checked={chosen.includes(id)} edged disabled={way.pressing} onPress={() => own.chooseKind(member, id)} testID={`${testID}-${id}`} />;
+  const { member, seen } = props, { held: { catalog, fields }, way } = seen, chosen = own.chosenKinds(seen), first = own.firstKind(seen), box = (id: string, testID = 'kind') => <Checkbox key={id} text={press.labelsOf(catalog, 'looking_for', [id])} line={id === first ? WORDS.comes_first : undefined} checked={chosen.includes(id)} edged disabled={way.pressing} onPress={() => own.chooseKind(member, id)} testID={`${testID}-${id}`} />;
   return <OwnPart {...props} page="field_looking_for" title={WORDS.looking_title} lines={[catalog?.looking_for.narrowable === false ? OWN.looking_text_alone : WORDS.looking_text]} label={WORDS.save_choices} onGo={own.pressKinds}>
+    {fields?.looking_for.choose_again && <Standing>{OWN.choose_again}</Standing>}
     <Group>{(catalog?.looking_for_answers ?? []).map(({ id, finer_ids }) => <View key={id} style={styles.group}>{box(id)}
       {chosen.includes(id) && finer_ids.length > 0 && <View style={[styles.group, look.finer]} testID="finer"><Text style={styles.fieldLabel}>{WORDS.finer}</Text><Text style={styles.small}>{WORDS.finer_text}</Text>{finer_ids.map(finer => box(finer, 'finer'))}</View>}</View>)}</Group>
   </OwnPart>;
@@ -133,7 +134,7 @@ function SetPage({ field, ...props }: Props & { field: Field }) {
     {own.onlyEveryone(seen, field) && <Standing testID="only-everyone">{OWN.only_everyone}</Standing>}
     <Group said={at(way.said, 'genders')}>{[{ id: ALL, label: WORDS.everyone }, ...(off ? [] : catalog?.[field].values ?? [])].map(({ id, label }) => <Checkbox key={id} text={label} checked={chosen.includes(id)} edged disabled={busy || off} onPress={() => own.chooseSet(member, id)} testID={`accepts-${id}`} />)}</Group>
     <Standing testID="both-ways">{WORDS.both_ways}</Standing>
-    {field === 'looking_for' && !off && <Text style={styles.small} testID="goes-together">{OWN.goes_together}</Text>}
+    {field === 'looking_for' && own.goTogether(seen) && <Text style={styles.small} testID="goes-together">{OWN.goes_together}</Text>}
     {own.othersInTheWay(seen, field).map(({ field: other, why }) => <View key={other} style={styles.group} testID={`in-the-way-${other}`}>
       <Standing kind="error">{OWN.in_the_way(other, why, field)}</Standing>
       {why === 'consent' && <Button label={OWN.read_text} secondary disabled={busy} onPress={() => own.readTextFirst(member)} testID="read-text" />}
