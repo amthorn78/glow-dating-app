@@ -49,7 +49,7 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, beside: other, ...words } = said ?? {}, fresh = Object.entries(names ?? {}).filter(([point, held]) => !other || now.way.shown?.[point as Point] !== held).map(([point]) => point), stands = page === from || page === stays || page === said?.on || (from === 'private_questions' && askedPrivately(now).length === 0);
     member.note(of, { pressing: false, doing: undefined, removing: undefined, said: said && stands ? { ...words as Said, page, id: ++said_, ...(names && { news: fresh }) } : null, ...(names && { shown: stands ? { ...now.way.shown, ...names } : unsaid(now.way.shown, fresh) }), ...(stands && page !== from && page !== stays && !own && isStep(page) && holding(said) && { held: hold(now.way, page) }) });
-    // A lost command for any of them is over too. A lost consent is none of them: it stays the command that it was, and is never given anew by itself.
+    // A lost command for any of them is over too. A lost consent is over by being named only under its own sheet, by a newer one that is named there. Anywhere else it stays the command that it was, and is never given anew by itself.
     if (names && stands) member.over(of, ...Object.keys(names).map(savedBy));
   }
 }
