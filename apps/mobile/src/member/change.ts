@@ -10,10 +10,11 @@ export type Change =
   | ({ do: 'sensitive_consent' } & Consents)
   | Readonly<{ do: 'adult_check'; birth_date: string }>
   | Readonly<{ do: 'birth_input'; birth_date?: string; local_time?: string; time_precision?: 'known' | 'approximate'; place_label?: string }>
-  | Readonly<{ do: 'profile'; display_name: string; summary?: string }>
+  /** What is left out goes as it is held when the command is made, and not as it was when the button was pressed: one command saves the name and the words, and one the ages and the distance. */
+  | Readonly<{ do: 'profile'; display_name?: string; summary?: string }>
   | Readonly<{ do: 'profile_field'; field: Field; value_ids: readonly string[]; own_words?: string | null; shown?: boolean }>
   | Readonly<{ do: 'preferences'; sets: Partial<Sets> }>
-  | Readonly<{ do: 'filters'; minimum_age: number; maximum_age: number | null; distance_choice?: string }>
+  | Readonly<{ do: 'filters'; minimum_age?: number; maximum_age?: number | null; distance_choice?: string }>
   | Readonly<{ do: 'area'; area_id: string }>
   | Readonly<{ do: 'visibility'; action: 'pause' | 'resume' }>
   /** `selection` tells one chosen photo from another, and is not sent. */
@@ -77,7 +78,7 @@ export function ruleFor(change: Change): Rule {
         } };
     case 'profile':
       return { needs: ['profile'], answers: 'profile', moves: ['completion', 'fields', 'area', ...PREFERENCES], saw: ({ profile }) => profile && [profile.display_name, profile.summary],
-        intent: ({ profile }, idempotency_key) => ({ operation: 'profile', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, display_name: change.display_name, summary: change.summary ?? profile?.summary ?? '' }) };
+        intent: ({ profile }, idempotency_key) => ({ operation: 'profile', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, display_name: change.display_name ?? profile?.display_name ?? '', summary: change.summary ?? profile?.summary ?? '' }) };
     case 'profile_field': {
       const { field } = change, limited = field !== 'looking_for';
       return { needs: ['fields', 'catalog', 'limits', ...(isPrivate(field) ? ['sensitive'] as const : [])], without: isPrivate(field) ? ['limits', 'sensitive'] : ['limits'], answers: 'fields', moves: ['completion', 'limits', ...PROFILE, ...(limited ? [] : PREFERENCES)],
@@ -98,7 +99,7 @@ export function ruleFor(change: Change): Rule {
       return { needs: ['filters', 'catalog'], answers: 'filters', moves: ['preferences', 'start'],
         saw: ({ filters, catalog }) => [filters && [filters.minimum_age, filters.maximum_age, filters.distance_choice], catalog?.age_range, catalog?.location.distance_choices],
         intent: ({ filters, catalog }, idempotency_key) => ({ operation: 'filters', meta: { idempotency_key, expected_version: filters?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
-          minimum_age: change.minimum_age, maximum_age: change.maximum_age, distance_choice: change.distance_choice ?? (catalog?.location.distance_choices.some(({ id }) => id === filters?.distance_choice) ? filters!.distance_choice : catalog?.location.default_distance ?? '') }) };
+          minimum_age: change.minimum_age ?? filters?.minimum_age ?? 18, maximum_age: change.maximum_age !== undefined ? change.maximum_age : filters?.maximum_age ?? null, distance_choice: change.distance_choice ?? (catalog?.location.distance_choices.some(({ id }) => id === filters?.distance_choice) ? filters!.distance_choice : catalog?.location.default_distance ?? '') }) };
     case 'area':
       return { needs: ['area'], answers: 'area', moves: ['completion', 'profile'], saw: ({ area }) => area && area.area_id,
         intent: ({ area }, idempotency_key) => ({ operation: 'area', meta: { idempotency_key, expected_version: area?.version ?? 0 }, area_id: change.area_id }) };

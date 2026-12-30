@@ -3,7 +3,7 @@ import { OWN, WORDS, wordsFor } from './copy.ts';
 import { ALL, changesLeft, isPrivate, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held } from './held.ts';
 import type { PageMember as Member, SeenState } from './member.ts';
 import type { Outcome } from './outcome.ts';
-import { ask, closes, comesFirst, labelsOf, named, NEXT, none, nowHolds, press, sure, takenBack, wrong, type Named } from './press.ts';
+import { ask, closes, comesFirst, labelsOf, named, NEXT, none, nowHolds, press, stillSo, sure, takenBack, wrong, type Named } from './press.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { readAge, sayMoment } from './typed.ts';
 import { askedPrivately, fieldOf, setOf, unshown, type Said, type View, type Way } from './way.ts';
@@ -74,7 +74,7 @@ export const pressName = (member: Member) => press(member, (seen, by) => {
 export const pressWords = (member: Member) => press(member, (seen, by) => {
   const { profile } = seen.held, summary = chosenWords(seen).trim();
   if ([...summary].length > 500) return wrong(OWN.words_long, 'summary');
-  return saves(member, seen, 'words', by, { change: summary === profile?.summary ? null : { do: 'profile', display_name: profile?.display_name ?? '', summary }, thing: 'profile', met: held => held.profile?.summary === summary, holds: () => [member.getSeen().held.profile?.summary || OWN.holds_no_words] });
+  return saves(member, seen, 'words', by, { change: summary === profile?.summary ? null : { do: 'profile', summary }, thing: 'profile', met: held => held.profile?.summary === summary, holds: () => [member.getSeen().held.profile?.summary.replace(/[.\s]+$/, '') || OWN.holds_no_words] });
 });
 
 /** What stands on the page of a field: the answer that was chosen, or the one that is held, without what Glow no longer offers. With no change left it is the one that is held (FD-2). */
@@ -161,7 +161,7 @@ export const pressWithdrawPrivate = (member: Member) => press(member, async ({ w
   // After an answer that does not tell the sheet stays as it is, and the same command goes again.
   if (member.doubts('sensitive')) return wrong(WORDS.saved_unknown);
   if (outcome.kind === 'unavailable') await ask(member, of, () => member.read('sensitive'));
-  return wrong(member.failed('sensitive') || member.getSeen().held.sensitive === undefined ? OWN.unread : WORDS.nothing_removed);
+  return member.failed('sensitive') || member.getSeen().held.sensitive === undefined ? wrong(OWN.unread) : stillSo(member, 'sensitive', wrong(WORDS.nothing_removed));
 });
 
 // -- The page that offers the rest (the interface standard, 4.7) ------------------------------------
@@ -226,7 +226,7 @@ export const chosenDistance = ({ held, way }: Seen): string | null => { const of
 export const pressDistance = (member: Member) => press(member, (seen, by) => {
   const { filters, catalog } = seen.held, distance_choice = chosenDistance(seen); if (!distance_choice || !filters) return wrong(seen.way.typed.distance ? OWN.gone : WORDS.nothing_chosen);
   const label = (id: string | undefined) => catalog?.location.distance_choices.find(each => each.id === id)?.label ?? '';
-  return saves(member, seen, 'see_distance', by, { change: distance_choice === filters.distance_choice ? null : { do: 'filters', minimum_age: filters.minimum_age, maximum_age: filters.maximum_age, distance_choice }, thing: 'filters', met: held => held.filters?.distance_choice === distance_choice, holds: () => [label(member.getSeen().held.filters?.distance_choice)].filter(Boolean) });
+  return saves(member, seen, 'see_distance', by, { change: distance_choice === filters.distance_choice ? null : { do: 'filters', distance_choice }, thing: 'filters', met: held => held.filters?.distance_choice === distance_choice, holds: () => [label(member.getSeen().held.filters?.distance_choice)].filter(Boolean) });
 });
 /** What works both ways, by what the server holds now: a set always, and the ages by their own setting (OD-64). */
 export const agesNotice = (held: Held): string => held.catalog?.age_range.direction === 'viewer_only' ? OWN.ages_one_way : WORDS.both_ways;

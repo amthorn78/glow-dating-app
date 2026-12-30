@@ -154,7 +154,8 @@ const own = StyleSheet.create({
   go: { minHeight: size.touchMin, minWidth: size.touchMin, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space[2] },
   panel: { backgroundColor: color.bg.surface, borderRadius: radius.panel, borderWidth: border.width, borderColor: color.line.subtle },
   row: { minHeight: size.touchMin + space[3], paddingVertical: space[3], paddingHorizontal: space[4], flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: space[3], rowGap: space[1] },
-  whole: { flexWrap: 'nowrap' },
+  // The narrower gap leaves "Relationship" whole across the smallest phone with text at 200%.
+  whole: { flexWrap: 'nowrap', columnGap: space[2] },
   entrance: { flex: 1, minWidth: 0, gap: space[1] },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   later: { borderTopWidth: border.width, borderTopColor: color.line.subtle },

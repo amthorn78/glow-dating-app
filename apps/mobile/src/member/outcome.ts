@@ -56,9 +56,9 @@ export function whatIsWrong(change: Change, held: Held, now: number): Wrong | nu
   switch (change.do) {
     case 'birth_input': return change.local_time === undefined && !held.birth?.input.local_time ? 'time_missing' : change.place_label === undefined ? held.birth ? null : 'place_blank' : blank(change.place_label) ? 'place_blank' : longer(change.place_label.trim(), 200) ? 'too_long' : null;
     case 'area': return 'area_gone';
-    case 'profile': return blank(change.display_name) ? 'name_blank' : longer(change.display_name, 80) || longer(change.summary, 500) ? 'too_long' : null;
+    case 'profile': return change.display_name !== undefined && blank(change.display_name) ? 'name_blank' : longer(change.display_name, 80) || longer(change.summary, 500) ? 'too_long' : null;
     case 'profile_field': return longer(change.own_words, 40) ? 'too_long' : null;
-    case 'filters': return change.maximum_age !== null && change.maximum_age < change.minimum_age ? 'ages_crossed' : null;
+    case 'filters': return typeof change.maximum_age === 'number' && change.minimum_age !== undefined && change.maximum_age < change.minimum_age ? 'ages_crossed' : null;
     default: return null;
   }
 }

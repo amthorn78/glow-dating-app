@@ -228,3 +228,14 @@ test('a pause, a resume or a consent taken back that was saved, with who sees th
   for (const action of ['pause', 'resume'] as const) { const world = await begin(action); unread(world); await DOES[action].press(world.member); await ends(world); assert.deepEqual(lines(world.member), [DOES[action].then], action); }
   const world = await home(); await consents(world); unread(world); await at.pressWithdraw(world.member); await ends(world); assert.deepEqual(lines(world.member), [WORDS.took_back]);
 });
+test('a consent that could not be read is read before it is given: where Glow holds it already, by an earlier press whose answer was lost, nothing is given again', async () => {
+  const world = await home(), { member, account, meddle } = world; await consents(world); await at.pressWithdraw(member); at.openPage(member, 'your_consent'); at.tick(member); const lost = (method: string, answer: Upset) => method === 'GET' ? 'never' : answer;
+  meddle.on = method => lost(method, () => ({ status: 200, body: {} })); await at.pressGive(member); assert.equal(account.consent!.state, 'accepted'); meddle.on = method => lost(method, ANSWERS.error(409, 'state_conflict')); await at.pressGive(member); assert.equal(member.getSeen().held.consent, undefined);
+  world.answers(); const start = names(world).length; await at.pressGive(member); assert.deepEqual([page(member), names(world).length], ['own', start]);
+});
+test('a line that says what still stands goes once Glow says something else of it: who sees the profile, the consent, and a photo', async () => {
+  const refuse = (world: On) => { world.meddle.on = method => method === 'GET' ? undefined : ANSWERS.error(409, 'state_conflict'); };
+  const paused = await home(); refuse(paused); await at.pressPause(paused.member); assert.equal(text(paused.member), WORDS.pause_failed); await front(paused); assert.equal(text(paused.member), WORDS.pause_failed, 'the same once more'); paused.account.photos[0]!.state = 'removed'; paused.account.moves += 1; paused.account.recompute(paused.glow.catalog); await front(paused); assert.deepEqual([text(paused.member), lines(paused.member).join(' ').includes('still shown')], [null, false]);
+  const world = await home(), { member, account, glow } = world; await consents(world); refuse(world); await at.pressWithdraw(member); assert.equal(text(member), WORDS.consent_stands); account.consent = { ...account.consent!, version: 8, state: 'withdrawn' }; account.recompute(glow.catalog); await front(world); assert.equal(text(member), null);
+  const shot = await photos('approved', 'approved'), [one] = shot.account.photos; refuse(shot); await at.askToRemove(shot.member, one!.asset_id); assert.equal(text(shot.member), WORDS.photo_still); one!.state = 'removed'; shot.account.moves += 1; await front(shot); assert.equal(text(shot.member), null);
+});

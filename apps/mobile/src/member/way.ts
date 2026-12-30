@@ -59,7 +59,12 @@ export type Said = Readonly<{
   until?: readonly Thing[];
   /** The page on which it is said, where the press has led to another one. */
   on?: View;
+  /** What it says still stands: it is over once Glow has said something else of that. */
+  still?: Readonly<{ of: Fact; was: string }>;
 }>;
+export type Fact = 'who' | 'consent' | 'sensitive' | 'photos';
+/** What is known of it now, so that a line that says that it still stands can be told from an old one. */
+export const factOf = ({ where, held }: Pick<Seen, 'where' | 'held'>, of: Fact): string => JSON.stringify(of === 'who' ? [where?.visibility, where?.shown, where?.missing] : of === 'photos' ? held.photos?.items.map(({ asset_id, state }) => [asset_id, state === 'removed' || state === 'removal_pending']) : [held[of]?.state, held[of]?.version]) ?? '';
 /** Whether a page that says this stays until the person acts. */
 export const holding = (said: Said | null | undefined): boolean => said?.kind === 'error' || said?.holds === true;
 /** The birth details as they were shown together, and the change that saves exactly those. */
@@ -304,7 +309,7 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
  */
 export function follow(seen: Seen): Way {
   const way = followed(seen), { said } = way, page = pageOf({ ...seen, way });
-  if (said?.until?.every(thing => seen.held[thing] !== undefined)) return { ...way, said: null };
+  if (said?.until?.every(thing => seen.held[thing] !== undefined) || (said?.still && factOf(seen, said.still.of) !== said.still.was)) return { ...way, said: null };
   if (!said || said.page === page) return way;
   if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
   return { ...way, said: null, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
@@ -321,6 +326,8 @@ function followed(told: Seen): Way {
   const now = first === way.first && last === way.last ? way : { ...way, first, last }, page = pageOf({ ...seen, way: now });
   // The page that offers the rest asks the two private questions of whoever passed them over (OF-3).
   if (first === 'shows' && way.first !== 'shows') Object.assign(now, { asks_private: !PRIVATE_FIELDS.some(field => (held.fields?.[field].value_ids ?? []).some(value => value !== NOT_STATED)) });
+  // "Change the date" closes with the last correction, and step 5 stands in its place: it does not open again by itself where that number cannot be read any more.
+  if (now.at === 'change_date' && page === 'birth' && !now.opened?.length) return followed({ ...seen, way: { ...now, at: now.from ?? null, from: undefined } });
   // Whoever stands at their own page is at home there, for as long as the app runs.
   if (page === 'own' && !now.home && where.signUpOver) return { ...now, home: true, at: null, held: undefined };
   // So does the form of a page of which all is saved.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ANSWERS } from '../account/testing.ts';
+import { ANSWERS, type Upset } from '../account/testing.ts';
 import type { OwnBirthInput } from '../contracts/generated/gapp-api-v1.ts';
 import { OWN, WORDS } from './copy.ts';
 import { ROMANCE } from './held.ts';
@@ -162,4 +162,16 @@ test('the sheet of step 5 alone held its page, since Glow had all of it by then 
   account.birth = { ...account.birth!, version: account.birth!.version + 1, resolution: 'resolved' }; glow.work(); await front(world); assert.deepEqual([page(member), member.getSeen().where!.shown], ['birth', 'shown']);
   account.age = { version: account.age.version + 1, birth_date: '1994-03-04' }; account.birth.resolution = 'missing'; account.recompute(glow.catalog); await front(world); await at.saveBirth(member);
   assert.deepEqual([page(member), text(member)?.startsWith(OWN.date_changed('March 4, 1994')), at.chosenBirth(member.getSeen()).place], ['birth', true, 'Portland']);
+});
+test('a save of the birth details that is refused after one whose answer was lost, with nothing read since: the page says that Glow cannot tell, and not that nothing was saved', async () => {
+  const world = await on('birth'), { member, account, meddle } = world, press = async () => { if (!member.getSeen().way.check) await at.pressBirth(member); await at.saveBirth(member); }; type(member); const every = (answer: Upset) => { meddle.on = (method, path) => method !== 'GET' ? answer : path === 'eligibility/adult' ? undefined : 'never'; };
+  every('lost'); await press(); assert.ok(account.birth); every(ANSWERS.error(409, 'state_conflict')); await press(); assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]); world.answers(); const start = names(world).length; await front(world); await PRESS.birth(member); assert.deepEqual([page(member), text(member), names(world).length], ['area', null, start]);
+});
+test('somebody who stands back at step 5 and is paused by now, with their consent taken back elsewhere: the consent opens over the page, and leads back to what stands there', async () => {
+  const world = await noChart(), { member, account, glow } = world; type(member); account.profile!.visibility = 'paused'; await at.pressBirth(member); account.consent = { ...account.consent!, version: 9, state: 'withdrawn' }; account.recompute(glow.catalog); await front(world); if (page(member) !== 'birth') return assert.fail(page(member));
+  await at.saveBirth(member); assert.equal(page(member), 'your_consent'); await member.read(...at.SHOWS.your_consent!); at.tick(member); await at.pressGive(member); assert.deepEqual([page(member), at.chosenBirth(member.getSeen()).place], ['birth', 'Portland']); await PRESS.birth(member); assert.equal(page(member), 'own');
+});
+test('"Change the date" that closed with the last correction does not open again by itself where their number cannot be read any more', async () => {
+  const world = await noChart(), { member, account } = world; at.open(member, 'change_date'); assert.equal(page(member), 'change_date'); account.corrections = 0; await member.read('limits'); assert.deepEqual([page(member), member.getSeen().way.at], ['birth', null]);
+  type(member); world.meddle.on = (method, path) => method === 'GET' && path === 'profile/change-limits' ? 'never' : undefined; await member.moved('limits'); assert.deepEqual([page(member), member.getSeen().held.limits], ['birth', undefined]);
 });

@@ -43,6 +43,7 @@ export const NO_FAULTS = {
   came_and_went: 'a choice that came and went between two readings', typed_else: 'a choice that was put back while something else was typed here', corrections: 'a birth date, where the setting gives more than one correction',
   reason: 'a way back to the private page, whose reason went meanwhile, led on page by page, or past what stood typed on the page that took its place',
   very_same: 'the very same details from another phone, which gave no chart either and were not read, counted as done',
+  replaced: 'a refused save of birth details that Glow had taken once from this phone, after the app had read that another phone replaced them, was said not to have saved: it is so',
   late: 'a reading that was on its way before a press, which asked for nothing itself, closed the form as that press ended',
 } as const;
 export type NoFault = keyof typeof NO_FAULTS;
@@ -114,7 +115,7 @@ const wordsOf = (name: string, held: string): string => {
   if (name === 'details') { const [time, precision, place] = value as [string, string, string]; return value ? `${precision === 'approximate' ? 'about' : 'at'} ${sayTime(time)}, in ${place}` : OWN.details_changed; }
   if (name === 'ages') { const [from, to] = value as [number, number | null]; return OWN.held_ages(from, to); }
   if ((PRIVATE_FIELDS as readonly string[]).includes(name)) return `${WORDS[name as 'orientation']}: ${held === none ? WORDS.not_answered : labels(value as string[])}`;
-  if (name === 'summary') return value ? String(value) : OWN.holds_no_words; if (name === 'distance') return value === 'fifty' ? '50 miles' : 'Anywhere';
+  if (name === 'summary') return value ? String(value).replace(/\.$/, '') : OWN.holds_no_words; if (name === 'distance') return value === 'fifty' ? '50 miles' : 'Anywhere';
   if (name.startsWith('words ')) return value ? OWN.holds_words(String(value)) : OWN.holds_no_words; if (name.startsWith('shown ')) return value ? OWN.holds_shown : OWN.holds_not_shown;
   return name.startsWith('set ') && name !== 'set gender' ? OWN.held_set(name.slice(4) as Field, labels(value as string[])) : labels(value as string[]);
 };
@@ -321,7 +322,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
   const alike = () => {
     const seen = member.getSeen(), typed = typedBy(seen), glow = ofGlow(account), view = page(member);
     for (const name of SAID[view as Step] ?? (inside(seen.way) ? Object.keys(typed) : [])) {
-      const mine = typed[name]; if (mine === undefined || mine === glow[name] || !account.profile) continue; const value = JSON.parse(mine) as unknown, ids = value as string[];
+      // No server holds "looking for" with no answer.
+      const mine = typed[name]; if (mine === undefined || mine === glow[name] || !account.profile || (name === 'looking_for' && mine === none)) continue; const value = JSON.parse(mine) as unknown, ids = value as string[];
       if (name === 'details') { const { birth, age } = account, [local_time, time_precision, place_label] = value as [string, 'known' | 'approximate', string], free = !birth || !['pending', 'resolved'].includes(birth.resolution); if (!/^\d\d:/.test(local_time) || !place_label || !age.birth_date || account.consent?.state !== 'accepted' || (!free && account.corrections === 0)) continue; if (!free) account.corrections -= 1; account.birth = { input_id: '00000000-0000-4000-8000-000000000900', ...birth, version: (birth?.version ?? 0) + 1, resolution: 'pending', input: { ...birth?.input, birth_date: age.birth_date, local_time, time_precision, place_label, timezone_name: null, timezone_provenance: null } }; }
       else if (name === 'name') { if (value) { account.profile.display_name = String(value); account.profile.version += 1; } } else if (name === 'area') { account.area = String(value); account.profile.version += 1; }
       else if (name === 'summary') { account.profile.summary = String(value); account.profile.version += 1; } else if (name === 'distance') { account.preferences.distance_choice = String(value); account.preferences.version += 1; }
@@ -386,8 +388,8 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     // At step 5: what the sheet asked, what Glow held as it was pressed, and whether the form was closed then.
     const { check } = seen.way, first = seen.held.birth?.version ?? 0, asked5 = check && word([check.local_time, check.time_precision, check.place_label]), closedFirst = at.birthClosed(seen.held), dateAsked = check?.birth_date ?? seen.held.age?.birth_date;
     const was5 = !!account.birth && !!check && account.birth.input.birth_date === check.birth_date && detailsOf(account.birth.input) === asked5 && ['pending', 'resolved'].includes(account.birth.resolution); took = tookDate = limited = refused5 = requested = false; dates5 = account.age.birth_date ? [account.age.birth_date] : []; from5 = Math.max(0, held5.length - 1); read5.clear();
-    // What the press asks for, and whether Glow had taken just that from this phone before; and whether it had nothing to save: nothing stands typed there that Glow does not hold. Those that Glow holds and has no chart for are asked for anew, and that is a save of its own.
-    const newDate = from_ === 'change_date' ? readDate(seen.way.typed.new_date ?? '') : null, mine5 = asked5 ?? wants.details, anew5 = !!account.birth && !['pending', 'resolved'].includes(account.birth.resolution) && detailsOf(account.birth.input) === mine5, before5 = from_ !== 'change_date' && mine5 !== undefined && !anew5 && taken5.has(`${dateAsked} ${mine5}`), nothing5 = from_ === 'birth' && !check && (wants.details === undefined || (wants.details === ofGlow(account).details && account.birth?.input.birth_date === account.age.birth_date));
+    // What the press asks for, and whether Glow had taken just that from this phone before; and whether it had nothing to save: nothing stands typed there that Glow does not hold. Those that Glow holds and has no chart for are asked for anew, and that is a save of its own, also where only the app still has them so.
+    const newDate = from_ === 'change_date' ? readDate(seen.way.typed.new_date ?? '') : null, mine5 = asked5 ?? wants.details, anew5 = [account.birth, seen.held.birth].some(each => !!each && !['pending', 'resolved'].includes(each.resolution) && detailsOf(each.input) === mine5), replaced5 = !!seen.held.birth && !member.doubts('birth') && detailsOf(seen.held.birth.input) !== mine5, before5 = from_ !== 'change_date' && mine5 !== undefined && !anew5 && taken5.has(`${dateAsked} ${mine5}`), nothing5 = from_ === 'birth' && !check && (wants.details === undefined || (wants.details === ofGlow(account).details && account.birth?.input.birth_date === account.age.birth_date));
     held = seen.held.sensitive?.state === 'accepted'; trail.push(`${page(member)}: ${name}${asks ? ` ${word(asks)}` : ''}${held ? ', agreed' : ''}`);
     // Above all where the press has to make sure of something first.
     const doubts = (['age', 'birth', 'area', 'fields', 'profile', 'sensitive', 'consent'] as const).some(thing => member.doubts(thing)); comes = other && chance(doubts ? 0.6 : 0.05) ? Math.floor(random() * (doubts ? 2 : 6)) : Infinity;
@@ -421,7 +423,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
         if (!closedFirst && (!requested || (before_press > 0 && words === WORDS.nothing_changed))) allow('late', words); else find('shut', words);
       }
       // Glow's own refusal says so rightly, for the limit and for a new consent text. That Glow could not be asked is untrue only of a save that it took by this very press.
-      if (words && ['birth', 'change_date'].includes(standing ?? '') && /did not save/i.test(words) && !limited && (took || tookDate || (words !== OWN.unread && ((before5 && !refused5) || nothing5)))) find('denied', words);
+      if (words && ['birth', 'change_date'].includes(standing ?? '') && /did not save/i.test(words) && !limited && (took || tookDate || (words !== OWN.unread && ((before5 && !refused5) || nothing5)))) { if (replaced5 && !took && !tookDate && !nothing5) allow('replaced', words); else find('denied', words); }
       // Details that are `missing` are of an older date by nature: they and the date beside them are what Glow held during the press. The others stand beside their own date.
       const named5 = standing === 'birth' ? words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1) : undefined, missing5 = now_.held.birth?.resolution === 'missing';
       if (named5 && !held5.slice(missing5 ? from5 : 0).some(({ names, date }) => (missing5 ? dates5 : [date]).some(each => names(each) === named5))) find('dated', named5);
@@ -444,7 +446,7 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
     const words = text(member), app = ofApp(member.getSeen().held), after = ofGlow(account), still = touchedOn(member.getSeen());
     const named = words?.split(OWN.now_holds('').slice(0, -1))[1]?.slice(0, -1);
     /** Whether the page's words name just this: its labels, in any order where it is a set. */
-    const tells = (each: string, value: string) => { const list = (all: string) => all.split(', ').filter(one => one.startsWith('Label of ')), says = wordsOf(each === `set ${setOf(view)}` ? 'set gender' : each, value), told = list(named ?? ''); return named !== undefined && (says.startsWith('Label of ') ? list(says).every(one => told.includes(one)) && (Object.keys(asks).length > 1 || told.length === list(says).length) : named.includes(says)); };
+    const tells = (each: string, value: string) => { const list = (all: string) => all.split(', ').filter(one => one.startsWith('Label of ')), says = each === fieldOf(view) && value === none ? WORDS.not_answered : wordsOf(each === `set ${setOf(view)}` ? 'set gender' : each, value), told = list(named ?? ''); return named !== undefined && (says.startsWith('Label of ') ? list(says).every(one => told.includes(one)) && (Object.keys(asks).length > 1 || told.length === list(says).length) : named.includes(says)); };
     for (const each of Object.keys(asks)) if (app[each] !== undefined && tells(each, app[each]!)) { shown[each] = app[each]!; shownAt[each] = heldAt[each] ?? 0; }
     if (consents) return;
     if (page(member) !== view && page(member) !== 'private_consent') { for (const [each, value] of Object.entries(asks)) if (after[each] !== value && by[each] !== 'other') find('other', `${each}: ${after[each]} for ${value}`); }

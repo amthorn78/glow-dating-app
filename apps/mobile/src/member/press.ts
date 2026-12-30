@@ -9,7 +9,7 @@ import { whatIsMissing, whoSees } from './missing.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, asAsked, askedPrivately, before, beside, emptied, fieldOf, formOf, FORMS, hold, holding, inside, isBefore, isStep, leave, opener, pageOf, returns, setOf, STAYS_WITH, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type Sheet, type StepView, type Tick, type Typed, type View, type Way } from './way.ts';
+import { after, answersFor, asAsked, askedPrivately, before, beside, emptied, fieldOf, formOf, FORMS, hold, holding, inside, isBefore, isStep, leave, opener, pageOf, returns, setOf, STAYS_WITH, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type Sheet, type StepView, type Tick, type Typed, type View, type Way, factOf, type Fact } from './way.ts';
 export { birthClosed, changesLeft, correctionsLeft, whoSees };
 
 /**
@@ -223,7 +223,9 @@ export const pressConsent = (member: Member) => onward(member, 'consent', (seen,
 async function giveConsent(member: Member, seen: SeenState, { save }: Saves): Promise<Said | null> {
   const { way: { of, typed }, held } = seen;
   // One that could not be read is read first: Glow can hold it by now, and then nothing is given again.
-  if (held.consent === undefined || consentHeld(held) || !agreed(seen)) { const said = await unsettled(member, 'consent', ['consent'], now => [[consentHeld(now), consentHeld(held)]], () => []); if (said) return said; }
+  const unread = (['consent', 'catalog'] as const).filter(thing => held[thing] === undefined);
+  if (unread.length > 0) { if (await ask(member, of, () => member.read(...unread)) !== 'read') return wrong(OWN.unread); member.note(of, { asks: false }); }
+  if (consentHeld(held) || !agreed(seen)) { const said = await unsettled(member, 'consent', ['consent'], now => [[consentHeld(now), consentHeld(held)]], () => []); if (said) return said; }
   if (consentHeld(member.getSeen().held)) return leadOn(member, of, 'consent', 'held');
   if (!agreed(seen)) return wrong(WORDS.consent_missing, 'agree');
   if (!agreed(member.getSeen())) return takenBack(member, 'agreed') ?? wrong(WORDS.consent_missing, 'agree');
@@ -549,9 +551,11 @@ async function saveSheet(member: Member, seen: SeenState, { save }: Saves): Prom
     case 'saved': return leadOn(member, of, 'birth', 'saved');
     case 'changed': return moved;
     case 'limit': return wrong(OWN.limit);
-    case 'not_allowed': if (inside(seen.way) && outcome.why === 'no_consent') return comesFirst(member, of, 'your_consent'); return wrong(wordsFor(outcome));
+    // No step of theirs opens for whoever is paused, so there the consent's page opens over this one too.
+    case 'not_allowed': if ((inside(seen.way) || member.getSeen().where?.visibility === 'paused') && outcome.why === 'no_consent') return comesFirst(member, of, 'your_consent'); return wrong(wordsFor(outcome));
     case 'invalid': return wrong(wordsFor(outcome), outcome.why === 'place_blank' ? 'place' : outcome.why === 'time_missing' ? 'time' : undefined);
-    default: return wrong(wordsFor(outcome));
+    // A save of the same before this one had an answer that did not tell, and nothing could be read since: that this one was refused is no word on what Glow holds.
+    default: return wrong(outcome.kind === 'conflict' && member.doubts('birth') ? OWN.unknown : wordsFor(outcome));
   }
 }
 
@@ -638,7 +642,7 @@ async function removes(member: Member, { save }: Saves, asset_id: string): Promi
   const { held } = member.getSeen(), read = held.photos !== undefined && !member.failed('photos') && !member.doubts('photos');
   if (read && !livePhotos(held).some(photo => photo.asset_id === asset_id)) return none;
   if (outcome.kind === 'unavailable') return wrong(OWN.not_now, 'photo');
-  return wrong(outcome.kind === 'unknown' || outcome.kind === 'fault' ? OWN.photo_not_removed : read ? WORDS.photo_still : OWN.unread, 'photo');
+  return outcome.kind !== 'unknown' && outcome.kind !== 'fault' && read ? stillSo(member, 'photos', wrong(WORDS.photo_still, 'photo')) : wrong(outcome.kind === 'unknown' || outcome.kind === 'fault' ? OWN.photo_not_removed : OWN.unread, 'photo');
 }
 /** What the sheet says before the only photo that shows goes, by what Glow says of the profile: it shows or may show, it is paused, or it does not show anyway. */
 export const whatRemovingDoes = ({ where, untold }: Pick<SeenState, 'where' | 'untold'>): string => !where || untold || where.shown !== 'not_shown' ? WORDS.remove_only_text : where.visibility === 'paused' ? OWN.remove_only_paused : OWN.remove_only_hidden;
@@ -693,6 +697,8 @@ export const closeSheet = (member: Member) => { const { way } = member.getSeen()
  * again, says so; where another phone has done the same already, it says what holds, and no error. After an answer that does not tell it says what
  * Glow says by then, or that it cannot tell yet, and never that such a press failed.
  */
+/** A line that says what still stands goes once Glow has said something else of it. */
+export const stillSo = (member: Member, of: Fact, said: Said): Said => ({ ...said, still: { of, was: factOf(member.getSeen(), of) } });
 const setVisibility = (member: Member, action: 'pause' | 'resume') => press(member, async ({ way: { of } }, { save }) => {
   member.note(of, { doing: action, doubt: null, sheet: null });
   const outcome = await save({ do: 'visibility', action });
@@ -704,8 +710,8 @@ const setVisibility = (member: Member, action: 'pause' | 'resume') => press(memb
   const { visibility, shown, missing } = where;
   if (visibility === (action === 'pause' ? 'paused' : 'visible')) return none;
   if (outcome.kind === 'unavailable') return wrong(OWN.not_now);
-  if (missing.length > 0 && shown !== 'shown') return visibility === 'visible' ? wrong(OWN.not_saved) : { ...wrong(action === 'resume' && missing.length === 1 && missing[0] === 'photo' && where.glows.length === 0 ? WORDS.resume_photo : whatIsMissing(where, member.getSeen().held)?.text ?? OWN.not_saved), at: 'missing' };
-  return wrong(shown === 'shown' ? action === 'pause' ? WORDS.pause_failed : OWN.not_saved : visibility === 'paused' && action === 'resume' ? WORDS.resume_failed : OWN.not_saved);
+  if (missing.length > 0 && shown !== 'shown') return visibility === 'visible' ? wrong(OWN.not_saved) : stillSo(member, 'who', { ...wrong(action === 'resume' && missing.length === 1 && missing[0] === 'photo' && where.glows.length === 0 ? WORDS.resume_photo : whatIsMissing(where, member.getSeen().held)?.text ?? OWN.not_saved), at: 'missing' });
+  return stillSo(member, 'who', wrong(shown === 'shown' ? action === 'pause' ? WORDS.pause_failed : OWN.not_saved : visibility === 'paused' && action === 'resume' ? WORDS.resume_failed : OWN.not_saved));
 });
 /** The consent is given again, or for a new text, from its own page (D9). After that a profile with nothing else missing shows with nothing left to press, and a paused one stays paused. */
 export const pressGive = (member: Member) => press(member, (seen, saves) => { member.note(seen.way.of, { doing: 'give' }); return giveConsent(member, seen, saves); });
@@ -729,7 +735,7 @@ export const pressWithdraw = (member: Member) => press(member, async ({ way: { o
   const now = member.getSeen().held.consent;
   if (outcome.kind === 'saved' || now?.state === 'withdrawn') { closes(member, of); return none; }
   if (now && newer()) return named(member, 'your_consent', wrong(OWN.changed));
-  return wrong(now === undefined || member.failed('consent') ? OWN.unread : WORDS.consent_stands);
+  return now === undefined || member.failed('consent') ? wrong(OWN.unread) : stillSo(member, 'consent', wrong(WORDS.consent_stands));
 });
 /** What the sheet says that follows from it, by what Glow says of the profile now: that it shows, that it is paused, or neither (OC-4). */
 export function whatWithdrawingDoes({ where, untold }: Pick<SeenState, 'where' | 'untold'>): readonly string[] {

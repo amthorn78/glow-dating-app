@@ -42,6 +42,12 @@ test('the name and the words about oneself go in one command, and each page send
   assert.deepEqual([page(member), account.profile!.display_name, account.profile!.summary], ['own', 'From Elsewhere', 'New words.']);
 });
 
+test('what a page does not show goes as it is held when the command is made: a name, or ages, of the other phone that come in while the save waits for its turn are not written over', async () => {
+  const world = await home(), { member, account, glow } = world; glow.catalog.location.distance_choices.push({ id: 'fifty', label: '50 miles' }); await member.read('catalog');
+  await opens(world, 'words'); at.edit(member, { summary: 'Mine' }); account.profile!.display_name = 'From Elsewhere'; account.profile!.version += 1; void member.read('profile'); await own.pressWords(member); assert.deepEqual([page(member), account.profile!.display_name, account.profile!.summary], ['own', 'From Elsewhere', 'Mine']);
+  await opens(world, 'see_distance'); at.edit(member, { distance: 'fifty' }); account.preferences.minimum_age = 33; account.preferences.maximum_age = 44; account.preferences.version += 1; void member.read('filters'); await own.pressDistance(member); assert.deepEqual([page(member), account.preferences.minimum_age, account.preferences.maximum_age, account.preferences.distance_choice], ['own', 33, 44, 'fifty']);
+});
+
 // -- One field --------------------------------------------------------------------------------------
 
 test('a save gives the answer, and own words and the switch only where the person touched them: the switch of another phone is never turned on again by a save of own words', async () => {
@@ -132,6 +138,10 @@ test('taking it back says all that it removes, and names each of the two that co
   assert.deepEqual([account.fields.orientation!.value_ids, account.fields.relationship_status!.value_ids, account.sets.orientation, own.profileRows(member.getSeen(), shownName).filter(({ line }) => line === WORDS.not_answered).length], [[NOT_STATED], [NOT_STATED], [ALL], 2]); at.back(member); assert.equal(page(member), 'own');
   await opens(world, 'field_orientation'); assert.deepEqual([page(member), emptied(member.getSeen(), 'agreed_private')], ['private_consent', false]);
 });
+test('under a new text it is the one that was given that is taken back, by its own version, and not the one that the lists have by now', async () => {
+  const world = await home(), { member, account, glow } = world; await opens(world, 'field_orientation'); glow.catalog.consents.sensitive_profile = { policy_version: 'consent.sensitive_profile.v2', text: 'New.' }; await member.read('catalog'); at.openSheet(member, 'withdraw_private'); await own.pressWithdrawPrivate(member);
+  assert.deepEqual([member.getSeen().held.catalog!.consents.sensitive_profile.policy_version, last(world).policy_version, account.sensitive!.state, page(member)], ['consent.sensitive_profile.v2', PRIVATE, 'withdrawn', 'profile']);
+});
 test('its version is the held one\'s, also under a new text and where the lists cannot be read; refused, nothing was removed, where that was read; after an answer that does not tell the sheet stays, and the same command goes again', async () => {
   const world = await home(), { member, glow } = world; await opens(world, 'field_orientation'); glow.catalog.consents.sensitive_profile = { policy_version: 'consent.sensitive_profile.v2', text: 'New.' }; await member.read('catalog'); at.openSheet(member, 'withdraw_private');
   world.server.upset('consent/sensitive', ANSWERS.error(409, 'state_conflict')); await own.pressWithdrawPrivate(member); assert.deepEqual([page(member), member.getSeen().way.sheet, text(member)], ['field_orientation', 'withdraw_private', WORDS.nothing_removed]);
@@ -192,7 +202,7 @@ test('the ages and the distance go in one command, and each page sends the other
 
 type Row = Readonly<{ view: View; path: string; type: (member: Member) => void; press: (member: Member) => Promise<void>; /** What the other phone chooses. */ theirs: (account: Account) => void; names: string; held: (account: Account) => unknown; mine: unknown }>;
 const ROWS: Record<string, Row> = {
-  'the words about oneself': { view: 'words', path: 'profile', type: member => at.edit(member, { summary: 'Mine.' }), press: own.pressWords, theirs: account => { account.profile!.summary = 'Theirs.'; account.profile!.version += 1; }, names: 'Theirs.', held: account => account.profile!.summary, mine: 'Mine.' },
+  'the words about oneself': { view: 'words', path: 'profile', type: member => at.edit(member, { summary: 'Mine.' }), press: own.pressWords, theirs: account => { account.profile!.summary = 'Theirs.'; account.profile!.version += 1; }, names: 'Theirs', held: account => account.profile!.summary, mine: 'Mine.' },
   'the name on its own page': { view: 'name', path: 'profile', type: member => at.edit(member, { name: 'Mine' }), press: own.pressName, theirs: account => { account.profile!.display_name = 'Theirs'; account.profile!.version += 1; }, names: 'Theirs', held: account => account.profile!.display_name, mine: 'Mine' },
   'own words': { view: 'field_gender', path: 'profile/fields', type: member => at.edit(member, { words: 'mine' }), press: own.pressField, theirs: account => field(account, 'gender', { own_words: 'theirs' }), names: `Label of woman, ${OWN.holds_words('theirs')}`, held: account => account.fields.gender!.own_words, mine: 'mine' },
   'the switch': { view: 'field_relationship_status', path: 'profile/fields', type: member => { at.edit(member, { relationship_status: ['separated-or-divorcing'], shows: false }); }, press: own.pressField, theirs: account => field(account, 'relationship_status', { value_ids: ['single'], shown: true }), names: `Label of single, ${OWN.holds_shown}`, held: account => account.fields.relationship_status!.shown, mine: false },
