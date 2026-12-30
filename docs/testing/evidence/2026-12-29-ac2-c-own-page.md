@@ -772,3 +772,29 @@ The trusted classifier of `main`: `"full": true`. The diff since the prompt's co
 - **The environment:** Git, `gh`, Docker and the scripts that edited files ran in the session's own shell; installs, checks, exports, servers, journeys and walks in one that began empty. No value was read or printed. The local databases were throwaways from the pinned image, on loopback, with generated values. They are removed.
 - **R1 was not walked with two real sessions of one member on the real server:** in the browser the other phone is a changed answer. Not tried: a phone, a screen reader.
 - **Open:** whether the first find above is to be mended with this item. It needs a word on what the line says while Glow cannot be asked.
+
+## Manager verification of C3 (30 December 2026)
+
+App Manager 20 read C3's difference, `a61e8b02` to `59a11dc0`, whole: 15 files, all owned, and nothing but this record after the code head. The branch is merged into the manager branch. **R1 to R4, P1, N1 and W1 are closed. The session's first find is real, and is to be mended before the review.**
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 1,967, none fails |
+| The run of record, 52836297067, from its own jobs | First attempt, fourteen of fourteen. 52838117747, on the record's commit, passed: two jobs ran and twelve were skipped |
+| **The manager's sweep:** each page that saves, those of sign-up and the page that comes once among them, with a change of another phone and a reading at each distance around the press | 19,800 presses, and 19,008 after a lost answer with the reading after it lost too: nothing but one false alarm of the sweep's own. On `6402ee27` it meets R1 at step 3 and at the private questions first |
+| **Every line of who sees the profile,** and that the consent stands, against each one and each ordered two of seven changes from elsewhere, with nothing lost, with the answer and the readings lost, and with a refusal | 9,900 presses, none untrue. On `6402ee27` 20 of 3,300 are, all W1's |
+| **A refusal after an earlier loss,** only where the page offers the button (AM20-09) | 12 of 12 are told. On `6402ee27` none is |
+| R2, R4, P1's four states, N1 | As the prompt has them. N1: written over 8 times on `6402ee27`, and never now |
+| **Sign-up's steps, before and after:** 1,638 rows | 10 differ, each by orientation's switch alone |
+| **Random walks on new seeds.** The six named ones. A second phone: 1910000000 to 1910001725, 1911000000 to 1911001758. One phone: 1912000000 to 1912002420. Somebody else signs in: 1913000000 to 1913002582 | 8,489 walks, 155,835 presses: none rings |
+| **Five of the session's reversals,** again | They fail 17, 10, 4, 1 and 1 tests, as the session says |
+
+**What the session decided by itself.** All three stand, by the manager's reading, and the first two go to the Dev Manager, since a person can notice them (DM-148). The first shows as this: with gender held as it is typed and only the name left to go out, a switch that another phone has turned on stops the page once, with "Gender now shows on your profile."; on `6402ee27` the name went out and nothing was said.
+
+**The first find,** "do not show" while the switches are not read. It is the page of the private questions alone: its line stands above the page whether that is read or not, while step 3's stands in the page. On the member's own pages such lines are drawn only once the page is read. It also stands there as the page is first read. **The second find** can come after `policy_unresolved`, `provider_unavailable` and other faults of Glow's own. The server knows a repeat before it looks at a limit or a version (`idempotency.decide` in `services/api/glow_profiles/operations.py`), so the other codes cannot come there. Both are mended on a copy with three lines changed.
+
+**One ring on the way,** `left`, a second phone, seed 1920000342, on `25b84d8f`, `6402ee27` and `59a11dc0`. It is the measure's, by its whole trail: while the catalog cannot be read the walk takes the gender that stands typed for no answer. All that was typed had been held at Glow meanwhile. Carried.
+
+**Not tried by the manager:** the journey on the real server, beyond CI's jobs; the new state in a browser; a phone; a screen reader. Not checked again: the session's own sweep, and its other reversals.
+
+**Next:** DM-148, on the two finds and what the session decided. Then C4, very small, its verification, and one full exact-head review of C3 and C4 together, by somebody new.

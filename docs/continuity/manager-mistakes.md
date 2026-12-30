@@ -430,8 +430,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-07 | 30 Dec 2026 | accuracy | C2's prompt says "At 100% nothing moves", as a thing that has to come. DM-145 had found that in the cases that it tried, and did not claim more. The longest line at 320 by 568 is higher than three quarters of the page at 100% too, so the prompt asked for two things that cannot both be. Breaks PF02-R51, a repeat: a source's qualifiers in its own words | AC2-C C2's session |
 | AM20-08 | 30 Dec 2026 | completeness | Told Nathan and the Dev Manager that C1 had closed every fault it was for. CE4's fault, an answer that shows where the page says that it does not, still stood on two pages: step 3 and the two private questions. The manager's sweeps went over the member's own pages alone. Its comparison of steps 1 to 6 before and after C1 had the fault in its rows, in both versions, and the manager had read only what differed. Breaks PF02-R54, which gains two sentences (DM-146) | The exact-head review of C1 and C2 (R1) |
 | AM20-09 | 30 Dec 2026 | accuracy | Wrote in DM-147 and in the review log that a refusal after an earlier loss was silent in 30 of 30 on `6402ee27`. Of those, 18 were a pause or a resume, which the member's own page does not offer at that moment: the trial had called the presses without looking for their buttons. C3's prompt asked its session for the same cases, "where the page offers the button", so they could not have failed. Breaks PF02-R54; the prevention of AM20-03 again | Dev Manager 11 (DM-147, CH4) |
+| AM20-10 | 30 Dec 2026 | accuracy | C3's prompt says that the walks' `early` counts "only a command that changed something", and that the manager had built Part 1 "in this prompt's own words". On its copy it had narrowed one of `early`'s three places alone. By the prompt's words the walks would no longer have found a private answer that is sent without its consent, since Glow refuses each. Breaks PF02-R25 and R51 | AC2-C C3's session, which kept the measure whole |
 
 ## App Manager 20
+
+### AM20-10 — A prompt's sentence wider than its trial (accuracy)
+
+- **What happened:** DM-146 (CG10) has `newer` and `early` count only a command that changed something. The manager put that sentence into C3's prompt. On its copy it had changed one place of `early`, a command that Glow took, and had left the two others, which count a command as it goes out. Both seeds were quiet, so it wrote that Part 1 was built in the prompt's own words.
+- **Caught by:** AC2-C C3's session, which asked what the sentence would let pass, and kept a refused command counted where the app itself held that the consent is not given.
+- **Effect:** none on the code. A session that followed the words would have blinded one measure of the walks, for the very thing that the consent is there for.
+- **Correction:** DM-148 says it. The walks stand as the session built them.
+- **Prevention:** PF02-R25 and R51 as they stand: the trial is built from the prompt's sentences, and a sentence is held against the trial's difference before it is written that the two are the same. For a measure that is narrowed, the manager also tries what it has to go on finding, by a fault put back.
 
 ### AM20-09 — Presses that no page offers, counted as met (accuracy)
 
