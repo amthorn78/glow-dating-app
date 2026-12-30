@@ -148,3 +148,20 @@ test('F4: "You have agreed to this." stands on a reading that worked, and after 
     }
   }
 });
+test('F4, by doubt alone: the answer that takes the private consent back did not say what came of it, and every reading works: its page cannot tell until it was asked, and then says what is so', async () => {
+  for (const upset of ['lost', 'never'] as const) {
+    const world = await atHome(), { member } = world; await opens(world, 'private_consent'); at.openSheet(member, 'withdraw_private'); let sent = false; world.meddle.on = method => { if (method === 'GET' || sent) return undefined; sent = true; return upset; };
+    await own.pressWithdrawPrivate(member); assert.equal(text(member), WORDS.saved_unknown); at.closeSheet(member); assert.deepEqual([page(member), member.failed('sensitive', 'catalog'), at.cannotTell(member, 'sensitive')], ['private_consent', false, true], upset);
+    await at.askAgain(member); assert.deepEqual([at.cannotTell(member, 'sensitive'), member.getSeen().held.sensitive!.state], [false, upset === 'lost' ? 'withdrawn' : 'accepted'], upset);
+  }
+});
+
+// -- A set that may no longer be narrowed --------------------------------------------------------------
+
+test('on the page of a set that may no longer be narrowed, nothing is touched and the save still puts it at everyone; it counts as touched, so a newer choice is named first, and the next press puts that one at everyone', async () => {
+  for (const newer of [null, 'non-binary']) {
+    const world = await atHome(), { member, account, glow } = world; showMe(account, 'gender', 'man'); glow.catalog.gender.narrowable = false; glow.catalog.policy_version = 'catalog-2'; await member.read('catalog', 'preferences'); await opens(world, 'see_gender'); assert.deepEqual([member.getSeen().way.typed, own.onlyEveryone(member.getSeen(), 'gender')], [{}, true]);
+    if (newer) { showMe(account, 'gender', newer); const start = names(world).length; await button(member, own.pressSet); assert.deepEqual([page(member), text(member), account.sets.gender, names(world).slice(start)], ['see_gender', `${OWN.changed} ${holdsNow(`Label of ${newer}`)}`, [newer], ['preferences']]); }
+    const start = names(world).length; await button(member, own.pressSet); assert.deepEqual([page(member), text(member), account.sets.gender, names(world).slice(start)], ['own', null, [ALL], ['preferences']], `${newer}`);
+  }
+});
