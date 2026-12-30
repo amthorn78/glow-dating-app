@@ -4,7 +4,7 @@ import { ALL, changesLeft, hasWords, isPrivate, live, NOT_STATED, PRIVATE_FIELDS
 import type { OwnFieldValue } from '../contracts/generated/gapp-api-v1.ts';
 import type { PageMember as Member, SeenState } from './member.ts';
 import type { Outcome } from './outcome.ts';
-import { ask, closes, comesFirst, labelsOf, named, NEXT, none, nowHolds, press, stillSo, sure, takenBack, wrong, type Named } from './press.ts';
+import { ask, closes, comesFirst, labelsOf, named, NEXT, none, nothingRead, nowHolds, press, stillSo, sure, takenBack, wrong, type Named } from './press.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { readAge, sayMoment } from './typed.ts';
 import { askedPrivately, fieldOf, onlyOpen, setOf, unshown, type Said, type View, type Way } from './way.ts';
@@ -31,16 +31,18 @@ async function saves(member: Member, seen: SeenState, view: View, { save }: Para
   /** Null where all of it is held as it stands. */ change: Exclude<Change, { do: 'request_upload' }> | null; thing: 'profile' | 'fields' | 'preferences' | 'filters'; /** All that is asked for is held. */ met: (held: Held) => boolean; /** What is not asked for keeps the save back all the same, by what is held then. */ another?: (held: Held) => boolean; /** What Glow holds of the page, in words. */ holds: () => readonly string[]; /** It gives something of a private field: nothing goes out without that consent, by what is held in the save's own turn. */ privately?: boolean; said?: (outcome: Exclude<Outcome, { kind: 'saved' | 'signed_out' }>) => Said | null;
 }>): Promise<Named | null> {
   const { of } = seen.way, held = () => member.getSeen().held, newer = () => unshown(view, member.getSeen()) || another(held()), tell = () => named(member, view, wrong(`${OWN.changed}${nowHolds(holds())}`));
+  // Once the page closes with all of it held as asked, a lost command for it is over, however that came to light (D5).
+  const slot = thing === 'fields' ? fieldOf(view)! : thing, ends = (more: Parameters<typeof closes>[2] = {}) => { member.over(of, slot); closes(member, of, more); return none; };
   if (newer()) return tell();
   if (!change) {
     if (!await sure(member, of, thing)) return wrong(OWN.unread);
     if (newer() || !met(held())) return tell();
-    closes(member, of); return none;
+    return ends();
   }
   const outcome = await save(change, () => privately && !privateConsentHolds(held()) ? { kind: 'not_allowed', why: 'no_private_consent' } : newer() ? { kind: 'changed', gone: [] } : null);
   if (outcome.kind === 'signed_out') return none;
   const as = outcome.kind !== 'unread' && met(held());
-  if (outcome.kind === 'saved' || (as && !another(held()))) { closes(member, of, { added: [...member.getSeen().way.added ?? [], view] }); return none; }
+  if (outcome.kind === 'saved' || (as && !another(held()))) return ends({ added: [...member.getSeen().way.added ?? [], view] });
   // Its consent has gone or has a new text: that comes first, and leads back to what stands here.
   if (outcome.kind === 'not_allowed' && outcome.why === 'no_private_consent') return comesFirst(member, of, 'private_consent');
   if (outcome.kind === 'changed' && outcome.gone.length > 0) return wrong(OWN.gone);
@@ -140,7 +142,7 @@ export const pressKinds = (member: Member) => press(member, (seen, by) => {
 
 /** It goes out by itself here, and the page that the person came for opens then. */
 export const pressGivePrivate = (member: Member) => press(member, async (seen, { save }) => {
-  const { of, typed, then } = seen.way, on = () => { closes(member, of, { then: undefined }); if (then) { const { opened = [] } = member.getSeen().way; member.note(of, { opened: [...opened, then] }); } return none; };
+  const { of, typed, then } = seen.way, on = () => { member.over(of, 'sensitive_consent'); closes(member, of, { then: undefined }); if (then) { const { opened = [] } = member.getSeen().way; member.note(of, { opened: [...opened, then] }); } return none; };
   if (!await sure(member, of, 'sensitive')) return wrong(OWN.unread);
   const { held } = member.getSeen(); if (privateConsentHolds(held)) return on();
   const ticked = () => { const now = member.getSeen(); return typed.agreed_private !== undefined && now.way.typed.agreed_private === typed.agreed_private && typed.agreed_private === now.held.catalog?.consents.sensitive_profile.policy_version; };
@@ -158,14 +160,14 @@ export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>): Readonly<{
 export const pressWithdrawPrivate = (member: Member) => press(member, async ({ way: { of, ticks } }, { save }) => {
   member.note(of, { sheet: 'withdraw_private', ticks: { ...ticks, agreed_private: undefined } as Way['ticks'] & object });
   if (!member.getSeen().held.sensitive && await ask(member, of, () => member.read('sensitive')) !== 'read') return wrong(OWN.unread);
-  const { sensitive } = member.getSeen().held, done = (): Named => { closes(member, of); member.note(of, { ...onlyOpen(member.getSeen().way, ['profile']), then: undefined }); return { kind: 'success', text: WORDS.private_gone, on: 'profile' }; };
+  const { sensitive } = member.getSeen().held, done = (): Named => { member.over(of, 'sensitive_consent'); closes(member, of); member.note(of, { ...onlyOpen(member.getSeen().way, ['profile']), then: undefined }); return { kind: 'success', text: WORDS.private_gone, on: 'profile' }; };
   if (sensitive?.state !== 'accepted') return done();
   // Only the consent's own point counts under its sheet: one that was given to a newer text elsewhere was not shown, and is named first, also in the save's own turn (D5; D17, 4).
   const newer = () => unshown('private_consent', member.getSeen()), tell = () => named(member, 'private_consent', wrong(OWN.newer_consent)); if (newer()) return tell();
   member.note(of, { asks: false }); const outcome = await save({ do: 'sensitive_consent', decision: 'withdrawn', policy_version: sensitive.policy_version! }, () => newer() ? { kind: 'changed', gone: [] } : null);
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved') return done();
-  if (outcome.kind === 'unavailable' && !member.doubts('sensitive')) await ask(member, of, () => member.read('sensitive'));
+  if (nothingRead(outcome) && !member.doubts('sensitive')) await ask(member, of, () => member.read('sensitive'));
   // After an answer that does not tell the sheet stays as it is, and the same command goes again.
   if (member.doubts('sensitive')) return wrong(WORDS.saved_unknown);
   const now = member.getSeen().held.sensitive; if (member.failed('sensitive') || now === undefined) return wrong(OWN.unread);

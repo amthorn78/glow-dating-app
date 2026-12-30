@@ -1,6 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { ALL, ASKS_AGAIN, changesLeft, FIELDS, hasWords, live, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field, type Held, type Thing } from './held.ts';
+import { ALL, ASKS_AGAIN, changesLeft, FIELDS, hasWords, live, NOT_STATED, onlyShown, PRIVATE_FIELDS, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import { anyOrder, heldSets } from './show-me.ts';
 import { readAge, readTime } from './typed.ts';
 import type { StepPage, Where } from './where.ts';
@@ -322,11 +322,20 @@ export function follow(seen: Seen): Way {
   if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
   return { ...way, said: null, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
 }
+/** The open sheet has lost its reason, by what Glow holds now: the profile does not show, the consent is taken back, or the photo is not the only one that shows. Then it closes by itself, and the page under it shows what holds; but not while its press runs (D13). */
+function pointless({ where, held, way: { sheet, pressing } }: Seen): boolean {
+  if (!sheet || pressing) return false;
+  if (sheet === 'pause') return !!where && where.visibility !== 'visible';
+  if (sheet === 'withdraw' || sheet === 'withdraw_private') { const now = held[sheet === 'withdraw' ? 'consent' : 'sensitive']; return !!now && now.state !== 'accepted'; }
+  return !!held.photos && !onlyShown(held, sheet.remove);
+}
 function followed(told: Seen): Way {
   // While a press runs whose answer did not tell, the page says that Glow is checking. Taking the consent back closes its sheet then, since "Keep my consent" on it could be a false label by now (the interface standard, OC-6). Once the store can tell, nothing is in doubt.
   const { doing, pressing, doubt } = told.way, unclear = told.untold === true && pressing && doing !== undefined;
   const seen = unclear ? { ...told, way: { ...told.way, unclear: true, doubt: doing === 'pause' || doing === 'resume' ? 'pause' : 'consent', ...(doing === 'withdraw' && { sheet: null, ...onlyOpen(told.way, []) }) } as Way } : doubt && !told.untold && told.where && !pressing ? { ...told, way: { ...told.way, doubt: null } } : told;
   if (noReason(seen)) return followed({ ...seen, way: { ...seen.way, ...onlyOpen(seen.way, seen.way.opened!.slice(0, -1)) } });
+  // What was said on the sheet goes with it.
+  if (pointless(seen)) return followed({ ...seen, way: { ...seen.way, sheet: null, said: null } });
   const { where, held } = seen, shown = shownBy(seen), ticks = spent(seen), way = shown !== seen.way.shown || ticks.length > 0 ? { ...seen.way, ...(shown && { shown }), typed: without(seen.way.typed, ...ticks) } : seen.way;
   if (!where) return way;
   // A photo that did not finish and has been refused since, or is gone, does not stand there twice.

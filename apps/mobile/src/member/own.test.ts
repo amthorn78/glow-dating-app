@@ -16,6 +16,8 @@ const front = async ({ client: { account } }: Pick<On, 'client'>) => { account.a
 const home = async () => { const world = await on('photo', { skip: false }), { member, glow } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); glow.work(); await member.refresh(); at.leaveReady(member); assert.equal(page(member), 'own'); return world; };
 const says = (member: Member) => ownPage(member.getSeen());
 const lines = (member: Member) => { const { line, missing, unsure } = says(member); return [line?.text, missing?.text, unsure?.text, text(member)].filter(Boolean) as string[]; };
+/** What the page draws at the place of its first line: what was said of the last press, or who sees the profile, and never both (`OwnPage`). */
+const drawn = (member: Member) => { const { said } = member.getSeen().way; return said && said.at !== 'missing' ? [said.text] : [says(member).line?.text]; };
 const WHERE = ['profile/completion', 'consent', 'profile', 'media'];
 const newText = ({ glow }: On, n = 2) => { glow.catalog.consents.onboarding = { policy_version: `consent.onboarding.v${n}`, text: 'New.' }; };
 
@@ -110,8 +112,8 @@ for (const action of ['pause', 'resume'] as const) {
       if (!arrives) { await press(member); const sends = world.sent().slice(-2); assert.equal(sends[0] === sends[1], true, 'asked for again, it is the same command'); assert.equal(world.account.profile!.visibility, ends); } else assert.deepEqual(names(world).slice(start), ['visibility']);
     }
   });
-  test(`${action}: Glow cannot do it now: the page says so, and what holds stands beside it`, async () => {
-    const world = await begin(action), { member, server } = world; server.upset('profile/visibility', ANSWERS.error(409, 'policy_unresolved')); await press(member); assert.deepEqual([text(member), says(member).line?.text], [OWN.not_now, was]); assert.equal(world.account.profile!.visibility, begins);
+  test(`${action}: Glow cannot do it now: the page says so, in the place of the line on what holds, and the same can be asked for again`, async () => {
+    const world = await begin(action), { member, server } = world; server.upset('profile/visibility', ANSWERS.error(409, 'policy_unresolved')); await press(member); assert.deepEqual([drawn(member), says(member).pause!.does], [[OWN.not_now], action]); assert.equal(world.account.profile!.visibility, begins); await press(member); assert.deepEqual(drawn(member), [then]);
   });
 }
 test('a resume that is refused says what is missing: for a photo alone the approved line, and for anything else the notice of what is missing takes the focus', async () => {
