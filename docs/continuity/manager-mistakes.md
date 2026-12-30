@@ -421,6 +421,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-17 | 29 Dec 2026 | accuracy | The verification of C9 carried case 6 for the reason, among others, that no details come back without a chart on the real server yet. The form is open for `missing` details as well, which the real server gives, and the same line can stand there. The review's prompt also said that the next press on "Change the date" is refused and says why, which is so for a valid date alone. Each was tried in one form. Breaks PF02-R54, a repeat. No effect: the review carries both all the same | The delta review of C8 and C9 (its N1 and N2) |
 | AM19-18 | 29 Dec 2026 | accuracy | The sync that closed AC2-B gave the time of the branch listing on Implementation Control as 20:27 UTC, with no clock read before it. It was 20:26. Breaks PF02-R01, a repeat | The manager, on the next reading of the clock; put right in the next write |
 | AM19-19 | 29 Dec 2026 | execution | The same sync wrote new "PR metrics" into the row of the review of C8 and C9 in the uses table, without reading what stood there, so the size of the reviewed change was lost. Breaks PF02-R09, a repeat | The manager, on reading the rows beside it. The old text was put back from the session's transcript, and Git gives the same figures |
+| AM20-01 | 29 Dec 2026 | completeness | AC2-C's prompt lists eight earlier tests that move by Part 3's rule, where the member's own page opens. The manager had tried that rule in a narrower form than the prompt's own sentence, which left out whoever's first photo never arrived. With the sentence as it is written, one test more moves (`press.test.ts`, "a first photo that did not finish …"). Breaks PF02-R25, a repeat | The manager, in verifying AC2-C: the session had met that test, kept it, and built an exception to D3 for it, which it named. The Dev Manager settles which of the two holds (M5 of the verification) |
+
+## App Manager 20
+
+### AM20-01 — A trial narrower than the sentence that it stood for (completeness)
+
+- **What happened:** before AC2-C's prompt the manager tried Part 3's rule, "sign-up is over and the person comes by a start or a sign-in", in `pageBy`, and counted the tests that move: eight. The line that was tried also asked that the page that comes once is not still to come, which the prompt's sentence does not. So a ninth test, for whoever's first photo never arrived, stood on no list.
+- **Caught by:** App Manager 20, in verifying AC2-C, by a run of the 884 tests of `src/member/` with the sentence as it is written: one moves.
+- **Effect:** the session met that test, found it on no list, kept it, and built the same exception to D3 that the trial had. It named the choice. D3 and that test say two different things, and the Dev Manager is asked which holds (M5 of the verification).
+- **Correction:** none in the prompt, which is used. The verification says it, and the next consultation asks.
+- **Prevention:** PF02-R25, whose fourth step gains: the trial makes the change as the prompt's own sentence says it, and a condition that the trial adds goes into the sentence, or out of the trial.
 
 ## App Manager 19
 

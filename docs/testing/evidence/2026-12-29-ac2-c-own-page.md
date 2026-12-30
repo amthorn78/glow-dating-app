@@ -244,3 +244,40 @@ The journey job took 6:54 before, of its 30 minutes; the prompt's bound is 15.
 - **`npm test` takes longer than it did:** about 60 to 75 seconds alone on the session's machine, 52 before.
 - **Not proven:** a phone, a screen reader (A-11, P09.2), a real network. A second choice of distance, a set that stands in the way, and a photo that is refused were shown by changing an answer on its way, since the run's own server gives none.
 - **The local database** was a throwaway PostgreSQL from the pinned image, on loopback, with generated values. It is removed.
+
+## Manager verification of AC2-C (30 December 2026)
+
+App Manager 20 read AC2-C's difference at its code head, `211109f1`: each file outside tests and Markdown, the changed earlier tests, the walks and their measures, the browser's new cases, the three guides and the sections above. Only owned paths changed, and nothing but this record came after the code head. The lines are as reported. The branch is merged into the manager branch.
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 1,758 |
+| The run of record, 52649561051, from its own logs, and the record's run, 52651299686 | First attempt, fourteen of fourteen, each. Every count above |
+| **The words:** each of the 132 entries of `WORDS` that are new or changed, by script against the brand's files at `8dbd2aa` | Each stands there. The 26 new lines of `OWN` that do not are in "Lines and choices for the brand" |
+| **Sixteen of the new presses, with eight kinds of answer that is lost, refused or never comes,** and the readings after it working or failing | No page denies what took effect, and nobody is stuck |
+| **Another person signs in, or this one signs out,** at each request of those presses: 154 orders | Nothing of the first reached the second |
+| **Random walks with seeds that nobody had used:** 9,425, with 172,699 presses, of all three kinds | `alike` once, as in "The walks" above. One seed beyond them, 4601737, gives `left`, by a false alarm of the measure: what was typed was what the app held already, and the other phone changed it afterwards |
+| **46 reversals of the manager's own,** in `press.ts`, `own.ts`, `way.ts`, `missing.ts`, `change.ts`, `member.ts` and `copy.ts` | The tests catch 35. Two of the others are the two halves of one look, and together they are caught. Of the other nine, two let a consent go out (M4) |
+
+**Six points. None lets something of one person reach another, or shows a choice against a switch.**
+
+| | What it is | The manager's proposal |
+|---|---|---|
+| **M1** | **A paused member is told that their profile stops showing.** They have a new consent text that they have not agreed to, and remove their only photo. Glow does not say then who sees the profile (`unsaid`), and `whatRemovingDoes` in `press.ts` takes that for a profile that may show. It is paused, and does not show | Correct it: look at the pause first |
+| **M2** | **One press too many after a lost answer,** at the words about oneself, own words and the distance. The answer of a save is lost, another phone changes the same thing, and the app reads that. The page names it, and the next press names it once more, with the same line; only the one after it saves. `savedBy` in `press.ts` knows the other things and not these three, so the lost command is not over once the page has named what Glow holds (D5) | Correct it |
+| **M3** | **"Something here was changed while this page was open." where nothing on that page was.** On the page of the words about oneself, the name was changed elsewhere, and the line ends "Glow holds this now: no words." The two are one thing for the server. The next press saves | Correct it if it is small |
+| **M4** | **Two rules that no test in `npm test` holds:** each consent looks at its tick once more in its save's own turn. Without that a consent goes out on a tick that is over, since it was given or taken back elsewhere meanwhile. The walks run by hand find both at once (6 and 2 times in about 2,000), and the 360 in `npm test` neither | A test for each: it is a consent |
+| **M5** | **Somebody whose first upload was asked for and never arrived** opens at step 7 after a new start. D3 says the member's own page, once an upload was asked for. The session named it as a choice, and `press.test.ts` has a test of AC2-B's that needs it: the page that comes once then comes. With D3's rule as it is written that one test moves, of the 884 in `src/member/` | For the Dev Manager's read. The manager would keep it, with D3's words changed: such a person has not finished |
+| **M6** | **Own words alone are refused for a private field that was never answered:** "No answer is chosen yet. Choose one, and your own words and the switch go with it." The server takes them, and the app too once the field was answered before. No text of the brand's or the brief's asks for it | For the Dev Manager's read |
+
+**The other seven reversals that no test catches.** Six of them ran in about 2,000 walks each, and showed no fault:
+- the reading after a pause that Glow could not take (`unavailable`), which may find that another phone has done the same;
+- a consent held by its turn, counted as sent; the private consent counted as held while it is in doubt;
+- an old tick cleared as each consent's page opens, twice, which the tick's own rule covers;
+- going to one's own page, which ends the page that comes once, and the birth details that Glow works on, which are never asked for: each is covered elsewhere (the last did not walk).
+
+**M5 comes from the prompt:** its list of earlier tests that move was one short, by the manager's own trial (AM20-01).
+
+**Not tried by the manager:** the journey on the real server, beyond CI's logs; a screen reader; a phone; the pictures, which the session sent to Nathan.
+
+**Next:** its full exact-head review, by somebody new.
