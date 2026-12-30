@@ -3,7 +3,7 @@ import type { SelectionResult } from '../media/picker-core.ts';
 import { FIXTURE_MEDIA_POLICY, type MediaSelection } from '../media/policy.ts';
 import type { Change, Slot } from './change.ts';
 import { OWN, WORDS, wordsFor } from './copy.ts';
-import { ALL, ASKS_AGAIN, birthClosed, changesLeft, correctionsLeft, FIELDS, isPrivate, live, NOT_STATED, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held, type Thing } from './held.ts';
+import { ALL, ASKS_AGAIN, birthClosed, changesLeft, correctionsLeft, FIELDS, isPrivate, live, NOT_STATED, onlyShown, PRIVATE_FIELDS, privateConsentHolds, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import type { Member as Store, PageMember as Member, Saves, SeenState, Trouble } from './member.ts';
 import { whatIsMissing, whoSees } from './missing.ts';
 import type { Outcome } from './outcome.ts';
@@ -25,7 +25,7 @@ export const none: Said | null = null;
 /** `names` is what the words say of what Glow holds: it counts as shown once they are said, and only then (D5; DM-140, CA2). `beside`: they stand beside words of something else, so that only what the person was not shown so before is news. */
 export type Named = Said & Readonly<{ names?: Points; beside?: boolean }>;
 /** The kind of command that saves each of these. */
-const savedBy = (point: string): Slot => point === 'name' ? 'profile' : point === 'ages' ? 'filters' : point.startsWith('set ') ? 'preferences' : point as Slot;
+const savedBy = (point: string): Slot => point === 'name' ? 'profile' : point.startsWith('age ') ? 'filters' : point === 'sensitive' ? 'sensitive_consent' : point.startsWith('set ') ? 'preferences' : point as Slot;
 /** What each page saves, by the kinds of its commands. A lost one is over once the page has led on with all of it held as asked (D5). */
 const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
   date: ['adult_check'], consent: ['consent'], looking_for: ['looking_for'], about_you: ['profile', 'looking_for', 'gender'], private_questions: ['sensitive_consent', ...PRIVATE_FIELDS], whom_to_meet: ['filters', 'preferences'], birth: ['birth_input', 'adult_check'], area: ['area'], photo: [],
@@ -209,6 +209,8 @@ export const pressNewDate = (member: Member) => press(member, async (seen, saves
 /** The box holds for the text that stood there when it was ticked. */
 export const agreed = ({ held: { catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => !!catalog && typed.agreed === catalog.consents.onboarding.policy_version;
 export const consentHeld = ({ consent, catalog }: Held): boolean => consent?.state === 'accepted' && consent.policy_version === catalog?.consents.onboarding.policy_version;
+/** Whether the app holds that consent as given, and cannot tell whether Glow still does: it, or its text, could not be read, or a change of it had no answer that told. Then its page says so in the place of "You have agreed to this.", and it can be taken back all the same (D17, 4). */
+export const cannotTell = (member: Pick<Member, 'getSeen' | 'failed' | 'doubts'>, thing: 'consent' | 'sensitive'): boolean => { const { held } = member.getSeen(); return (thing === 'consent' ? consentHeld(held) : privateConsentHolds(held)) && (member.failed(thing, 'catalog') || member.doubts(thing)); };
 /** Another text stands there than the one that was accepted, or than the one that the box was ticked for. */
 export const newText = ({ held: { consent, catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>): boolean => { const now = catalog?.consents.onboarding.policy_version; return (consent?.state === 'accepted' && consent.policy_version !== now) || (typed.agreed !== undefined && typed.agreed !== now); };
 /** The box is ticked for this text, and for the consent as it stands now; or it is emptied, and then nothing is said of it. */
@@ -621,28 +623,27 @@ export const removePhoto = (member: Member, asset_id: string) => press(member, a
   member.note(seen.way.of, { typed: without(member.getSeen().way.typed, 'photo') });
   return none;
 });
-/** The photos that show, each as the app holds it. */
-const approved = ({ photos }: Held) => (photos?.items ?? []).filter(({ state }) => state === 'approved');
 /** How many more fit on the page of the photos: by the app's own number, and every one that stands there has its place (D8). */
 export const freePlaces = (held: Held): number => Math.max(0, FIXTURE_MEDIA_POLICY.maxPhotos - livePhotos(held).length);
-/** "Remove photo", on the page of the photos: the only one that shows goes only by its sheet (MP-5). Whether it is that one is read once more, since another phone can have removed the others. */
+/** "Remove photo", on the page of the photos: the only one that shows goes only by its sheet (MP-5). Whether it is that one is read once more, since another phone can have removed the others, and is looked at again in the removal's own turn (D8). */
 export const askToRemove = (member: Member, asset_id: string) => {
-  const only = () => { const shown = approved(member.getSeen().held); return shown.length === 1 && shown[0]!.asset_id === asset_id; };
+  const only = () => onlyShown(member.getSeen().held, asset_id);
   if (only()) { openSheet(member, { remove: asset_id }); return Promise.resolve(); }
   return press(member, async (seen, saves) => {
     const { of } = seen.way; member.note(of, { removing: asset_id });
-    if (approved(seen.held).some(photo => photo.asset_id === asset_id)) { if (await ask(member, of, () => member.read('photos')) !== 'read') return wrong(OWN.unread, 'photo'); if (only()) { member.note(of, { sheet: { remove: asset_id } }); return none; } member.note(of, { asks: false }); }
-    return removes(member, saves, asset_id);
+    if (seen.held.photos?.items.some(photo => photo.asset_id === asset_id && photo.state === 'approved')) { if (await ask(member, of, () => member.read('photos')) !== 'read') return wrong(OWN.unread, 'photo'); if (only()) { member.note(of, { sheet: { remove: asset_id } }); return none; } member.note(of, { asks: false }); }
+    return removes(member, saves, of, asset_id, false);
   });
 };
-export const removeOnly = (member: Member, asset_id: string) => press(member, ({ way: { of } }, saves) => { member.note(of, { sheet: null, removing: asset_id }); return removes(member, saves, asset_id); });
-/** What became of it is told by the photos that are read after it: gone is gone, also where the answer was lost or another phone has done it. That it is still here is said only by a reading. */
-async function removes(member: Member, { save }: Saves, asset_id: string): Promise<Said | null> {
-  const outcome = await save({ do: 'remove', asset_id });
+export const removeOnly = (member: Member, asset_id: string) => press(member, ({ way: { of } }, saves) => { member.note(of, { sheet: null, removing: asset_id }); return removes(member, saves, of, asset_id, true); });
+/** What became of it is told by the photos that are read after it: gone is gone, also where the answer was lost or another phone has done it. That it is still here is said only by a reading. `asked`: the person has read on its sheet what follows. Without that the only one that shows does not go, also where it has come to be that since the press, or where only Glow's refusal tells: the sheet opens then. */
+async function removes(member: Member, { save }: Saves, of: object, asset_id: string, asked: boolean): Promise<Said | null> {
+  const only = () => !asked && onlyShown(member.getSeen().held, asset_id), outcome = await save({ do: 'remove', asset_id }, () => only() ? { kind: 'changed', gone: [] } : null);
   if (outcome.kind === 'signed_out' || outcome.kind === 'saved') return none;
   const { held } = member.getSeen(), read = held.photos !== undefined && !member.failed('photos') && !member.doubts('photos');
   if (read && !livePhotos(held).some(photo => photo.asset_id === asset_id)) return none;
   if (outcome.kind === 'unavailable') return wrong(OWN.not_now, 'photo');
+  if (read && only() && outcome.kind !== 'unknown' && outcome.kind !== 'fault') { member.note(of, { sheet: { remove: asset_id } }); return none; }
   return outcome.kind !== 'unknown' && outcome.kind !== 'fault' && read ? stillSo(member, 'photos', wrong(WORDS.photo_still, 'photo')) : wrong(outcome.kind === 'unknown' || outcome.kind === 'fault' ? OWN.photo_not_removed : OWN.unread, 'photo');
 }
 /** What the sheet says before the only photo that shows goes, by what Glow says of the profile: it is paused, also where a new consent text leaves open who sees the profile; it shows or may show; or it does not show anyway. */
@@ -729,13 +730,13 @@ export const pressWithdraw = (member: Member) => press(member, async ({ way: { o
   const { consent } = member.getSeen().held; member.note(of, { asks: false });
   if (consent?.state !== 'accepted') { closes(member, of); return none; }
   // One that was given anew elsewhere under the open sheet was not shown: it is named first, and the next press takes that one back (D5).
-  const newer = () => unshown('your_consent', member.getSeen()); if (newer()) return named(member, 'your_consent', wrong(OWN.changed));
+  const newer = () => unshown('your_consent', member.getSeen()), tell = () => named(member, 'your_consent', wrong(OWN.newer_consent)); if (newer()) return tell();
   const outcome = await save({ do: 'consent', decision: 'withdrawn', policy_version: consent.policy_version! }, () => newer() ? { kind: 'changed', gone: [] } : null);
   if (outcome.kind === 'signed_out' || member.getSeen().way.unclear) return none;
   if (outcome.kind === 'unavailable') await ask(member, of, () => member.read('consent'));
   const now = member.getSeen().held.consent;
   if (outcome.kind === 'saved' || now?.state === 'withdrawn') { closes(member, of); return none; }
-  if (now && newer()) return named(member, 'your_consent', wrong(OWN.changed));
+  if (now && newer()) return tell();
   return now === undefined || member.failed('consent') ? wrong(OWN.unread) : stillSo(member, 'consent', wrong(WORDS.consent_stands));
 });
 /** What the sheet says that follows from it, by what Glow says of the profile now: that it shows, that it is paused, or neither (OC-4). */

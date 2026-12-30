@@ -134,6 +134,10 @@ export function NotYet({ failed, choices = false, words, busy, onAgain }: { fail
   if (!failed) return <View style={own.under} accessibilityLiveRegion="polite" testID="page-loading"><Icon name="clock" tone="secondary" /><Text accessibilityRole="progressbar" style={[styles.small, styles.flex]}>{words?.loading ?? (choices ? WORDS.loading_choices : OWN.loading)}</Text></View>;
   return <View style={styles.group} testID="page-not-loaded"><Standing kind="error">{words?.failed ?? (choices ? WORDS.choices_not_loaded : OWN.not_loaded)}</Standing><Button label={WORDS.try_again} waiting={busy ? WORDS.checking : undefined} secondary onPress={onAgain} testID="ask-again" /></View>;
 }
+/** The page of a consent cannot tell whether Glow still has it, and offers to ask: in the place of "You have agreed to this.", and of the page's general line (D17, 4). */
+export function CannotTell({ busy, onAgain }: { busy: boolean; onAgain: () => void }) {
+  return <View style={styles.group}><Tells said={{ kind: 'error', text: WORDS.consent_unknown }} heard={null} testID="unsure" /><Button label={WORDS.check_again} waiting={busy ? WORDS.checking : undefined} secondary onPress={onAgain} testID="check-again" /></View>;
+}
 /** What was said, if it is about this part of the page. */
 export const at = (said: Heard, ...spots: Spot[]): Heard => said?.at && spots.includes(said.at) ? said : null;
 

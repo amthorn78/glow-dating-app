@@ -150,6 +150,7 @@ export const OWN = {
   // -- while Glow checks, and after
   cannot_reach: 'Glow cannot be reached right now. Nothing was lost. Check your connection, then check again.', another_check: 'One more check',
   // -- the profile, and whom they want to see
+  newer_consent: 'You agreed to a newer text after this opened. To take that back, press Take back consent again.',
   name_title: 'Your name.', words_title: 'A few words\nabout you.', words_hint: 'Up to 500 characters. You can leave this empty.', words_long: 'That is too long. Use up to 500 characters.', own_words_long: 'Those words are too long. Use up to 40 characters.', status_title: 'Relationship status.', save_name: 'Save name', save_words: 'Save words', always_shown: 'Always shown.', is_shown: 'Shown.', is_not_shown: 'Not shown.',
   answer_first: 'No answer is chosen yet. Choose one, and your own words and the switch go with it.', words_still_show: 'Your own words still show while the switch is on.', looking_text_alone: 'These show on your profile.', no_change_now: 'That did not save, because you have no change left for now.', changes_unknown: 'Glow cannot tell right now whether you have a change left. A change may be the last one for now.',
   private_consent_text: 'Glow needs your consent before you can answer sexual orientation or relationship status, or choose who you see by them.', holds_words: (words: string) => `your own words, ${words}`, holds_shown: 'shown on your profile', holds_not_shown: 'not shown on your profile', holds_no_words: 'no words',

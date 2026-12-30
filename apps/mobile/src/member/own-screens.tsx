@@ -8,7 +8,7 @@ import { OWN, WORDS } from './copy';
 import { ALL, privateConsentHolds, type Field } from './held';
 import type { PageMember as Member, SeenState } from './member';
 import * as own from './own';
-import { at, ConsentText, Entrance, Entry, Fact, Go, Group, MemberPage, NotYet, Notice, Panel, Standing, type Frame } from './parts';
+import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, MemberPage, NotYet, Notice, Panel, Standing, type Frame } from './parts';
 import * as press from './press';
 import { sayMoment } from './typed';
 import { emptied, type OwnView, type Spot, type View as PageName } from './way';
@@ -52,13 +52,13 @@ export function TakeBack({ open, member, seen, lines, onTake, children }: PropsW
 }
 
 /** One page that hangs from the member's own, in each of its states. Its button stands in a bar that is always in view, with what was said of the last press above it. */
-function OwnPart({ member, seen, frame, page, title, size, lines, spots = [], label, onGo, sheet, children }: PropsWithChildren<Props & { page: PageName; title: string; size?: TitleSize; lines?: readonly string[]; spots?: readonly Spot[]; label?: string; onGo?: (member: Member) => Promise<void>; /** What was said is on the sheet that is open. */ sheet?: boolean }>) {
+function OwnPart({ member, seen, frame, page, title, size, lines, spots = [], label, onGo, sheet, unsure = false, children }: PropsWithChildren<Props & { page: PageName; title: string; size?: TitleSize; lines?: readonly string[]; spots?: readonly Spot[]; label?: string; onGo?: (member: Member) => Promise<void>; /** What was said is on the sheet that is open. */ sheet?: boolean; /** The page says by itself what it cannot tell. */ unsure?: boolean }>) {
   const read = useRead(member, page), { held, way, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, busy = way.pressing, again = () => void press.askAgain(member), said = sheet || (ready && way.said?.at && spots.includes(way.said.at)) ? null : way.said;
   return <MemberPage name={page.replaceAll('_', '-')} title={title} size={size} lines={ready ? lines : []} frame={frame} onBack={() => { press.back(member); }} below={ready && onGo ? <View style={styles.group}><Notice said={said} /><Button label={label ?? WORDS.save_answer} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressOn(member, page, onGo)} testID="save" /></View> : undefined}>
     {!ready ? <NotYet failed={read && lacking} busy={busy} onAgain={again} /> : <>
       {!onGo && <Notice said={said} />}
       {children}
-      {trouble && <View style={styles.group} testID="page-old"><Standing>{OWN.old}</Standing><Button label={WORDS.try_again} secondary disabled={busy} onPress={again} testID="ask-again" /></View>}
+      {trouble && !unsure && <View style={styles.group} testID="page-old"><Standing>{OWN.old}</Standing><Button label={WORDS.try_again} secondary disabled={busy} onPress={again} testID="ask-again" /></View>}
     </>}
   </MemberPage>;
 }
@@ -111,10 +111,10 @@ function KindsPage(props: Props) {
 // -- The consent for the two private fields -------------------------------------------------------
 
 function PrivateConsentPage(props: Props) {
-  const { member, seen } = props, { held, way } = seen, { sensitive, catalog } = held, given = privateConsentHolds(held), stands = sensitive?.state === 'accepted', sheet = way.sheet === 'withdraw_private', ticked = press.agreedPrivately(seen);
-  return <OwnPart {...props} page="private_consent" title={press.newPrivateText(seen) && !given ? WORDS.consent_changed_title : WORDS.consent_yours} size="title" lines={[OWN.private_consent_text]} label={WORDS.save_consent} onGo={own.pressGivePrivate} sheet={sheet}>
+  const { member, seen } = props, { held, way } = seen, { sensitive, catalog } = held, given = privateConsentHolds(held), stands = sensitive?.state === 'accepted', sheet = way.sheet === 'withdraw_private', ticked = press.agreedPrivately(seen), unsure = press.cannotTell(member, 'sensitive');
+  return <OwnPart {...props} page="private_consent" title={press.newPrivateText(seen) && !given ? WORDS.consent_changed_title : WORDS.consent_yours} size="title" lines={[OWN.private_consent_text]} label={WORDS.save_consent} onGo={own.pressGivePrivate} sheet={sheet} unsure={unsure}>
     {catalog && <ConsentText>{catalog.consents.sensitive_profile.text}</ConsentText>}
-    {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Checkbox text={WORDS.agree} checked={ticked} edged disabled={way.pressing} onPress={() => press.tickPrivate(member)} testID="agree" />}
+    {given ? unsure ? <CannotTell busy={way.pressing && !sheet} onAgain={() => void press.askAgain(member)} /> : <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Checkbox text={WORDS.agree} checked={ticked} edged disabled={way.pressing} onPress={() => press.tickPrivate(member)} testID="agree" />}
     {emptied(seen, 'agreed_private') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}
     {stands && <Go label={WORDS.take_back} onward={false} disabled={way.pressing} onPress={() => press.openSheet(member, 'withdraw_private')} testID="take-back" />}
     <TakeBackPrivate member={member} seen={seen} open={sheet} />

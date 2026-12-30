@@ -43,7 +43,7 @@ export type Rule = Readonly<{
   intent: (held: Held, idempotency_key: string) => OwnIntent;
   /** Whether what a command holds of something that the person had left alone has changed since. Then the same change is another command. */
   old?: (intent: OwnIntent, held: Held) => boolean;
-  /** What the person saw of it. Null for a birth detail and a consent: those the app never sends again by itself. */
+  /** What the person saw of it: of what one command saves together, only what they changed, but for a field, whose answer, own words and switch stand together (D5; D12). Null for a birth detail and a consent: those the app never sends again by itself. */
   saw: ((held: Held) => unknown) | null;
 }>;
 const PROFILE = ['profile', 'area'] as const, PREFERENCES = ['preferences', 'filters', 'start'] as const;
@@ -77,7 +77,7 @@ export function ruleFor(change: Change): Rule {
           } };
         } };
     case 'profile':
-      return { needs: ['profile'], answers: 'profile', moves: ['completion', 'fields', 'area', ...PREFERENCES], saw: ({ profile }) => profile && [profile.display_name, profile.summary],
+      return { needs: ['profile'], answers: 'profile', moves: ['completion', 'fields', 'area', ...PREFERENCES], saw: ({ profile }) => profile && [change.display_name !== undefined && profile.display_name, change.summary !== undefined && profile.summary],
         intent: ({ profile }, idempotency_key) => ({ operation: 'profile', meta: { idempotency_key, expected_version: profile?.version ?? 0 }, display_name: change.display_name ?? profile?.display_name ?? '', summary: change.summary ?? profile?.summary ?? '' }) };
     case 'profile_field': {
       const { field } = change, limited = field !== 'looking_for';
@@ -97,7 +97,7 @@ export function ruleFor(change: Change): Rule {
     case 'filters':
       // A distance that is no longer offered would have every save refused, also one of the ages. The catalog's own takes its place.
       return { needs: ['filters', 'catalog'], answers: 'filters', moves: ['preferences', 'start'],
-        saw: ({ filters, catalog }) => [filters && [filters.minimum_age, filters.maximum_age, filters.distance_choice], catalog?.age_range, catalog?.location.distance_choices],
+        saw: ({ filters, catalog }) => [filters && [change.minimum_age !== undefined && filters.minimum_age, change.maximum_age !== undefined && filters.maximum_age, change.distance_choice !== undefined && filters.distance_choice], catalog?.age_range, catalog?.location.distance_choices],
         intent: ({ filters, catalog }, idempotency_key) => ({ operation: 'filters', meta: { idempotency_key, expected_version: filters?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
           minimum_age: change.minimum_age ?? filters?.minimum_age ?? 18, maximum_age: change.maximum_age !== undefined ? change.maximum_age : filters?.maximum_age ?? null, distance_choice: change.distance_choice ?? (catalog?.location.distance_choices.some(({ id }) => id === filters?.distance_choice) ? filters!.distance_choice : catalog?.location.default_distance ?? '') }) };
     case 'area':

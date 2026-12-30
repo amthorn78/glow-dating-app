@@ -15,7 +15,7 @@ import type { PageMember as Member, SeenState } from './member';
 import { ownPage } from './missing';
 import { offers } from './own';
 import { Answers, OWN_PAGES, TakeBack, useRead } from './own-screens';
-import { at, ConsentText, Entrance, Entry, Fact, Go, Group, Line, MemberPage, Notice, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
+import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, Line, MemberPage, Notice, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
 import { askedPrivately, before, emptied, inside, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
@@ -375,7 +375,7 @@ function YourConsentPage({ member, seen, frame }: Props) {
     {!ready && <NotYet failed={read && lacking} busy={busy} onAgain={again} />}
     {ready && text && <ConsentText>{text}</ConsentText>}
     {ready && stands && !text && <View style={styles.group} testID="text-not-loaded"><Standing kind="error">{OWN.text_not_loaded}</Standing><Button label={WORDS.try_again} secondary waiting={busy ? WORDS.checking : undefined} onPress={again} testID="ask-again" /></View>}
-    {ready && given && <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing>}
+    {ready && given && (press.cannotTell(member, 'consent') ? <CannotTell busy={busy && !sheet} onAgain={again} /> : <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing>)}
     {ready && open && <Checkbox text={WORDS.agree} checked={press.agreed(seen)} edged disabled={busy} onPress={() => press.tick(member)} testID="agree" />}
     {ready && stands && <Go label={WORDS.take_back} onward={false} disabled={busy} onPress={() => press.openSheet(member, 'withdraw')} testID="take-back" />}
     <TakeBack open={sheet} seen={seen} member={member} lines={press.whatWithdrawingDoes(seen)} onTake={() => void press.pressWithdraw(member)} />

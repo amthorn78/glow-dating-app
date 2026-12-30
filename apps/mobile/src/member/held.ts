@@ -36,6 +36,9 @@ export function changesLeft({ fields, limits }: Held, field: 'gender' | typeof P
   return { last: limit.changes_left === 1, until: limit.changes_left === 0 ? limit.next_change_at : null };
 }
 
+/** Whether this is the only photo that shows: it goes only by its sheet (D8; the interface standard, MP-5). */
+export const onlyShown = ({ photos }: Held, asset: string): boolean => { const shown = (photos?.items ?? []).filter(({ state }) => state === 'approved'); return shown.length === 1 && shown[0]!.asset_id === asset; };
+
 /** How many corrections of the birth details are left, or null where the number could not be read. */
 export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;
 export const ASKS_AGAIN: readonly string[] = ['missing', 'ambiguous', 'unsupported', 'unavailable'];

@@ -71,7 +71,7 @@ export const holding = (said: Said | null | undefined): boolean => said?.kind ==
 export type Check = Readonly<{ birth_date: string; local_time: string; time_precision: 'known' | 'approximate'; place_label: string; change: Change & { do: 'birth_input' } }>;
 
 /** Each thing of Glow's that something typed here can stand in the place of. */
-export type Point = 'consent' | 'summary' | 'distance' | `words ${Field}` | `shown ${Field}` | 'name' | 'gender' | 'looking_for' | typeof PRIVATE_FIELDS[number] | 'ages' | 'birth_input' | 'area' | `set ${Field}`;
+export type Point = 'consent' | 'sensitive' | 'summary' | 'distance' | `words ${Field}` | `shown ${Field}` | 'name' | 'gender' | 'looking_for' | typeof PRIVATE_FIELDS[number] | 'age from' | 'age to' | 'birth_input' | 'area' | `set ${Field}`;
 /** What Glow holds of some of them, each as one text. */
 export type Points = Readonly<Partial<Record<Point, string>>>;
 
@@ -257,13 +257,13 @@ const asking = ({ held, way: { check, pressing } }: Pick<Seen, 'held' | 'way'>):
 /** Each of these as Glow holds it, and as it stands here, or null where nothing is typed or what is typed does not count. One that is not held is left out. */
 function pointsOf({ held, way }: Pick<Seen, 'held' | 'way'>): readonly (readonly [point: Point, held: string, stands: string | null])[] {
   const { typed, looking_for, check } = way;
-  const { profile, fields, filters, birth, area, catalog, consent } = held, open = way.opened ?? [], page = [...open].reverse().find(view => fieldOf(view) ?? setOf(view)), about = page ? fieldOf(page) : null, seen = page ? setOf(page) : null, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];
+  const { profile, fields, filters, birth, area, catalog, consent, sensitive } = held, open = way.opened ?? [], page = [...open].reverse().find(view => fieldOf(view) ?? setOf(view)), about = page ? fieldOf(page) : null, seen = page ? setOf(page) : null, sets = heldSets(held), stated = (values: readonly string[] | undefined) => values && values.length > 0 ? values : [NOT_STATED];
   const point = (name: Point, now: unknown, stands: unknown) => [name, text(now), stands === undefined ? null : text(stands)] as const;
   // The same as `chosenGender`, `privateAnswer` and `chosenGenders`: what is no longer offered stands on no page, with no change left what is held does, and with gender's switch off everyone.
   const offered = (field: Field, values: readonly string[]) => catalog ? live(held, field, values) : values;
   const own = (field: 'gender' | typeof PRIVATE_FIELDS[number]) => typed[field] === undefined || changesLeft(held, field).until !== null ? undefined : offered(field, typed[field] ?? []);
   const answer = [typed.looking_for, looking_for].find(id => id && (!catalog || catalog.looking_for_answers.some(each => each.id === id))), accepts = seen && typed.accepts && (catalog?.[seen].narrowable === false || typed.accepts.includes(ALL) ? [ALL] : offered(seen, typed.accepts)), genders = typed.genders && (catalog?.gender.narrowable === false || typed.genders.includes(ALL) ? [ALL] : offered('gender', typed.genders));
-  const age = (one: string | undefined, now: number | null) => one === undefined ? now : readAge(one) === undefined ? one : readAge(one);
+  const age = (one: string | undefined) => one === undefined || readAge(one) === undefined ? one : readAge(one);
   // The date is no choice of these. Under the open sheet what it asks for stands. What is typed stands in the closed form too, which says nothing of what the person was shown: it can open again (DM-143, C).
   const input = birth?.input, read = readTime(typed.time ?? '');
   const theirs = check ? details(check.local_time, check.time_precision, check.place_label) : typed.time === undefined && typed.precision === undefined && typed.place === undefined ? undefined
@@ -271,13 +271,14 @@ function pointsOf({ held, way }: Pick<Seen, 'held' | 'way'>): readonly (readonly
   return [
     // Under the sheet that takes it back, the consent is about to go: one that was given anew meanwhile was not shown (D5).
     ...(consent ? [point('consent', [consent.state, consent.policy_version], way.sheet === 'withdraw' ? ['withdrawn', consent.policy_version] : undefined)] : []),
+    ...(sensitive ? [point('sensitive', [sensitive.state, sensitive.policy_version], way.sheet === 'withdraw_private' ? ['withdrawn', sensitive.policy_version] : undefined)] : []),
     ...(profile !== undefined ? [point('name', profile?.display_name, typed.name?.trim()), point('summary', profile?.summary ?? '', typed.summary?.trim())] : []),
     ...(fields !== undefined ? [point('gender', fields?.gender.value_ids ?? [], own('gender')), point('looking_for', fields?.looking_for.value_ids ?? [], typed.kinds ? offered('looking_for', typed.kinds) : answer && [answer]),
       ...FIELDS.flatMap(field => [point(`words ${field}`, fields?.[field].own_words ?? '', field === about && hasWords(field) ? typed.words?.trim() : undefined), point(`shown ${field}`, fields?.[field].shown ?? false, field === about ? typed.shows : undefined)]),
       ...PRIVATE_FIELDS.map(field => point(field, stated(fields?.[field].value_ids), own(field) && stated(own(field))))] : []),
-    ...(filters ? [point('ages', [filters.minimum_age, filters.maximum_age], typed.from === undefined && typed.to === undefined ? undefined : [age(typed.from, filters.minimum_age), age(typed.to, filters.maximum_age)])] : []),
+    ...(filters ? [point('age from', filters.minimum_age, age(typed.from)), point('age to', filters.maximum_age, age(typed.to))] : []),
     ...(filters ? [point('distance', filters.distance_choice, typed.distance)] : []),
-    ...(sets ? FIELDS.map(field => point(`set ${field}`, anyOrder(sets[field]), field === seen && accepts ? anyOrder(accepts) : field === 'gender' ? genders && anyOrder(genders) : typed.everyone?.includes(field) ? [ALL] : undefined)) : []),
+    ...(sets ? FIELDS.map(field => point(`set ${field}`, anyOrder(sets[field]), field === seen && accepts ? anyOrder(accepts) : field === 'gender' && genders ? anyOrder(genders) : field !== seen && typed.everyone?.includes(field) ? [ALL] : undefined)) : []),
     ...(birth !== undefined ? [point('birth_input', input && details(input.local_time, input.time_precision, input.place_label), theirs)] : []),
     ...(area !== undefined ? [point('area', area?.area_id, typed.area)] : []),
   ];
@@ -290,8 +291,8 @@ function shownBy(seen: Pick<Seen, 'held' | 'way'>): Points | undefined {
 /** What counts as shown without these, which nothing has told the person after all. */
 export const unsaid = (shown: Points | undefined, news: readonly string[]): Points => Object.fromEntries(Object.entries(shown ?? {}).filter(([point]) => !news.includes(point)));
 /** What each page saves of them. What is typed on another page stays there, and counts for that one alone. */
-const POINTS: Partial<Record<View, readonly Point[]>> = { looking_for: ['looking_for'], about_you: ['name', 'gender', 'looking_for'], private_questions: PRIVATE_FIELDS, whom_to_meet: ['ages', ...FIELDS.map(field => `set ${field}` as const)], birth: ['birth_input'], area: ['area'],
-  your_consent: ['consent'], name: ['name'], words: ['summary'], ...Object.fromEntries(FIELDS.flatMap(field => [[`field_${field}`, [field, `words ${field}`, `shown ${field}`]], [`see_${field}`, FIELDS.map(each => `set ${each}`)]])), see_ages: ['ages'], see_distance: ['distance'] };
+const POINTS: Partial<Record<View, readonly Point[]>> = { looking_for: ['looking_for'], about_you: ['name', 'gender', 'looking_for'], private_questions: PRIVATE_FIELDS, whom_to_meet: ['age from', 'age to', ...FIELDS.map(field => `set ${field}` as const)], birth: ['birth_input'], area: ['area'],
+  your_consent: ['consent'], private_consent: ['sensitive'], name: ['name'], words: ['summary'], ...Object.fromEntries(FIELDS.flatMap(field => [[`field_${field}`, [field, `words ${field}`, `shown ${field}`]], [`see_${field}`, FIELDS.map(each => `set ${each}`)]])), see_ages: ['age from', 'age to'], see_distance: ['distance'] };
 /** What Glow holds of a page where something else stands on it. At step 3 what they are looking for is the answer that waits, and not one that is only typed at step 2. */
 export function beside(view: View, { held, way }: Pick<Seen, 'held' | 'way'>): Points {
   const seen = view === 'about_you' ? { held, way: { ...way, typed: without(way.typed, 'looking_for') } } : { held, way };
