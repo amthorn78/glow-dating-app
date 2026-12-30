@@ -103,9 +103,10 @@ export const pressField = (member: Member) => press(member, (seen, by) => {
   // An answer that was never given is left alone: "not stated" would use the free first choice (D12).
   const answered = (own?.version ?? 0) > 0, value_ids = until !== null ? own!.value_ids : values.length > 0 ? values : answered && isPrivate(field) ? [NOT_STATED] : null;
   if (!value_ids) return touched || !isPrivate(field) ? wrong(own?.choose_again ? OWN.choose_again : touched ? OWN.answer_first : OWN.no_gender_of_yours, 'gender') : saves(member, seen, view, by, { change: null, thing: 'fields', met: () => true, holds: () => [] });
-  const asked = { ...(typed.words !== undefined && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
-  const met = ({ fields }: Held) => { const now = fields?.[field]; return !!now && same(now.value_ids, value_ids) && (asked.own_words === undefined || now.own_words === asked.own_words) && (asked.shown === undefined || now.shown === asked.shown); };
-  return saves(member, seen, view, by, { change: met(held) ? null : { do: 'profile_field', field, value_ids, ...asked }, thing: 'fields', met, holds: () => fieldNow(member.getSeen(), field), privately: isPrivate(field),
+  // An answer that was not chosen here is no part of what is asked for.
+  const asked = { ...(chosen && { value_ids }), ...(typed.words !== undefined && { own_words: text || null }), ...(typed.shows !== undefined && { shown: shows }) };
+  const met = ({ fields }: Held) => { const now = fields?.[field]; return !!now && (asked.value_ids === undefined || same(now.value_ids, asked.value_ids)) && (asked.own_words === undefined || now.own_words === asked.own_words) && (asked.shown === undefined || now.shown === asked.shown); };
+  return saves(member, seen, view, by, { change: met(held) ? null : { do: 'profile_field', field, ...asked }, thing: 'fields', met, holds: () => fieldNow(member.getSeen(), field), privately: isPrivate(field),
     // The server's new number stands on the page by now, with the day and time of the next change (AC2-C's check 2).
     said: outcome => outcome.kind === 'limit' ? wrong(`${OWN.no_change_now}${NEXT(outcome)}`) : null });
 });

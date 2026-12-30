@@ -42,6 +42,9 @@ test('the name and the words about oneself go in one command, and each page send
   assert.deepEqual([page(member), account.profile!.display_name, account.profile!.summary], ['own', 'From Elsewhere', 'New words.']);
 });
 
+test('an answer that was not chosen here goes as it is held when the command is made: one of the other phone that comes in while own words or the switch wait for their turn is not put back', async () => {
+  for (const typed of [{ words: 'mine' }, { shows: true }]) { const world = await home(), { member, account } = world; await opens(world, 'field_gender'); at.edit(member, typed); field(account, 'gender', { value_ids: ['non-binary'] }); void member.read('fields'); await own.pressField(member); const { value_ids, own_words, shown } = account.fields.gender!; assert.deepEqual([page(member), value_ids, own_words, shown], ['own', ['non-binary'], typed.words ?? null, typed.shows ?? false]); }
+});
 test('what a page does not show goes as it is held when the command is made: a name, or ages, of the other phone that come in while the save waits for its turn are not written over', async () => {
   const world = await home(), { member, account, glow } = world; glow.catalog.location.distance_choices.push({ id: 'fifty', label: '50 miles' }); await member.read('catalog');
   await opens(world, 'words'); at.edit(member, { summary: 'Mine' }); account.profile!.display_name = 'From Elsewhere'; account.profile!.version += 1; void member.read('profile'); await own.pressWords(member); assert.deepEqual([page(member), account.profile!.display_name, account.profile!.summary], ['own', 'From Elsewhere', 'Mine']);

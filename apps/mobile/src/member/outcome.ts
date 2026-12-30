@@ -68,7 +68,7 @@ export function choicesGone(change: Change, { catalog }: Held): readonly string[
   if (!catalog) return [];
   const not = (values: readonly string[], offered: readonly { id: string }[]) => values.filter(value => !offered.some(({ id }) => id === value));
   switch (change.do) {
-    case 'profile_field': return not(change.value_ids, [...catalog[change.field].values, { id: 'not-stated' }]);
+    case 'profile_field': return not(change.value_ids ?? [], [...catalog[change.field].values, { id: 'not-stated' }]);
     case 'preferences': return FIELDS.flatMap(field => not(change.sets[field] ?? [], [...catalog[field].values, { id: ALL }]));
     case 'filters': return change.distance_choice === undefined ? [] : not([change.distance_choice], catalog.location.distance_choices);
     default: return [];

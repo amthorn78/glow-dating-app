@@ -10,9 +10,9 @@ export type Change =
   | ({ do: 'sensitive_consent' } & Consents)
   | Readonly<{ do: 'adult_check'; birth_date: string }>
   | Readonly<{ do: 'birth_input'; birth_date?: string; local_time?: string; time_precision?: 'known' | 'approximate'; place_label?: string }>
-  /** What is left out goes as it is held when the command is made, and not as it was when the button was pressed: one command saves the name and the words, and one the ages and the distance. */
+  /** What is left out goes as it is held when the command is made, and not as it was when the button was pressed: one command saves the name and the words, one an answer with own words and the switch, and one the ages and the distance. */
   | Readonly<{ do: 'profile'; display_name?: string; summary?: string }>
-  | Readonly<{ do: 'profile_field'; field: Field; value_ids: readonly string[]; own_words?: string | null; shown?: boolean }>
+  | Readonly<{ do: 'profile_field'; field: Field; value_ids?: readonly string[]; own_words?: string | null; shown?: boolean }>
   | Readonly<{ do: 'preferences'; sets: Partial<Sets> }>
   | Readonly<{ do: 'filters'; minimum_age?: number; maximum_age?: number | null; distance_choice?: string }>
   | Readonly<{ do: 'area'; area_id: string }>
@@ -84,7 +84,7 @@ export function ruleFor(change: Change): Rule {
       return { needs: ['fields', 'catalog', 'limits', ...(isPrivate(field) ? ['sensitive'] as const : [])], without: isPrivate(field) ? ['limits', 'sensitive'] : ['limits'], answers: 'fields', moves: ['completion', 'limits', ...PROFILE, ...(limited ? [] : PREFERENCES)],
         saw: ({ fields, catalog, limits, sensitive }) => [fields && { ...fields[field], version: 0 }, catalog?.[field], limited ? limits?.[field] : catalog?.looking_for_answers, isPrivate(field) && [sensitive?.state, sensitive?.policy_version]],
         intent: ({ fields, catalog }, idempotency_key) => ({ operation: 'profile_field', meta: { idempotency_key, expected_version: fields?.[field].version ?? 0 }, policy_version: catalog?.policy_version ?? '', field,
-          value_ids: [...change.value_ids] as [string, ...string[]], own_words: change.own_words !== undefined ? change.own_words : fields?.[field].own_words ?? null, shown: !limited || (change.shown ?? fields?.[field].shown ?? false) }) };
+          value_ids: [...change.value_ids ?? fields?.[field].value_ids ?? []] as [string, ...string[]], own_words: change.own_words !== undefined ? change.own_words : fields?.[field].own_words ?? null, shown: !limited || (change.shown ?? fields?.[field].shown ?? false) }) };
     }
     case 'preferences': {
       const chosen = FIELDS.filter(field => change.sets[field]);
