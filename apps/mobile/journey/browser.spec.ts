@@ -342,7 +342,7 @@ async function stands(page: Page, name: string, focus = true) {
   const words = (await screen(page, name).innerText()).toLowerCase().split(/[^a-z]+/);
   expect(CATEGORIES.filter(category => words.includes(category)), name).toEqual([]);
 }
-/** Whether a part of the page has these words. Unlike a comparison of its text, a failure says only which part it was, and none of what stood there. */
+/** Whether a part of the page has these words. */
 const includes = (page: Page, id: string, words: string) => expect.poll(async () => (await active(page, id).allInnerTexts()).some(text => text.includes(words)), id).toBe(true);
 const told = (page: Page, words: string) => expect(active(page, 'said')).toContainText(words);
 /** Each step by its own page, as a person fills it in. */
