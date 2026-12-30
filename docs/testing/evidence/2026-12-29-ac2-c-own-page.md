@@ -845,3 +845,23 @@ Of the 20 new tests 14 fail on `59a11dc0`. The six others hold what stays: step 
 **Found, and not built.** The first withdrawal takes effect and its answer is lost; another phone agrees again to the same text; then Glow refuses the second press. The sheet says "That did not save. Nothing was removed. Try again.", though the first press had removed the two answers. On `59a11dc0` it says so after `stale_version` and `state_conflict`. **With C4 also after the five codes,** where it said that Glow cannot tell. Under a newer text the sheet names that instead. The prompt's rule gives this line, so it is built so.
 
 **Limits and open questions.** Not tried: the two states in a browser, two real sessions of one member on the real server, a phone, a screen reader. The journey ran in CI alone. Local Git, `gh` and the edits of files ran in the session's own shell; installs, checks, walks, fetches and pushes in one that began empty. **Open:** whether the find above is carried, or gets other words.
+
+## Manager verification of C4 (30 December 2026)
+
+App Manager 20 read C4's difference, `3aaabf4e` to `b72c4f86`, whole: 6 files, all owned, and nothing but this record after the code head. Its code is the three lines of the manager's trial, and two comments. The branch is merged into the manager branch. **Both points are closed. The session's open find is real, and needs no fault of Glow's: it is to be mended before the review.**
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 1,987, none fails |
+| The run of record, 52852610935, from its own jobs | First attempt, fourteen of fourteen. 52854915444, on the record's commit, passed: two jobs ran and twelve were skipped |
+| **CJ2:** the first line in each state, and its two ways | "Answer both, one or neither." while the fields are not read, and as before in each other state, somebody with no profile yet among them |
+| **CJ3:** a second withdrawal refused by seven codes, after the first had taken effect or had not | 14 of 14 are told, and where the reading fails too the line is as before |
+| **What the two consents' sheets claim, held against what has happened at Glow.** The first press's answer lost, or never arrived, or no press before; seven things that another phone does meanwhile, at six moments; the second press answered, lost, or refused by eight codes | 5,880 presses. **"Nothing was removed" is untrue in 816 of them,** and was in 432 on `59a11dc0`. No other line is untrue in any |
+
+**The open find, and how somebody comes to it.** The first withdrawal takes effect, and its answer is lost. Another phone agrees again, to the same text. The second press goes out as the same command, and Glow, which knows it, answers with what it holds now (`idempotency.decide`). The sheet says "Nothing was removed.", though the two private answers were. So it also comes with no refusal at all, and it has been so since AC2-C's first version. C4 has added the refusals after which the sheet used to say that Glow cannot tell. D5 asks for that change to be named. With one condition more, by the consent's version, it is untrue in none of the 5,880 (DM-149).
+
+**Walks,** on that copy with the one condition: a second phone, 2110000000 to 2110001896 and 2111000000 to 2111001914; somebody else signs in, 2112000000 to 2112002862: 122,657 presses. `again` rang once, at 2112000121, after "Change the date", as it does on `6402ee27`: a carried kind.
+
+**Not tried by the manager:** the journey on the real server, beyond CI's jobs; the two states in a browser; a phone; a screen reader. Not done again on C4 alone: the sweep over each page that saves, which runs on the head that the review reads (CJ6).
+
+**Next:** DM-149, on that line. Then C5, one line, its verification, and one full exact-head review of C3, C4 and C5 together, by somebody new.

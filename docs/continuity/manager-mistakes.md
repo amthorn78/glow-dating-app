@@ -433,8 +433,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-10 | 30 Dec 2026 | accuracy | C3's prompt says that the walks' `early` counts "only a command that changed something", and that the manager had built Part 1 "in this prompt's own words". On its copy it had narrowed one of `early`'s three places alone. By the prompt's words the walks would no longer have found a private answer that is sent without its consent, since Glow refuses each. Breaks PF02-R25 and R51 | AC2-C C3's session, which kept the measure whole |
 | AM20-11 | 30 Dec 2026 | accuracy | DM-148 said three things that were not so. That the Dev Manager's version of C3 lets the name go out where a switch has turned: the manager had not seen that version, and it stops there. That the untrue line also stands as the page is first read: that was read off the code, and nobody can meet it. That one line more above a page goes by something unread: there are two, and the manager had passed over step 4's in its own list. Breaks PF02-R51 and R54 | Dev Manager 11 (DM-148, CJ2, CJ4 and the relay message) |
 | AM20-12 | 30 Dec 2026 | accuracy | Typed the time of the branch list in Notion ahead of the clock, twice in one evening: 19:40 at 19:28 UTC, and 21:45 at 21:39. Each was put right within the same sync. Breaks PF02-R01: the clock's line has to come before the write | The manager, by the clock's line right after each write |
+| AM20-13 | 30 Dec 2026 | completeness | DM-148 proposed that a refused second withdrawal of the private consent is told after a reading, and had tried it with nobody else acting. It did not ask what another phone can have done between the two presses. Where that one agreed again, the sheet says "Nothing was removed.", which is untrue, after five refusals that it had answered truly before. Breaks PF02-R54, the change between two commands (DM-139) | AC2-C C4's session |
 
 ## App Manager 20
+
+### AM20-13 — A form tried with nobody else acting (completeness)
+
+- **What happened:** the manager proposed CJ3's form in DM-148, and tried it with the first withdrawal arrived or not, and with each code. In none of those did another phone do anything between the two presses. If that phone agrees again to the same text, the reading shows a consent that stands, and the sheet concludes that nothing was removed. Two private answers were.
+- **Caught by:** AC2-C C4's session, before it committed. It built the prompt's rule, and wrote the line down as open. The manager then met it also where Glow answers the second press, which had been so since AC2-C's first version.
+- **Effect:** one more small correction and one more consultation before the review. Nothing is served, and nothing was merged.
+- **Correction:** DM-149, and C5's prompt.
+- **Prevention:** PF02-R54 as it stands: a client that sends commands is tried with another phone's change between two of them. The manager's sweep of the consents' sheets now has it, and holds what each line claims against what has happened at Glow.
 
 ### AM20-11 — Three statements that nobody had tried (accuracy)
 
