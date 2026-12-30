@@ -698,7 +698,7 @@ const keeps = (member: Member, view: StepView): boolean => { const seen = member
 export const askAgain = (member: Member) => press(member, async ({ way: { of, done } }) => {
   if (done) return leadOn(member, of, done, 'held');
   const read = await ask(member, of, () => member.askNow()), { held = [] } = member.getSeen().way;
-  // While only Glow's own work is left that has not read what a page that hangs from their own shows and is not sure of (D13).
+  // Where only Glow's own work is left, that reads nothing of what a page that hangs from their own shows. So what this one is not sure of is read too (D13).
   if (inside(member.getSeen().way)) await member.sure(...SHOWS[pageOf(member.getSeen())] ?? []);
   // This is an act too: an error holds its page after it only while something stands there that Glow does not hold, or that the app cannot tell.
   if (read === 'read' && held.length > 0) { await member.sure(...held.flatMap(view => SHOWS[view] ?? []).filter(thing => thing !== 'limits')); member.note(of, { held: held.filter(view => keeps(member, view)) }); }
