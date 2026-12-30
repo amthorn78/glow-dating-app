@@ -98,13 +98,15 @@ function askedBy(view: Step, seen: SeenState): Values {
 /** What stands typed in the place of what Glow holds, as the page has it, by its own rules: none of it is here where nothing is typed, or where what is typed does not count. */
 function typedBy({ held, way }: SeenState): Values {
   const { typed } = way, seen = { held, way }, ages = at.chosenAges(seen), age = (text: string) => { const read = readAge(text); return read === undefined ? text : read; };
-  if ((way.opened ?? []).some(view => ['name', 'words', 'private_consent'].includes(view) || /^(field|see)_/.test(view))) return touchedOn({ held, way } as SeenState, false);
   // While the lists cannot be read, what was typed stands as it is.
   const listed = (chosen: readonly string[], raw: readonly string[] | null) => held.catalog ? chosen : raw ?? [];
   const answer = [typed.looking_for, way.looking_for].find(id => id && (!held.catalog || held.catalog.looking_for_answers.some(each => each.id === id))), { time, precision, place } = at.chosenBirth(seen), read = readTime(time), { check } = way;
+  // Under the sheet of step 5 what it asks for stands. What is typed stands in the closed form too: that it is closed shows nobody what Glow holds.
+  const details = (check || typed.time !== undefined || typed.precision !== undefined || typed.place !== undefined) && { details: check ? word([check.local_time, check.time_precision, check.place_label]) : word([read.kind === 'read' ? read.value : time, precision, place.normalize('NFC').trim()]) };
+  // It stands there too while a page is open that hangs from the one that comes once, and hides what Glow holds as before (DM-145, CF7).
+  if ((way.opened ?? []).some(view => ['name', 'words', 'private_consent'].includes(view) || /^(field|see)_/.test(view))) return { ...details, ...touchedOn({ held, way } as SeenState, false) };
   return {
-    // Under the sheet of step 5 what it asks for stands. What is typed stands in the closed form too: that it is closed shows nobody what Glow holds.
-    ...((check || typed.time !== undefined || typed.precision !== undefined || typed.place !== undefined) && { details: check ? word([check.local_time, check.time_precision, check.place_label]) : word([read.kind === 'read' ? read.value : time, precision, place.normalize('NFC').trim()]) }),
+    ...details,
     ...(typed.name !== undefined && { name: word(at.chosenName(seen).trim()) }), ...(typed.gender && { gender: open(listed(at.chosenGender(seen), typed.gender)) }), ...(answer && { looking_for: open([answer]) }), ...(typed.area && { area: word(typed.area) }),
     ...Object.fromEntries(PRIVATE_FIELDS.filter(field => typed[field] !== undefined).map(field => [field, open(listed(at.privateAnswer(seen, field) ?? [], typed[field]!))])),
     ...(typed.from !== undefined && { 'age from': word(age(ages.from)) }), ...(typed.to !== undefined && { 'age to': word(age(ages.to)) }), ...(typed.genders && { 'set gender': set(listed(at.chosenGenders(seen), typed.genders)) }), ...Object.fromEntries((typed.everyone ?? []).map(field => [`set ${field}`, set([ALL])])),
@@ -624,9 +626,11 @@ export async function walk(seed: number, kind: Kind, steps = 26): Promise<{ met:
       }
     }
   }
+  /** With no change left there is no answer to choose until the day that the page names. Whoever has turned the switch on there with nothing to show turns it back (DM-145, CF7). */
+  const turnsBack = (field: typeof LIMITED[number]) => { const seen = member.getSeen(), { values, words, until } = mine.chosenField(seen, field); if (until !== null && values.length === 0 && !words.trim() && seen.way.typed.shows && !seen.held.fields?.[field].shown) { at.edit(member, { shows: false }); trail.push(`${field}: the switch is turned back`); } };
   // And each page of the profile and of the preferences saves what is chosen there, with the private consent given where it asks for that.
   if (page(member) === 'own' && met.size === 0) for (const view of [...mine.profileRows(member.getSeen(), name => name), ...mine.preferenceRows(member.getSeen())].map(({ opens }) => opens).filter(opens => opens !== 'birth' && opens !== 'area' && chance(0.4))) {
-    at.openPage(member, view); await opened(); let tries = 0; for (; tries < 12 && page(member) !== 'own'; tries += 1) { const now = page(member); if (now !== 'private_consent' || !at.agreedPrivately(member.getSeen())) typeMine(now); const by = setOf(now), asked = fieldOf(now), first = asked && member.getSeen().held.catalog?.[asked].values[0]?.id; if (asked && asked !== 'looking_for' && first && tries % 2 === 1 && mine.chosenField(member.getSeen(), asked).values.length === 0) at.edit(member, { [asked]: [first] }); if (by) for (const { field: other } of mine.othersInTheWay(member.getSeen(), by)) at.putBack(member, other); await ownButton(now); await opened(); }
+    at.openPage(member, view); await opened(); let tries = 0; for (; tries < 12 && page(member) !== 'own'; tries += 1) { const now = page(member); if (now !== 'private_consent' || !at.agreedPrivately(member.getSeen())) typeMine(now); const by = setOf(now), asked = fieldOf(now), first = asked && member.getSeen().held.catalog?.[asked].values[0]?.id; if (asked && asked !== 'looking_for' && first && tries % 2 === 1 && mine.chosenField(member.getSeen(), asked).values.length === 0) at.edit(member, { [asked]: [first] }); if (asked && asked !== 'looking_for') turnsBack(asked); if (by) for (const { field: other } of mine.othersInTheWay(member.getSeen(), by)) at.putBack(member, other); await ownButton(now); await opened(); }
     if (page(member) !== 'own') { find('stuck', `${view}: ${page(member)}, ${text(member)}`); break; }
   }
   return { met: [...met], known: [...known], pressed, trail, who, came: false };

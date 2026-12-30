@@ -728,7 +728,7 @@ const scaleText = (page: Page, factor: number) => page.evaluate(by => {
   const nodes = [...document.querySelectorAll<HTMLElement>('#root *, [aria-modal="true"] *')].filter(node => node instanceof HTMLInputElement || [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE)).map(node => { const css = getComputedStyle(node); return [node, parseFloat(css.fontSize), parseFloat(css.lineHeight), parseFloat(css.letterSpacing)] as const; });
   for (const [node, size, line, spacing] of nodes) { node.style.fontSize = `${size * by}px`; if (line) node.style.lineHeight = `${line * by}px`; if (spacing) node.style.letterSpacing = `${spacing * by}px`; }
 }, factor);
-/** Nothing is cut, leaves the page or lies over other words; no word that fits across the page is split; each target has its 48 points. */
+/** Nothing is cut, leaves the page or lies over other words; no word that fits across the page is split; each target has its 48 points; and each button of the bar under a page lies wholly in the window (DM-145). */
 const faults = (page: Page, usual: boolean) => page.evaluate(({ colours, styles, checkStyles }) => {
   const found: string[] = [], shown = (node: Element) => node.checkVisibility() && !node.closest('[aria-hidden="true"]');
   // A sheet stands in a layer of its own, over the page.
@@ -736,6 +736,10 @@ const faults = (page: Page, usual: boolean) => page.evaluate(({ colours, styles,
   for (const node of [...whole.querySelectorAll('[role="button"], [role="radio"], [role="checkbox"], button, input')].filter(shown)) {
     const { width, height } = node.getBoundingClientRect();
     if (width < 48 || height < 48) found.push(`target ${width} by ${height}: ${node.getAttribute('data-testid')}`);
+  }
+  for (const node of [...whole.querySelectorAll('[data-testid="bar"] [role="button"]')].filter(shown)) {
+    const { left, top, right, bottom } = node.getBoundingClientRect();
+    if (left < -0.5 || top < -0.5 || right > window.innerWidth + 0.5 || bottom > window.innerHeight + 0.5) found.push(`out of the window, from ${Math.round(top)} to ${Math.round(bottom)} of ${window.innerHeight}: ${node.getAttribute('data-testid')}`);
   }
   // What stands under a part that scrolls hides what is scrolled away there: of words in two such parts, only what can be seen is compared.
   const boxes: { name: string; box: DOMRect; within: Element | null }[] = [], range = document.createRange();
@@ -770,6 +774,12 @@ const faults = (page: Page, usual: boolean) => page.evaluate(({ colours, styles,
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('the page scrolls sideways');
   return found;
 }, { colours: COLOURS, styles: STYLES, checkStyles: usual });
+
+/** Whether what Glow holds, as the line names it, can be seen where it stands: a finger there would meet it. All of it, or its last lines alone. */
+const heldInView = (page: Page, lines = Infinity) => active(page, 'said').evaluate((said, last) => {
+  const words = document.createTreeWalker(said, NodeFilter.SHOW_TEXT).nextNode() as Text, range = document.createRange(); range.setStart(words, words.data.indexOf('Glow holds this now')); range.setEnd(words, words.data.length);
+  return [...range.getClientRects()].slice(-last).every(({ left, top, height }) => top >= 0 && top + height <= window.innerHeight && said.contains(document.elementFromPoint(left + 2, top + height / 2)));
+}, lines);
 
 test('at 320 points, with text and its letter spacing at 200%, the screens hold in each of their main states, from the welcome to a profile that is ready', async ({ page }) => {
   await room('auth/signup', 1);
@@ -904,13 +914,27 @@ test('at 320 points, with text and its letter spacing at 200%, the member\'s own
   const completion = '**/api/v1/profile/completion', consents = '**/api/v1/consent', limits = '**/api/v1/profile/change-limits', turn = async () => { await again(page, owner); await home(page); };
   await change(page, completion, data => { Object.assign(data, { visibility: 'incomplete', missing: ['photo', 'consent'] }); }); await turn(); await expect(active(page, 'missing')).toBeVisible(); await fits('own, several things are missing'); await page.unroute(completion);
   await change(page, consents, data => { data.state = 'withdrawn'; });
-  await change(page, limits, data => { for (const name of ['gender', 'orientation', 'relationship_status']) data[name] = { changes_left: 0, next_change_at: '2027-01-26T10:00:00Z' }; }); await turn(); await look(page, 'your-consent', 'your-consent', () => fits('your-consent, to be given')); await press(page, 'save-consent'); await expect(page.getByRole('alert')).toBeFocused(); await fits('your-consent, with no tick'); await back();
+  await change(page, limits, data => { for (const name of ['gender', 'orientation', 'relationship_status']) data[name] = { changes_left: 0, next_change_at: '2027-01-26T10:00:00Z' }; }); await turn(); await look(page, 'your-consent', 'your-consent', () => fits('your-consent, to be given')); await press(page, 'save-consent'); await expect(page.getByRole('alert')).toBeFocused(); await fits('your-consent, with no tick');
+  // The box is ticked, another phone gives the consent and takes it back, and the app comes to the front again: the line comes with no press.
+  await press(page, 'agree'); await change(page, consents, data => { data.state = 'withdrawn'; data.version = Number(data.version) + 2; }); await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(active(page, 'box-emptied')).toHaveText(WORDS.consent_emptied); await expect(active(page, 'agree')).not.toBeChecked(); await fits('your-consent, with its emptied box'); await back();
   await look(page, 'profile', 'profile'); await look(page, 'field-gender', 'field-gender', () => fits('field-gender, with no change left')); await back(); await page.unroute(consents); await back(); await turn(); await look(page, 'profile', 'profile'); await look(page, 'field-orientation', 'field-orientation', () => fits('field-orientation, with no change left')); await press(page, 'take-back'); await sheet('take-back-sheet', 'keep-consent');
   await page.unroute(limits); await back(); await back(); await home(page);
   // The page of the private consent by itself, and the page of a consent that cannot tell. The page of the distance is not measured here: the launch setting has no choice of it, so nobody sees that page.
   const privately = '**/api/v1/consent/sensitive'; await change(page, privately, data => { data.state = 'withdrawn'; }); await turn();
   await look(page, 'profile', 'profile'); await look(page, 'field-orientation', 'private-consent', () => fits('private-consent')); await wrong('private-consent', WORDS.consent_missing); await back(); await back(); await page.unroute(privately);
-  const away = (route: Route) => route.abort('connectionfailed'); await page.route(consents, away); await look(page, 'your-consent', 'your-consent', async () => { await expect(active(page, 'unsure')).toHaveText(WORDS.consent_unknown); await fits('your-consent, which cannot tell'); }); await page.unroute(consents, away); await back(); await home(page); expect(seen).toHaveLength(37);
+  const away = (route: Route) => route.abort('connectionfailed'); await page.route(consents, away); await look(page, 'your-consent', 'your-consent', async () => { await expect(active(page, 'unsure')).toHaveText(WORDS.consent_unknown); await fits('your-consent, which cannot tell'); }); await page.unroute(consents, away); await back(); await home(page);
+  // Another phone has changed what a page saves, as its save meets it: the page names what Glow holds now. The longest such line is a set of what people look for with every choice in it.
+  const elsewhere = async (path: string, by: (data: Record<string, unknown>) => void) => { const route = `**/api/v1/profile${path}`; await change(page, route, data => { by(data); data.version = Number(data.version) + 1; }); await page.route(route, each => each.request().method() === 'GET' ? each.fallback() : each.fulfill({ status: 409, headers: { 'x-correlation-id': 'made-up' }, contentType: 'application/json', body: JSON.stringify({ contract_version: 'gapp-api-v1', request_id: '38aef6e6-7ff3-44b0-b690-5b0d9cb660c7', code: 'stale_version', retryable: false }) })); return () => page.unroute(route); };
+  const every: string[] = []; page.on('response', response => { if (response.url().endsWith('/profile/catalog') && response.ok()) void response.json().then((body: { data: { looking_for: { values: { id: string }[] } } }) => { every.splice(0, every.length, ...body.data.looking_for.values.map(({ id }) => id)); }, () => undefined); });
+  await look(page, 'preferences', 'preferences'); await look(page, 'see-looking-for', 'see-looking-for'); await expect.poll(() => every.length, 'every choice').toBeGreaterThan(4); await press(page, 'accepts-friendship');
+  let still = await elsewhere('/preferences', data => { for (const each of data.selections as Record<string, unknown>[]) if (each.dimension === 'looking_for') each.accepted_option_ids = every; }); await press(page, 'save'); await told(page, OWN.changed); await fits('see-looking-for, with the longest line');
+  // At 200% its end can be scrolled to, over the button, as a finger does it.
+  await scaleText(page, 2); await active(page, 'said').hover({ position: { x: 20, y: 20 } }); await page.mouse.wheel(0, 5_000); await expect.poll(() => heldInView(page, 2), 'the end of the longest line').toBe(true); await scaleText(page, 0.5); await still(); await back(); await back(); await home(page);
+  // On a usual phone, with a short text, what Glow holds is in view as the line comes, with nothing scrolled.
+  await page.setViewportSize({ width: 390, height: 844 }); const { summary } = newAnswers(); await look(page, 'profile', 'profile'); await look(page, 'words', 'words'); await type(page, 'summary', 'Made up.');
+  still = await elsewhere('', data => { data.summary = summary; }); await press(page, 'save'); await told(page, OWN.changed); await scaleText(page, 2); expect(await screen(page, 'words').evaluate(node => [...node.querySelectorAll('*')].filter(each => each.scrollTop > 0).length), 'nothing is scrolled').toBe(0);
+  expect(await heldInView(page), 'what Glow holds').toBe(true); await scaleText(page, 0.5); await fits('words, with what Glow holds, at 390 points'); await still(); await back(); await back(); await home(page); expect(seen).toHaveLength(40);
 });
 
 test('the run\'s own ledger holds a value of each kind that was typed or given here, so that the scans have looked for each', () => {

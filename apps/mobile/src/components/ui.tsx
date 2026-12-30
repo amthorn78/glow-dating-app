@@ -15,7 +15,7 @@ export function Page({ children, footer, below, testID }: PropsWithChildren<{ fo
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     {/* RNWeb dismisses on programmatic scroll too; preserve browser input focus. */}
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={footer ? [styles.page, styles.tall] : styles.page}>{children}{footer && <View style={styles.footer}>{footer}</View>}</ScrollView>
-    {below && <View style={styles.bar}><View style={styles.below}>{below}</View></View>}
+    {below && <View style={styles.bar} testID="bar"><View style={styles.below}>{below}</View></View>}
   </KeyboardAvoidingView></SafeAreaView>;
 }
 
