@@ -691,3 +691,84 @@ One new session of Nathan's read `6402ee27` against `211109f1`, by its prompt, `
 **Next:** DM-146, on the form of a third correction, C3. Then C3, its verification, and its delta review by somebody new. **DM-146 is answered** (`fc34674`): all five findings are real, and three of the forms change.
 
 **One fault more, W1,** met as the manager built C3 on a copy, by a walk on new seeds (`who`, a second phone, 1730000172 and 1730000670). Where another phone has resumed the profile and its only photo was refused since, a press of "Resume" says *"Your profile is still paused. It needs an approved photo before you can resume."* Glow holds it as `incomplete`, and shows it by itself once a photo is approved. It stands on `211109f1`, on `25b84d8f` and on `6402ee27`, and not on `main`. Neither the manager's sweeps nor the two reviews had met it. It goes into C3 (DM-147, `b2c4fe1`, CH1).
+
+## C3 (30 December 2026)
+
+One session of Nathan's corrected R1 to R4, P1, N1 and W1, by its prompt, `docs/ephemeral/2026-12-30-ac2-c-c3-prompt.md`, revision 2, at `a61e8b0272afd987a8a49217f0742d6a2bb0b320`. Every point is built, N1 with one clause. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/fervent-bohr-ik08fk`, `59a11dc0b764e38d042dba616122429daf6111dd`: `e9142294` Part 1, `7a11c35b` Part 2, `5f539eff` Part 3, `caad202e` Part 4, `3344f4e1` Part 5, `59a11dc0` one comment. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, and the proxy's and the CA's. No value was read. Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size: 84 lines outside tests and Markdown,** 52 more and 32 fewer, most of them changed in place. That is over the 60, so its review is a full one (CG11, 1).
+
+### Each case, before and now
+
+40 new cases, by the pages' own buttons: 35 fail on `6402ee27`. The five others hold what has to stay as it was.
+
+| | On `6402ee27` | Now | In |
+|---|---|---|---|
+| **R1, what goes out,** at step 3 and at the private questions: a switch turned on or off at 18 moments around the press, between two saves, and after a lost answer | Goes out, unsaid | Nothing goes out that the page had said otherwise of. "… Sexual orientation now shows on your profile.", and the next press saves | `switches.test.ts` |
+| **CG2:** the consent's answer is lost, and the switch comes on | "Queer" goes out, and shows | The next press names it, also against a form that compares only from `#each` on | The same |
+| **D5:** the very same answer from another phone, its switch on | Leads on | Leads on | The same |
+| **CH5:** no hand-over | Goes out | Nothing, while a switch is on | The same |
+| **R1, what the page says:** the first line and the row, in each combination | "Your answers do not show on your profile."; "Queer" | By the switches; "Queer. This shows on your profile." | The same; `browser.spec.ts` |
+| **R2:** a pause and a resume that were never sent | "still", also where another phone has done the same | "still" only by a reading; else what holds, with no error | `stands.test.ts` |
+| **R3:** a withdrawal refused by each of six codes, after a change of the profile, a pause or a consent whose answer was lost | The sheet closes, with no word of it | "That did not save. Your consent still stands. Try again."; its own lost answer still closes the sheet and asks | The same |
+| **R4:** "Check again" while Glow still works | The page cannot tell | The first press shows what Glow holds | The same |
+| **W1** | "Your profile is still paused. …" | "Your profile is not shown. It needs an approved photo, and your last one was not approved."; a paused one keeps its line | The same |
+| **P1,** four states | The picture chosen here goes for another photo that did not finish | The app asks for one. Without a name it goes again, also beside another phone's | `forgets.test.ts` |
+| **N1,** at two sets and 11 moments | Written over by everyone | Named first, by the app's own look and by the server's refusal; it stays | `meanwhile.test.ts` |
+
+**A sweep of this session's own:** 12 saves of an answer or own words, ten changes of another phone, 23 moments, with nothing lost, an answer lost, and the reading after it lost too: 8,280 cases. An answer went out and showed, against what the page had said, 1,834 times on `6402ee27` and never now. Nobody is stuck.
+
+### The walks
+
+The mended measure finds R1 on `6402ee27` (`hidden`, 1800000791 and, on `211109f1`, 61001027). On `211109f1`, seeds 61000000 to 61002499, all that rang before rings at the same seeds. Where the app does not look at the consent in a save's own turn, `early` rings nine times in 1,400 walks, by either measure.
+
+| Seeds, on the code head | Kind | Presses | What rang |
+|---|---|---|---|
+| The six of Parts 1 and 3 | A second phone, and Glow's lists | | None |
+| 1860000000 to 1860002399 | The same | 49,610 | None |
+| 1870000000 to 1870001199 | One phone | 21,514 | None |
+| 1880000000 to 1880001199 | Somebody else signs in | 18,731 | None |
+| 1743000471; 1750001261 | The two known ones | | `again`; `stuck` |
+
+On the way, 6,000 walks on other seeds met the carried `alike` at step 5 (1810000150) and `again` (1830001033, somebody else signs in: after the time help and "Change the date" steps 6 and 7 stand there once more, saved). By their whole trails; both ring on `6402ee27` too.
+
+### What this session decided by itself
+
+1. **A switch counts for its page, and not for its own answer alone.** Where it has turned and any save is left to go out, the name or the other answer too, the page names it first. D12 says "a save"; the very same answer leads on where nothing is left to send.
+2. **The sentence on the switch** also stands where the press only makes sure of a lost answer, and names a newer one.
+3. **`early` goes on counting a refused command** as it goes for the first time, where the app itself held that the consent is not given. By the prompt's words alone, "only a command that changed something", the walks would no longer find an answer that is sent without its consent, since Glow refuses each. A repeat, and a refusal that the app could not foresee, count no more (1800001898).
+
+**Earlier tests changed:** `toHaveLength(41)` on the way in, 42 now, and `walks.ts`, both on the prompt's list. No other assertion.
+
+**New lines for the brand:** "Answer both, one or neither. Sexual orientation shows on your profile. Relationship status does not.", and the other way round; "Answer both, one or neither. Your answers show on your profile."; the row "Queer. This shows on your profile."; "Sexual orientation now shows on your profile." and "… no longer shows on your profile.", the same for relationship status and gender.
+
+**What the sections above say, and no longer holds:** C1's "CE4 … It is mended", now so on every page; in C1's walks, `hidden` "where the page had said "Off"", now on each page that saves an answer; F5's "Only after a reading", now also where nothing was sent; the labels' order of 1020000876, no longer carried; 41 states on the way in, now 42.
+
+### Reversals
+
+Twenty, each in a copy, and each fails a test: the first line, 2; the row, 1; the hand-over left out, 7 and 17, taken after the press has made sure, 9, and compared only from `#each` on, 10; no look at the switch, 23; left out counted as anything, 1; the switch's sentence in its three places, 7, 16 and 1; `unread`, 2; the mark of this press's own answer, 4, never set, 8, kept from the press before, 4; "Check again", 1; `paused` in W1's line, 1; the photo's name, 1 and 1; N1's clause, 1. **In the browser, with the first line alone:** "that the answer shows is in view beside "Continue"", expected true, received false. **Each mended point of the walks,** put back on `6402ee27`: `hidden` is quiet at 1800000791; `newer` rings at 1710000942, `early` at 1700002909 and 1800001898, `over` at 1020000876.
+
+```text
+✖ R1, CG2: the consent's answer is lost, the switch comes on, and the next press names it: …     (compared only from #each on)
+  +   'whom_to_meet',        -   'private_questions',
+  +     'queer'              -     'not-stated'
+```
+
+### Every check, and the run of record
+
+The trusted classifier of `main`: `"full": true`. The diff since the prompt's commit: 15 files with this record's 16th, all owned. `npm ci --ignore-scripts`, types and lint: clean. Unit tests: 1,967, up from 1,926, none fails or is skipped. `scan.test.ts` 5; `check:expo` up to date; both exports in `server` mode, bundles 3. With another browser revision than the pinned one: the journey 33 of 33 and 21 of 21, its scans clean, on `3344f4e1`; `test:rendered` 116 of 116.
+
+[Run 52836297067](https://github.com/amthorn78/glow-dating-app/actions/runs/52836297067), attempt 1, on `59a11dc0b764e38d042dba616122429daf6111dd`: **fourteen of fourteen jobs, "Application checks passed".** Mobile checks 9:16 (1,967 unit tests, 116 rendered). **App journey checks 9:42** of its 30 minutes (5, 3, 33 and 21), after 8:22 in C2's run. Run 52833753713, on `3344f4e1`, passed too; the three before it were cancelled by the pushes after them.
+
+### Found, and not built
+
+1. **The first line of the private questions says "do not show" while the switches could not be read.** The consent is saved, and the fields' reading after it fails: the page says that it could not check, has no rows, and its first line falls back to "Your answers do not show on your profile.", also where a switch is on. Nothing can go out from there: the next press only reads, and the line is right again.
+2. **The private consent's withdrawal, refused after the same one had lost its answer:** after `policy_unresolved`, `rate_limited`, `invalid_request` and `idempotency_conflict` the sheet says again that Glow cannot tell, and does not read, though a reading would tell. The line claims nothing untrue. "Check again" shows it (`pressWithdrawPrivate`).
+
+### Limits and open questions
+
+- **The environment:** Git, `gh`, Docker and the scripts that edited files ran in the session's own shell; installs, checks, exports, servers, journeys and walks in one that began empty. No value was read or printed. The local databases were throwaways from the pinned image, on loopback, with generated values. They are removed.
+- **R1 was not walked with two real sessions of one member on the real server:** in the browser the other phone is a changed answer. Not tried: a phone, a screen reader.
+- **Open:** whether the first find above is to be mended with this item. It needs a word on what the line says while Glow cannot be asked.

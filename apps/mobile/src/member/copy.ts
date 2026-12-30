@@ -122,6 +122,7 @@ export const OWN = {
   looking_for_alone: 'Your answer sets who Glow puts first. You can change it later.',
   name_missing: 'Your name is missing. Enter it to go on.', name_long: 'That name is too long. Use up to 80 characters.', no_gender_of_yours: 'No gender is chosen yet. Choose one to go on.', choose_again: 'Glow no longer offers the answer you gave. Choose again.',
   consent_first: 'Glow needs your consent to this text before it can save an answer.',
+  one_shows: (shows: string, hides: string) => `Answer both, one or neither. ${shows} shows on your profile. ${hides} does not.`, both_show: 'Answer both, one or neither. Your answers show on your profile.', switched: (name: string, on: boolean) => `${name} ${on ? 'now shows' : 'no longer shows'} on your profile.`,
   // -- step 4
   whom_ages: 'These choices are private. They are not shown on your profile. The people you are shown can tell that their profile fits your choices here.',
   genders_both_ways: 'Your genders work both ways. People outside them do not see you either. Your ages set only who you see.', ages_one_way: 'Your ages set only who you see.',

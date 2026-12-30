@@ -75,6 +75,22 @@ test('F10: a photo that did not finish, and that Glow then refuses or has remove
   const other = await photos('approved'); other.server.upset('photo-upload', 'never'); await at.addPhoto(other.member, { ...PHOTO, selectionId: 'second' }); const seen: (string | undefined)[] = []; other.member.subscribe(() => { const { way } = other.member.getSeen(); if (way.pressing && way.typed.photo?.selectionId !== 'second') seen.push(way.typed.photo?.selectionId); });
   await at.addPhoto(other.member, { ...PHOTO, selectionId: 'third' }, at.livePhotos(other.member.getSeen().held)[1]!.asset_id); assert.ok(seen.lastIndexOf('third') > 2 && !seen.slice(0, seen.lastIndexOf('third')).includes(undefined), seen.join());
 });
+test('P1: "Try again" sends that photo\'s own picture; where the app does not have it, it asks for one, and does not send the picture of another photo that is known by its name to have not finished here; one that has no name yet goes again', async () => {
+  const theirs = '00000000-0000-4000-8000-000000000555', mine = (one: ReturnType<typeof at.sameAgain>) => one && one.bytes.join() === Array.from(PHOTO.bytes).join();
+  /** `here`: a photo that was chosen here did not finish, and Glow's name for it is known, or its request had no answer, so that it has none; or none was. `other`: another phone's unfinished one stands beside it. */
+  const stands = async (here: 'by its name' | 'without a name' | null, other: boolean) => {
+    const world = await photos('approved'), { member, account } = world;
+    if (here === 'by its name') { world.server.upset('photo-upload', 'never'); await at.addPhoto(member, { ...PHOTO, selectionId: 'here' }); } else if (here) { world.lose('media', false); await at.addPhoto(member, { ...PHOTO, selectionId: 'here' }); world.answers(); }
+    const own = account.photos.find(({ state }) => state === 'upload_pending')?.asset_id; if (other) { account.photos.push({ kind: 'media', asset_id: theirs, version: 1, state: 'upload_pending', approved_delivery_ref: null }); account.moves += 1; }
+    await member.refresh(); await member.read('photos'); assert.deepEqual([at.livePhotos(member.getSeen().held).length, member.getSeen().way.unfinished], [1 + (here ? 1 : 0) + (other ? 1 : 0), here === 'by its name' ? own : undefined]); return { ...world, own: own!, again: (asset: string) => mine(at.sameAgain(member.getSeen(), asset)) };
+  };
+  const known = await stands('by its name', true); assert.deepEqual([known.again(known.own), known.again(theirs)], [true, null], 'known by its name, beside another phone\'s');
+  const unnamed = await stands('without a name', false); assert.equal(unnamed.again(unnamed.own), true, 'without a name'); const alone = await stands(null, true); assert.equal(alone.again(theirs), null, 'another phone\'s alone');
+  // The one case that is left: by what the app keeps it cannot tell the two apart (DM-146, CG8).
+  const both = await stands('without a name', true); assert.deepEqual([both.again(both.own), both.again(theirs)], [true, true], 'without a name, beside another phone\'s');
+  // The way on from the first: the picture that is chosen then takes the place of the other phone's, and the one of here stays as it is.
+  const { member, account } = known; await at.addPhoto(member, { ...PHOTO, selectionId: 'chosen-anew' }, theirs); assert.deepEqual([account.photos.find(({ asset_id }) => asset_id === theirs)!.state, account.photos.find(({ asset_id }) => asset_id === known.own)!.state, account.photos.at(-1)!.state], ['removal_pending', 'upload_pending', 'quarantined']);
+});
 test('the day and the time of the next change are never too early: the minute is rounded up', () => {
   const local = (hour: number, minute: number, second = 0, day = 26) => new Date(2027, 0, day, hour, minute, second).toISOString();
   for (const [moment, said] of [[local(10, 0), 'January 26, 2027, 10:00 AM'], [local(10, 0, 1), 'January 26, 2027, 10:01 AM'], [local(10, 59, 59), 'January 26, 2027, 11:00 AM'], [local(23, 59, 30), 'January 27, 2027, 12:00 AM']] as const) assert.equal(sayMoment(moment), said, moment);

@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 export const KINDS = ['token', 'password', 'code', 'address'] as const;
-/** A birth date, time and place, own words, the name, the profile's text, the area's name, a photo's reference, and what was picked of a private list. Only some ledgers have to hold them, and every scan looks for those that one holds. */
+/** A birth date, time and place, own words, the name, the profile's text, the area's name, a photo's reference, and what `harness.ts` records of the picks of a private list. Only some ledgers have to hold them, and every scan looks for those that one holds. */
 export const MEMBER_KINDS = ['date', 'time', 'place', 'words', 'name', 'text', 'area', 'reference', 'choice'] as const;
 const EVERY = [...KINDS, ...MEMBER_KINDS] as const;
 export type Kind = typeof EVERY[number];

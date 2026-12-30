@@ -781,6 +781,17 @@ const heldInView = (page: Page, lines = Infinity) => active(page, 'said').evalua
   return [...range.getClientRects()].slice(-last).every(({ left, top, height }) => top >= 0 && top + height <= window.innerHeight && said.contains(document.elementFromPoint(left + 2, top + height / 2)));
 }, lines);
 
+/** Whether some words of the page that say that an answer shows on the profile can be seen where they stand, all of them, with nothing scrolled for it. */
+const showsInView = (page: Page, name: string) => screen(page, name).evaluate(node => {
+  const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let words = texts.nextNode() as Text | null; words; words = texts.nextNode() as Text | null) {
+    const at = words.data.lastIndexOf('shows on your profile'); if (at < 0 || !words.parentElement!.checkVisibility()) continue;
+    range.setStart(words, at); range.setEnd(words, at + 'shows on your profile'.length);
+    if ([...range.getClientRects()].every(({ left, top, height }) => top >= 0 && top + height <= window.innerHeight && words.parentElement!.closest('[data-testid]')!.contains(document.elementFromPoint(left + 2, top + height / 2)))) return true;
+  }
+  return false;
+});
+
 test('at 320 points, with text and its letter spacing at 200%, the screens hold in each of their main states, from the welcome to a profile that is ready', async ({ page }) => {
   await room('auth/signup', 1);
   // What a locked phone does to its secure storage, done to the stand-in: its entries are in a Map of the page's.
@@ -866,6 +877,11 @@ test('at 320 points, with text and its letter spacing at 200%, each page of the 
   await FILL['looking-for']!(page, answers, ROMANCE); await holds('about-you'); await says('about-you', OWN.name_missing);
   await FILL['about-you']!(page, answers, ''); await holds('private-questions');
   await press(page, 'agree'); await press(page, 'question-orientation'); await sheet('question'); await press(page, 'orientation-gay'); await press(page, 'keep-answer'); await press(page, 'agree'); await says('private-questions', WORDS.consent_missing);
+  // Another phone has the switch of that question on, and the app has read it. On a usual phone the page's first line is above the window by the time that "Continue" is in reach, with the server's own text between them: so what is in view there has to say that the answer shows (AC2-C C3).
+  const own = '**/api/v1/profile/fields', comes = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await change(page, own, data => { const { orientation } = data as Record<string, Record<string, unknown>>; Object.assign(orientation!, { shown: true, version: Number(orientation!.version) + 1 }); }); await comes();
+  await expect(screen(page, 'private-questions')).toContainText(OWN.one_shows(WORDS.orientation, WORDS.relationship_status)); await page.setViewportSize({ width: 390, height: 844 }); await press(page, 'agree'); await expect(active(page, 'question-orientation')).toContainText('Gay'); await active(page, 'continue').scrollIntoViewIfNeeded();
+  await expect(active(page, 'continue')).toBeInViewport({ ratio: 1 }); expect(await showsInView(page, 'private-questions'), 'that the answer shows is in view beside "Continue"').toBe(true); await fits('private-questions, with an answer that shows, at 390 points');
+  await page.unroute(own); await comes(); await expect(screen(page, 'private-questions')).toContainText(WORDS.private_text); await page.setViewportSize({ width: 320, height: 568 });
   await press(page, 'skip'); await holds('whom-to-meet'); await press(page, 'genders-all'); await says('whom-to-meet', WORDS.no_gender); await press(page, 'genders-all'); await press(page, 'continue');
   await holds('birth'); await says('birth', WORDS.time_missing);
   await press(page, 'time-help'); await holds('time-help'); await press(page, 'back'); await press(page, 'change-date'); await holds('change-date'); await says('change-date', OWN.date_missing); await press(page, 'back');
@@ -893,7 +909,7 @@ test('at 320 points, with text and its letter spacing at 200%, each page of the 
   for (const route of [completion, '**/api/v1/eligibility/adult', '**/api/v1/profile/change-limits']) await page.unroute(route);
   await page.route(completion, lose); await again(page, person); await holds('not-read'); await page.unroute(completion, lose);
   await again(page, person); await holds('own');
-  expect(seen).toHaveLength(41);
+  expect(seen).toHaveLength(42);
 });
 
 test('at 320 points, with text and its letter spacing at 200%, the member\'s own page and each page and sheet that hangs from it at launch holds, in its main state and with what a press of its button says', async ({ page }) => {

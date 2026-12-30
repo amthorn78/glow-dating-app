@@ -107,7 +107,7 @@ function AboutYouPage(props: Props) {
 const QUESTIONS = { orientation: WORDS.orientation, relationship_status: WORDS.relationship_status } as const;
 function PrivatePage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { catalog } = held, given = privateConsentHolds(held), open = press.agreedPrivately(seen), [asked, setAsked] = useState<Private | null>(null);
-  return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[WORDS.private_text]} spots={['agree']} onGo={press.pressPrivate}
+  return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[press.privateText(held)]} spots={['agree']} onGo={press.pressPrivate}
     below={<Button label={WORDS.skip} secondary disabled={way.pressing} onPress={() => void press.skipPrivate(member)} testID="skip" />}
     always={asked && <Question key={asked} member={member} seen={seen} field={asked} onDone={() => setAsked(null)} />}>
     {!given && press.newPrivateText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${OWN.consent_first}`}</Standing>}
@@ -117,8 +117,8 @@ function PrivatePage(props: Props) {
     <View style={styles.group}>
       <Text style={styles.small}>{open ? WORDS.leave_either : WORDS.once_you_agree}</Text>
       <Panel closed={!open}>{askedPrivately(seen).map((field, index) => {
-        const answer = press.privateAnswer(seen, field), { until } = press.changesLeft(held, field), value = answer ? press.labelsOf(catalog, field, answer) : WORDS.not_answered;
-        return <Row key={field} first={index === 0} label={QUESTIONS[field]} value={until ? `${value}. ${WORDS.again_from(sayMoment(until))}` : value} disabled={!open || way.pressing} onPress={until ? undefined : () => setAsked(field)} testID={`question-${field}`} />;
+        const { until } = press.changesLeft(held, field);
+        return <Row key={field} first={index === 0} label={QUESTIONS[field]} value={press.privateRow(seen, field)} disabled={!open || way.pressing} onPress={until ? undefined : () => setAsked(field)} testID={`question-${field}`} />;
       })}</Panel>
     </View>
   </StepPage>;

@@ -158,10 +158,25 @@ test('F4, by doubt alone: the answer that takes the private consent back did not
 
 // -- A set that may no longer be narrowed --------------------------------------------------------------
 
+// Here the server's refusal brings the newer choice. N1, below it, holds the same by the app's own look, at each moment of its reading.
 test('on the page of a set that may no longer be narrowed, nothing is touched and the save still puts it at everyone; it counts as touched, so a newer choice is named first, and the next press puts that one at everyone', async () => {
   for (const newer of [null, 'non-binary']) {
     const world = await atHome(), { member, account, glow } = world; showMe(account, 'gender', 'man'); glow.catalog.gender.narrowable = false; glow.catalog.policy_version = 'catalog-2'; await member.read('catalog', 'preferences'); await opens(world, 'see_gender'); assert.deepEqual([member.getSeen().way.typed, own.onlyEveryone(member.getSeen(), 'gender')], [{}, true]);
     if (newer) { showMe(account, 'gender', newer); const start = names(world).length; await button(member, own.pressSet); assert.deepEqual([page(member), text(member), account.sets.gender, names(world).slice(start)], ['see_gender', `${OWN.changed} ${holdsNow(`Label of ${newer}`)}`, [newer], ['preferences']]); }
     const start = names(world).length; await button(member, own.pressSet); assert.deepEqual([page(member), text(member), account.sets.gender, names(world).slice(start)], ['own', null, [ALL], ['preferences']], `${newer}`);
   }
+});
+test('N1: "Everyone" stood there because the field may not be narrowed, and by the time that the save goes out it may be again: a choice that Glow holds is named first, by the app\'s own look too, and it stays', async () => {
+  const LOOKED = new Set<boolean>();
+  for (const distance of DISTANCES) for (const view of ['see_gender', 'see_relationship_status'] as const) for (const typed of [false, true]) {
+    const name = view === 'see_gender' ? 'gender' : 'relationship_status', [first, newer] = name === 'gender' ? ['man', 'non-binary'] : ['single', 'separated-or-divorcing'], world = await atHome(), { member, account, glow } = world, may = (narrowable: boolean) => { glow.catalog[name].narrowable = narrowable; glow.catalog.policy_version += '1'; };
+    showMe(account, name, first!); await member.refresh(); await opens(world, view); if (typed) at.edit(member, { accepts: [newer!] }); may(false); await member.read('catalog', 'preferences'); assert.deepEqual([own.onlyEveryone(member.getSeen(), name), own.chosenSet(member.getSeen(), name)], [true, [ALL]]); const start = names(world).length, applied = account.applied.length; let stood = false;
+    await meets(world, distance, () => { may(true); showMe(account, name, newer!); }, one => { stood = member.getSeen().held.catalog![name].narrowable; return button(one, own.pressSet); });
+    // Read before the button was pressed, it stands on the page as it is held: nothing is asked for, or just that.
+    if (stood) { assert.deepEqual([page(member), text(member), account.sets[name]], ['own', null, [newer]], `${distance}, ${view}, ${typed}`); continue; }
+    assert.deepEqual([page(member), text(member), account.sets[name], account.applied.length], [view, `${OWN.changed} ${holdsNow(`Label of ${newer}`)}`, [newer], applied], `${distance}, ${view}, ${typed}`); LOOKED.add(names(world).length === start);
+    // From here the page stands on that choice.
+    assert.deepEqual(own.chosenSet(member.getSeen(), name), [newer]); await button(member, own.pressSet); assert.deepEqual([page(member), text(member), account.sets[name]], ['own', null, [newer]], `${distance}, ${view}, ${typed}`);
+  }
+  assert.deepEqual([...LOOKED].sort(), [false, true], 'by the server\'s refusal, and by the app\'s own look');
 });
