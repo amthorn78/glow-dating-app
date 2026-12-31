@@ -26,7 +26,7 @@ export const none: Said | null = null;
 export type Named = Said & Readonly<{ names?: Points; beside?: boolean }>;
 /** The kind of command that saves each of these. */
 const savedBy = (point: string): Slot => point === 'name' || point === 'summary' ? 'profile' : point.startsWith('age ') || point === 'distance' ? 'filters' : /^(words|shown) /.test(point) ? point.slice(6) as Field : point === 'sensitive' ? 'sensitive_consent' : point.startsWith('set ') ? 'preferences' : point as Slot;
-/** What each page saves, by the kinds of its commands. A lost one is over once the page has led on with all of it held as asked (D5). */
+/** What each page saves, by the kinds of its commands. A lost one is over once the page has led on with all of it held as asked (D5); so is that of a consent ticked alone on the private page, held or not, where that page has lost its reason. */
 const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
   date: ['adult_check'], consent: ['consent'], looking_for: ['looking_for'], about_you: ['profile', 'looking_for', 'gender'], private_questions: ['sensitive_consent', ...PRIVATE_FIELDS], whom_to_meet: ['filters', 'preferences'], birth: ['birth_input', 'adult_check'], area: ['area'], photo: [],
 };
@@ -518,7 +518,7 @@ async function newerBirth(member: Member, of: object, words: string = OWN.change
 }
 /**
  * Where the form is closed by the end of any press here, what Glow holds takes the place of each error but five, also of one that asks for nothing (D10): that what comes next could not be loaded, where nothing was to be saved; a refusal of this very press for the limit, whose line comes first; what is in doubt; what Glow could not be asked; and where nothing can be named. A line that is no error stays, such as that all is saved.
- * The line stands until the person acts, and the form can open again before that; the text under the date says each time what can still be changed. So it is whatever came of a save, which
+ * The line stands until the person acts, or the app has read otherwise (`follow`), and the form can open again before that; the text under the date says each time what can still be changed. So it is whatever came of a save, which
  * Glow can have taken before the other phone replaced it. Only where Glow has refused this very press for the limit does it say that that did not save. It is news and no error, and keeps its page all the same (D17, 1).
  * What is still in doubt is not told. Where the date or the details could not be read, on an open form too, or nothing can be named, the line says that Glow could not check them, which is true in both states (BA-8).
  */

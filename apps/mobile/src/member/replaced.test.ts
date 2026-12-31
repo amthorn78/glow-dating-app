@@ -68,6 +68,10 @@ for (const [name, { begin, asks, holds: held, next, lost }] of Object.entries(WA
     const world = await begin(), { member, meddle } = world; at.tickPrivate(member); at.edit(member, { orientation: [asks] }); meddle.on = (method, path) => { if (method === 'GET' || path !== 'profile/fields') return undefined; friends(world); return 'never'; };
     assert.deepEqual(await then(world), [lost, `${UNKNOWN} ${OWN.saved_already(OWN.parts.sensitive_consent)}`, ['sensitive_consent', 'orientation']]);
   });
+  test(`C7, ${name}: the answer to the private consent was lost, and nothing could be read after it; at the next press what they are looking for is read, and that consent is not: the line says that Glow cannot tell yet`, async () => {
+    const world = await begin(), { member, meddle } = world; await press(world, { orientation: [asks] }, 'lost', 1); assert.equal(member.doubts('sensitive'), true); friends(world); meddle.on = (method, path) => method === 'GET' && path === 'consent/sensitive' ? 'never' : undefined;
+    assert.deepEqual([await then(world), member.doubts('fields'), member.doubts('sensitive')], [[next, UNKNOWN, []], false, true]);
+  });
 
   // -- What is held as it was asked for, and what was not asked for ------------------------------------
   for (const [what, change] of [['the other private answer', ({ account }: On) => field(account, 'relationship_status', { value_ids: ['separated-or-divorcing'] })], ['a switch', ({ account }: On) => field(account, 'orientation', { shown: true })], ['the consent\'s text', (world: On) => newText(world, 'sensitive_profile', 3)]] as const) for (const how of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) test(`C6, row 2, ${name}, ${how}: the answer was saved, its reply and the readings after it were lost, and another phone has changed ${what} too: no line`, async () => {

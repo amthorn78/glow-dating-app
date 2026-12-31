@@ -62,8 +62,7 @@ export type Said = Readonly<{
   on?: View;
   /** What it says still stands: it is over once Glow has said something else of that. */
   still?: Readonly<{ of: Fact; was: string }>;
-  /** What Glow held, as it was said, of what its page goes by: once the app has read something else of any of that, it is over (`follow`; D5). */
-  was?: Readonly<Record<string, string>>;
+  /** What Glow held then of what its page goes by: once the app has read something else of that, it is over (D5). */ was?: Readonly<Record<string, string>>;
 }>;
 export type Fact = 'who' | 'consent' | 'sensitive' | 'photos';
 /** What is known of it now, so that a line that says that it still stands can be told from an old one. */
@@ -307,12 +306,10 @@ export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean =
 /** The answers that a page of sign-up saves and that show only by their switch. The page says of each whether it does (D12). */
 export const SWITCHES: Partial<Record<StepView, readonly Exclude<Field, 'looking_for'>[]>> = { about_you: ['gender'], private_questions: PRIVATE_FIELDS };
 
-/** What a page goes by beside that, and beside what it saves: the consent that it asks for or that stands in its way, the birth date, and the photos. */
-const GOES_BY: Partial<Record<View, readonly string[]>> = { date: ['date'], consent: ['consent'], private_questions: ['sensitive'], whom_to_meet: ['sensitive'], birth: ['date', 'date of the details'], change_date: ['date'], photo: ['photos'], photos: ['photos'],
-  profile: ['sensitive'], field_orientation: ['sensitive'], field_relationship_status: ['sensitive'], see_gender: ['sensitive'], see_orientation: ['sensitive'], see_looking_for: ['sensitive'], see_relationship_status: ['sensitive'] };
+/** What a page goes by beside that, and beside what it saves: the consent that it asks for or that stands in its way, the birth date, and the photos; and by what they look for, since a set that is just that stands in no save's way (`inTheWay`). */
+const GOES_BY: Partial<Record<View, readonly string[]>> = { date: ['date'], consent: ['consent'], private_questions: ['sensitive'], whom_to_meet: ['sensitive', 'looking_for'], birth: ['date', 'date of the details'], change_date: ['date'], photo: ['photos'], photos: ['photos'], profile: ['sensitive'], field_orientation: ['sensitive'], field_relationship_status: ['sensitive'], see_gender: ['sensitive', 'looking_for'], see_orientation: ['sensitive', 'looking_for'], see_looking_for: ['sensitive'], see_relationship_status: ['sensitive', 'looking_for'] };
 /** All that Glow holds of what a page can go by, each as one text. What is not read is not here. A photo that has arrived and is then approved is no news. */
-const glowHolds = (seen: Pick<Seen, 'held' | 'way'>): Readonly<Record<string, string>> => { const { age, birth, photos } = seen.held; return { ...Object.fromEntries(pointsOf(seen)), ...(age && { date: text(age.birth_date) }), ...(birth !== undefined && { 'date of the details': text(birth?.input.birth_date) }),
-  ...(photos && { photos: text(photos.items.filter(({ state }) => state !== 'removed' && state !== 'removal_pending').map(({ asset_id, state }) => `${asset_id} ${state === 'upload_pending' || state === 'rejected' ? state : 'arrived'}`).sort()) }) }; };
+const glowHolds = (seen: Pick<Seen, 'held' | 'way'>): Readonly<Record<string, string>> => { const { age, birth, photos } = seen.held; return { ...Object.fromEntries(pointsOf(seen)), ...(age && { date: text(age.birth_date) }), ...(birth !== undefined && { 'date of the details': text(birth?.input.birth_date) }), ...(photos && { photos: text(photos.items.filter(({ state }) => state !== 'removed' && state !== 'removal_pending').map(({ asset_id, state }) => `${asset_id} ${state === 'upload_pending' || state === 'rejected' ? state : 'arrived'}`).sort()) }) }; };
 /** The same of one page. */
 export const goesBy = (view: View, seen: Pick<Seen, 'held' | 'way'>): Readonly<Record<string, string>> => { const names: readonly string[] = [...POINTS[view] ?? [], ...(SWITCHES[view as StepView] ?? []).map(field => `shown ${field}`), ...GOES_BY[view] ?? []]; return Object.fromEntries(Object.entries(glowHolds(seen)).filter(([name]) => names.includes(name))); };
 

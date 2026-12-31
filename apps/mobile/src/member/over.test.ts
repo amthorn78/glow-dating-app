@@ -107,6 +107,8 @@ for (const view of ['whom_to_meet', ...FIELDS.map(name => `see_${name}` as const
   ROWS.push({ line: `${name} is in the way, ${why}`, view, press: view === 'whom_to_meet' ? at.pressWhomToMeet : own.pressSet, says: OWN.in_the_way(name, why, about), then: why === 'consent' ? world => decides(world, 'sensitive', 'accepted') : ({ account }) => showMe(account, name, ALL), next: [view === 'whom_to_meet' ? 'birth' : 'own', null],
     begins: async () => { const world = view === 'whom_to_meet' ? await again(view, true) : await home(view); blocks(world, name, why); await front(world); at.edit(world.member, view === 'whom_to_meet' ? { genders: [mine] } : { accepts: [mine] }); return world; } });
 }
+// A set by what people look for that is just their own answers stands in no save's way (SV2-S, D4): so it is over too once they look for just that.
+for (const view of ['whom_to_meet', 'see_gender', 'see_orientation', 'see_relationship_status'] as const) { const row = ROWS.find(each => each.view === view && each.line === 'looking_for is in the way, not_narrowable')!; ROWS.push({ ...row, line: `${row.line}, and their own answer comes to be the same`, then: ({ account }) => field(account, 'looking_for', { value_ids: ['casual'] }) }); }
 // An answer that Glow no longer offers.
 for (const [view, value, other] of [['about_you', 'woman', 'man'], ['field_gender', 'woman', 'man'], ['field_orientation', 'queer', 'straight'], ['field_relationship_status', 'single', 'separated-or-divorcing'], ['field_looking_for', 'casual', 'long-term']] as const) {
   const name = view === 'about_you' ? 'gender' : view.slice(6) as Field, looks = view === 'field_looking_for', values = (one: string) => looks ? [ROMANCE, one] : [one];
