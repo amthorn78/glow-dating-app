@@ -870,7 +870,7 @@ App Manager 20 read Dev Manager 11's report (`83c41a7`, a read of `b5f9bd7`) who
 | Condition | What it settles | Disposition | Where applied |
 |---|---|---|---|
 | CK1 | C4 holds | Noted | AC2-C's record |
-| CK2 | The sheet says what was read, and nothing of the two answers; not the manager's form A | **Accepted.** The manager built it, and met in its own sweep what form A leaves (AM20-14) | C5's prompt; AC2-C's record |
+| CK2 | The sheet says what was read, and nothing of the two answers; not the manager's form A | **Accepted.** The manager built it, and met in its own sweep what form A leaves (AM20-14). Nathan had approved "Nothing was removed." for this sheet (26 December 2026). Asked whether "Your consent still stands." may take its place, he answered on 31 December 2026: *"New line is fine"* | C5's prompt; AC2-C's record |
 | CK3 | D13's words | **Applied as given** | The brief, D13; C5's prompt |
 | CK4 | C5's prompt, with fourteen pairs, and one press more that is carried | **Accepted,** and the words applied as given. The manager's own trial agrees, down to the eleven tests | C5's prompt; the carried-items file |
 | CK5 | The way to the merge | **Accepted** | "Deferred conditions"; PR81's checklist |
