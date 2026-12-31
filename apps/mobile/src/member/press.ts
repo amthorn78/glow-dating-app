@@ -348,8 +348,8 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
     const seen = member.getSeen(), { held: now } = seen, told = !['unknown', 'unavailable', 'fault'].includes(outcome?.kind ?? '') && !member.doubts('fields', 'sensitive');
     return now.fields && now.catalog && !answersFor(seen).includes(ROMANCE) ? named(member, 'looking_for', news(`${told ? WORDS.last_not_saved : WORDS.last_unknown} ${WORDS.looking_now(holdsFor(now, ['looking_for']).join(', '))}${savedAlready(saved)}`)) : none;
   };
-  // With nothing that would have gone out there is nothing to say.
-  const wanted = left('private_questions', before);
+  // With nothing that would have gone out, by what is held after that reading, there is nothing to say: an answer that is held as it was asked for is saved, however that came to light (D5).
+  const wanted = left('private_questions', member.getSeen());
   const instead = said || wanted ? gone([]) ?? said : none;
   if (instead) return instead;
   if (PRIVATE_FIELDS.map(field => dropGone(member, of, field)).includes(true)) return wrong(OWN.gone);
