@@ -1148,8 +1148,8 @@ App Manager 20 read C7's difference, `e0f392b7` to `088b4c3d`, whole: twelve fil
 | The session's count of its tests | 271 of 317 fail on `e0f392b7`. Two more fail there only because the function that they call is new, and pass with the old condition in its place |
 | Eighteen reversals of the manager's, by the four test files that C7 added to | Each fails: 237 the short line left out, 55 every line over, 16 without `unsaid`, 91 at the field, 9 "Saved already: …" left out, 2 and 4 what they look for, at step 4 and on the pages of the sets, 3 and 3 Part 2, 1 Part 3, 2 and 3 Part 4 |
 | Every order that the manager had for F1, F2, M1 to M3, N2, the table and DM-151's points, by the pages' own buttons | As on the manager's own trial form in each, and better in one: "Saved already: …" stays there |
-| **Each line that stands, held after every event,** in random orders on each page that saves | 29,648 orders (28,694 different), 29,735 presses: none untrue but one false alarm of the sweep's own. The same sweep finds 330 in 48,694 on `e0f392b7` |
-| **Each page that saves,** with a change of another phone and a reading at each distance around the press | 19,800 presses; 8,316 after a lost answer; 19,008 after one with the reading after it lost too: nothing but that false alarm |
+| **Each line that stands, held after every event,** in random orders on each page that saves | 29,648 orders (28,694 different), 29,735 presses: one line untrue. *Corrected on 31 December 2026: this row first called it a false alarm of the sweep's own. It is the review's M1 (AM20-24).* The same sweep finds 330 in 48,694 on `e0f392b7` |
+| **Each page that saves,** with a change of another phone and a reading at each distance around the press | 19,800 presses; 8,316 after a lost answer; 19,008 after one with the reading after it lost too: nothing but the known false alarm of this other sweep, whose second phone does nothing there before a consent exists |
 | The private page, and the two consents' sheets, in random orders | 17,104 orders with 21,956 presses, and 12,420 with 18,460: no line wrong |
 | Walks on new seeds, and the five of the prompt | 21,050, 403,209 presses. The five are quiet. Four rang, with the same trail on `6402ee27` and on `e0f392b7`: `again` at 2831000486, 2832000709 and 2832001667, and `over` at 2837002141, all with a second phone. The last is a false alarm: the page had just named the newer answer |
 
@@ -1158,3 +1158,26 @@ App Manager 20 read C7's difference, `e0f392b7` to `088b4c3d`, whole: twelve fil
 **Not tried by the manager:** the lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
 
 **The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [the delta review of C7](../../ephemeral/2026-12-31-ac2-c-c7-review-prompt.md), by somebody who built none of C1 to C7; then the merge, on CG11's terms.
+
+## Delta review of C7 (31 December 2026)
+
+One new session of Nathan's read `e0f392b7` to `088b4c3d`, by its prompt, `docs/ephemeral/2026-12-31-ac2-c-c7-review-prompt.md`, revision 1, at `00488daa063f1f810e7c3b8ff47b51137e33a273`. **Its verdict: approve with nits, and nothing to fix before the merge.** F1, F2, each row of the table and the three cases of CM2 stand on `e0f392b7`, and are over on the code head.
+
+**What it ran:** the start gate and the classification as expected; 2,409 unit tests, types, lint, `check:expo`; the rendered suite, 116 of 116, with another browser than the pinned one; the new tests on the older code, 271 failing, and two more for want of their function; 115 orders of its own, 110 of them untrue on `e0f392b7` and none now; 36 reversals, and each of the 32 lines that stay left out by itself; 10,400 walks, 203,536 presses, in which `again` rang once (4233000072, a second phone), as on `e0f392b7`. Its sweep over standing lines: 272,000 orders, 390,678 presses. Three more, each of which rings on the older code first: who sees an answer, 30,000 orders, none wrong, where `e0f392b7` sent an answer as shown under the word "hidden" 20 times; both consents, 20,000, none given by a tick made for something else, where `e0f392b7` gave five; step 4, 16,000, always said, and once. In a browser: the short line stands above the button on four pages, and marks no field. Runs 52996921135 and 53003863449 each a first attempt, fourteen of fourteen. Not tried: the journey, a phone, a screen reader.
+
+**The manager's two questions.** Decision 1 holds, and is needed: without it 14 lines stood untrue in 4,000 orders, with it none in 14,000. What the rule does not reach is M1, N4, what D5 calls no news, and two lines of readings that failed.
+
+| Finding, each a nit that the review would carry | What the manager met, by the pages' own buttons |
+|---|---|
+| **M1. One way is left in which a consent's line stays untrue.** Glow has a new text of a consent, and another phone agrees to it. The app reads that consent, and its reading of the text fails. The person presses, and the page says that the consent is not given, or that its text has changed. Then the text is read, and the line stays. The rule goes by the consent's state and version, and not by whether that is the present text (`glowHolds` in `way.ts`) | **So,** at step 4, on the private consent's page and on the page of a set. Also on the onboarding consent's own page, which the review does not name; and at the private questions, where the line is out of sight with its box and the short one is missing. The first and the last are on `main` too. The next press leads on, and nothing is sent |
+| M2. "Glow could not finish that just now. … then try again." stays at step 5 after another phone has used the last correction and the form is closed. D5 has it so | **So,** on `main` too |
+| N1. A test's name in `over.test.ts` speaks of "This page could not load.", which the test does not try | **So.** No test fails without that exception |
+| N2. Two reversals fail no test: a thing that can no longer be read ends a line; and the screen has step 4's old condition | The first: so. The second by the review's word |
+| N3. Where the older line stood at a field, the focus falls to the page's body as it goes | By the review's word; no browser was opened |
+| N4. "You can change this again from …" stays after a later day was read. Only a changed limit on the stand-in brings it | By the review's word |
+
+**M1 is what the manager's sweep had rung on,** and the manager had called it a false alarm without reading that trail to its end (AM20-24). The correction stands in the section above.
+
+**How rare it is.** In random orders of three to eight events about nothing but a consent, its text, its state and their readings, on five pages, the line stood untrue 14 times in 11,773 orders on the code head, and 69 times in 1,277 on `e0f392b7`. In the review's sweep over everything it came once.
+
+**It is not merged on that yet.** The end rule of DM-150 (CL5) sends back a line that says something false of what Glow holds, and DM-151 carries one that Glow makes untrue by its own lists. M1 is both. So [DM-152](../../ephemeral/2026-12-31-dm-152-ac2-c-c7-review.md) asks which holds, before the merge.

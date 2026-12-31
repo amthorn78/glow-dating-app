@@ -444,8 +444,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-21 | 31 Dec 2026 | completeness | DM-151 and C7's prompt said that the manager had gone through every line that a press can leave, and gave a table of 44. Five more stand untrue at steps 5 and 6, and six kinds stood in neither of the prompt's lists. One of the 44 was called a line on no screen that outlasts the rule; the manager's trial had pressed before the page had read. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM5), and the manager |
 | AM20-22 | 31 Dec 2026 | completeness | The manager's rule for lines that no longer hold, as proposed in DM-151, also took away what a person still needs: that a change did not save, at step 5; what is wrong with a name that is too long; and it left a right field marked as wrong. The trial looked for what stands untrue, and not for what the rule takes away. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM2 to CM4) |
 | AM20-23 | 31 Dec 2026 | completeness | C7's prompt listed what a page is held by, and left out what the person is looking for, at step 4 and on three pages of whom they see. A set by what people look for that is just their own answers stands in no save's way, so the line that says it does stayed untrue once their own answer came to be the same. The manager's trial form and its sweep had the same gap. Breaks PF02-R54 | AC2-C C7's session |
+| AM20-24 | 31 Dec 2026 | accuracy | AC2-C's record, and the message to Nathan with it, said that the sweep over standing lines had found nothing on C7's head but a false alarm of its own. It was a fault: "Your consent is not given yet." still stood once the app had read that the consent is given. The alarm had come on the manager's trial form before, for the moment of the press alone. The manager set it aside there, and C7's prompt gave "none" for that sweep and did not name it. Breaks PF02-R54 | The delta review of C7 (M1), and the manager on reading that trail again |
 
 ## App Manager 20
+
+### AM20-24 — A real fault called a false alarm (accuracy)
+
+- **What happened:** the manager's sweep rang once on C7's head, on "Your consent is not given yet." at the private questions. The manager had met that alarm once on its trial form, in 38,655 orders, on a trail that ends with the press: the app had the consent and not yet its new text, so the line was right by what the app had read. The manager set it aside, and C7's prompt gave "none" with no word of it. On C7's head the trail goes on. The app comes back, reads the text too, and the line still stands. The sweep said so in a second entry beside the first, and the manager took both for the known one.
+- **Caught by:** the delta review of C7 (M1), whose own sweep met it on another page and traced it to its cause. The manager then ran the order on its three copies.
+- **Effect:** AC2-C's record and a message to Nathan called the sweep clean. Nothing was merged on it.
+- **Correction:** the row in "Manager verification of C7" is corrected and marked. The fault goes to the Dev Manager (DM-152).
+- **Prevention:** PF02-R54 as it stands: a claim about what a sweep found is made from the whole trail. An alarm that is set aside as known names its cause, and is held against that cause each time that it comes, up to the trail's last event.
 
 ### AM20-23 — What a line goes by, taken from its page and not from its rule (completeness)
 
