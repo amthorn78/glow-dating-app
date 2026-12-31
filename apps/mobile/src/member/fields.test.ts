@@ -146,10 +146,10 @@ test('under a new text it is the one that was given that is taken back, by its o
   const world = await home(), { member, account, glow } = world; await opens(world, 'field_orientation'); glow.catalog.consents.sensitive_profile = { policy_version: 'consent.sensitive_profile.v2', text: 'New.' }; await member.read('catalog'); at.openSheet(member, 'withdraw_private'); await own.pressWithdrawPrivate(member);
   assert.deepEqual([member.getSeen().held.catalog!.consents.sensitive_profile.policy_version, last(world).policy_version, account.sensitive!.state, page(member)], ['consent.sensitive_profile.v2', PRIVATE, 'withdrawn', 'profile']);
 });
-test('its version is the held one\'s, also under a new text and where the lists cannot be read; refused, nothing was removed, where that was read; after an answer that does not tell the sheet stays, and the same command goes again', async () => {
+test('its version is the held one\'s, also under a new text and where the lists cannot be read; refused, the consent still stands, where that was read; after an answer that does not tell the sheet stays, and the same command goes again', async () => {
   const world = await home(), { member, glow } = world; await opens(world, 'field_orientation'); glow.catalog.consents.sensitive_profile = { policy_version: 'consent.sensitive_profile.v2', text: 'New.' }; await member.read('catalog'); at.openSheet(member, 'withdraw_private');
-  world.server.upset('consent/sensitive', ANSWERS.error(409, 'state_conflict')); await own.pressWithdrawPrivate(member); assert.deepEqual([page(member), member.getSeen().way.sheet, text(member)], ['field_orientation', 'withdraw_private', WORDS.nothing_removed]);
-  world.meddle.on = method => method === 'GET' ? 'never' : ANSWERS.error(409, 'state_conflict'); await own.pressWithdrawPrivate(member); assert.equal(text(member), OWN.unread); world.answers();
+  world.server.upset('consent/sensitive', ANSWERS.error(409, 'state_conflict')); await own.pressWithdrawPrivate(member); assert.deepEqual([page(member), member.getSeen().way.sheet, text(member)], ['field_orientation', 'withdraw_private', WORDS.consent_stands]);
+  world.meddle.on = method => method === 'GET' ? 'never' : ANSWERS.error(409, 'state_conflict'); await own.pressWithdrawPrivate(member); assert.equal(text(member), WORDS.saved_unknown); world.answers();
   world.lose('consent/sensitive'); await own.pressWithdrawPrivate(member); assert.deepEqual([member.getSeen().way.sheet, text(member)], ['withdraw_private', WORDS.saved_unknown]); world.answers(); await own.pressWithdrawPrivate(member);
   assert.deepEqual([page(member), text(member), world.sent().at(-1) === world.sent().at(-2), last(world).policy_version], ['profile', WORDS.private_gone, true, PRIVATE]);
 });

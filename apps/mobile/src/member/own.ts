@@ -172,7 +172,7 @@ export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>, /** The las
 }
 export const pressWithdrawPrivate = (member: Member) => press(member, async ({ way: { of, ticks } }, { save }) => {
   member.note(of, { sheet: 'withdraw_private', ticks: { ...ticks, agreed_private: undefined } as Way['ticks'] & object });
-  if (!member.getSeen().held.sensitive && await ask(member, of, () => member.read('sensitive')) !== 'read') return wrong(OWN.unread);
+  if (!member.getSeen().held.sensitive && await ask(member, of, () => member.read('sensitive')) !== 'read') return wrong(WORDS.saved_unknown);
   const { sensitive } = member.getSeen().held, done = (): Named => { member.over(of, 'sensitive_consent'); closes(member, of); member.note(of, { ...onlyOpen(member.getSeen().way, ['profile']), then: undefined }); return { kind: 'success', text: WORDS.private_gone, on: 'profile' }; };
   if (sensitive?.state !== 'accepted') return done();
   // Only the consent's own point counts under its sheet: one that was given to a newer text elsewhere was not shown, and is named first, also in the save's own turn (D5; D17, 4).
@@ -181,10 +181,10 @@ export const pressWithdrawPrivate = (member: Member) => press(member, async ({ w
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved') return done();
   if (nothingRead(outcome)) await ask(member, of, () => member.read('sensitive'));
-  // While that is in doubt the sheet stays as it is, and the same command goes again.
+  // While that is in doubt the sheet stays as it is, and the same command goes again. No line here says what became of the two answers: an earlier press can have removed them (D13).
   if (member.doubts('sensitive')) return wrong(WORDS.saved_unknown);
-  const now = member.getSeen().held.sensitive; if (member.failed('sensitive') || now === undefined) return wrong(OWN.unread);
-  return now.state === 'withdrawn' ? done() : newer() ? tell() : stillSo(member, 'sensitive', wrong(WORDS.nothing_removed));
+  const now = member.getSeen().held.sensitive; if (member.failed('sensitive') || now === undefined) return wrong(WORDS.saved_unknown);
+  return now.state === 'withdrawn' ? done() : newer() ? tell() : stillSo(member, 'sensitive', wrong(WORDS.consent_stands));
 });
 
 // -- The page that offers the rest (the interface standard, 4.7) ------------------------------------
