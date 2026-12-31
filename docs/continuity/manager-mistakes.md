@@ -440,8 +440,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-17 | 31 Dec 2026 | completeness | C5's Part 2 took a form that the manager had tried in sign-up alone, with the private page open in its usual way, and with nothing else changed on the other phone. From the page that comes once, an answer that never arrived now goes with no word, where it was named before; and the untrue line stays where the other private answer has changed too. Breaks PF02-R54 | The manager, in C5's verification, before the review |
 | AM20-18 | 31 Dec 2026 | completeness | DM-150 said that none of 30 fixed orders is wrong on the manager's copy. In two of them its own output had the line on `not_read`, "That did not load.", which shows no line. The manager saw the page's name, took it for a rare corner, and neither read that screen nor said so. Breaks PF02-R54 | Dev Manager 11 (DM-150, CL3) |
 | AM20-19 | 31 Dec 2026 | completeness | The manager's sweep of the private page rang at an answer that stood typed just as the app held it, and that another phone had changed. The manager judged that no fault, had the sweep leave it out, and said so in neither C6's prompt nor AC2-C's record, which gave "none" in 75,867 presses. By the rule in the prompt it counts. Breaks PF02-R54 | AC2-C C6's session, by a sweep of its own |
+| AM20-20 | 31 Dec 2026 | completeness | The manager's sweeps of C3 to C6 held each line as its press ended, and never what stood there after the app had read something later. AC2-C's record said "no line untrue" with no such limit. 44 lines can stand untrue. Breaks PF02-R54 | The review of C3 to C6 (F1, F2) |
 
 ## App Manager 20
+
+### AM20-20 — Lines held as the press ends, and never afterwards (completeness)
+
+- **What happened:** the manager's sweeps over AC2-C's corrections compared what a page says with what the app holds at the end of each press. A line stands until the person acts, and the app reads more meanwhile. No sweep looked at the line then. The verifications of C3 to C6 said "no line untrue", and none named that limit.
+- **Caught by:** the exact-head review of C3 to C6, whose own sweep held each line that stands after every event. It found two (F1, F2). The manager then went through all of them, and met 44.
+- **Effect:** one correction more, C7, and one review more. C3's prompt, which the manager wrote, gave the switch's sentence no end, so F1 came with it. Nobody was affected, since nothing is served.
+- **Correction:** the manager has a sweep now that holds each line after every event. It finds 242 untrue ones in 41,385 random orders on `e0f392b7`, and none on its trial of the new rule. AC2-C's record names what the earlier results do not show.
+- **Prevention:** PF02-R54 asks for it already for a line that a correction brings ("the later ones too until the person acts"). It gains a sentence for the sweep itself.
 
 ### AM20-19 — An exception written into the check, and not into the report (completeness)
 

@@ -1044,3 +1044,27 @@ App Manager 20 read C6's difference, `3b565a00` to `e0f392b7`, whole: two files,
 **Not tried by the manager:** the lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
 
 **The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [one full exact-head review of C3 to C6 together](../../ephemeral/2026-12-31-ac2-c-last-review-prompt.md), by somebody who built none of C1 to C6; then the merge, on CG11's terms.
+
+## Exact-head review of C3 to C6 (31 December 2026)
+
+One new session of Nathan's read `6402ee27` to `e0f392b7`, by its prompt, `docs/ephemeral/2026-12-31-ac2-c-last-review-prompt.md`, revision 1, at `a35a7c60fb9ddb024a5fcebbdb785e9af7e65811`. **Its verdict: changes requested, for one small correction.** Nothing blocks. C3 to C6 each close what they were for: R1 to R4, P1, N1, W1, CJ2 both ways, CJ3, CK2's rows and a refusal whose reading fails, and DM-150's rows 1 to 4, each met on the older code first. No page's own statement of who sees an answer is broken in any of its sweeps. Two lines are to be mended (F1, F2).
+
+**What it ran:** the start gate and the classification as expected; 2,092 unit tests, types, lint, the scan's five, `check:expo`, both exports and the bundles' three; the journey on a throwaway PostgreSQL, 33 of 33 and 21 of 21, scans clean; the rendered suite, 116 of 116, with another browser than the pinned one; two real sessions of one member; the new tests on the older code; 24 reversals, each of which fails a test; 17 probes of its own; 6,600 walks, 122,992 presses, in which `again` rang once, as on `6402ee27`. Its sweeps: every page that saves, 20,384 cases and 47,534 presses, nothing shown against the page and nothing written over, where `6402ee27` has R1 828 times; the private page's place, 15,852 presses; both consents' sheets, 6,191; pause and resume, 4,659; none wrong. Runs 52836297067, 52852610935, 52869171098, 52952415223 and 52957659852 each a first attempt, fourteen of fourteen. Not tried: a phone, a screen reader, the pinned browser. `glow-docs` was not attached to it.
+
+**The manager met each finding on a copy of the code head, by the pages' own buttons.**
+
+| Finding | What it is | What the manager met |
+|---|---|---|
+| **F1, should fix** | "Sexual orientation now shows / no longer shows on your profile.", which C3 brought to step 3 and to the private questions, stays once another phone has turned the switch back and the app has read it. The row beside it says otherwise, and the next press sends the answer | **So,** on both pages. On a field's page the same is said by "Glow holds this now: …, shown on your profile" |
+| **F2, should fix** | "Your consent is taken back. Glow removed your two private answers." stays on the profile's page after that consent was given again elsewhere. Older than C3, and not on `main` | **So** |
+| M1, on `main`, carry | "Try again" beside "Glow could not bring this page up to date." goes past an answer that no press has sent, without a word, where another phone has done that step | **So,** at the private questions and at step 6, on `main` too |
+| M2, on `main`, carry | "Glow holds this now: …" stays after a later reading shows another value | **So,** at steps 3 to 6 on `main`, and on eight of AC2-C's own pages. It goes into C7 |
+| M3, on `main`, carry | "Try again" can send the second of two pictures chosen here in place of the first, whose request took effect and whose answer was lost. Nothing is lost at Glow | **So,** on `main` too. It is carried; what a comment and the README say of it goes into C7 |
+
+**Nits:** N1, "two private answers" is said also where there was one, or none; N2, "You are looking for this now: …" can go stale; N3, the comments on `over` and `SAVES`, and the README, leave out that a consent ticked alone is over without being held; N4, no test notices if the doubt is left out of `replaced`; N5, the walks do not hold a line's own words against the switch. N2 to N4 go into C7, N1 and N5 are carried.
+
+**There is more of it than the review found.** The manager went through every line that a press can leave, and changed on another phone what it says. **38 more stand** after the app has read the change, on 19 pages: a choice "in the way" that has ended, "Glow no longer offers the answer you gave.", "No gender is chosen yet." beside a gender, "Your consent is not given yet." beside "You have agreed to this.", "It is … now." of a birth date that has changed again, "No photo is added yet." beside one. 17 of them are on `main` too, and six of the 38 no screen shows, since the line goes with its box. The next press goes by what Glow holds, and not by the line, so no answer is lost by one, and none goes out that the page's row and switch say otherwise of.
+
+**What the sections above say, and does not hold:** C3's "Nothing goes out that the page had said otherwise of" (F1), and with it the README's "nothing shows that the page called hidden". And of the manager's own verifications of C3 to C6: each "no line untrue" holds for the moment at which a press ends, and for no later one. No sweep had held a line that stands against what the app reads afterwards (AM20-20).
+
+**Next:** DM-151, on one rule for all of these lines, and a small C7. Then its verification, a delta re-review by somebody new, and the merge, on CG11's terms.
