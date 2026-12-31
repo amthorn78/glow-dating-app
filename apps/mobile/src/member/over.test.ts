@@ -178,6 +178,10 @@ test('step 5: the line about the closed form gives way too, and the next press l
   const world = await again('birth'), { member, account } = world; account.corrections = 1; await member.refresh(); at.edit(member, { place: 'Portland' }); account.corrections = 0; theirDetails(world, 'Elsewhere'); await member.refresh(); await at.pressBirth(member); assert.deepEqual([page(member), text(member), said(member)!.kind], ['birth', CLOSED, 'information']);
   theirDetails(world, 'Once More'); await front(world); assert.deepEqual([page(member), text(member), said(member)!.kind], ['birth', SHORT, 'information']); await at.pressBirth(member); assert.equal(page(member), 'area');
 });
+test('step 5 goes by the date of the details too: the app reads those alone, and only their date is another one', async () => {
+  const world = await noChart('unavailable'), { member, account } = world; at.edit(member, { place: 'Portland' }); await at.pressBirth(member); account.corrections = 0; theirDetails(world, 'Elsewhere'); await at.saveBirth(member); assert.deepEqual([page(member), text(member)], ['birth', CLOSED]);
+  theirDate(world, '1994-03-04'); theirDetails(world, 'Elsewhere'); await member.read('birth'); assert.deepEqual([page(member), text(member), member.getSeen().held.age!.birth_date], ['birth', SHORT, '1994-03-02']);
+});
 
 // -- What stays ---------------------------------------------------------------------------------------
 
