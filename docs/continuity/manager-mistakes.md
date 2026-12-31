@@ -441,13 +441,31 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-18 | 31 Dec 2026 | completeness | DM-150 said that none of 30 fixed orders is wrong on the manager's copy. In two of them its own output had the line on `not_read`, "That did not load.", which shows no line. The manager saw the page's name, took it for a rare corner, and neither read that screen nor said so. Breaks PF02-R54 | Dev Manager 11 (DM-150, CL3) |
 | AM20-19 | 31 Dec 2026 | completeness | The manager's sweep of the private page rang at an answer that stood typed just as the app held it, and that another phone had changed. The manager judged that no fault, had the sweep leave it out, and said so in neither C6's prompt nor AC2-C's record, which gave "none" in 75,867 presses. By the rule in the prompt it counts. Breaks PF02-R54 | AC2-C C6's session, by a sweep of its own |
 | AM20-20 | 31 Dec 2026 | completeness | The manager's sweeps of C3 to C6 held each line as its press ended, and never what stood there after the app had read something later. AC2-C's record said "no line untrue" with no such limit. 44 lines can stand untrue. Breaks PF02-R54 | The review of C3 to C6 (F1, F2) |
+| AM20-21 | 31 Dec 2026 | completeness | DM-151 and C7's prompt said that the manager had gone through every line that a press can leave, and gave a table of 44. Five more stand untrue at steps 5 and 6, and six kinds stood in neither of the prompt's lists. One of the 44 was called a line on no screen that outlasts the rule; the manager's trial had pressed before the page had read. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM5), and the manager |
+| AM20-22 | 31 Dec 2026 | completeness | The manager's rule for lines that no longer hold, as proposed in DM-151, also took away what a person still needs: that a change did not save, at step 5; what is wrong with a name that is too long; and it left a right field marked as wrong. The trial looked for what stands untrue, and not for what the rule takes away. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM2 to CM4) |
 
 ## App Manager 20
+
+### AM20-22 — A rule tried for what it ends, and not for what it takes away (completeness)
+
+- **What happened:** the manager proposed that every line gives way once the app has read something else of its page. Its trial held each line that stands against what the app had read, and found none untrue. It did not ask of each line that went whether the person still needed it. In three places they do: "That did not save, because you have used your correction." at step 5, where nothing else says it; "That name is too long." and seven like it, which no other phone can mend; and the mark on a field, which stayed where the field was right by then.
+- **Caught by:** Dev Manager 11, who built the rule from the prompt's words and counted the lines that it ended (DM-151, CM2 to CM4).
+- **Effect:** none that stayed: C7's prompt had been given to nobody. Built as it stood, it would have led people past what did not save.
+- **Correction:** DM-151's words are in the brief and in the prompt. The manager's copy has them, and each case was met there.
+- **Prevention:** PF02-R54 as it stands: a correction is also tried against what it displaces. For a rule that ends lines, that is each line that it ends.
+
+### AM20-21 — "Every line", and it was not (completeness)
+
+- **What happened:** the manager read the lists of the app's lines, made a case for each kind that it thought of, and wrote that it had gone through every line that a press can leave. Five stood untrue that it had not met: a missing time, place and choice, "Nothing has changed yet.", and a missing area. Six kinds more were in neither of the prompt's lists. And one case pressed the button before the page had read what it shows, so the manager took a fault of its trial for a limit of the rule.
+- **Caught by:** Dev Manager 11 (DM-151, CM5) for the five. The manager found the rest, by going through each call that leaves a line, once more, against both lists.
+- **Effect:** none that stayed. The rule covered them, and the tests, which are built from the table, would not have.
+- **Correction:** the prompt's table names them. AC2-C's record says that the 44 were not all.
+- **Prevention:** PF02-R54 as it stands: a completeness claim is made of a list that a script or a search gave, with each entry's place beside it. And a case meets a fault by the page's own button, after the page has read what it shows.
 
 ### AM20-20 — Lines held as the press ends, and never afterwards (completeness)
 
 - **What happened:** the manager's sweeps over AC2-C's corrections compared what a page says with what the app holds at the end of each press. A line stands until the person acts, and the app reads more meanwhile. No sweep looked at the line then. The verifications of C3 to C6 said "no line untrue", and none named that limit.
-- **Caught by:** the exact-head review of C3 to C6, whose own sweep held each line that stands after every event. It found two (F1, F2). The manager then went through all of them, and met 44.
+- **Caught by:** the exact-head review of C3 to C6, whose own sweep held each line that stands after every event. It found two (F1, F2). The manager then went through them, and met 44. The Dev Manager met five more (AM20-21).
 - **Effect:** one correction more, C7, and one review more. C3's prompt, which the manager wrote, gave the switch's sentence no end, so F1 came with it. Nobody was affected, since nothing is served.
 - **Correction:** the manager has a sweep now that holds each line after every event. It finds 242 untrue ones in 41,385 random orders on `e0f392b7`, and none on its trial of the new rule. AC2-C's record names what the earlier results do not show.
 - **Prevention:** PF02-R54 asks for it already for a line that a correction brings ("the later ones too until the person acts"). It gains a sentence for the sweep itself.
