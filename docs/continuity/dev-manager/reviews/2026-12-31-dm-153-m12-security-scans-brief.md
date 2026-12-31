@@ -2,8 +2,9 @@
 
 - **From:** Dev Manager 11 (`session_01Q789tzwbSAruwxbcFZZx28`), 31 December 2026, for App Manager 20. Nathan carries it.
 - **Read at:** `6982a69bcb01fa582743cfd95f3c8ff31284214e` of `claude/practical-maxwell-nw906f`; the code is that of `main`, `baa30bb23a054dabf5fa55bb25b666f35a30f6c3`.
+- **Revision 2,** after Nathan's word of the same day (CO2). It takes the place of revision 1 (`ca6ff585`), and has one set of words, with his answer in it.
 - **The brief: yes.** The prompt may be written from it once section 7's words are in, with no further read of mine (CO1).
-- **The search on documents is Nathan's to decide** (CO2). His own words are wider than the policy's. Until he answers, documents stay free of it. I recommend that he allow it.
+- **Documents are searched for secrets too** (CO2). His earlier words were wider than the policy's, so I asked him, and he answered: *"Search documents too"*.
 - **No Semgrep** (CO5). Written as Glow writes a route, the faults that only it caught do not ring. Two more settings of Ruff see all four of them.
 - **The search for secrets does not see a database's address with its password in it** (CO7). Two short rules of ours close that, and more.
 - **The list has two holes** (CO8). An entry can go on covering a text that has changed, and a change can bring its own silence.
@@ -17,7 +18,7 @@
 | Question | Answer |
 |---|---|
 | 1, the brief | **Yes,** with section 7's words (CO1) |
-| 2, documents | **Nathan's** (CO2). I have asked him. Until he answers: no |
+| 2, documents | **Yes, by Nathan's word** (CO2). It was his to decide |
 | 3, an advisory that a change did not bring | **Right by PF01,** with four changes (CO3) |
 | 4, who reads an entry | **The right cut** (CO4). `assert` may be turned off whole: I have read it |
 | 5, Semgrep's rules | **No, and no Semgrep** (CO5) |
@@ -29,18 +30,21 @@
 
 **CO1. It does what PF01 asks, and measures before it chooses.** One list that alone decides, a planted fault for each tool, and the way with a real secret are right. I ran its tools myself, and its numbers hold: the ten locks, the fourteen places, Ruff's 72, the 37 in the workflows. With section 7's words in it, no further read is needed before the prompt. My second read is the one before the merge.
 
-**CO2. Whether documents are searched is Nathan's to decide.** The policy says "neither application CI nor code/security review", and four seconds of search are neither, as you say. But the policy puts his words shorter than they were: *"I do not want any docs paths checked for CI unless they contain scripts, which they should not"* (`docs/planning/claude-setup-optimization.md`, "Documentation exemption"). A search of a documentation push is such a check.
+**CO2. Documents are searched for secrets too, by Nathan's word.** It was his to decide. The policy says "neither application CI nor code/security review", and four seconds of search are neither, as you say. But the policy puts his words shorter than they were: *"I do not want any docs paths checked for CI unless they contain scripts, which they should not"* (`docs/planning/claude-setup-optimization.md`, "Documentation exemption").
 
-- **For it:** the repository is public. A key in a document would be found within a minute, and not within a day. With CO7's rules no document in the whole history of `main` rings. It starts no check of ours and no review.
-- **Against it:** one more thing can turn a documentation push red. And once the repository is private it costs about 276 minutes a month, at December's pace.
-- **Either way** each full-scope run and the daily one search the whole history, documents among it. The search that counts most is the one before the push (CO10): after it, anybody can have read the key.
+**For the register.** On 31 December 2026, in this session, I asked him: "May the search for passwords and keys also run when only documents are pushed?" I had named what speaks for it and against it, and recommended it. He answered by the button of that name: *"Search documents too"*. His earlier direction stands for all the rest: no application check, no static analysis and no review.
+
+- **D2's first row stands as you wrote it,** and on a documentation push the gate expects that search to have passed.
+- **What a ring there costs.** A pushed commit stays in the history, so each later run on that branch is red until the list has an entry, and a change to the list is full scope. Two things keep that rare. With CO7's rules no document in the whole history of `main` rings. And whoever pushes searches first (CO10), while a sentence can still be reworded.
+- **What it costs in minutes:** nothing while the repository is public. Once it is private, about 276 a month at December's pace. The brief's check 7 counts them.
+- **The other homes of his direction need no change.** They say that documentation runs no application CI and gets no review, and that stays true: `docs/README.md`, `docs/ephemeral/README.md`, the workflow's "Classification", and the comment in `scripts/change_scope.py`.
 
 ## 2. Advisories, and who reads an entry
 
 **CO3. Right.** PF01 says that a new finding fails the run, and leaves to this brief "what of it holds a merge back". Four things change:
 
 - **What a change brings is measured.** An advisory holds a change back if the locks of its merge base do not have it. As the brief stands, a change to one lock is held for an advisory that came to another one overnight.
-- **On any other change nothing is searched.** There the search could fail nothing, and it would need osv.dev to answer.
+- **On any other change no advisory is looked for.** The search could fail nothing there, and it would need osv.dev to answer.
 - **"Shipped" goes by the bundle, and not by the lock.** Of the 512 packages that the app's lock does not mark `dev`, the three bundles hold 59, by their own source maps. None of the thirteen with an advisory is among them. By the lock, each advisory in Expo's build tools would hold the next merge back. And "high" needs a number: 7.0 and more.
 - **An entry whose day has passed fails the daily run alone.** Otherwise every change turns red on that day, for something that it did not bring.
 
@@ -111,7 +115,7 @@ The fifth, a view without its cross-site check, has no counterpart in a route th
 
 ## 7. The words, as pairs
 
-Each pair is the old passage, which stands once in its file at `6982a69b`, and the new one in its place. There are 45. Those for the brief go in now, and the others with M12's pull request. Section 8 holds what changes if Nathan allows the search on documents.
+Each pair is the old passage, which stands once in its file at `6982a69b`, and the new one in its place. There are 46. The 35 for the brief go in now, and the eleven others with M12's pull request.
 
 ### For the brief, now, `docs/planning/m12-security-scans.md`
 
@@ -121,7 +125,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > Every change to Glow is searched for three things before it can merge: faults in the code that a tool can recognize, packages with a published security advisory, and secrets that were committed. The search for advisories also runs by itself, since one can appear without any change of ours.
 > ```
 > ```
-> Every change to Glow's code is searched for three things before it can merge: faults that a tool can recognize, packages with a published security advisory that the change brings, and secrets that were committed. The searches for advisories and for secrets also run once a day by themselves on `main`: an advisory can appear without any change of ours, and a secret can come in with a document.
+> Every change to Glow is searched for secrets before it can merge, documentation too. A change to its code is also searched for faults that a tool can recognize, and for packages with a published security advisory that it brings. The search for advisories also runs once a day by itself, since one can appear without any change of ours.
 > ```
 
 **CO9, what stands in no lock:**
@@ -232,7 +236,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > ```
 > | Search | When it runs | What fails the run |
 > |---|---|---|
-> | **Secrets** | On every full-scope change, and once a day on `main` | Any finding that is not in the list |
+> | **Secrets** | On every push and pull request, **also one of Markdown alone** | Any finding that is not in the list |
 > | **Static analysis** | On every full-scope change | Any finding that is not in the list |
 > | **Advisories, on a change to a lock, or to the list** | With the full-scope checks | An advisory that the locks of the merge base do not have and that is not in the list. A change is not held for what it did not bring |
 > | **Advisories, on `main`** | Once a day, by itself | Any that is not in the list; and each entry of the list, of whatever kind, whose day has passed |
@@ -246,7 +250,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > **Markdown needs a word of the Dev Manager's.** Ordinary documentation runs no application check, and gets no review (Nathan, 24 September 2026). This is neither: it reads four seconds of text, and starts nothing of ours. Six of the 14 places above are in documents, and a secret in a document of a public repository is as public as one in code.
 > ```
 > ```
-> **Ordinary documentation starts no search.** Nathan's words of 24 September 2026: *"I do not want any docs paths checked for CI unless they contain scripts, which they should not"*. Whether the search for secrets may run there all the same is his to decide (DM-153, CO2). Documents are searched either way, since each full-scope run and the daily one read the whole history; and whoever pushes searches first (the manager workflow, step 5).
+> **Ordinary documentation is searched for secrets, and for nothing else.** Nathan was asked whether that search may run when only documents are pushed, and answered on 31 December 2026: *"Search documents too"* (DM-153, CO2). His direction of 24 September 2026 stands for all the rest: *"I do not want any docs paths checked for CI unless they contain scripts, which they should not"*. **Whoever pushes searches first** all the same (the manager workflow, step 5): a false alarm found then is a sentence to reword. After the push the commit stays in the history, and only an entry in the list ends the alarm, which makes the change full scope.
 > ```
 
 **CO3, a red run on `main`:**
@@ -354,7 +358,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > - **In `foundation.yml`,** two jobs, both in the gate: **Secret search,** always; and **Security scans** (static analysis and advisories), on full scope, by the same trusted classifier as today. The gate then expects the first to have passed also for ordinary documentation.
 > ```
 > ```
-> - **In `foundation.yml`,** two jobs, both in the gate and both on full scope, by the same trusted classifier as today: **Secret search**; and **Security scans** (static analysis, and the advisories of a change to a lock). Ordinary documentation skips them as it does the twelve.
+> - **In `foundation.yml`,** two jobs, both in the gate: **Secret search,** always; and **Security scans** (static analysis, and the advisories of a change to a lock), on full scope, by the same trusted classifier as today. For ordinary documentation the gate then expects the first to have passed, and all else to be skipped.
 > ```
 
 **CO3 and CO10, D6, the daily run, the downloads and the search before a push:**
@@ -363,7 +367,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > - **In a second file, `advisories.yml`,** the daily run on `main` alone, by the same script, with read-only permission and nothing else.
 > ```
 > ```
-> - **In a second file, `daily-security.yml`,** the daily run on `main` alone, for advisories, secrets and entries whose day has passed, by the same script, with read-only permission and nothing else.
+> - **In a second file, `advisories.yml`,** the daily run on `main` alone, for advisories and for entries whose day has passed, by the same script, with read-only permission and nothing else.
 > - **Each download of a tool** is tried once more after a pause, as the toolchain's are (the CI policy): nobody re-runs a failed job (OD-58).
 > - **A session can run it too.** The script gets its tools itself, by their SHA-256, and the session shows that `python3 scripts/security_scan.py secrets` works in `Glow App - No Stream`. The repository is public, so only a search before the push keeps a secret in.
 > ```
@@ -443,7 +447,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > `.github/workflows/foundation.yml` and `advisories.yml`; `scripts/security_scan.py`, its test, `scripts/security_samples/` and the scans' own lock; `security/accepted.toml`; the lint settings of `services/api`, the two proofs and `apps/mobile`; the ten locks and their input files, and `package.json` where a version stands there;
 > ```
 > ```
-> `.github/workflows/foundation.yml` and `daily-security.yml`; `scripts/security_scan.py`, its test and `scripts/security_samples/`; `security/`: the list, the tools' settings and the scans' own lock; the lint settings of `apps/mobile`; the ten locks and their input files, the three `dependency-inventory.json`, the tests and comments that name a version that moves, and `package.json` where a version stands there;
+> `.github/workflows/foundation.yml` and `advisories.yml`; `scripts/security_scan.py`, its test and `scripts/security_samples/`; `security/`: the list, the tools' settings and the scans' own lock; the lint settings of `apps/mobile`; the ten locks and their input files, the three `dependency-inventory.json`, the tests and comments that name a version that moves, and `package.json` where a version stands there;
 > ```
 
 **Acceptance checks 2 to 4:**
@@ -459,13 +463,13 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > 4. **No secret is printed,** nor where it stands: planted ones, and what the log shows of them. Each kind of D9 rings, in code and in a document. One that a merge brings rings, and one on another branch does not.
 > ```
 
-**Acceptance check 8, and a ninth:**
+**A ninth acceptance check:**
 
 > ```
 > 8. **The gate:** a documentation change passes with the secret search run and all else skipped; a full one needs both new jobs.
 > ```
 > ```
-> 8. **The gate:** a documentation change passes with both new jobs skipped, as the twelve are; a full one needs both.
+> 8. **The gate:** a documentation change passes with the secret search run and all else skipped; a full one needs both new jobs.
 > 9. **The carried entry** on the browser install (D6) is read, and closed or carried on.
 > ```
 
@@ -502,10 +506,10 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 >
 > Three searches, with free tools that are pinned and get no account, no secret and no code of ours ([M12's brief](../planning/m12-security-scans.md)): published advisories in every lock; secrets in the whole history; and faults that a tool can recognize in the server, the app, `scripts/` and the workflows. `scripts/security_scan.py` runs them, and it alone decides, by one list, `security/accepted.toml`.
 >
-> - **On a full-scope change** the jobs `Secret search` and `Security scans` run, and both are in the gate. They fail on a finding that is not in the list. Of advisories only those count that the change brings, which the locks of its merge base do not have.
-> - **Once a day on `main`** (`daily-security.yml`) advisories and secrets are searched for again, and an entry whose day has passed fails the run. It holds no change back by itself. The manager looks at it, and at its date, at each start and before each prompt: a last run older than two days counts as red. A high or critical advisory in what is served or shipped is mended before the next merge, and any other is mended or listed within 14 days.
-> - **Ordinary documentation starts no search** (Nathan, 24 September 2026). The next full-scope run and the daily one read it with the history.
-> - **Whoever pushes searches first:** `python3 scripts/security_scan.py secrets`, before a documentation push too. The repository is public, so only that keeps a secret in. One that was pushed counts as known to everybody. It is made invalid first, and Nathan hears of it privately before a commit, a pull request or a record names it.
+> - **On every push and pull request** the job `Secret search` runs, **also for ordinary documentation** (Nathan, 31 December 2026; DM-153, CO2). It reads the whole history behind the commit, and its log says how many findings there are, and nothing else.
+> - **On a full-scope change** the job `Security scans` runs too: static analysis, and the advisories that the change brings, which the locks of its merge base do not have. Both jobs are in the gate, and each fails on a finding that is not in the list.
+> - **Once a day on `main`** (`advisories.yml`) the advisories are searched for again, and an entry whose day has passed fails the run. It holds no change back by itself. The manager looks at it, and at its date, at each start and before each prompt: a last run older than two days counts as red. A high or critical advisory in what is served or shipped is mended before the next merge, and any other is mended or listed within 14 days.
+> - **Whoever pushes searches first:** `python3 scripts/security_scan.py secrets`, before a documentation push too. The repository is public, so only that keeps a secret in. A false alarm found then is a sentence to reword; after the push it needs an entry in the list. A real secret that was pushed counts as known to everybody. It is made invalid first, and Nathan hears of it privately before a commit, a pull request or a record names it.
 > - **An entry of the list** has its finding, a reason, a day to look again and who read it. The Dev Manager reads each secret, each high or critical advisory in what is served or shipped, and each rule that is turned off whole. The exact-head review reads every other one. A change to the list is full scope.
 > - **Each download of a tool** is tried once more after a pause, as a toolchain install is (above).
 > - **What they do not see:** what one member can reach of another's (P09.4a's list); what stands in no lock, such as Python, Node and the images; and a built phone app (P09.4c).
@@ -520,7 +524,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > It skips the application jobs (twelve since AC1-B) and code/security review.
 > ```
 > ```
-> It skips the application jobs (twelve since AC1-B), the two security jobs (M12) and code/security review.
+> It skips the application jobs (twelve since AC1-B), the job `Security scans` (M12) and code/security review. The search for secrets alone runs on it (Nathan, 31 December 2026).
 > ```
 
 **CO10, dependency drift:**
@@ -529,7 +533,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > **Dependency drift** (DM-02 B9). Each phase's evidence records one `npm audit` result line per npm package it touched, so a change in the advisory picture is visible.
 > ```
 > ```
-> **Dependency drift** is seen by M12's daily run, which looks at every lock ("Security scans", above). Before it each phase's evidence recorded one `npm audit` line per npm package that it touched (DM-02 B9).
+> **Dependency drift** is seen by M12's daily run, which looks for advisories in every lock ("Security scans", above). Before it each phase's evidence recorded one `npm audit` line per npm package that it touched (DM-02 B9).
 > ```
 
 **CO10, the gate:**
@@ -538,7 +542,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > `Foundation gate` always reports and succeeds only for twelve successful application jobs or twelve explicitly exempt skipped jobs after successful classification
 > ```
 > ```
-> `Foundation gate` always reports and succeeds only for twelve successful application jobs and the two security jobs, or for all fourteen explicitly exempt and skipped, after successful classification
+> `Foundation gate` always reports and succeeds only for twelve successful application jobs and the two security jobs, or for a passed `Secret search` with all thirteen others explicitly exempt and skipped, after successful classification
 > ```
 
 ### With M12's pull request: the manager workflow, `docs/planning/manager-workflow.md`
@@ -549,7 +553,7 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > Verify remote main, open PRs and the worktree.
 > ```
 > ```
-> Verify remote main, open PRs and the worktree. Look at the last daily security run on `main`, and at its date, here and before each prompt (the CI policy, "Security scans").
+> Verify remote main, open PRs and the worktree. Look at the last daily run of `advisories.yml` on `main`, and at its date, here and before each prompt (the CI policy, "Security scans").
 > ```
 
 **CO10, step 5:**
@@ -583,6 +587,15 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > App processes run without them. Before a push, search what you push for secrets: `python3 scripts/security_scan.py secrets` (`docs/operations/ci-and-branch-policy.md`, "Security scans"); the repository is public.
 > ```
 
+**CO2, the rules on reviews:**
+
+> ```
+> Ordinary documentation runs neither application CI nor code/security review.
+> ```
+> ```
+> Ordinary documentation runs neither application CI nor code/security review; the search for secrets alone runs on it (Nathan, 31 December 2026).
+> ```
+
 ### With M12's pull request: the Dev Manager's charter, `docs/planning/dev-manager.md`
 
 **CO4, what I read before it takes effect:**
@@ -595,93 +608,11 @@ Each pair is the old passage, which stands once in its file at `6982a69b`, and t
 > - **Entries of the security list** (M12; the CI policy, "Security scans"): each secret, each high or critical advisory in what is served or shipped, and each rule that is turned off whole. They are read in the pre-merge read of the change that adds them.
 > ```
 
-## 8. If Nathan allows the search on documents
-
-These eight go on top of section 7. Each old passage stands once in its file after the pairs above. `<day>` and `<his words>` are filled in from his answer.
-
-### The brief, `docs/planning/m12-security-scans.md`
-
-**D2's table:**
-
-> ```
-> | **Secrets** | On every full-scope change, and once a day on `main` | Any finding that is not in the list |
-> ```
-> ```
-> | **Secrets** | On every push and pull request, also one of documentation alone, and once a day on `main` | Any finding that is not in the list |
-> ```
-
-**D2, documents:**
-
-> ```
-> **Ordinary documentation starts no search.** Nathan's words of 24 September 2026: *"I do not want any docs paths checked for CI unless they contain scripts, which they should not"*. Whether the search for secrets may run there all the same is his to decide (DM-153, CO2). Documents are searched either way, since each full-scope run and the daily one read the whole history; and whoever pushes searches first (the manager workflow, step 5).
-> ```
-> ```
-> **Ordinary documentation starts the search for secrets, and nothing else** (Nathan, <day>: *"<his words>"*). His direction of 24 September 2026 stands for all the rest. Whoever pushes searches first all the same (the manager workflow, step 5).
-> ```
-
-**D6:**
-
-> ```
-> two jobs, both in the gate and both on full scope, by the same trusted classifier as today: **Secret search**; and **Security scans** (static analysis, and the advisories of a change to a lock). Ordinary documentation skips them as it does the twelve.
-> ```
-> ```
-> two jobs, both in the gate: **Secret search**, always; and **Security scans** (static analysis, and the advisories of a change to a lock), on full scope, by the same trusted classifier as today. For ordinary documentation the gate expects the first to have passed, and all else to be skipped.
-> ```
-
-**Acceptance check 8:**
-
-> ```
-> a documentation change passes with both new jobs skipped, as the twelve are; a full one needs both.
-> ```
-> ```
-> a documentation change passes with the secret search run and all else skipped; a full one needs both new jobs.
-> ```
-
-### The CI policy, with M12's pull request, `docs/operations/ci-and-branch-policy.md`
-
-**The section "Security scans":**
-
-> ```
-> - **Ordinary documentation starts no search** (Nathan, 24 September 2026). The next full-scope run and the daily one read it with the history.
-> ```
-> ```
-> - **Ordinary documentation starts `Secret search`, and nothing else** (Nathan, <day>).
-> ```
-
-**What documentation skips:**
-
-> ```
-> It skips the application jobs (twelve since AC1-B), the two security jobs (M12) and code/security review.
-> ```
-> ```
-> It skips the application jobs (twelve since AC1-B), the job `Security scans` (M12) and code/security review. The search for secrets alone runs on it (Nathan, <day>).
-> ```
-
-**The gate:**
-
-> ```
-> or for all fourteen explicitly exempt and skipped, after successful classification
-> ```
-> ```
-> or for a passed `Secret search` with all thirteen others explicitly exempt and skipped, after successful classification
-> ```
-
-### Root instructions, with M12's pull request, `AGENTS.md`
-
-**The rules on reviews:**
-
-> ```
-> Ordinary documentation runs neither application CI nor code/security review.
-> ```
-> ```
-> Ordinary documentation runs neither application CI nor code/security review; the search for secrets alone runs on it (Nathan, <day>).
-> ```
-
-## 9. Notion
+## 8. Notion
 
 Read by ID or by its row, and right for `6982a69b`: AC2's row, whole; M12's, M11's, AC3's and P09.4a's, by their fields; and, looked up in their pages and not read whole, Implementation Control's status and the Dev Manager page's rows for DM-152 and DM-153. I found no mismatch, and wrote nothing there.
 
-## 10. What I read and ran
+## 9. What I read and ran
 
 - **Read whole:** the consultation; the brief; PF01's P09 on security testing and its revision note 1.27; the CI policy; `scripts/change_scope.py`; `AGENTS.md`; the owner directions OD-51, OD-52, OD-58, OD-75, OD-100 and OD-121 to OD-124; the carried items for M12 and for the workflow's next change; what changed in PF02 since `266b893d`, with AM20-25 and AM20-26.
 - **In part:** the manager workflow; the charter; `foundation.yml`, for its classifier, its gate and what its jobs install; the server's views, its start and its settings.
