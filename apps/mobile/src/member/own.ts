@@ -162,7 +162,7 @@ export const pressGivePrivate = (member: Member) => press(member, async (seen, {
   const outcome = await save({ do: 'sensitive_consent', decision: 'accepted', policy_version: typed.agreed_private! }, () => ticked() ? null : { kind: 'changed', gone: [] });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (outcome.kind !== 'unread' && !member.doubts('sensitive') && privateConsentHolds(member.getSeen().held))) return on();
-  return takenBack(member, 'agreed_private') ?? wrong(outcome.kind === 'unknown' ? WORDS.saved_unknown : wordsFor(outcome), outcome.kind === 'new_text' ? 'agree' : undefined);
+  return takenBack(member, 'agreed_private') ?? wrong(outcome.kind === 'unknown' ? WORDS.saved_unknown : outcome.kind === 'new_text' ? OWN.new_private_text : wordsFor(outcome), outcome.kind === 'new_text' ? 'agree' : undefined);
 });
 /** All that follows from taking it back, before anything happens (TB-1), and a line for each of the two that could not be answered again before its day (TB-2). */
 export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>, /** The last reading of the number of changes failed. */ unread = false): Readonly<{ text: string; limits: readonly string[] }> {

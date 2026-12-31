@@ -387,7 +387,7 @@ export const pressPrivate = (member: Member) => onward(member, 'private_question
   for (const field of PRIVATE_FIELDS) dropGone(member, of, field);
   const spent = done.length === 0 ? takenBack(member, 'agreed_private') : none;
   if (spent) return spent;
-  return outcome.kind === 'changed' ? named(member, 'private_questions', wrong(`${wordsFor(outcome)}${nowHolds(holds())}${turned()}${savedAlready(done)}`)) : wrong(`${wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
+  return outcome.kind === 'changed' ? named(member, 'private_questions', wrong(`${wordsFor(outcome)}${nowHolds(holds())}${turned()}${savedAlready(done)}`)) : wrong(`${outcome.kind === 'new_text' ? OWN.new_private_text : wordsFor(outcome)}${NEXT(outcome)}${savedAlready(done)}`, outcome.kind === 'new_text' || outcome.kind === 'not_allowed' ? 'agree' : undefined);
 });
 
 // -- Step 4 --------------------------------------------------------------------------------------
