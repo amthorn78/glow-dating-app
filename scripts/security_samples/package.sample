@@ -1,0 +1,2 @@
+# Synthetic advisory check. This package is never installed.
+django==5.2.17

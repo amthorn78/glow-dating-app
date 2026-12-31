@@ -32,10 +32,10 @@
     },
     {
       "path": "node_modules/@babel/core/node_modules/semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="
     },
     {
       "path": "node_modules/@babel/generator",
@@ -60,10 +60,10 @@
     },
     {
       "path": "node_modules/@babel/helper-compilation-targets/node_modules/semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="
     },
     {
       "path": "node_modules/@babel/helper-create-class-features-plugin",
@@ -74,10 +74,10 @@
     },
     {
       "path": "node_modules/@babel/helper-create-class-features-plugin/node_modules/semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="
     },
     {
       "path": "node_modules/@babel/helper-create-regexp-features-plugin",
@@ -88,10 +88,10 @@
     },
     {
       "path": "node_modules/@babel/helper-create-regexp-features-plugin/node_modules/semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="
     },
     {
       "path": "node_modules/@babel/helper-define-polyfill-provider",
@@ -480,10 +480,10 @@
     },
     {
       "path": "node_modules/@babel/plugin-transform-runtime/node_modules/semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="
     },
     {
       "path": "node_modules/@babel/plugin-transform-shorthand-properties",
@@ -1684,10 +1684,10 @@
     },
     {
       "path": "node_modules/babel-plugin-polyfill-corejs2/node_modules/semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="
+      "integrity": "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="
     },
     {
       "path": "node_modules/babel-plugin-polyfill-corejs3",
@@ -2020,10 +2020,10 @@
     },
     {
       "path": "node_modules/cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
       "development": false,
-      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA=="
+      "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=="
     },
     {
       "path": "node_modules/css-in-js-utils",
@@ -2559,10 +2559,10 @@
     },
     {
       "path": "node_modules/expo/node_modules/ws",
-      "version": "8.22.1",
+      "version": "8.23.4",
       "license": "MIT",
       "development": false,
-      "integrity": "sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g=="
+      "integrity": "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw=="
     },
     {
       "path": "node_modules/exponential-backoff",
@@ -3021,10 +3021,10 @@
     },
     {
       "path": "node_modules/js-yaml",
-      "version": "4.3.2",
+      "version": "4.3.3",
       "license": "MIT",
       "development": false,
-      "integrity": "sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA=="
+      "integrity": "sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ=="
     },
     {
       "path": "node_modules/jsc-safe-url",
@@ -3518,10 +3518,10 @@
     },
     {
       "path": "node_modules/node-forge",
-      "version": "1.4.2",
+      "version": "1.7.0",
       "license": "(BSD-3-Clause OR GPL-2.0)",
       "development": false,
-      "integrity": "sha512-rRtAR5XLJ8gCKd9du4qrKAsgCG1ObGP4gLeNJMa4vYSeq4bmBMOJk5IHkrviBV0q7uoAJlVd8HEQYQSVUb4FGQ=="
+      "integrity": "sha512-eE8X2Vwr9PRJiSjqY5fNwHJDOd5YWiCYv9x72Ur0NnK5NtqfMdgoKePqTZLgz59fOwdEzM/a/S9IK83AXN08XQ=="
     },
     {
       "path": "node_modules/node-int64",
@@ -4155,10 +4155,10 @@
     },
     {
       "path": "node_modules/semver",
-      "version": "7.8.5",
+      "version": "7.8.6",
       "license": "ISC",
       "development": false,
-      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA=="
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="
     },
     {
       "path": "node_modules/send",
@@ -4428,10 +4428,10 @@
     },
     {
       "path": "node_modules/terser",
-      "version": "5.51.2",
+      "version": "5.51.4",
       "license": "BSD-2-Clause",
       "development": false,
-      "integrity": "sha512-bWnjSNscmuI+GJze6ZupnHP8G/cTcsJF+bXCeQknk2SHQsgbNJnLrqiH9jZ2W4STPVXH2mDKKRX3iwPhc9Cn/Q=="
+      "integrity": "sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw=="
     },
     {
       "path": "node_modules/terser/node_modules/commander",
@@ -4540,10 +4540,10 @@
     },
     {
       "path": "node_modules/ua-parser-js",
-      "version": "1.0.41",
+      "version": "1.0.42",
       "license": "MIT",
       "development": false,
-      "integrity": "sha512-LbBDqdIC5s8iROCUjMbW1f5dJQTEFB1+KO9ogbvlb3nm9n4YHa5p4KTvFPWvh2Hs8gZMBuiB1/8+pdfe/tDPug=="
+      "integrity": "sha512-aJEnHmvqbgJ9BB5LNNApWxdALWqKVLqCJI5hYeDTO63gGhcHbS9dPcn77WoaFE6vkXTX/5P21yuM/G39p3r4Pg=="
     },
     {
       "path": "node_modules/undici-types",
@@ -4708,10 +4708,10 @@
     },
     {
       "path": "node_modules/ws",
-      "version": "7.5.13",
+      "version": "7.5.16",
       "license": "MIT",
       "development": false,
-      "integrity": "sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA=="
+      "integrity": "sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ=="
     },
     {
       "path": "node_modules/xcode",

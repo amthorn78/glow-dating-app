@@ -1,0 +1,26 @@
+title = "Glow history"
+
+[extend]
+useDefault = true
+
+# Keep structured rules on documents. The default heuristic mistakes prose for assignments.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+paths = ['''(?i)\.md$''']
+
+[[rules]]
+id = "address-with-password"
+description = "Credentials embedded in a connection address"
+regex = '''(?i)[a-z][a-z0-9+.-]*://[^\s/:@]+:([^\s/@]+)@[a-z0-9.\[\]:_-]+'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''(?i)@(?:localhost|127\.[0-9.]+|\[::1\]|(?:[\w-]+\.)*(?:example|test|invalid)|(?:[\w-]+\.)*example\.(?:com|net|org))(?::[0-9]+)?$''']
+
+[[rules]]
+id = "named-secret"
+description = "A named secret followed by a long random value"
+regex = '''(?i)(?:secret(?:_key|_access_key)?|token|password|api_key)\b["'\x60]?[ \t]{0,5}[:=|][ \t]{0,5}((?:["'][^\s"']{32,}["']|\x60[^\s\x60{]{32,}\x60|[^\s"'\x60()]{32,}|[a-z0-9!@#$%^&*()_=+~-]{32,}))'''
+secretGroup = 1
+entropy = 4.45
