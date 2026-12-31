@@ -86,7 +86,7 @@ test('P1: "Try again" sends that photo\'s own picture; where the app does not ha
   };
   const known = await stands('by its name', true); assert.deepEqual([known.again(known.own), known.again(theirs)], [true, null], 'known by its name, beside another phone\'s');
   const unnamed = await stands('without a name', false); assert.equal(unnamed.again(unnamed.own), true, 'without a name'); const alone = await stands(null, true); assert.equal(alone.again(theirs), null, 'another phone\'s alone');
-  // The one case that is left: by what the app keeps it cannot tell the two apart (DM-146, CG8).
+  // One case that is left: by what the app keeps it cannot tell the two apart (DM-146, CG8). The other: beside an earlier photo of here, whose request took effect and whose answer was lost, the picture that was chosen last goes up in its place.
   const both = await stands('without a name', true); assert.deepEqual([both.again(both.own), both.again(theirs)], [true, true], 'without a name, beside another phone\'s');
   // The way on from the first: the picture that is chosen then takes the place of the other phone's, and the one of here stays as it is.
   const { member, account } = known; await at.addPhoto(member, { ...PHOTO, selectionId: 'chosen-anew' }, theirs); assert.deepEqual([account.photos.find(({ asset_id }) => asset_id === theirs)!.state, account.photos.find(({ asset_id }) => asset_id === known.own)!.state, account.photos.at(-1)!.state], ['removal_pending', 'upload_pending', 'quarantined']);

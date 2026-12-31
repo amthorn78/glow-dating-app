@@ -161,7 +161,7 @@ export class Member {
 
   /**
    * A command whose answer was lost is over once a page of its person's has named what Glow holds, or has led on with all of it held as
-   * asked: whatever is asked for after that is asked for beside what they have seen, so the next press makes a new one (D5). Each is named by its kind.
+   * asked: whatever is asked for after that is asked for beside what they have seen, so the next press makes a new one (D5). A consent that was ticked alone on the private page is over without being held, once that page has lost its reason. Each is named by its kind.
    */
   over(of: object, ...kinds: readonly Slot[]): void { if (this.#seen.way.of === of) for (const kind of kinds) this.#unanswered.delete(kind); }
 

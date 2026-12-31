@@ -7,7 +7,7 @@ import type { Outcome } from './outcome.ts';
 import { ask, closes, comesFirst, labelsOf, named, NEXT, none, nothingRead, nowHolds, press, stillSo, sure, takenBack, wrong, type Named } from './press.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { readAge, sayMoment } from './typed.ts';
-import { askedPrivately, fieldOf, onlyOpen, setOf, unshown, type Said, type View, type Way } from './way.ts';
+import { askedPrivately, fieldOf, onlyOpen, setOf, unshown, without, type Said, type View, type Way } from './way.ts';
 
 /**
  * The profile field by field, and whom the member wants to see (AC2's brief, D11, D12 and D17; the interface standard, 12.2, 12.3 and 4.7): what each
@@ -162,7 +162,7 @@ export const pressGivePrivate = (member: Member) => press(member, async (seen, {
   const outcome = await save({ do: 'sensitive_consent', decision: 'accepted', policy_version: typed.agreed_private! }, () => ticked() ? null : { kind: 'changed', gone: [] });
   if (outcome.kind === 'signed_out') return none;
   if (outcome.kind === 'saved' || (outcome.kind !== 'unread' && !member.doubts('sensitive') && privateConsentHolds(member.getSeen().held))) return on();
-  return takenBack(member, 'agreed_private') ?? wrong(outcome.kind === 'unknown' ? WORDS.saved_unknown : wordsFor(outcome), outcome.kind === 'new_text' ? 'agree' : undefined);
+  return takenBack(member, 'agreed_private') ?? wrong(outcome.kind === 'unknown' ? WORDS.saved_unknown : outcome.kind === 'new_text' ? OWN.new_private_text : wordsFor(outcome), outcome.kind === 'new_text' ? 'agree' : undefined);
 });
 /** All that follows from taking it back, before anything happens (TB-1), and a line for each of the two that could not be answered again before its day (TB-2). */
 export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>, /** The last reading of the number of changes failed. */ unread = false): Readonly<{ text: string; limits: readonly string[] }> {
@@ -171,7 +171,7 @@ export function whatWithdrawingRemoves({ held }: Pick<Seen, 'held'>, /** The las
   return { text: WORDS.withdraw_private, limits: [...none, ...((!held.limits || unread) && none.length < PRIVATE_FIELDS.length ? [OWN.changes_unknown] : [])] };
 }
 export const pressWithdrawPrivate = (member: Member) => press(member, async ({ way: { of, ticks } }, { save }) => {
-  member.note(of, { sheet: 'withdraw_private', ticks: { ...ticks, agreed_private: undefined } as Way['ticks'] & object });
+  member.note(of, { sheet: 'withdraw_private', typed: without(member.getSeen().way.typed, 'agreed_private'), ticks: { ...ticks, agreed_private: undefined } as Way['ticks'] & object });
   if (!member.getSeen().held.sensitive && await ask(member, of, () => member.read('sensitive')) !== 'read') return wrong(WORDS.saved_unknown);
   const { sensitive } = member.getSeen().held, done = (): Named => { member.over(of, 'sensitive_consent'); closes(member, of); member.note(of, { ...onlyOpen(member.getSeen().way, ['profile']), then: undefined }); return { kind: 'success', text: WORDS.private_gone, on: 'profile' }; };
   if (sensitive?.state !== 'accepted') return done();
