@@ -758,8 +758,8 @@ export const pressGive = (member: Member) => press(member, (seen, saves) => { me
  * was read again. An answer that does not tell closes it, and the member's own page says so (OC-6).
  */
 export const pressWithdraw = (member: Member) => press(member, async ({ way: { of, ticks: was } }, { save }) => {
-  // Their own doing: no box says of it that the consent was taken back after a tick.
-  member.note(of, { doing: 'withdraw', doubt: null, sheet: 'withdraw', ticks: { ...was, agreed: undefined } as Way['ticks'] & object });
+  // Their own doing: it opens the consent's own box, and no box says of it that the consent was taken back after a tick (D12).
+  member.note(of, { doing: 'withdraw', doubt: null, sheet: 'withdraw', typed: without(member.getSeen().way.typed, 'agreed'), ticks: { ...was, agreed: undefined } as Way['ticks'] & object });
   // After a refusal it can be that it could not be read again: then it is read first.
   if (!member.getSeen().held.consent && await ask(member, of, () => member.read('consent')) !== 'read') return wrong(OWN.unread);
   const { consent } = member.getSeen().held; member.note(of, { asks: false });
