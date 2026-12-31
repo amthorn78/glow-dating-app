@@ -165,7 +165,7 @@ The manager workflow, step 7. It deletes the ephemeral files whose own deletion 
 
 ```python
 MERGE = "<the full SHA of the merge commit>"
-CONDITION = r"prune after (AC2-B's pull request merges|(PR|pull request )80 merges)"
+CONDITION = r"prune after (AC2-C's pull request merges|(PR|pull request )81 merges)"
 import glob, os, re, subprocess
 
 gone = []

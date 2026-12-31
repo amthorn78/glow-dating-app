@@ -237,7 +237,7 @@ SV2-L2 closed with PR72's merge at `ff444fc`. The section as it stood is [at tha
 
 ## Carried to AC2-B's and AC2-C's prompts (AC2-A's exact-head review, 27 December 2026)
 
-**Every point for AC2-C is in [its prompt](../ephemeral/2026-12-29-ac2-c-prompt.md)** (29 December 2026): the walks' and the tests' own in its Part 1, those of sign-up in Part 2, and the rest with the page they belong to. The brand has answered all that was asked of it (AC2's brief, D17). Four are not taken, and stand as they are: "Saving." at step 3; a page that stands once more with nothing unsaved; the number on an open sheet; and somebody with nothing typed who is led to the server's page. What AC2-C closes goes from here with its merge.
+**Every point for AC2-C is in [its prompt](https://github.com/amthorn78/glow-dating-app/blob/baa30bb23a054dabf5fa55bb25b666f35a30f6c3/docs/ephemeral/2026-12-29-ac2-c-prompt.md)** (29 December 2026): the walks' and the tests' own in its Part 1, those of sign-up in Part 2, and the rest with the page they belong to. The brand has answered all that was asked of it (AC2's brief, D17). Four are not taken, and stand as they are: "Saving." at step 3; a page that stands once more with nothing unsaved; the number on an open sheet; and somebody with nothing typed who is led to the server's page. What AC2-C closes goes from here with its merge.
 
 From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last section: what the review says that the pages need.
 
@@ -341,7 +341,7 @@ From [AC2-A's record](../testing/evidence/2026-12-27-ac2-a-client.md), its last 
 
 ## Carried to the next change to the workflow (AC2-C C1, 30 December 2026)
 
-- **The comment on the journey's scan** in `.github/workflows/foundation.yml` says that it does not look for what a member picks from a list. Since AC2-C C1 the scan looks for a little more; the comment follows with M12, which changes that file.
+- **The comment on the journey's scan** in `.github/workflows/foundation.yml` says that it does not look for what a member picks from a list. Since AC2-C C1 the scan looks for a little more; the comment follows with M12, which changes that file ([its brief](m12-security-scans.md), D6).
 
 ## Carried to the next change to the app's sessions (`src/account/sessions.ts`; DM-137, 27 December 2026)
 
