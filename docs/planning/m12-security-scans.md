@@ -1,8 +1,9 @@
 # M12 — Automated security scans in CI
 
 - **Work ID:** M12 (PF01 1.27, §8, stage 1, and P09, "Security testing"; OD-121, OD-123).
-- **Status: brief, revision 2, 31 December 2026, by App Manager 20.** The Dev Manager has read revision 1 and said yes, with words of its own ([DM-153's report](../continuity/dev-manager/reviews/2026-12-31-dm-153-m12-security-scans-brief.md), CO1 to CO11), which are in. Revision 2 adds what the manager then tried on copies: D8's table, and the tools' downloads. Its next read is the one before the merge.
-- **Owner:** Nathan Amthor. **Manager:** App Manager 20. **Session:** one, started by Nathan in `Glow App - No Stream`: no Stream call, no provider, no credential, no deployment.
+- **Status: brief, revision 3, 31 December 2026, by App Manager 20.** Revision 3 names the package that leaves one lock (D8), says how Ruff is kept from the settings in the folders (D3), and names both environments.
+- **Before it:** revision 2, the same day. The Dev Manager has read revision 1 and said yes, with words of its own ([DM-153's report](../continuity/dev-manager/reviews/2026-12-31-dm-153-m12-security-scans-brief.md), CO1 to CO11), which are in. Revision 2 adds what the manager then tried on copies: D8's table, and the tools' downloads. Its next read is the one before the merge.
+- **Owner:** Nathan Amthor. **Manager:** App Manager 20. **Session:** one, started by Nathan in `Glow App - No Stream` or his Codex environment: no Stream call, no provider, no credential, no deployment.
 - **Starting point:** `main` at `baa30bb` (PR81: AC2-C). The numbers below were taken there on 31 December 2026.
 
 ## Outcome
@@ -96,7 +97,7 @@ On any other change no advisory is looked for: it could fail nothing there.
 
 **The run fails too** where an entry has no reason, and where one matches nothing any more: that is on the change that ends the finding, and the entry goes out with it. **An entry whose day has passed fails the daily run alone.** Otherwise every change would turn red on that day, for something that it did not bring.
 
-**There are no exceptions in the tools' own files, and none in a comment in the code.** Each tool reads such files and marks by itself, so a change could bring its own silence: a `.gitleaks.toml` at the root ended all fourteen findings, and an `osv-scanner.toml` beside a lock all of that lock's (DM-153). So the script names each tool's settings itself, has it honour no mark (`--ignore-gitleaks-allow`, `--ignore-noqa`, `--no-ignores`, `noInlineConfig`), and fails where such a file exists. No mark of a security rule stands in the code today.
+**There are no exceptions in the tools' own files, and none in a comment in the code.** Each tool reads such files and marks by itself, so a change could bring its own silence: a `.gitleaks.toml` at the root ended all fourteen findings, and an `osv-scanner.toml` beside a lock all of that lock's (DM-153). So the script names each tool's settings itself, has it honour no mark (`--ignore-gitleaks-allow`, `--ignore-noqa`, `--no-ignores`, `noInlineConfig`), and fails where such a file exists. No mark of a security rule stands in the code today. **Ruff needs one thing more** (the manager's, tried on 31 December 2026): `services/api/pyproject.toml` holds the ordinary lint's settings, and stays. The script hands Ruff its own settings by `--config`, and each file by its name from Git, with `--no-respect-gitignore`. A `pyproject.toml`, a `ruff.toml` or a `.gitignore` in a folder then changes nothing, so they do not fail the run.
 
 A rule can be turned off whole, by an entry of its own with the reason. `assert` (`S101`) is the one that is expected, and the Dev Manager has read it (DM-153, CO4): its 43 places in the server each tell the type checker what holds by then, and none decides who may do what. The server starts without `-O`, and its entrypoint does not pass `PYTHONOPTIMIZE` on (`PASSED_ON`).
 
@@ -141,7 +142,9 @@ The repository is public, and so is every log.
   | The API's development lock and the chat proof's two | certifi 2026.7.22 to 2026.10.19 | The same commands, with `--upgrade-package certifi==2026.10.19` |
   | The app's lock | semver 6.3.1 to 6.3.2 and 7.8.5 to 7.8.6; cross-spawn 7.0.6 to 7.1.2; ws 7.5.13 to 7.5.16 and 8.22.1 to 8.23.4; js-yaml 4.3.2 to 4.3.3; node-forge 1.4.2 to 1.7.0; terser 5.51.2 to 5.51.4; ua-parser-js 1.0.41 to 1.0.42 | The command above |
   | The contracts' lock | js-yaml 4.3.2 to 4.3.3, inside another package | `npm audit fix --package-lock-only --ignore-scripts`. `npm update js-yaml` would also move the contracts' own js-yaml, which has no advisory |
-  | The chat proof's lock | axios 1.20.0 to 1.23.0, semver 7.8.5 to 7.8.6, ws 8.21.3 to 8.23.4 | `npm audit fix`, and the pin of `ws` in its `package.json`. 8.23.4 is the smallest that ends all of its advisories |
+  | The chat proof's lock | axios 1.20.0 to 1.23.0, semver 7.8.5 to 7.8.6, ws 8.21.3 to 8.23.4. **One package leaves:** proxy-from-env 2.1.0, whose work axios 1.23.0 does itself, and which nothing else asks for | `npm audit fix`, and the pin of `ws` in its `package.json`. 8.23.4 is the smallest that ends all of its advisories |
+
+  **No other package enters, leaves or moves,** in any of the ten: compared entry by entry, by the manager and by M12's session, each on a copy of its own. With axios on either version the runner's requests go through the agent that it names, and through no proxy that the environment names (tried on this machine's own ports alone).
 
   **What passed on that copy:** the app's 2,409 unit tests, its types, its lint and `check:expo`; the contracts' checks; and, but for the lines that name a version, the API's 1,134 unit tests, the database proof's 539 offline ones and the chat proof's 648. **Those lines are four:** `test_django_pin.py`, line 46; the digest of `requirements.lock` in `test_server_sealed_runtime.py`; the version of axios in the chat proof's `test_runner.py`; and `services/api/dependency-inventory.json`, which a test holds to the locks. The database suites, the rendered tests and the journey were not run on it.
 - **An advisory that reaches Glow's own code** gets a test that fails on the old version (PF01, P09).
@@ -190,4 +193,4 @@ No attack on a running server (P09.4a). No scan of a built phone app (P09.4c). N
 
 ## Sessions
 
-- **The implementation session:** not started. Its prompt is [the M12 prompt](../ephemeral/2026-12-31-m12-prompt.md).
+- **The implementation session** ([the M12 prompt](../ephemeral/2026-12-31-m12-prompt.md)): it stopped in Part 1 on 31 December 2026, before any commit, since proxy-from-env leaves the chat proof's lock and D8's table did not say so. That was right: the manager's own trial had shown it, and the table left it out (AM20-27). It goes on from the prompt's revision 2.

@@ -447,8 +447,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-24 | 31 Dec 2026 | accuracy | AC2-C's record, and the message to Nathan with it, said that the sweep over standing lines had found nothing on C7's head but a false alarm of its own. It was a fault: "Your consent is not given yet." still stood once the app had read that the consent is given. The alarm had come on the manager's trial form before, for the moment of the press alone. The manager set it aside there, and C7's prompt gave "none" for that sweep and did not name it. Breaks PF02-R54 | The delta review of C7 (M1), and the manager on reading that trail again |
 | AM20-25 | 31 Dec 2026 | follow-through | The review log says of C7's Part 4, which went in with no consultation, that the next consultation names it. DM-152 was that consultation, and did not. The promise stood in the review log alone, and not in the handoff's next actions. Breaks PF02-R62 | Dev Manager 11 (DM-152, CN4) |
 | AM20-26 | 31 Dec 2026 | follow-through | Pull request 81's text said that its governing Markdown holds PF02's places of AM20-01 to AM20-15, when nine more had come since. Each batch changed the checklist below and not the summary above it. Breaks PF02-R02 | Dev Manager 11 (DM-152, CN5) |
+| AM20-27 | 31 Dec 2026 | completeness | M12's brief and prompt gave a table of every package that moves, and said that no other may. The manager's own trial had shown one more change, proxy-from-env leaving the chat proof's lock with the new axios, and the table left it out. So the prompt's first part ran into its own stop. Breaks PF02-R25 | M12's session, which stopped as told |
+| AM20-28 | 31 Dec 2026 | process | M12's prompt named one environment, and had any name of the shared ones stop the session. The workflow has a prompt of this kind name both, with the terms for Nathan's Codex environment; AC2-C's prompt did. The session stopped at its first check until he pointed it to the clean shell. Breaks PF02-R20 | M12's session |
 
 ## App Manager 20
+
+### AM20-28 — A prompt for one environment, where two are meant (process)
+
+- **What happened:** the manager had tried the tools' downloads in `Glow App - No Stream`, and so wrote that environment alone into M12's brief and prompt. The workflow's step 4 has a prompt that authorizes no credential, no live action and no shared database name both environments, with the terms that let a session go on in Nathan's Codex environment (DM-114, DM-120). AC2-C's prompt had them.
+- **Caught by:** M12's session, whose first check stopped it.
+- **Effect:** one stop, which Nathan had to answer himself.
+- **Correction:** the prompt's revision 2 names both, with the terms, and has the session try each host that it needs.
+- **Prevention:** PF02-R20 as it stands: a claim on the environment is held against where the session will run. A new prompt's section 1 is taken from the last prompt that ran, and each word that differs has its reason in the header.
+
+### AM20-27 — A change that the trial had shown, and the table left out (completeness)
+
+- **What happened:** the manager raised the packages on a copy, and saw proxy-from-env leave the chat proof's lock, since axios 1.23.0 no longer asks for it. The table in the brief's D8 was written from the versions that move. The prompt then said "no package moves that is not in that table", and stopped the session on any.
+- **Caught by:** M12's session, which stopped before any commit, and compared all ten locks.
+- **Effect:** one stop and one relay. Nothing was pushed.
+- **Correction:** D8 names the package that leaves, and what was compared; the prompt says "enters, leaves or moves". The other stops of the prompt were held against the repository as it is, and two are worded anew.
+- **Prevention:** PF02-R25, step 5, as it stands: each stop clause is held against each item. For a table of what changes that means the trial's whole difference, entry by entry, by script, and not the list of versions.
 
 ### AM20-26 — The summary of a pull request, left behind by its checklist (follow-through)
 
