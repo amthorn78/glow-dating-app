@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (31 December 2026; M12 integrated, on its draft pull request)
+# Current handoff — App Manager 21 (31 December 2026; M12 on PR82, its run passed)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | GitHub | The pull request's first run on M12's code, and Codex's reading | Read both by hand |
+| App Manager 21 | M12's session, by Nathan | Its record, Markdown alone, on `claude/m12` | Read that branch; ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). All of it is on this branch: `claude/m12` merged, its workflow patch applied unchanged, the regression test that Nathan had the manager write (OD-127), and CO10's words. **Now,** on its draft pull request: read its run (sixteen jobs); run that test on the old versions at the final code head (D8); a new exact-head review that also attacks; M12's record, by its session (Markdown alone); the Dev Manager's read (its list: the review log, DM-154); the merge; then the first daily run on `main`. What is private stands on the page under M12's row in Notion (D7).
+1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). All of it is on this branch: `claude/m12` merged, its workflow patch applied unchanged, the regression test that Nathan had the manager write (OD-127), and CO10's words. PR82's run 53055694327 passed, sixteen of sixteen, and that test fails on the old versions as D8 asks. **Now:** M12's record, by its session (Markdown alone); a new exact-head review that also attacks; the Dev Manager's read (its list: the review log, DM-154); the merge; then the first daily run on `main`. What is private stands on the page under M12's row in Notion (D7).
 2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5, AC2 and M12 rows in Notion.
@@ -33,5 +33,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs
 
-- **Open PRs:** M12's, from this branch, a draft.
+- **Open PRs:** [82](https://github.com/amthorn78/glow-dating-app/pull/82), M12, from this branch, a draft. **Code head:** `5116345`.
 - **Remote branches, eight:** `main` (`baa30bb`); the manager branch; `claude/m12` (`89eedfc`, merged into the manager branch); `claude/dev-manager` (`66c4a52`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
