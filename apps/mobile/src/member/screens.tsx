@@ -143,7 +143,7 @@ function WhomPage(props: Props) {
   const { member, seen } = props, { held: { catalog }, way } = seen, chosen = press.chosenGenders(seen), ages = press.chosenAges(seen), off = catalog?.gender.narrowable === false, back = way.typed.everyone ?? [];
   const age = (label: string, name: 'from' | 'to', placeholder?: string) => <View style={own.age}><Entry label={label} testID={`age-${name}`} value={ages[name]} placeholder={placeholder} onChangeText={text => press.edit(member, { [name]: text })} editable={!way.pressing} inputMode="numeric" maxLength={3} /></View>;
   return <StepPage {...props} page="whom_to_meet" step={STEPS.whom_to_meet} title={WORDS.whom} lines={[off ? OWN.whom_ages : WORDS.whom_text]} spots={['genders', 'ages']} choices onGo={press.pressWhomToMeet}>
-    {press.gendersOff(seen) && way.said?.at !== 'genders' && <Standing testID="genders-off">{OWN.genders_off}</Standing>}
+    {press.saysGendersOff(seen) && <Standing testID="genders-off">{OWN.genders_off}</Standing>}
     {off ? <Group said={at(way.said, 'genders')} /> : <Group label={WORDS.genders} said={at(way.said, 'genders')}>
       {[{ id: ALL, label: WORDS.everyone }, ...catalog?.gender.values ?? []].map(({ id, label }) => <Checkbox key={id} text={label} checked={chosen.includes(id)} edged disabled={way.pressing} onPress={() => press.chooseGender(member, id)} testID={`genders-${id}`} />)}
     </Group>}

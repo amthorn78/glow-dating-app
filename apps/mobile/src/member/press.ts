@@ -402,6 +402,8 @@ export function chosenGenders({ held, way }: Pick<SeenState, 'held' | 'way'>): r
 export const chooseGender = (member: Member, id: string) => { const chosen = chosenGenders(member.getSeen()); edit(member, { genders: id === ALL ? chosen.includes(ALL) ? [] : [ALL] : chosen.includes(id) ? chosen.filter(each => each !== id) : [...chosen.filter(each => each !== ALL), id] }); };
 /** A narrower choice, made here or held, that Glow no longer allows: the page says so, and saves everyone only by the next press. */
 export const gendersOff = ({ held, way }: Pick<SeenState, 'held' | 'way'>): boolean => held.catalog?.gender.narrowable === false && !(way.typed.genders ?? heldSets(held)?.gender ?? [ALL]).includes(ALL);
+/** Whether the page has to say so by itself: also beside another line at the genders, and not where a press has said just that. */
+export const saysGendersOff = (seen: Pick<SeenState, 'held' | 'way'>): boolean => gendersOff(seen) && !seen.way.said?.text.startsWith(OWN.genders_off);
 export const chosenAges = ({ held: { filters, catalog }, way: { typed } }: Pick<SeenState, 'held' | 'way'>) => {
   const most = filters ? filters.maximum_age : catalog?.age_range.default_maximum ?? null;
   return { from: typed.from ?? String(filters?.minimum_age ?? catalog?.age_range.default_minimum ?? 18), to: typed.to ?? (most === null ? '' : String(most)) };
