@@ -540,7 +540,12 @@ def planted_values():
     """Generate unusable test data in memory, with no sample credentials in the tree."""
 
     def random_text(size=48, alphabet=string.ascii_letters + string.digits):
-        return "".join(secrets.choice(alphabet) for _ in range(size))
+        # Sample without replacement in each block so the entropy check is deterministic.
+        random = secrets.SystemRandom()
+        return "".join(
+            "".join(random.sample(alphabet, min(len(alphabet), size - start)))
+            for start in range(0, size, len(alphabet))
+        )
 
     yield "DATABASE_URL", "postgresql://sample:" + random_text() + "@db.sample.org/sample"
     yield "DJANGO_SECRET_KEY", random_text(23) + "!@#$%^&*()-+=" + random_text(22)

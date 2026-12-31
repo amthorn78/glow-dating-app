@@ -21,6 +21,6 @@ regexes = ['''(?i)@(?:localhost|127\.[0-9.]+|\[::1\]|(?:[\w-]+\.)*(?:example|tes
 [[rules]]
 id = "named-secret"
 description = "A named secret followed by a long random value"
-regex = '''(?i)(?:secret(?:_key|_access_key)?|token|password|api_key)\b[\s[:punct:]]{1,16}?([^\s"'\x60]{32,})'''
+regex = '''(?i)(?:secret(?:_key|_access_key)?|token|password|api_key)\b["'\x60]?[ \t]{0,5}[:=|][ \t]{0,5}((?:["'][^\s"']{32,}["']|\x60[^\s\x60{]{32,}\x60|[^\s"'\x60()]{32,}|[a-z0-9!@#$%^&*()_=+~-]{32,}))'''
 secretGroup = 1
-entropy = 3.5
+entropy = 4.45
