@@ -52,9 +52,10 @@ for (const [name, { begin, asks, holds: held, next, lost }] of Object.entries(WA
     const world = await begin(), status = held[1] ? 'separated-or-divorcing' : 'single'; await press(world, { orientation: [asks], relationship_status: [status] }, 'never', 3); friends(world);
     assert.deepEqual([await then(world, how), holds(world)], [[lost, LINE, []], [asks, held[1]]]);
   });
-  test(`C6, ${name}: Glow stops offering the answer as the press runs, and the reason goes: the line, with what was saved already`, async () => {
-    const world = await begin(), { member } = world; at.tickPrivate(member); at.edit(member, { orientation: [asks] }); world.between('consent/sensitive', () => { retire(world, 'orientation', asks); friends(world); });
-    assert.deepEqual([await then(world), holds(world)], [[next, `${LINE} ${OWN.saved_already(OWN.parts.sensitive_consent)}`, ['sensitive_consent']], held]);
+  for (const known of [false, true]) test(`C6, ${name}: Glow stops offering the answer as the press runs, ${known ? 'and the app reads that too' : 'which the app has not read'}, and the reason goes: the line, with what was saved already`, async () => {
+    const world = await begin(), { member, meddle } = world, theirs = () => { retire(world, 'orientation', asks); friends(world); }; at.tickPrivate(member); at.edit(member, { orientation: [asks] });
+    if (known) meddle.on = (method, path) => { if (method !== 'GET' && path === 'profile/fields') theirs(); }; else world.between('consent/sensitive', theirs);
+    assert.deepEqual([await then(world), holds(world), member.getSeen().held.catalog!.orientation.values.some(({ id }) => id === asks)], [[next, `${LINE} ${OWN.saved_already(OWN.parts.sensitive_consent)}`, known ? ['sensitive_consent', 'orientation'] : ['sensitive_consent']], held, !known]);
   });
   test(`C6, row 5, ${name}: the answer was saved and its reply was lost, and another phone has undone it since: the line stays, since Glow does not hold that answer`, async () => {
     for (const undone of ['another answer', 'the consent taken back'] as const) for (const how of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) {
@@ -98,6 +99,12 @@ for (const [what, answer] of [['nothing goes out', undefined], ['its save is ref
   const theirs = () => { field(account, 'orientation', { value_ids: ['straight'] }); friends(world); if (answer !== 'lost') field(account, 'relationship_status', { value_ids: ['separated-or-divorcing'] }); };
   meddle.on = method => { asked += 1; if (answer ? method !== 'GET' : asked === 1) { theirs(); return answer === undefined || answer === 'lost' ? answer : ANSWERS.error(409, answer); } return undefined; };
   const [, said, sent] = await then(world); assert.deepEqual([said, sent, holds(world)], [answer === 'lost' ? null : LINE, answer ? ['relationship_status'] : [], ['straight', 'separated-or-divorcing']]);
+});
+test('C6, as before: with no change left Glow\'s answer stands on the page, and what was typed in its place does not count: there is no line', async () => {
+  for (const how of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) {
+    const world = await on('photo', { skip: false }), { member, account } = world; backTo(member, 'private_questions'); await member.read(...at.SHOWS.private_questions!); at.edit(member, { orientation: ['bisexual'] }); account.limits.orientation = { changes_left: 0, next_change_at: '2027-01-26T10:00:00Z' }; await member.read('limits');
+    assert.deepEqual(at.privateAnswer(member.getSeen(), 'orientation'), ['queer']); friends(world); if (how === '"Try again"') { world.blind(); await member.read('limits'); world.answers(); } await BUTTONS[how](member); assert.equal(text(member), null, how);
+  }
 });
 test('C6: the app holds the answer as it stands typed, so that nothing goes out, and does not know where the person is; what it reads to lead on shows that another phone has changed the answer since, and what they are looking for: the line', async () => {
   const world = await WAYS['in sign-up']!.begin(), { member, account, meddle } = world; account.sensitive = { version: 1, state: 'accepted', policy_version: 'consent.sensitive_profile.v1' }; await member.read('sensitive'); at.edit(member, { orientation: ['queer'] });
