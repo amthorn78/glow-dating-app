@@ -443,8 +443,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-20 | 31 Dec 2026 | completeness | The manager's sweeps of C3 to C6 held each line as its press ended, and never what stood there after the app had read something later. AC2-C's record said "no line untrue" with no such limit. 44 lines can stand untrue. Breaks PF02-R54 | The review of C3 to C6 (F1, F2) |
 | AM20-21 | 31 Dec 2026 | completeness | DM-151 and C7's prompt said that the manager had gone through every line that a press can leave, and gave a table of 44. Five more stand untrue at steps 5 and 6, and six kinds stood in neither of the prompt's lists. One of the 44 was called a line on no screen that outlasts the rule; the manager's trial had pressed before the page had read. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM5), and the manager |
 | AM20-22 | 31 Dec 2026 | completeness | The manager's rule for lines that no longer hold, as proposed in DM-151, also took away what a person still needs: that a change did not save, at step 5; what is wrong with a name that is too long; and it left a right field marked as wrong. The trial looked for what stands untrue, and not for what the rule takes away. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM2 to CM4) |
+| AM20-23 | 31 Dec 2026 | completeness | C7's prompt listed what a page is held by, and left out what the person is looking for, at step 4 and on three pages of whom they see. A set by what people look for that is just their own answers stands in no save's way, so the line that says it does stayed untrue once their own answer came to be the same. The manager's trial form and its sweep had the same gap. Breaks PF02-R54 | AC2-C C7's session |
 
 ## App Manager 20
+
+### AM20-23 — What a line goes by, taken from its page and not from its rule (completeness)
+
+- **What happened:** for each page the manager's prompt named what its lines are held by: what the page saves, the consents, the date and the photos. "Glow no longer offers a choice of who you see by what people look for. …" is over by one thing more, the person's own answer, since a set that is just that answer is always taken (SV2-S, D4). The manager's trial ended that line only by changing the set, and its sweep, which draws a change of that answer too, did not hold the line against it.
+- **Caught by:** AC2-C C7's session, which built it in and named it as a decision of its own.
+- **Effect:** none. The line is mended, with a test for each of the four pages.
+- **Correction:** none is needed in the code. The prompt of C7's review asks whether anything else of the kind is left.
+- **Prevention:** PF02-R54 as it stands: what a line claims is read off the function that decides it (here `inTheWay`), with each thing that this function reads, and not off the page that the line stands on.
 
 ### AM20-22 — A rule tried for what it ends, and not for what it takes away (completeness)
 

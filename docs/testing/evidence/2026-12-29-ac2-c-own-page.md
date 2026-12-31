@@ -1136,3 +1136,25 @@ Part 4:   + 'consent.sensitive_profile.v2', true   - undefined, false
 **Found, and not built.** (1) At step 4 no press says "Glow does not offer a choice of genders any more, …" alone: the ages always go first, so "Saved already: the ages." follows. The case is held by its function. (2) At "Change the date" an empty field is called "Your birth date is missing.", beside a date that Glow holds. On `main` too. (3) At step 7 a photo's own line ("That photo did not finish. …") is hidden while any line stands above the button, the short one too, until the next press. Its state still stands under the picture.
 
 **Limits.** Not tried: the lines in a browser, where the short one stands and that it takes no focus are read off the code and its state; a phone; a screen reader; two real sessions of one member on the real server. The journey ran in CI alone. Edits of files, some reads of Git and `gh` ran in the session's own shell; installs, checks, sweeps, walks, commits and pushes in one that began empty. **Open:** whether decision 1 stands as it is.
+
+## Manager verification of C7 (31 December 2026)
+
+App Manager 20 read C7's difference, `e0f392b7` to `088b4c3d`, whole: twelve files of code and tests and the README, all owned, and nothing but this record after the code head. The branch is merged into the manager branch. **All five parts hold. F1, F2 and each line that the manager had met before go once the app has read otherwise, and what the press itself came to stays.** The size is 59 by the manager's own count too, 40 and 19, so the review is a delta one (DM-151, CM6).
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 2,409, none fails |
+| The run of record, 52996921135, from its own jobs | First attempt, fourteen of fourteen. 53000463055, on the record's commit, passed |
+| The session's count of its tests | 271 of 317 fail on `e0f392b7`. Two more fail there only because the function that they call is new, and pass with the old condition in its place |
+| Eighteen reversals of the manager's, by the four test files that C7 added to | Each fails: 237 the short line left out, 55 every line over, 16 without `unsaid`, 91 at the field, 9 "Saved already: …" left out, 2 and 4 what they look for, at step 4 and on the pages of the sets, 3 and 3 Part 2, 1 Part 3, 2 and 3 Part 4 |
+| Every order that the manager had for F1, F2, M1 to M3, N2, the table and DM-151's points, by the pages' own buttons | As on the manager's own trial form in each, and better in one: "Saved already: …" stays there |
+| **Each line that stands, held after every event,** in random orders on each page that saves | 29,648 orders (28,694 different), 29,735 presses: none untrue but one false alarm of the sweep's own. The same sweep finds 330 in 48,694 on `e0f392b7` |
+| **Each page that saves,** with a change of another phone and a reading at each distance around the press | 19,800 presses; 8,316 after a lost answer; 19,008 after one with the reading after it lost too: nothing but that false alarm |
+| The private page, and the two consents' sheets, in random orders | 17,104 orders with 21,956 presses, and 12,420 with 18,460: no line wrong |
+| Walks on new seeds, and the five of the prompt | 21,050, 403,209 presses. The five are quiet. Four rang, with the same trail on `6402ee27` and on `e0f392b7`: `again` at 2831000486, 2832000709 and 2832001667, and `over` at 2837002141, all with a second phone. The last is a false alarm: the page had just named the newer answer |
+
+**The session's open question: decision 1 stands.** Step 4 and the pages of whom they see by gender, orientation and status go by what the person is looking for, too. D5 says "something else of the page", and a set by what people look for that is just their own answers stands in no save's way (SV2-S, D4), so the line about it is untrue by then. It costs a line that is less exact. The manager's prompt had left it out, and so had the manager's own form (AM20-23). The other three decisions stand as well: "Saved already: …" says what that press did, and stays true; the lines in neither list fall where the rule's words put them; and a box that is open after a refused withdrawal gives nothing by itself.
+
+**Not tried by the manager:** the lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
+
+**The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [the delta review of C7](../../ephemeral/2026-12-31-ac2-c-c7-review-prompt.md), by somebody who built none of C1 to C7; then the merge, on CG11's terms.
