@@ -10,7 +10,7 @@ import { OWN, WORDS } from './copy';
 import type { Said, Spot } from './way';
 
 const { color, type, space, radius, border, size, opacity } = theme;
-type Heard = (Said & { id: number }) | null;
+type Heard = (Said & { id?: number }) | null;
 
 /** What was said takes the focus each time that it is said, as an error on account entry does. */
 function useHeard(said: Heard) {

@@ -1,5 +1,6 @@
 import type { MediaSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
+import { OWN, staysOf } from './copy.ts';
 import { ALL, ASKS_AGAIN, changesLeft, FIELDS, hasWords, live, NOT_STATED, onlyShown, PRIVATE_FIELDS, ROMANCE, type Field, type Held, type Thing } from './held.ts';
 import { anyOrder, heldSets } from './show-me.ts';
 import { readAge, readTime } from './typed.ts';
@@ -61,6 +62,8 @@ export type Said = Readonly<{
   on?: View;
   /** What it says still stands: it is over once Glow has said something else of that. */
   still?: Readonly<{ of: Fact; was: string }>;
+  /** What Glow held, as it was said, of what its page goes by: once the app has read something else of any of that, it is over (`follow`; D5). */
+  was?: Readonly<Record<string, string>>;
 }>;
 export type Fact = 'who' | 'consent' | 'sensitive' | 'photos';
 /** What is known of it now, so that a line that says that it still stands can be told from an old one. */
@@ -133,8 +136,8 @@ export type Way = Readonly<{
   pressing: boolean;
   /** That press only asks, by now: it has begun to read, and nothing is being saved. */
   asks?: boolean;
-  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again. `news` are the things of Glow's that it names as new. */
-  said: (Said & { page: View; id: number; news?: readonly string[] }) | null;
+  /** What the last press came to, on the page where it is said. `id` tells it from the same words said again; what stands in the place of a line that is over has none, since nobody has pressed. `news` are the things of Glow's that it names as new. */
+  said: (Said & { page: View; id?: number; news?: readonly string[] }) | null;
   check: Check | null;
   /** A press of "Change the date" has failed, so that what is typed there did not save, until the person goes on or back from step 5 by themselves. */
   dated?: boolean;
@@ -304,6 +307,15 @@ export const unshown = (view: View, seen: Pick<Seen, 'held' | 'way'>): boolean =
 /** The answers that a page of sign-up saves and that show only by their switch. The page says of each whether it does (D12). */
 export const SWITCHES: Partial<Record<StepView, readonly Exclude<Field, 'looking_for'>[]>> = { about_you: ['gender'], private_questions: PRIVATE_FIELDS };
 
+/** What a page goes by beside that, and beside what it saves: the consent that it asks for or that stands in its way, the birth date, and the photos. */
+const GOES_BY: Partial<Record<View, readonly string[]>> = { date: ['date'], consent: ['consent'], private_questions: ['sensitive'], whom_to_meet: ['sensitive'], birth: ['date', 'date of the details'], change_date: ['date'], photo: ['photos'], photos: ['photos'],
+  profile: ['sensitive'], field_orientation: ['sensitive'], field_relationship_status: ['sensitive'], see_gender: ['sensitive'], see_orientation: ['sensitive'], see_looking_for: ['sensitive'], see_relationship_status: ['sensitive'] };
+/** All that Glow holds of what a page can go by, each as one text. What is not read is not here. A photo that has arrived and is then approved is no news. */
+const glowHolds = (seen: Pick<Seen, 'held' | 'way'>): Readonly<Record<string, string>> => { const { age, birth, photos } = seen.held; return { ...Object.fromEntries(pointsOf(seen)), ...(age && { date: text(age.birth_date) }), ...(birth !== undefined && { 'date of the details': text(birth?.input.birth_date) }),
+  ...(photos && { photos: text(photos.items.filter(({ state }) => state !== 'removed' && state !== 'removal_pending').map(({ asset_id, state }) => `${asset_id} ${state === 'upload_pending' || state === 'rejected' ? state : 'arrived'}`).sort()) }) }; };
+/** The same of one page. */
+export const goesBy = (view: View, seen: Pick<Seen, 'held' | 'way'>): Readonly<Record<string, string>> => { const names: readonly string[] = [...POINTS[view] ?? [], ...(SWITCHES[view as StepView] ?? []).map(field => `shown ${field}`), ...GOES_BY[view] ?? []]; return Object.fromEntries(Object.entries(glowHolds(seen)).filter(([name]) => names.includes(name))); };
+
 export type Tick = 'agreed' | 'agreed_private';
 const consentOf = ({ consent, sensitive }: Held, tick: Tick) => tick === 'agreed' ? consent : sensitive;
 /** The ticks that are over: their own consent is held, or it was given or taken back since, also where its text is the same (D12; OC-7). */
@@ -317,13 +329,15 @@ const neverReady = (where: Where, { photos }: Held) => !where.signUpOver || (!!p
  * What the server's answers change of it, each time that something new is held. "Once" (D11): the page that says that
  * the profile is ready stands when that comes in the run in which the person finished the steps, and not again once it has gone.
  * What was said of a press goes with its page (D5). Whatever the person does ends it first, so one that goes here has gone by itself: what it had named counts as shown no more, and is named again. Where "Change the date" closes, step 5 says it.
+ * A line that says what Glow holds, or what the page lacks, is over once the app has read something else of that than as it was said: so is what it had named. What its press itself came to stays of it (`staysOf`); else a short line stands above the button, and nothing in the place of one that called something done (D5).
  */
 export function follow(seen: Seen): Way {
   const way = followed(seen), { said } = way, page = pageOf({ ...seen, way });
   if (said?.until?.every(thing => seen.held[thing] !== undefined) || (said?.still && factOf(seen, said.still.of) !== said.still.was)) return { ...way, said: null };
-  if (!said || said.page === page) return way;
-  if (STAYS_WITH[said.page] === page) return { ...way, said: { ...said, page } };
-  return { ...way, said: null, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
+  if (!said) return way;
+  const now = glowHolds({ held: seen.held, way }), over = !said.still && !said.until && Object.entries(said.was ?? {}).some(([name, was]) => now[name] !== undefined && now[name] !== was), left = over ? staysOf(said.text) : said.text, goes = said.page !== page && STAYS_WITH[said.page] !== page;
+  if (!goes && left === said.text) return said.page === page ? way : { ...way, said: { ...said, page } };
+  return { ...way, said: goes || (left === null && said.kind === 'success') ? null : left === null ? { kind: said.kind, ...(said.holds && { holds: said.holds }), text: OWN.was_changed, page } : { ...said, page, text: left }, ...(said.news && { shown: unsaid(way.shown, said.news) }) };
 }
 /** The open sheet has lost its reason, by what Glow holds now: the profile does not show, the consent is taken back, or the photo is not the only one that shows. Then it closes by itself, and the page under it shows what holds; but not while its press runs (D13). */
 function pointless({ where, held, way: { sheet, pressing } }: Seen): boolean {

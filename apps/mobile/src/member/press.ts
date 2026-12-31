@@ -9,7 +9,7 @@ import { whatIsMissing, whoSees } from './missing.ts';
 import type { Outcome } from './outcome.ts';
 import { heldSets, inTheWay, type InTheWay } from './show-me.ts';
 import { ageOf, readAge, readDate, readTime, sayDate, sayMoment, sayTime } from './typed.ts';
-import { after, answersFor, asAsked, askedPrivately, before, beside, emptied, fieldOf, formOf, FORMS, hold, holding, inside, isBefore, isStep, leave, onlyOpen, opener, pageOf, returns, setOf, STAYS_WITH, SWITCHES, unasked, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type Sheet, type StepView, type Tick, type Typed, type View, type Way, factOf, type Fact } from './way.ts';
+import { after, answersFor, asAsked, askedPrivately, before, beside, emptied, fieldOf, formOf, FORMS, goesBy, hold, holding, inside, isBefore, isStep, leave, onlyOpen, opener, pageOf, returns, setOf, STAYS_WITH, SWITCHES, unasked, unsaid, unshown, wentBackTo, without, type Point, type Points, type Said, type Sheet, type StepView, type Tick, type Typed, type View, type Way, factOf, type Fact } from './way.ts';
 export { birthClosed, changesLeft, correctionsLeft, whoSees };
 
 /**
@@ -30,7 +30,7 @@ const savedBy = (point: string): Slot => point === 'name' || point === 'summary'
 const SAVES: Readonly<Record<StepView, readonly Slot[]>> = {
   date: ['adult_check'], consent: ['consent'], looking_for: ['looking_for'], about_you: ['profile', 'looking_for', 'gender'], private_questions: ['sensitive_consent', ...PRIVATE_FIELDS], whom_to_meet: ['filters', 'preferences'], birth: ['birth_input', 'adult_check'], area: ['area'], photo: [],
 };
-export const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()) });
+export const named = (member: Member, view: View, said: Said): Named => ({ ...said, names: beside(view, member.getSeen()), was: goesBy(view, member.getSeen()) });
 
 /** One press. It takes its person once, at its start: `work` gets their saves, and no page has a save from anywhere else (D4). After a wait it goes on with the `of` of that start too. `work` gives what is to be said, or null for nothing. It is said on the page of the press. An error holds that page, and so does news that says so, also where the server's own page is a later one by then. Where one before it has opened meanwhile, that says by itself why it is there, and whatever stands unsaved here holds this one: nobody goes past something that was not saved without being told (`Way.held`), but on the private page whose reason has gone. */
 export async function press(member: Member, work: (seen: SeenState, saves: Saves) => Promise<Named | null> | Named | null): Promise<void> {
@@ -48,7 +48,7 @@ export async function press(member: Member, work: (seen: SeenState, saves: Saves
     const now = member.getSeen(), page = pageOf(now);
     // The private page went with its reason while the press ran: the page that took its place says what came of it (D11).
     const { names, beside: other, ...words } = said ?? {}, fresh = Object.entries(names ?? {}).filter(([point, held]) => !other || now.way.shown?.[point as Point] !== held).map(([point]) => point), stands = page === from || page === stays || page === said?.on || (from === 'private_questions' && askedPrivately(now).length === 0);
-    member.note(of, { pressing: false, doing: undefined, removing: undefined, said: said && stands ? { ...words as Said, page, id: ++said_, ...(names && { news: fresh }) } : null, ...(names && { shown: stands ? { ...now.way.shown, ...names } : unsaid(now.way.shown, fresh) }), ...(stands && page !== from && page !== stays && !own && isStep(page) && holding(said) && { held: hold(now.way, page) }) });
+    member.note(of, { pressing: false, doing: undefined, removing: undefined, said: said && stands ? { was: goesBy(page, now), ...words as Said, page, id: ++said_, ...(names && { news: fresh }) } : null, ...(names && { shown: stands ? { ...now.way.shown, ...names } : unsaid(now.way.shown, fresh) }), ...(stands && page !== from && page !== stays && !own && isStep(page) && holding(said) && { held: hold(now.way, page) }) });
     // A lost command for any of them is over too. A lost consent is over by being named only under its own sheet, by a newer one that is named there. Anywhere else it stays the command that it was, and is never given anew by itself.
     if (names && stands) member.over(of, ...Object.keys(names).map(savedBy));
   }

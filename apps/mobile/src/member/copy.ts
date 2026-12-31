@@ -107,6 +107,8 @@ export const OWN = {
   fault: 'Something went wrong on our side. Your answers are kept. Wait a few minutes, then try again.',
   unread: 'Glow could not check what it holds, so it saved nothing more. Your answers are kept. Try again.',
   changed: 'Something here was changed while this page was open. Your answers are kept. Check them, then try again.',
+  /** Alone in the place of a line that is over, since the app has read something else of its page (D5). */
+  was_changed: 'Something here was changed while this page was open.',
   now_holds: (value: string) => `Glow holds this now: ${value}${value.endsWith('…') ? '' : '.'}`,
   gone: 'A choice of yours is no longer offered. Choose again.',
   not_taken: 'Glow could not take that. Check your answers, then try again.',
@@ -160,6 +162,12 @@ export const OWN = {
   again_unless: 'If you agree again, Glow shows your profile when nothing else is missing, unless it is paused.', text_not_loaded: 'The text could not load. You can take back your consent all the same, or try again.',
   consent_needed: 'Glow can only show your profile with your consent.', not_given: 'It is not given yet.', birth_none: 'Your birth time and place are missing.', photo_unfinished: 'It needs an approved photo, and your last one did not finish.', one_more: 'one more thing', closed: 'Not right now.', closed_text: 'This account cannot be used now.',
 } as const;
+
+/** The lines that say what their press itself came to, or what is wrong with something typed there: whatever Glow holds by then, they stand until the person acts (D5). */
+const STAY: readonly string[] = [WORDS.not_saved, WORDS.saved_unknown, WORDS.last_unknown, WORDS.last_not_saved, WORDS.birth_unchecked, WORDS.not_come, OWN.unknown, OWN.unavailable, OWN.not_now, OWN.fault, OWN.unread, OWN.gone, OWN.area_gone, OWN.not_taken, OWN.conflict, OWN.limit, OWN.no_change_now, OWN.saved_on, OWN.not_next,
+  OWN.photo_unsupported, OWN.photo_unknown, OWN.photo_gone, OWN.photo_kept, OWN.photo_busy, OWN.photo_not_removed, OWN.date_unclear, OWN.no_such_date, OWN.time_unclear, OWN.name_long, OWN.place_long, OWN.words_long, OWN.own_words_long];
+/** What stays of a line once Glow holds something else than as it was said: its beginning, where that is one of those, with the day of the next change and what is saved already; null where there is no such. */
+export function staysOf(text: string): string | null { const first = STAY.find(each => text.startsWith(each)); return first === undefined ? null : `${first}${/ (?:You can change this again from .+|Saved already: [a-z, ]+\.)$/.exec(text.slice(first.length))?.[0] ?? ''}`; }
 
 /**
  * What a page says of an outcome that is not `saved`, where the page has nothing nearer to say. None of these says that
