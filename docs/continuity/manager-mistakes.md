@@ -438,8 +438,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-15 | 30 Dec 2026 | execution | Committed and pushed the handoff at 5,001 bytes, one over its limit, since the command that counted it also made the commit. Put right in the next commit, before any message named one. Breaks PF02-R07 | The manager, by the count in the same output |
 | AM20-16 | 31 Dec 2026 | accuracy | The "random orders" behind C5's prompt came from a generator that ran in a circle of some 10,500 draws, since its product outgrew what JavaScript holds exactly. A few hundred orders were counted as 7,566 and 7,734 presses, in the prompt and in AC2-C's record. Drawn anew, they show the same. PF02-R54 gains a sentence | The manager, from two seeds that gave the same counts, and a find that fixed orders met and random ones did not |
 | AM20-17 | 31 Dec 2026 | completeness | C5's Part 2 took a form that the manager had tried in sign-up alone, with the private page open in its usual way, and with nothing else changed on the other phone. From the page that comes once, an answer that never arrived now goes with no word, where it was named before; and the untrue line stays where the other private answer has changed too. Breaks PF02-R54 | The manager, in C5's verification, before the review |
+| AM20-18 | 31 Dec 2026 | completeness | DM-150 said that none of 30 fixed orders is wrong on the manager's copy. In two of them its own output had the line on `not_read`, "That did not load.", which shows no line. The manager saw the page's name, took it for a rare corner, and neither read that screen nor said so. Breaks PF02-R54 | Dev Manager 11 (DM-150, CL3) |
 
 ## App Manager 20
+
+### AM20-18 — A line that was there, on a page that shows none (completeness)
+
+- **What happened:** the manager's fixed orders print the page and the line that stands on it. Two of the thirty printed `not_read` for the page. The line was the right one, so the orders counted as right, and DM-150 and AC2-C's record said that none is wrong. The screen of that page has no place for a line.
+- **Caught by:** Dev Manager 11, who read which screens show what was said.
+- **Effect:** one part more in C6's prompt, before it went out. With the manager's form somebody would still have lost an answer with no word, in the very case that it was to mend.
+- **Correction:** C6's prompt has the line stand where it is seen. The manager's sweep counts a line on a page that shows none as missing, and finds that on the copy before.
+- **Prevention:** PF02-R54 as it stands: a fault, and its correction, are met as a person would meet them, on the page that shows them. What the manager's own output says that is not expected goes into the consultation, also where it looks rare.
 
 ### AM20-17 — A form tried by one way into the page (completeness)
 
