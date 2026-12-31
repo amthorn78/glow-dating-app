@@ -1,0 +1,2 @@
+# Each scan checks its own entries. The daily scan also checks all review dates.
+accepted = []

@@ -1,0 +1,5 @@
+# Synthetic lint input only. Never import or execute it.
+from django.shortcuts import redirect
+
+def example(text):
+    return redirect(eval(text)), open(text)
