@@ -436,8 +436,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-13 | 30 Dec 2026 | completeness | DM-148 proposed that a refused second withdrawal of the private consent is told after a reading, and had tried it with nobody else acting. It did not ask what another phone can have done between the two presses. Where that one agreed again, the sheet says "Nothing was removed.", which is untrue, after five refusals that it had answered truly before. Breaks PF02-R54, the change between two commands (DM-139) | AC2-C C4's session |
 | AM20-14 | 30 Dec 2026 | completeness | DM-149 said that form A leaves no untrue line on the private consent's sheet, and that no other line there is untrue. Its sweep had two presses at the most, never had the app come back to the front in between, and did not count "Your answers are kept." as a claim. A third press, or a return to the app, brings the line back, and that other line is untrue too. Breaks PF02-R54 | Dev Manager 11 (DM-149, CK2) |
 | AM20-15 | 30 Dec 2026 | execution | Committed and pushed the handoff at 5,001 bytes, one over its limit, since the command that counted it also made the commit. Put right in the next commit, before any message named one. Breaks PF02-R07 | The manager, by the count in the same output |
+| AM20-16 | 31 Dec 2026 | accuracy | The "random orders" behind C5's prompt came from a generator that ran in a circle of some 10,500 draws, since its product outgrew what JavaScript holds exactly. A few hundred orders were counted as 7,566 and 7,734 presses, in the prompt and in AC2-C's record. Drawn anew, they show the same. PF02-R54 gains a sentence | The manager, from two seeds that gave the same counts, and a find that fixed orders met and random ones did not |
+| AM20-17 | 31 Dec 2026 | completeness | C5's Part 2 took a form that the manager had tried in sign-up alone, with the private page open in its usual way, and with nothing else changed on the other phone. From the page that comes once, an answer that never arrived now goes with no word, where it was named before; and the untrue line stays where the other private answer has changed too. Breaks PF02-R54 | The manager, in C5's verification, before the review |
 
 ## App Manager 20
+
+### AM20-17 — A form tried by one way into the page (completeness)
+
+- **What happened:** the Dev Manager's message named one untrue line, with a form for it. The manager built the form on a copy and swept 336 orders. All of them came to the page through sign-up, and in all of them the other phone changed one thing. The same page opens in two more ways, and one of those forgets what was typed as the page goes.
+- **Caught by:** the manager, in C5's verification. It had begun to try the session's two finds, and drew the orders by all three ways in.
+- **Effect:** C5 took away a line that was right, in one case. One more small correction and one more consultation before the review. Nothing is served, and nothing was merged.
+- **Correction:** DM-150, and C6's prompt, with one rule for each way in and each button, and the three wrong forms named.
+- **Prevention:** PF02-R54 as it stands: a correction is tried also by "somebody who has finished and comes back to one" of the pages. The manager's sweep of that page now draws the way in as well, and holds the absence of a line as it holds the line.
+
+### AM20-16 — Random orders that ran in a circle (accuracy)
+
+- **What happened:** after AM20-14 the manager wrote a sweep with a random generator of its own, a well-known formula on plain JavaScript numbers. Its product is larger than those hold exactly, so it fell into a circle of 10,466 draws. The sweep counted the presses, and never how many of its orders were new.
+- **Caught by:** the manager, in C5's verification: two seeds gave the same counts to the digit, and a fault that fixed orders meet each time did not come up.
+- **Effect:** C5's prompt, AC2-C's record and the word to Nathan gave 7,566 and 7,734 presses as evidence, and it was a few hundred orders. The conclusion held.
+- **Correction:** both sweeps draw with the walks' own generator, and were run again on C4's and C5's heads. The record has the new figures beside the old ones, and DM-150 says so to the Dev Manager.
+- **Prevention:** PF02-R54 gains a sentence: random orders are drawn with the walks' own generator, or with one shown not to run in a circle, and the record gives how many orders there were.
 
 ### AM20-14 — A sweep that ended where its author did (completeness)
 

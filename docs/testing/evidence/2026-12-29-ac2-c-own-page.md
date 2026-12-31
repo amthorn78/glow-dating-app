@@ -870,6 +870,8 @@ App Manager 20 read C4's difference, `3aaabf4e` to `b72c4f86`, whole: 6 files, a
 
 **A third line, on `main` too,** from the Dev Manager's answer: the page of the two private questions says "Your last answer was not saved." of an answer that Glow holds, where its reply was lost and another phone has changed what the person is looking for meanwhile. The manager met it in 18 of 336 orders. All three go into C5, and are untrue in no order on the manager's copy.
 
+**Corrected on 31 December 2026:** the random orders of this section, with 7,566 presses, came from a generator that ran in a circle of some 10,500 draws, so they were a few hundred orders again and again. Drawn anew, by the walks' own generator, 600 of 7,610 presses on `b72c4f86` say "Nothing was removed." untruly, and 367 "Your answers are kept." What they showed stands.
+
 ## C5 (31 December 2026)
 
 One session of Nathan's corrected three lines (DM-149, CK2 to CK4, and the Dev Manager's answer), by its prompt, `docs/ephemeral/2026-12-30-ac2-c-c5-prompt.md`, revision 2, at `12ce3e195a4ada5b6519ad2cad0da8d31351efdd`. Both parts are built as the specification has them. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
@@ -928,3 +930,37 @@ One session of Nathan's corrected three lines (DM-149, CK2 to CK4, and the Dev M
 2. **The page goes with no word of an answer that is not saved,** where the press only reads. A save is refused by `stale_version`, and the readings after it fail; the page says so. Another phone changes "looking for". The button then reads what the page lacks (`pressOn`), and the next page opens with no line: 1,114 times, on either head.
 
 **Limits and open questions.** "That did not save." goes before "Your consent still stands." also where a press of theirs had taken effect and another phone has undone it since: 5,116 times, 59 of them of that very press. That is as the specification has it; the second sentence is right each time. Not tried: the new lines in a browser, two real sessions of one member on the real server, a phone, a screen reader. The journey ran in CI alone. The edits of files, reads of Git and `gh` ran in the session's own shell; the start gate, installs, checks, sweeps, walks, commits and pushes in one that began empty. **Open:** whether the two finds are carried or mended.
+
+## Manager verification of C5 (31 December 2026)
+
+App Manager 20 read C5's difference, `12ce3e19` to `b5b85ec1`, whole: 7 files, all owned, and nothing but this record after the code head. Its code is the five lines of the manager's trial, and two comments. The branch is merged into the manager branch. **Part 1 holds. Part 2 is built as the prompt has it, and the prompt's form is too narrow:** one case is worse than before, and one is left.
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 2,019, none fails |
+| The run of record, 52869171098, from its own jobs | First attempt, fourteen of fourteen. 52871729742, on the record's commit, passed: two jobs ran and twelve were skipped |
+| The session's count of its tests, and its reversals | 24 of the 32 new ones fail on `b72c4f86`, beside the eleven that moved. Reversals: 25, 9 and 6 fail, as it says; the 2 were not tried again |
+| **The two consents' sheets,** in random orders of two to seven events, three presses and more, the app back at the front | 22,312 presses, no line untrue. The same orders find 967 in 7,610 on `b72c4f86` |
+| **Each page that saves,** those of sign-up and the page that comes once among them, with a change of another phone and a reading at each distance around the press | 19,800 presses; 8,316 after a lost answer; 19,008 after one with the reading after it lost too: nothing but the sweep's known false alarm. On `6402ee27` it meets R1 first |
+| Each line of who sees the profile; a refused withdrawal after an earlier loss; CJ2's two ways; N1; P1 | 9,900 presses, none untrue; 12 of 12 told; right in each |
+| Walks on new seeds | 9,596, 175,313 presses. Two rang, `alike` at 2610001314 (step 5) and `again` at 2612001721 (after the time help), and ring on `6402ee27` too: carried kinds |
+
+**What Part 2 leaves,** each met in fixed orders. "The line" is "Your last answer was not saved. You are looking for this now: …".
+
+| | On `b72c4f86` | On C5 |
+|---|---|---|
+| **1. The questions opened from the page that comes once, an answer that never arrived, and "Continue" again** | The line, rightly | **Nothing is said.** That page forgets what was typed as its reason goes, and C5 looks for it after that |
+| **2. The answer saved, its reply lost, and the other private answer changed elsewhere too** | The line, untrue | The same |
+| **3. "Read the new text" at step 4: the newer consent alone ticked, beside an answer long held** | The line, with no answer typed | The same |
+| **4. A press that only reads,** the session's second find: also by "Try again", which stands there after each save whose readings failed | Nothing, and the answer is not saved | The same |
+| **5. Saved, and undone elsewhere since,** the session's first find | The line, untrue | The same |
+
+By the three ways into the page and four outcomes of a first press, 30 orders: 24 wrong on `b72c4f86`, 22 on C5. In random orders 155 wrong or missing lines in 8,939 presses, and 150 in 8,399.
+
+**One rule closes all five on the manager's copy** (DM-150): the line goes by what stood typed as the button was pressed, held against what Glow holds after the press's last reading; and it says "is" for "was". 22 lines more and 15 fewer; all 2,019 unit tests pass as they are; none wrong in the 30 orders, nor in 52,454 presses of random ones. Three forms before it were wrong. One of those the walks alone caught, at 2630000241: an answer that Glow stops offering at that moment.
+
+**A false alarm of the walks:** `details` at 2645001480, on every version since `6402ee27`. "Change the date" had named the other phone's details, and the measure does not count that place.
+
+**Not tried by the manager:** the new lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
+
+**Next:** DM-150, on that rule. Then C6, small, its verification, and one full exact-head review of C3 to C6 together, by somebody new.
