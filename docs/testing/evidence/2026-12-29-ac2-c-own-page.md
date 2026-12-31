@@ -1020,3 +1020,27 @@ where the person is, left out:   + 'not_read', null   - 'ready', 'Your last answ
 **Found, and not built.** (1) **The reason goes and comes back within one press,** from the page that comes once: the page has closed by then, and their page opens with no word of an answer that is not saved. 2 times in 43,875 presses. (2) An answer that this very press had saved, and that another phone has changed since, while the other one was refused and is held all the same: the line, beside "Saved already: your sexual orientation." Once; and once "Glow cannot tell yet …", after a lost reply. (3) Glow stops offering every answer to both questions as a press runs: the next page says "A choice of yours is no longer offered. Choose again.", where nothing can be chosen. As on C5. (4) The README says of the page that comes once that it "stands again then"; after a lost command it is their own page. As before C6.
 
 **Limits.** Not tried: the lines in a browser, a phone, a screen reader, two real sessions of one member on the real server. That "That did not load." shows no line is read off its code. The journey ran in CI alone. Edits of files, reads of Git and `gh` ran in the session's own shell; installs, checks, sweeps, walks, commits and pushes in one that began empty. **Open:** whether (1) is carried, as a line that is only missing.
+
+## Manager verification of C6 (31 December 2026)
+
+App Manager 20 read C6's difference, `3b565a00` to `e0f392b7`, whole: two files, both owned, and nothing but this record after the code head. The branch is merged into the manager branch. **Rows 1 to 4 of DM-150 are closed, row 5 stays as settled, and the line stands on a page that shows it.** The session's two cases more are right: the rule covers both, and neither manager's copy had them.
+
+| Tried, on a copy of the code head | What came out |
+|---|---|
+| Types, lint, the unit tests | Clean; 2,092, none fails |
+| The run of record, 52952415223, from its own jobs | First attempt, fourteen of fourteen. 52954148686, on the record's commit, passed |
+| The session's count of its tests, and four of its reversals | 36 fail on `b72c4f86` and 32 on C5, as it says. "Try again" without the rule 16, no reading of where the person is 3, no second look after leading on 1; C5's own form is the 32 |
+| **The private page,** in random orders of two to eight events, by the three ways in and by somebody who has gone back, all readings failing or one alone | 46,231 presses, 36,282 orders, 35,574 of them different within their run: no line wrong or missing, and none on a page that shows none |
+| DM-150's 30 fixed orders; the other answer, a switch or the consent's text changed too; "Saved." and what Glow has taken | As settled in each |
+| **The two consents' sheets,** in random orders | 23,188 presses, no line untrue. The same orders find 1,010 in 7,772 on `b72c4f86` |
+| **Each page that saves,** with a change of another phone and a reading at each distance around the press | 19,800 presses; 8,316 after a lost answer; 19,008 after one with the reading after it lost too: nothing but the sweep's known false alarm. On `6402ee27` it meets R1 first |
+| Each line of who sees the profile; a refused withdrawal after an earlier loss; CJ2's two ways; N1; P1 | 9,900 presses, none untrue; 12 of 12 told; right in each |
+| Walks on new seeds, and 2630000241 | 12,812, 235,210 presses. Three rang, `again` at 2663002011 (somebody else signs in, after "Change the date") and at 2661000453, `alike` at 2661002332 (a second phone), and ring on `6402ee27` too: carried kinds |
+
+**The session's open question** is settled by DM-150 (CL5): its first find is a line that is only missing. The manager met it in one order: from the page that comes once nothing is said, and in sign-up the page stands there again with the answer typed. It is carried, with the second, the third and the fourth. **What the session decided by itself** stands: none of the four is more than the rule, or than what was so before.
+
+**What the manager's own sweep had left out, and had not said:** an answer that stood typed just as the app held it counted as one that asks for nothing. The rule counts it (AM20-19).
+
+**Not tried by the manager:** the lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
+
+**The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [one full exact-head review of C3 to C6 together](../../ephemeral/2026-12-31-ac2-c-last-review-prompt.md), by somebody who built none of C1 to C6; then the merge, on CG11's terms.

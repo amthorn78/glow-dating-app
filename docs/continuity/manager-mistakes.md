@@ -439,8 +439,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-16 | 31 Dec 2026 | accuracy | The "random orders" behind C5's prompt came from a generator that ran in a circle of some 10,500 draws, since its product outgrew what JavaScript holds exactly. A few hundred orders were counted as 7,566 and 7,734 presses, in the prompt and in AC2-C's record. Drawn anew, they show the same. PF02-R54 gains a sentence | The manager, from two seeds that gave the same counts, and a find that fixed orders met and random ones did not |
 | AM20-17 | 31 Dec 2026 | completeness | C5's Part 2 took a form that the manager had tried in sign-up alone, with the private page open in its usual way, and with nothing else changed on the other phone. From the page that comes once, an answer that never arrived now goes with no word, where it was named before; and the untrue line stays where the other private answer has changed too. Breaks PF02-R54 | The manager, in C5's verification, before the review |
 | AM20-18 | 31 Dec 2026 | completeness | DM-150 said that none of 30 fixed orders is wrong on the manager's copy. In two of them its own output had the line on `not_read`, "That did not load.", which shows no line. The manager saw the page's name, took it for a rare corner, and neither read that screen nor said so. Breaks PF02-R54 | Dev Manager 11 (DM-150, CL3) |
+| AM20-19 | 31 Dec 2026 | completeness | The manager's sweep of the private page rang at an answer that stood typed just as the app held it, and that another phone had changed. The manager judged that no fault, had the sweep leave it out, and said so in neither C6's prompt nor AC2-C's record, which gave "none" in 75,867 presses. By the rule in the prompt it counts. Breaks PF02-R54 | AC2-C C6's session, by a sweep of its own |
 
 ## App Manager 20
+
+### AM20-19 — An exception written into the check, and not into the report (completeness)
+
+- **What happened:** the last order that rang on the manager's copy had an answer that somebody chose once more as it was held. Another phone had removed it. The manager reasoned that such a press asks for no change, and taught the sweep to pass over it. The prompt's rule says otherwise: it goes by each answer that stood typed.
+- **Caught by:** AC2-C C6's session, whose own sweep followed the rule's words, nine times in 17,387 presses.
+- **Effect:** none that stayed. The session built the case. Had it taken the manager's "none" for its measure, the review would have met it.
+- **Correction:** C6 has the case, with a test. AC2-C's record names what the sweep had left out.
+- **Prevention:** PF02-R54 as it stands: a verification says what its own test lets through. Whatever a sweep is taught to pass over is named beside its result, in the prompt and in the record, with the reason.
 
 ### AM20-18 — A line that was there, on a page that shows none (completeness)
 
