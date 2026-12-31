@@ -1074,3 +1074,65 @@ One new session of Nathan's read `6402ee27` to `e0f392b7`, by its prompt, `docs/
 **Three points more, which the Dev Manager found.** The first two are in C7 and the third is carried. All three are on `main` too, and the manager met each by the page's own button, there and on `e0f392b7`. (a) Where the text of the private consent is a new one as the button is pressed, the line says "Glow can only show your profile with your consent.", which is the other consent's: the profile shows without this one, and this one has to be free. (b) At step 4 Glow can withdraw the choice of genders while "No gender is chosen yet." stands there. The page's own line, that it now saves Everyone, is hidden by that, and the next press saves Everyone over the genders that were held, with no word before it. (c) On the waiting page "Glow cannot be reached right now." stands on after the app has reached Glow again by itself.
 
 **One fault more of the manager's,** which a walk on its copy met (2743001262, a second phone), and which stands since `211109f1`, though not on `main`: somebody ticks the box for a new text of a consent, takes that consent back instead, and the answer is lost. Once the app reads that it is taken back, the box still stands ticked, and "Save consent" gives it by that tick. The brief's D12 and AC2-C's check 8 say that it does not. So it goes into C7, with no further consultation (the workflow, step 6).
+
+## C7 (31 December 2026)
+
+One session of Nathan's built the rule on how long a line stands, and four small points beside it (DM-151, CM1 to CM5), by its prompt, `docs/ephemeral/2026-12-31-ac2-c-c7-prompt.md`, revision 2, at `fef86f1b17315332ea0f59690323dbf3e3c2b20f`. All five parts are built. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/gallant-sagan-mvtkq4`, `088b4c3d92403eec16ee0df7d03e6e2341d14770`: `d8deacf2` Part 1, `f839608b` Part 2, `c75b7b24` Part 3, `62234519` Part 4, `f983c0ae` Part 5, `088b4c3d` one test. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`, and the proxy's and the CA's. No value was read. Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size: 40 lines more and 19 fewer, 59, outside tests and Markdown,** comments among them. At most 60, so C7 stays a small one, by one line.
+
+**How it is built.** `press` keeps with each line what Glow held then of what its page goes by (`goesBy`, `way.ts`); `follow` compares; `staysOf` (`copy.ts`) has the lines that stay. The short line has no number of its own, so that it takes no focus.
+
+| Case: the line stands, another phone changes what it says, and the app reads that | On `e0f392b7` | Now |
+|---|---|---|
+| F1, both ways, at step 3 and for each of the two private questions | The line stands | The short line; the next press names what Glow holds |
+| F2, from the private consent's page and from a field's | It stands | Nothing in its place |
+| "Glow holds this now: …" at steps 2 to 6, each field's page, the name, the words, the four sets, the ages, the distance | It stands | The short line; the next press names the newer one |
+| "You are looking for this now: …", in sign-up, on the page that comes once and on their own | It stands | "Your last answer was not saved.", or that Glow cannot tell yet, with "Saved already: …" where it was said |
+| A choice in the way, for each of its reasons, at step 4 and on the pages of the sets | It stands | The short line; the next press saves |
+| "Glow no longer offers the answer you gave."; the consent not given, its text a new one, its box emptied, on four pages; the ages that do not fit | It stands | The short line |
+| What the page lacks, at steps 1 to 7 and on each page of their own that can say so; each line of the birth date and of the photos | It stands | The short line |
+| "That did not save, because you have used your correction.", "Glow cannot tell yet …", "A choice of yours is no longer offered." and their like, each with "Glow holds this now: …" | It stands whole | The first part, in its words and its place |
+| **Part 2.** A new text of the private consent as the button is pressed, on both pages | "… Glow can only show your profile with your consent." | "The consent text has changed. Read it, and tick the box if you agree." |
+| **Part 3.** "No gender is chosen yet." stands, and Glow withdraws the choice | No word that everyone is saved | The page says it, and the next press does it |
+| **Part 4.** A new text ticked, then the consent taken back, with the answer lost or taken back elsewhere at that moment | "Save consent" gives it by that tick | The box is open, and nothing is given |
+
+**317 new tests, in `over`, `agreed`, `everyone` and `replaced.test.ts`.** 271 fail on `e0f392b7`. The 46 others hold what stays: each kind of line under "It stays", a change on another page, a first reading, an approved photo, the lines with `still`, the onboarding consent's words, step 4 as before, and the review's N4, whose test fails only without `member.doubts`. Each row of Part 1 runs twice, with the app back at the front and as the page's own reading ends.
+
+**The sweep of this session's own,** 41 ways into the pages that save, three to nine events, drawn with the generator of `walks.ts`; after every event each statement of the line is held against what the app has read, by rules written apart from the code.
+
+| 100,000 orders, 81,462 different, 160,000 presses, the same on both | `e0f392b7` | Code head |
+|---|---|---|
+| A line stood untrue | 4,392 | 3: "Nothing has changed yet.", where the details had gone to something else and back between two readings, which D5 calls no news |
+| The same, where Glow had changed its own lists | 225 | 11, carried (DM-151) |
+| A line that stays ended, one gone with nothing in its place, a field still marked, a choice written over that no standing line had named, somebody led past what did not save with no word of it | 0 | 0 |
+
+**That the other side can ring** was tried on 24,000 orders with a reversal each: every line over, 628; nothing in its place, 1,294; at the field, 1,072; without `unsaid`, 2. It did not ring with Part 3 or Part 4 undone, so for those two the cases stand and the sweep says nothing; nor was the last of that row's five seen to ring. An earlier 100,000 on other seeds came out alike, with one alarm more, of the sweep itself: an area that had stood on the page before another one was typed, and stood there again, is no news.
+
+**The walks,** on the code head: 5,005 with a second phone (4190000000 and 4200000000 on, and the five seeds of the prompt), 1,000 with one phone (4210000000 on), 1,000 where somebody else signs in (4220000000 on), 136,276 presses: **none rings.** On `f983c0ae`, whose code is the same, 7,000 more (4150000000, 4160000000, 4170000000 and 4180000000 on): two rang, and ring on `e0f392b7` with the same trail. `other` at 4150001072 is a false alarm: the press had ended with its line on the private page, and a reading after it took the page's reason. `again` at 4180000746 is of the carried kind.
+
+**What this session decided by itself:**
+1. **Step 4 and the pages of whom they see by gender, orientation or status go by what they are looking for too.** The prompt's list has not got it. A set by what people look for that is just their own answers stands in no save's way, so "Glow no longer offers a choice of who you see by what people look for. …" stayed untrue once their own answer came to be the same. Met by the page's own button. It costs a line less exact there.
+2. **"Saved already: …" stays with a beginning that stays,** since only what is said of Glow goes. After the short line nothing stands.
+3. **Lines in neither list.** Over: "Glow does not offer a choice of genders any more, …", "Glow needs your consent to this text before it can save an answer.", "Your birth details were saved while this page was open. …", "You agreed to a newer text after this opened. …" on its sheet, and "Your birth date is missing." at "Change the date". It stays: "Glow could not check your birth details just now. …".
+4. **After a refused withdrawal the box is open as well,** since it opens as the press starts.
+
+**Earlier tests changed:** none; one comment in `forgets.test.ts`. **For the brand,** two lines, each the beginning of one that it has: "Something here was changed while this page was open." and "The consent text has changed. Read it, and tick the box if you agree." **What the sections above say, and no longer holds:** in "Exact-head review of C3 to C6", F1, F2, M2, N2 to N4, the points (a) and (b), and the tick. **The README:** the closed form's line also gives way once the app has read otherwise; the rule stands beside `named`; and its two sentences are whole.
+
+**Reversals,** each in a copy, by six test files. The five wrong forms: `still` alone, 189 fail; `named` alone, 185; every line, 57; nothing in its place, 236, and the walk 2712001572 rings (`unsaved`); all of `OWN.changed`, 236, and 2726000319 and 2726001966 ring (`shut`). Without `unsaid`, 16; a line that says both, over whole, 22; one on something typed, over, 10; at the field, 91; with a focus, 234. Left out of what a page goes by: what it saves, 180; the switches, 12; the onboarding consent, 6; the private one, 28; the date, 8; the details' own date, 1; the photos, 14; what they look for, 8. Parts 2 to 4: 6, 1, and 2 and 3. N4: 3.
+
+```text
+still alone, named alone, what it saves, each switch, consent, date and the photos:   + the older line   - 'Something here was changed while this page was open.'
+every line; both, over whole:   + 'Something here was changed while this page was open.'   - 'Your last answer was not saved.'
+nothing in its place:   + null   - 'Something here was changed while this page was open.'
+without unsaid:   + 'private_questions', null   - 'about_you', 'Something here was changed … Glow holds this now: Made Up, Label of woman.'
+Part 4:   + 'consent.sensitive_profile.v2', true   - undefined, false
+```
+
+**Every check.** The trusted classifier of `main`: `"full": true`. The diff since the prompt's commit: 13 files and this record, all owned. `npm ci --ignore-scripts`, types and lint: clean. Unit tests: 2,409, up from 2,092, none fails or is skipped. `check:expo`: up to date. `test:rendered`: 116 of 116, with another browser revision than the pinned one (1243) and three workers. **The run of record,** [52996921135](https://github.com/amthorn78/glow-dating-app/actions/runs/52996921135), attempt 1, on the code head: **fourteen of fourteen jobs, "Application checks passed"** (2,409 unit tests, 116 rendered; the journey 33 and 21). Runs 52992103313, on `d8deacf2`, and 52994850856, on `f983c0ae`, passed too.
+
+**Found, and not built.** (1) At step 4 no press says "Glow does not offer a choice of genders any more, …" alone: the ages always go first, so "Saved already: the ages." follows. The case is held by its function. (2) At "Change the date" an empty field is called "Your birth date is missing.", beside a date that Glow holds. On `main` too. (3) At step 7 a photo's own line ("That photo did not finish. …") is hidden while any line stands above the button, the short one too, until the next press. Its state still stands under the picture.
+
+**Limits.** Not tried: the lines in a browser, where the short one stands and that it takes no focus are read off the code and its state; a phone; a screen reader; two real sessions of one member on the real server. The journey ran in CI alone. Edits of files, some reads of Git and `gh` ran in the session's own shell; installs, checks, sweeps, walks, commits and pushes in one that began empty. **Open:** whether decision 1 stands as it is.
