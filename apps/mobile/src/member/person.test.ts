@@ -4,13 +4,14 @@ import { ANSWERS, type Reply } from '../account/testing.ts';
 import type { OwnFieldValue } from '../contracts/generated/gapp-api-v1.ts';
 import { syntheticSelection } from '../media/policy.ts';
 import type { Change } from './change.ts';
-import { OWN } from './copy.ts';
+import { OWN, WORDS } from './copy.ts';
 import { ROMANCE } from './held.ts';
 import { Member as Store, type PageMember, type Saves } from './member.ts';
+import * as own from './own.ts';
 import * as at from './press.ts';
 import { memberWorld, quiet, type Account } from './testing.ts';
 import { backTo, meddledWorld, on, page, text, type World as Pages } from './walking.ts';
-import { newWay } from './way.ts';
+import { newWay, type View } from './way.ts';
 
 /**
  * A request belongs to the person at the press, and to nobody else (DM-136, P1). Two answers are held back: the one
@@ -96,6 +97,20 @@ const WAITING: Record<string, Waiting> = {
     assert.deepEqual([page(member), text(member)], ['birth', OWN.unknown]); world.answers(); at.edit(member, { time: '4:13:27 am' }); return world;
   } },
 };
+/** The first person at home, on a page that hangs from their own. */
+const athome = async (view: View | null, second = false) => {
+  const world = await on('photo', { world: meddledWorld() }), { member, glow } = world; await at.addPhoto(member, syntheticSelection()); await at.pressPhoto(member); if (second) await at.addPhoto(member, { ...syntheticSelection(), selectionId: 'two' }); glow.work(); await member.refresh(); at.goHome(member);
+  if (view) { at.openPage(member, view); await member.read(...at.SHOWS[view]!); } return world;
+};
+const OWN_PRESSES: Record<string, Waiting> = {
+  'the consent taken back, which could not be read before': { hold: 'v1/consent', press: at.pressWithdraw, begin: async () => { const world = await athome('your_consent'); at.openSheet(world.member, 'withdraw'); world.meddle.on = method => method === 'GET' ? 'never' : undefined; await world.member.moved('consent'); world.answers(); assert.equal(world.member.getSeen().held.consent, undefined); return world; } },
+  'the consent given again, after a lost answer': { hold: 'v1/consent', press: at.pressGive, begin: async () => { const world = await athome('your_consent'), { member } = world; await at.pressWithdraw(member); at.openPage(member, 'your_consent'); at.tick(member); world.meddle.on = method => method === 'GET' ? undefined : 'never'; await at.pressGive(member); assert.equal(text(member), WORDS.saved_unknown); world.answers(); return world; } },
+  'a photo that shows, removed beside another one': { hold: 'api/v1/media', press: member => at.askToRemove(member, member.getSeen().held.photos!.items[0]!.asset_id), begin: () => athome('photos', true) },
+  'a pause': { hold: 'profile/visibility', press: at.pressPause, begin: () => athome(null) },
+  'an answer with own words, after a lost answer': { hold: 'profile/fields', press: own.pressField, begin: async () => { const world = await athome('field_gender'), { member } = world; at.edit(member, { gender: ['man'], words: 'my words', shows: true }); world.lose('profile/fields'); await own.pressField(member); assert.equal(text(member), OWN.unknown); world.answers(); return world; } },
+  'whom they see by gender': { hold: 'profile/preferences', press: own.pressSet, begin: async () => { const world = await athome('see_gender'); own.chooseSet(world.member, 'man'); return world; } },
+  'the consent for the two private fields, taken back': { hold: 'consent/sensitive', press: own.pressWithdrawPrivate, begin: async () => { const world = await athome('field_orientation'); at.openSheet(world.member, 'withdraw_private'); return world; } },
+};
 /** The same, as far as step 5. */
 function atStep5(glow: Pages['glow']): Account { const second = atThatPage(glow); second.fields.looking_for!.value_ids = ['friendship']; Object.assign(second.preferences, { saved: true, version: 2 }); return second; }
 /** Who comes, and what the second of the two steps is: their sign-in, or, where they stand at the page already, what they do there. */
@@ -105,7 +120,8 @@ const NEXT: Record<string, Readonly<{ who: (glow: Pages['glow']) => Account | nu
   'somebody who stands at that page, with nothing': { who: atThatPage, stands: member => { void member.refresh(); }, only: 'consent/sensitive' },
   'somebody who stands at that page, with details of their own': { who: atStep5, stands: member => { at.edit(member, { time: '1:02:03 am', precision: 'known', place: 'Their Place' }); }, only: 'birth-input' },
 };
-for (const [name, { begin, hold, press }] of Object.entries(WAITING)) for (const [next, { who, stands, only }] of Object.entries(NEXT)) if (!only || only === hold) test(`${name}: nothing of the press reaches whoever comes next (${next})`, async () => {
+// Of the member's own page the two who differ most come next: somebody with a page of their own, and nobody.
+for (const [name, { begin, hold, press }] of Object.entries({ ...WAITING, ...OWN_PRESSES })) for (const [next, { who, stands, only }] of Object.entries(NEXT)) if ((!only || only === hold) && !(name in OWN_PRESSES && next === 'somebody new')) test(`${name}: nothing of the press reaches whoever comes next (${next})`, async () => {
   const reached: Record<string, string[]> = {}, meet = (order: string, ...what: string[]) => { reached[order] = [...(reached[order] ?? []), ...what]; };
   for (const [n, answerFirst] of SCHEDULES) {
     const world = await begin(), { member, server, glow, client: { account } } = world, second = who(glow), was = JSON.stringify(second), waits = gate(), arrives = gate(), order = `${n}, ${answerFirst ? 'the answer first' : 'the person first'}`;
@@ -121,7 +137,7 @@ for (const [name, { begin, hold, press }] of Object.entries(WAITING)) for (const
     // Their pages remember nothing but what they did there themselves, and what Glow holds of them.
     const { of: _, last, first, shown, typed, ...way } = member.getSeen().way, { of: __, last: ___, first: ____, typed: _____, ...fresh } = newWay(); void [_, __, ___, ____, _____, last, first];
     const own = next.endsWith('a choice of their own') ? { agreed_private: 'consent.sensitive_profile.v1', orientation: ['straight'] } : next.endsWith('details of their own') ? { time: '1:02:03 am', precision: 'known', place: 'Their Place' } : {};
-    try { assert.deepEqual([{ said: way.said, at: way.at, check: way.check, passed: way.passed, looking_for: way.looking_for, pressing: way.pressing, done: way.done }, typed], [{ ...fresh, done: undefined }, own]); } catch { meet(order, `remembered: ${JSON.stringify({ ...way, typed })}`); }
+    try { assert.deepEqual([{ said: way.said, at: way.at, check: way.check, passed: way.passed, looking_for: way.looking_for, pressing: way.pressing, done: way.done, opened: way.opened ?? [], sheet: way.sheet ?? null, doubt: way.doubt ?? null, doing: way.doing, removing: way.removing }, typed], [{ ...fresh, done: undefined, opened: [], sheet: null, doubt: null, doing: undefined, removing: undefined }, own]); } catch { meet(order, `remembered: ${JSON.stringify({ ...way, typed })}`); }
     if (JSON.stringify(shown ?? {}).match(/1994|queer|Made Up/)) meet(order, 'shown');
     if (!second && Object.keys(member.getSnapshot().held).length > 0) meet(order, 'held');
   }

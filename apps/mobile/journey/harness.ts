@@ -44,9 +44,12 @@ export function recordAnswer(body: string): void {
 }
 /** What Glow's own routes hold of a member (AC2's brief, D4), by the names that the contract gives it, wherever it stands. */
 const OF_A_MEMBER: Readonly<Record<string, Kind>> = { birth_date: 'date', local_time: 'time', place_label: 'place', own_words: 'words', display_name: 'name', summary: 'text', area_name: 'area', grant_ref: 'reference', approved_delivery_ref: 'reference' };
-function recordMember(value: unknown): void {
+/** What was picked of a list, by the names that the contract gives it: a member's own answer, and whom they want to see. What they are looking for always shows, and is no private one. */
+const PICKED = ['value_ids', 'accepted_option_ids'], LEAST = 8;
+function recordMember(value: unknown, of = ''): void {
   if (typeof value !== 'object' || value === null) return;
-  for (const [name, held] of Object.entries(value)) if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held);
+  const { field, dimension } = value as { field?: unknown; dimension?: unknown }, list = typeof field === 'string' ? field : typeof dimension === 'string' ? dimension : of;
+  for (const [name, held] of Object.entries(value)) if (PICKED.includes(name) && Array.isArray(held)) { if (list !== 'looking_for') for (const id of held) if (typeof id === 'string' && id.length >= LEAST && id !== 'not-stated') record('choice', id); } else if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held, name);
 }
 function parsed(text: string | null | undefined): Record<string, unknown> {
   try { const value = JSON.parse(text ?? '') as unknown; return typeof value === 'object' && value ? value as Record<string, unknown> : {}; } catch { return {}; }
@@ -55,12 +58,14 @@ function parsed(text: string | null | undefined): Record<string, unknown> {
 export const newAddress = () => { const address = `journey.${randomBytes(6).toString('hex')}@example.invalid`; record('address', address); return address; };
 export const newPassword = () => { const password = `Synthetic-${randomBytes(12).toString('base64url')}`; record('password', password); return password; };
 
+/** The birth times that this run has given out: none comes twice, so that another one is always a change. */
+const times = new Set<string>();
 /** A made-up member's own answers. Each is long enough to look for, and is like nothing else that the job prints. */
 export function newAnswers() {
   const made = (what: string, bytes = 5) => `${what} ${randomBytes(bytes).toString('hex')}`, day = new Date(Date.UTC(1970 + randomInt(30), randomInt(12), 1 + randomInt(28)));
   // Half a day from now, so that no line of a log has it.
-  const time = new Date(Date.now() + 12 * 3_600_000 + randomInt(1_800_000));
-  return { birth_date: day.toISOString().slice(0, 10), local_time: time.toISOString().slice(11, 19), place_label: made('Synthetic Place'), display_name: made('Synthetic Name'), summary: made('A synthetic text,'), own_words: made('Synthetic words') };
+  const newTime = (): string => { const local = new Date(Date.now() + 12 * 3_600_000 + randomInt(1_800_000)).toISOString().slice(11, 19); if (times.has(local)) return newTime(); times.add(local); return local; };
+  return { birth_date: day.toISOString().slice(0, 10), local_time: newTime(), place_label: made('Synthetic Place'), display_name: made('Synthetic Name'), summary: made('A synthetic text,'), own_words: made('Synthetic words') };
 }
 
 /** The command reads the settings module's name and nothing else of its environment. */

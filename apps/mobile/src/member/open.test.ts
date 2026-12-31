@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS } from '../account/testing.ts';
-import { OWN } from './copy.ts';
+import { OWN, WORDS } from './copy.ts';
 import { ROMANCE } from './held.ts';
 import * as at from './press.ts';
 import { backTo, holdsNow, names, on, page, text } from './walking.ts';
@@ -25,7 +25,7 @@ test('the private page goes while a press on it runs: the page that takes its pl
     // The answer is refused, and what is read after that has the other phone's answer to what they are looking for.
     meddle.on = (method, path) => { if (method === 'GET' || path !== 'profile/fields') return undefined; answers(account, 'friendship'); return ANSWERS.error(409, 'state_conflict'); };
     await at.pressPrivate(member);
-    assert.equal(page(member), 'whom_to_meet', by); assert.ok(text(member)!.startsWith(OWN.conflict), by);
+    assert.equal(page(member), 'whom_to_meet', by); assert.ok(text(member)!.startsWith(WORDS.last_not_saved), by);
     assert.equal(member.getSeen().way.said!.page, 'whom_to_meet', by);
   }
 });

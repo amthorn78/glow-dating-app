@@ -14,6 +14,8 @@ export type Field = typeof FIELDS[number];
 /** The two that need the sensitive-fields consent. */
 export const PRIVATE_FIELDS = ['orientation', 'relationship_status'] as const satisfies readonly Field[];
 export const isPrivate = (field: Field): boolean => (PRIVATE_FIELDS as readonly Field[]).includes(field);
+/** The two that have own words beside the answer (`profile_fields.py`, `OWN_WORDS_FIELDS`): the server refuses them with any other. */
+export const hasWords = (field: Field): boolean => field === 'gender' || field === 'orientation';
 /** The server's own marks: a "show me" set that leaves nobody out, and a private question that was not answered. */
 export const ALL = 'all', NOT_STATED = 'not-stated';
 /** The answer to "looking for" that the two private questions belong to. An answer keeps its place for good (DM-133). */
@@ -33,6 +35,9 @@ export function changesLeft({ fields, limits }: Held, field: 'gender' | typeof P
   if (!own || own.version === 0 || own.choose_again || !limit) return { last: false, until: null };
   return { last: limit.changes_left === 1, until: limit.changes_left === 0 ? limit.next_change_at : null };
 }
+
+/** Whether this is the only photo that shows: it goes only by its sheet (D8; the interface standard, MP-5). */
+export const onlyShown = ({ photos }: Held, asset: string): boolean => { const shown = (photos?.items ?? []).filter(({ state }) => state === 'approved'); return shown.length === 1 && shown[0]!.asset_id === asset; };
 
 /** How many corrections of the birth details are left, or null where the number could not be read. */
 export const correctionsLeft = ({ limits }: Held): number | null => limits?.birth_date.corrections_left ?? null;

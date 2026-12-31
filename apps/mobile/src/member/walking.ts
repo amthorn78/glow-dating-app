@@ -1,18 +1,19 @@
 /** Somebody on the pages, on the stand-in, and what can go wrong with each request: for the pages' own tests alone. No screen and no root imports this module. */
 import type { Upset } from '../account/testing.ts';
+import type { OwnFieldValue } from '../contracts/generated/gapp-api-v1.ts';
 import { syntheticSelection } from '../media/policy.ts';
 import { OWN } from './copy.ts';
-import { ROMANCE } from './held.ts';
+import { NOT_STATED, ROMANCE, type Field } from './held.ts';
 import * as at from './press.ts';
-import { BIRTH, memberWorld } from './testing.ts';
+import { BIRTH, memberWorld, type Account } from './testing.ts';
 import { sayDate } from './typed.ts';
 import { pageOf, type View } from './way.ts';
 
 /** The world of the store's tests. `on` hears of each request to Glow's own routes before it goes, by its method and its path, and can say what becomes of it, or have another phone act first. */
 export function meddledWorld() {
-  const world = memberWorld(), real = world.server.fetch, meddle = { on: null as ((method: string, path: string) => Upset | void) | null };
+  const world = memberWorld(), real = world.server.fetch, meddle = { on: null as ((method: string, path: string, body?: string) => Upset | void) | null };
   Object.assign(world.server, { fetch: async (url: string, init: RequestInit) => {
-    const { pathname } = new URL(url), upset = pathname.startsWith('/api/') ? meddle.on?.(init.method!, pathname.replace('/api/v1/', '')) : undefined;
+    const { pathname } = new URL(url), upset = pathname.startsWith('/api/') ? meddle.on?.(init.method!, pathname.replace('/api/v1/', ''), init.body as string | undefined) : undefined;
     if (upset) world.server.upset(pathname, upset);
     return real(url, init);
   } });
@@ -74,3 +75,17 @@ export async function on(view: Step, { answer = ROMANCE, skip = true, world = me
 export function backTo(member: Member, view: Step) { while (page(member) !== view) if (!at.back(member)) throw new Error(`no way back to ${view}`); }
 /** "Glow holds this now", at the end of what is said. */
 export const holdsNow = (...held: string[]): string => OWN.now_holds(held.join(', '));
+
+/** Somebody whose profile shows, on their own page. With `answered` both private questions have an answer. */
+export const atHome = async ({ answered = true, answer = ROMANCE }: { answered?: boolean; answer?: string } = {}) => { const world = await on('photo', { skip: !answered, answer }), { member, glow } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); glow.work(); await member.refresh(); at.leaveReady(member); return world; };
+export type On = Awaited<ReturnType<typeof on>>;
+/** A page that hangs from the member's own opens, and has read what it shows, as it has before its button can be pressed (DM-144, CE2). */
+export const opens = async ({ member }: Pick<On, 'member'>, view: View) => { at.openPage(member, view); await member.read(...at.SHOWS[page(member)] ?? []); };
+/** The page's own button. */
+export const button = (member: Member, press: Parameters<typeof at.pressOn>[2]): Promise<void> => at.pressOn(member, page(member), press);
+/** What another phone does to one field, to the "show me" set of one, and to the text of a consent. */
+export const field = (account: Account, name: Field, change: Partial<OwnFieldValue>) => { const was = account.fields[name] ?? { version: 0, value_ids: [NOT_STATED], own_words: null, shown: false, choose_again: false }; account.fields[name] = { ...was, ...change, version: was.version + 1 }; };
+export const showMe = (account: Account, name: Field, ...values: string[]) => { account.sets[name] = values; account.preferences.version += 1; };
+export const newText = ({ glow }: Pick<World, 'glow'>, name: 'onboarding' | 'sensitive_profile', n = 2) => { glow.catalog.consents[name] = { policy_version: `consent.${name}.v${n}`, text: 'New.' }; };
+/** Glow stops offering one choice of a list. */
+export const retire = ({ glow: { catalog } }: Pick<World, 'glow'>, name: Field, id: string) => { const list = catalog[name]; list.retired_values.push(...list.values.splice(list.values.findIndex(value => value.id === id), 1)); for (const main of catalog.looking_for_answers) main.finer_ids = main.finer_ids.filter(finer => finer !== id); catalog.policy_version = `${catalog.policy_version}1`; };

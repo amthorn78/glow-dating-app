@@ -17,6 +17,8 @@ const ICONS = {
   done: <Path d="M20 6 9 17l-5-5" />,
   clock: <><Circle cx={12} cy={12} r={10} /><Path d="M12 6v6l4 2" /></>,
   onward: <Path d="m9 18 6-6-6-6" />,
+  back: <Path d="m15 18-6-6 6-6" />,
+  lock: <><Rect width={18} height={11} x={3} y={11} rx={2} ry={2} /><Path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
   search: <><Path d="m21 21-4.34-4.34" /><Circle cx={11} cy={11} r={8} /></>,
   add: <><Path d="M5 12h14" /><Path d="M12 5v14" /></>,
 } as const;

@@ -9,13 +9,13 @@ import { Icon, LightField, Logo, Tick } from './vectors';
 
 const { color, type, space, radius, size, border, opacity } = theme;
 
-/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. `below` stands under what scrolls, and so is always in view. */
+/** `footer` stands at the bottom of the screen, where a thumb reaches it, and under the rest once that fills the screen. `below` stands under what scrolls, in a bar that is always in view: it takes at most three quarters of the room that the page has, which an open keyboard makes less, and a part of it that can shrink gives way (AC2's brief, D17). */
 export function Page({ children, footer, below, testID }: PropsWithChildren<{ footer?: ReactNode; below?: ReactNode; testID?: string }>) {
   return <SafeAreaView style={styles.safe} testID={testID}><KeyboardAvoidingView style={styles.flex}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     {/* RNWeb dismisses on programmatic scroll too; preserve browser input focus. */}
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={footer ? [styles.page, styles.tall] : styles.page}>{children}{footer && <View style={styles.footer}>{footer}</View>}</ScrollView>
-    {below && <View style={styles.below}>{below}</View>}
+    {below && <View style={styles.bar} testID="bar"><View style={styles.below}>{below}</View></View>}
   </KeyboardAvoidingView></SafeAreaView>;
 }
 
@@ -53,13 +53,15 @@ export function StatusText({ kind, style, ...props }: ComponentProps<typeof Text
     <Text {...props} style={[kind === 'error' ? styles.error : styles.body, style, styles.flex]} /></View>;
 }
 
-export function ScreenTitle({ children }: { children: string }) {
+/** The brand's two smaller sizes of a page's title: a word that would not fit across a small phone at large text gets one in which it does. */
+export type TitleSize = 'title' | 'heading';
+export function ScreenTitle({ children, size }: { children: string; size?: TitleSize }) {
   const ref = useRef<HostInstance>(null);
   useFocusEffect(useCallback(() => {
     const frame = requestAnimationFrame(() => focusText(ref.current));
     return () => cancelAnimationFrame(frame);
   }, []));
-  return <Text ref={ref} style={styles.title} accessibilityRole="header" accessible>{children}</Text>;
+  return <Text ref={ref} style={size === 'title' ? styles.sheetTitle : size === 'heading' ? styles.subtitle : styles.title} accessibilityRole="header" accessible>{children}</Text>;
 }
 
 export function Feedback({ error, message, busy }: { error: string | null; message: string | null; busy: boolean }) {
@@ -99,29 +101,37 @@ export function Choice({ label, selected, onPress, disabled = false, edged = fal
 }
 
 /** One thing that is on or off. The spoken label may be shorter than the text beside the mark. */
-export function Checkbox({ text, label = text, checked, onPress, disabled = false, edged = false, testID }: {
-  text: string; label?: string; checked: boolean; onPress: () => void; disabled?: boolean; edged?: boolean; testID?: string;
+export function Checkbox({ text, line, label = line ? `${text}: ${line}` : text, checked, onPress, disabled = false, edged = false, testID }: {
+  text: string; /** Under the text, for what this one means beside the others. */ line?: string; label?: string; checked: boolean; onPress: () => void; disabled?: boolean; edged?: boolean; testID?: string;
 }) {
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }} aria-checked={checked}
     testID={testID} disabled={disabled} onPress={onPress} style={[styles.choice, checked && styles.choiceSelected, edged && styles.edged, edged && checked && styles.edgedOn]}>
     <View style={[styles.mark, styles.box, checked && styles.markOn, checked && styles.boxOn]} aria-hidden>{checked && <Tick />}</View>
-    <Text style={edged ? styles.edgedText : styles.choiceText}>{text}</Text>
+    {line ? <View style={styles.flex}><Text style={styles.fieldLabel}>{text}</Text><Text style={styles.small}>{line}</Text></View> : <Text style={edged ? styles.edgedText : styles.choiceText}>{text}</Text>}
+  </Pressable>;
+}
+
+/** On or off, with a line that says what the present position means (interface standard, 6.1). */
+export function Switch({ label, line, on, onPress, disabled = false, testID }: { label: string; line: string; on: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
+  return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={line} accessibilityState={{ checked: on, disabled }} aria-checked={on} testID={testID} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.notice, styles.switchRow, disabled && styles.disabled, pressed && styles.pressed]}>
+    <View style={styles.switchWords}><Text style={styles.fieldLabel}>{label}</Text><Text style={styles.small}>{line}</Text></View>
+    <View style={[styles.track, on && styles.trackOn]} aria-hidden><View style={[styles.knob, on && styles.knobOn]} /></View>
   </Pressable>;
 }
 
 /** `waiting` says what is in progress in the label's place, and takes no press. */
-export function Button({ label, spoken = label, onPress, secondary = false, disabled = false, waiting, hint, testID }: {
-  label: string; /** What a screen reader hears, where that has to say more. */ spoken?: string; onPress?: () => void; secondary?: boolean; disabled?: boolean; waiting?: string; hint?: string; testID?: string;
+export function Button({ label, spoken = label, onPress, secondary = false, destructive = false, disabled = false, waiting, hint, testID }: {
+  label: string; /** What a screen reader hears, where that has to say more. */ spoken?: string; onPress?: () => void; secondary?: boolean; /** The secondary shape with the text in the colour of danger: always in a sheet that says what follows (interface standard, 6.1). */ destructive?: boolean; disabled?: boolean; waiting?: string; hint?: string; testID?: string;
 }) {
   if (waiting) return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={waiting} accessibilityState={{ disabled: true, busy: true }} disabled
-    style={[styles.button, styles.waiting, secondary && styles.secondary, styles.pressed]}>
-    <Icon name="clock" tone={secondary ? 'primary' : 'onPrimary'} />
-    <Text style={[styles.buttonText, styles.shrinks, secondary && styles.secondaryText]}>{waiting}</Text>
+    style={[styles.button, styles.waiting, (secondary || destructive) && styles.secondary, styles.pressed]}>
+    <Icon name="clock" tone={destructive ? 'danger' : secondary ? 'primary' : 'onPrimary'} />
+    <Text style={[styles.buttonText, styles.shrinks, secondary && styles.secondaryText, destructive && styles.destructiveText]}>{waiting}</Text>
   </Pressable>;
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={hint}
     accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.button, secondary && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
-    <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
+    style={({ pressed }) => [styles.button, (secondary || destructive) && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
+    <Text style={[styles.buttonText, secondary && styles.secondaryText, destructive && styles.destructiveText]}>{label}</Text>
   </Pressable>;
 }
 
@@ -218,12 +228,15 @@ export const styles = StyleSheet.create({
   buttonText: { ...type.label, color: color.action.primary.text, textAlign: 'center' },
   secondary: { backgroundColor: color.action.secondary.bg, borderWidth: border.width, borderColor: color.action.secondary.border },
   secondaryText: { color: color.action.secondary.text },
+  destructiveText: { color: color.status.danger },
   disabled: { opacity: opacity.disabled },
   pressed: { opacity: opacity.pressed },
   group: { gap: space[3] },
   tall: { flexGrow: 1 },
   footer: { marginTop: 'auto', gap: space[3] },
-  below: { paddingHorizontal: space[6], paddingVertical: space[3], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
+  // The page scrolls behind it: its own colour, and a line above it (interface standard, SU-9). The room is the page's, and not the window's (DM-145, CF4).
+  bar: { maxHeight: '75%', backgroundColor: color.bg.base, borderTopWidth: border.width, borderTopColor: color.line.subtle },
+  below: { flexShrink: 1, paddingHorizontal: space[6], paddingVertical: space[3], width: '100%', maxWidth: size.contentMax, alignSelf: 'center' },
   shrinks: { flexShrink: 1 },
   waiting: { flexDirection: 'row', gap: space[2] },
   // The stronger edge takes its point from the padding, so that nothing moves as the choice does.
@@ -231,6 +244,12 @@ export const styles = StyleSheet.create({
   edgedOn: { padding: space[3] - border.focus, paddingRight: space[2] - border.focus, borderWidth: border.focus, borderColor: color.text.primary, backgroundColor: color.bg.raised },
   // A word that is wider than the choice breaks inside it, and does not leave it.
   edgedText: { ...type.label, color: color.text.primary, flex: 1, minWidth: 0 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  switchWords: { flex: 1, minWidth: 0, gap: space[1] },
+  track: { width: size.touchMin, height: space[8] - space[1], padding: space[1], borderRadius: radius.pill, borderWidth: border.width, borderColor: color.line.control, backgroundColor: color.bg.raised, justifyContent: 'center' },
+  trackOn: { backgroundColor: color.action.primary.bg, borderColor: color.action.primary.bg },
+  knob: { width: space[5], height: space[5], borderRadius: radius.pill, backgroundColor: color.text.secondary },
+  knobOn: { alignSelf: 'flex-end', backgroundColor: color.action.primary.text },
   behind: { flex: 1, justifyContent: 'flex-end' },
   dimmed: { backgroundColor: color.bg.base, opacity: opacity.pressed },
   sheet: { maxHeight: '100%', width: '100%', maxWidth: size.contentMax, alignSelf: 'center', backgroundColor: color.bg.raised, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },

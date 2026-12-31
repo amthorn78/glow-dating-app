@@ -30,7 +30,7 @@ for (const [name, row] of Object.entries(ROWS)) test(`${name}: a change is lost 
     const world = await begin(row), { member, account, start } = world;
     if (blind) {
       await PRESS[row.view](member);
-      assert.deepEqual([page(member), text(member), names(world).length, row.holds(account)], [row.view, OWN.unread, start, row.lost], words);
+      assert.deepEqual([page(member), text(member), names(world).length, row.holds(account)], [row.view, row.view === 'birth' ? WORDS.birth_unchecked : OWN.unread, start, row.lost], words);
     }
     world.answers(); await PRESS[row.view](member);
     assert.deepEqual([page(member), names(world).length, row.holds(account)], [row.view, start, row.lost], words);
@@ -48,7 +48,7 @@ test('another birth date is lost and unread, and the old one is typed again at "
     world.lose('eligibility/adult'); at.edit(member, { new_date: 'March 3, 1994' }); await at.pressNewDate(member);
     assert.deepEqual([page(member), text(member), account.age.birth_date], ['change_date', OWN.unknown, '1994-03-03']);
     at.edit(member, { new_date: 'March 2, 1994' }); const start = names(world).length;
-    if (blind) { await at.pressNewDate(member); assert.deepEqual([page(member), text(member), names(world).length], ['change_date', OWN.unread, start]); }
+    if (blind) { await at.pressNewDate(member); assert.deepEqual([page(member), text(member), names(world).length], ['change_date', WORDS.birth_unchecked, start]); }
     world.answers(); await at.pressNewDate(member);
     assert.deepEqual([page(member), text(member), member.getSeen().held.age!.birth_date, names(world).length], ['birth', OWN.date_changed('March 3, 1994'), '1994-03-03', start]);
   }
@@ -63,7 +63,7 @@ test('the closed form of step 5 takes the details for held too: after a correcti
   world.meddle.on = (method, path) => method === 'GET' && path === 'birth-input' ? 'never' : on_(method, path);
   await PRESS.birth(member);
   assert.deepEqual([page(member), at.birthClosed(member.getSeen().held), member.getSeen().held.birth!.input.local_time], ['birth', true, '04:13:27'], 'the page shows the old time as what stays');
-  await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', OWN.unread]);
+  await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', WORDS.birth_unchecked]);
   world.answers(); await at.pressBirth(member); assert.equal(page(member), 'birth'); assert.match(text(member)!, /6:40 AM/);
   await at.pressBirth(member); assert.equal(page(member), 'area');
 });

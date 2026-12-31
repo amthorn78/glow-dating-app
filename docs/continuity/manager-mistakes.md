@@ -419,6 +419,227 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM19-15 | 29 Dec 2026 | accuracy | C8's prompt and its trial say that the walks met "did not save" wrongly in 5 of 1,680 on C7, and an old date once (162213). Two of the five were false alarms of the manager's own measure, which left out the date, and at 162213 the time was old and not the date. No trail of the six was read. Breaks PF02-R54, a repeat | C8's session, which could not find them again; the manager, on reading the trails |
 | AM19-16 | 29 Dec 2026 | completeness | C9's prompt keeps case 6 as on C8, a press during which the date cannot be read at all, and does not say that its line can stand on an open form as well. Its trial says that this fault came in none of 51,149 presses, and not that in each of them at most one answer failed, so that this state was never tried. Breaks PF02-R54, a repeat: a test that finds nothing also says what it does not show | C9's session, by a probe of its own |
 | AM19-17 | 29 Dec 2026 | accuracy | The verification of C9 carried case 6 for the reason, among others, that no details come back without a chart on the real server yet. The form is open for `missing` details as well, which the real server gives, and the same line can stand there. The review's prompt also said that the next press on "Change the date" is refused and says why, which is so for a valid date alone. Each was tried in one form. Breaks PF02-R54, a repeat. No effect: the review carries both all the same | The delta review of C8 and C9 (its N1 and N2) |
+| AM19-18 | 29 Dec 2026 | accuracy | The sync that closed AC2-B gave the time of the branch listing on Implementation Control as 20:27 UTC, with no clock read before it. It was 20:26. Breaks PF02-R01, a repeat | The manager, on the next reading of the clock; put right in the next write |
+| AM19-19 | 29 Dec 2026 | execution | The same sync wrote new "PR metrics" into the row of the review of C8 and C9 in the uses table, without reading what stood there, so the size of the reviewed change was lost. Breaks PF02-R09, a repeat | The manager, on reading the rows beside it. The old text was put back from the session's transcript, and Git gives the same figures |
+| AM20-01 | 29 Dec 2026 | completeness | AC2-C's prompt lists eight earlier tests that move by Part 3's rule, where the member's own page opens. The manager had tried that rule in a narrower form than the prompt's own sentence, which left out whoever's first photo never arrived. With the sentence as it is written, one test more moves (`press.test.ts`, "a first photo that did not finish …"). Breaks PF02-R25, a repeat | The manager, in verifying AC2-C: the session had met that test, kept it, and built an exception to D3 for it, which it named. The Dev Manager settles which of the two holds (M5 of the verification) |
+| AM20-02 | 30 Dec 2026 | completeness | The verification of AC2-C lists what it did not try, and leaves out a reading that ends between a press and its save on the new pages. Its own sweeps had each answer lost, refused or unread, and another person at each request, and no change of another phone's. Three of the review's five blocking findings come by such a moment. Breaks PF02-R54, a repeat: a check that finds nothing also says what it does not show | The exact-head review of AC2-C (F1, F2, F3) |
+| AM20-03 | 30 Dec 2026 | accuracy | Told Nathan, the Dev Manager and AC2-C's record that one case of the review's F1, the age range, is on `main` too, at step 4 of sign-up. The manager's trial had called the press by itself, before the page had read the ages; the page's own button reads them first, and sends nothing. The record also gave run 52651299686 as fourteen of fourteen jobs, where two ran and twelve were skipped. Breaks PF02-R54, which gains a sentence, and PF02-R57, a repeat | The Dev Manager (DM-144, CE2) |
+| AM20-04 | 30 Dec 2026 | accuracy | C1's prompt gives the false alarm at seed 320000295 of the walks a cause that it does not have ("something that was typed as the app held it, which another phone changed afterwards"), and C1's trial says that the trail explains it. The manager had read the end of that trail and not the whole. The private page had lost its reason, and got it back while a later page stood open. Breaks PF02-R51, a repeat: a source's own words | AC2-C C1's session |
+| AM20-05 | 30 Dec 2026 | completeness | C1's prompt lists the earlier tests that move, and leaves out three that follow from the longer list of the scan and from the further states that the same prompt asks for: `journey/scan.test.ts`, the browser's last case and its layout case. The trial had run the unit tests, and not the journey's own. Breaks PF02-R25, a repeat | AC2-C C1's session, which changed each as the prompt allows and named it |
+| AM20-06 | 30 Dec 2026 | completeness | DM-145 proposed a form for the bar under a page, and did not say what it takes away: at 200% text it hides what Glow holds now, which today is in view at 390 and at 430 points. Its words for D12 said "always", where two states are not so. Breaks PF02-R54 and PF02-R51, repeats | The Dev Manager (DM-145, CF4 and CF6) |
+| AM20-07 | 30 Dec 2026 | accuracy | C2's prompt says "At 100% nothing moves", as a thing that has to come. DM-145 had found that in the cases that it tried, and did not claim more. The longest line at 320 by 568 is higher than three quarters of the page at 100% too, so the prompt asked for two things that cannot both be. Breaks PF02-R51, a repeat: a source's qualifiers in its own words | AC2-C C2's session |
+| AM20-08 | 30 Dec 2026 | completeness | Told Nathan and the Dev Manager that C1 had closed every fault it was for. CE4's fault, an answer that shows where the page says that it does not, still stood on two pages: step 3 and the two private questions. The manager's sweeps went over the member's own pages alone. Its comparison of steps 1 to 6 before and after C1 had the fault in its rows, in both versions, and the manager had read only what differed. Breaks PF02-R54, which gains two sentences (DM-146) | The exact-head review of C1 and C2 (R1) |
+| AM20-09 | 30 Dec 2026 | accuracy | Wrote in DM-147 and in the review log that a refusal after an earlier loss was silent in 30 of 30 on `6402ee27`. Of those, 18 were a pause or a resume, which the member's own page does not offer at that moment: the trial had called the presses without looking for their buttons. C3's prompt asked its session for the same cases, "where the page offers the button", so they could not have failed. Breaks PF02-R54; the prevention of AM20-03 again | Dev Manager 11 (DM-147, CH4) |
+| AM20-10 | 30 Dec 2026 | accuracy | C3's prompt says that the walks' `early` counts "only a command that changed something", and that the manager had built Part 1 "in this prompt's own words". On its copy it had narrowed one of `early`'s three places alone. By the prompt's words the walks would no longer have found a private answer that is sent without its consent, since Glow refuses each. Breaks PF02-R25 and R51 | AC2-C C3's session, which kept the measure whole |
+| AM20-11 | 30 Dec 2026 | accuracy | DM-148 said three things that were not so. That the Dev Manager's version of C3 lets the name go out where a switch has turned: the manager had not seen that version, and it stops there. That the untrue line also stands as the page is first read: that was read off the code, and nobody can meet it. That one line more above a page goes by something unread: there are two, and the manager had passed over step 4's in its own list. Breaks PF02-R51 and R54 | Dev Manager 11 (DM-148, CJ2, CJ4 and the relay message) |
+| AM20-12 | 30 Dec 2026 | accuracy | Typed the time of the branch list in Notion ahead of the clock, twice in one evening: 19:40 at 19:28 UTC, and 21:45 at 21:39. Each was put right within the same sync. Breaks PF02-R01: the clock's line has to come before the write | The manager, by the clock's line right after each write |
+| AM20-13 | 30 Dec 2026 | completeness | DM-148 proposed that a refused second withdrawal of the private consent is told after a reading, and had tried it with nobody else acting. It did not ask what another phone can have done between the two presses. Where that one agreed again, the sheet says "Nothing was removed.", which is untrue, after five refusals that it had answered truly before. Breaks PF02-R54, the change between two commands (DM-139) | AC2-C C4's session |
+| AM20-14 | 30 Dec 2026 | completeness | DM-149 said that form A leaves no untrue line on the private consent's sheet, and that no other line there is untrue. Its sweep had two presses at the most, never had the app come back to the front in between, and did not count "Your answers are kept." as a claim. A third press, or a return to the app, brings the line back, and that other line is untrue too. Breaks PF02-R54 | Dev Manager 11 (DM-149, CK2) |
+| AM20-15 | 30 Dec 2026 | execution | Committed and pushed the handoff at 5,001 bytes, one over its limit, since the command that counted it also made the commit. Put right in the next commit, before any message named one. Breaks PF02-R07 | The manager, by the count in the same output |
+| AM20-16 | 31 Dec 2026 | accuracy | The "random orders" behind C5's prompt came from a generator that ran in a circle of some 10,500 draws, since its product outgrew what JavaScript holds exactly. A few hundred orders were counted as 7,566 and 7,734 presses, in the prompt and in AC2-C's record. Drawn anew, they show the same. PF02-R54 gains a sentence | The manager, from two seeds that gave the same counts, and a find that fixed orders met and random ones did not |
+| AM20-17 | 31 Dec 2026 | completeness | C5's Part 2 took a form that the manager had tried in sign-up alone, with the private page open in its usual way, and with nothing else changed on the other phone. From the page that comes once, an answer that never arrived now goes with no word, where it was named before; and the untrue line stays where the other private answer has changed too. Breaks PF02-R54 | The manager, in C5's verification, before the review |
+| AM20-18 | 31 Dec 2026 | completeness | DM-150 said that none of 30 fixed orders is wrong on the manager's copy. In two of them its own output had the line on `not_read`, "That did not load.", which shows no line. The manager saw the page's name, took it for a rare corner, and neither read that screen nor said so. Breaks PF02-R54 | Dev Manager 11 (DM-150, CL3) |
+| AM20-19 | 31 Dec 2026 | completeness | The manager's sweep of the private page rang at an answer that stood typed just as the app held it, and that another phone had changed. The manager judged that no fault, had the sweep leave it out, and said so in neither C6's prompt nor AC2-C's record, which gave "none" in 75,867 presses. By the rule in the prompt it counts. Breaks PF02-R54 | AC2-C C6's session, by a sweep of its own |
+| AM20-20 | 31 Dec 2026 | completeness | The manager's sweeps of C3 to C6 held each line as its press ended, and never what stood there after the app had read something later. AC2-C's record said "no line untrue" with no such limit. 44 lines can stand untrue. Breaks PF02-R54 | The review of C3 to C6 (F1, F2) |
+| AM20-21 | 31 Dec 2026 | completeness | DM-151 and C7's prompt said that the manager had gone through every line that a press can leave, and gave a table of 44. Five more stand untrue at steps 5 and 6, and six kinds stood in neither of the prompt's lists. One of the 44 was called a line on no screen that outlasts the rule; the manager's trial had pressed before the page had read. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM5), and the manager |
+| AM20-22 | 31 Dec 2026 | completeness | The manager's rule for lines that no longer hold, as proposed in DM-151, also took away what a person still needs: that a change did not save, at step 5; what is wrong with a name that is too long; and it left a right field marked as wrong. The trial looked for what stands untrue, and not for what the rule takes away. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM2 to CM4) |
+| AM20-23 | 31 Dec 2026 | completeness | C7's prompt listed what a page is held by, and left out what the person is looking for, at step 4 and on three pages of whom they see. A set by what people look for that is just their own answers stands in no save's way, so the line that says it does stayed untrue once their own answer came to be the same. The manager's trial form and its sweep had the same gap. Breaks PF02-R54 | AC2-C C7's session |
+| AM20-24 | 31 Dec 2026 | accuracy | AC2-C's record, and the message to Nathan with it, said that the sweep over standing lines had found nothing on C7's head but a false alarm of its own. It was a fault: "Your consent is not given yet." still stood once the app had read that the consent is given. The alarm had come on the manager's trial form before, for the moment of the press alone. The manager set it aside there, and C7's prompt gave "none" for that sweep and did not name it. Breaks PF02-R54 | The delta review of C7 (M1), and the manager on reading that trail again |
+| AM20-25 | 31 Dec 2026 | follow-through | The review log says of C7's Part 4, which went in with no consultation, that the next consultation names it. DM-152 was that consultation, and did not. The promise stood in the review log alone, and not in the handoff's next actions. Breaks PF02-R62 | Dev Manager 11 (DM-152, CN4) |
+| AM20-26 | 31 Dec 2026 | follow-through | Pull request 81's text said that its governing Markdown holds PF02's places of AM20-01 to AM20-15, when nine more had come since. Each batch changed the checklist below and not the summary above it. Breaks PF02-R02 | Dev Manager 11 (DM-152, CN5) |
+
+## App Manager 20
+
+### AM20-26 — The summary of a pull request, left behind by its checklist (follow-through)
+
+- **What happened:** the text of pull request 81 begins with what it holds, and goes on with its checklist. The manager moved the checklist with each batch by a script that names its lines. The line above it, on PF02's places, named AM20-01 to AM20-15 while the log grew to AM20-24.
+- **Caught by:** Dev Manager 11 (DM-152, CN5).
+- **Effect:** none. The checklist named the last entry each time, and the Dev Manager read PF02 itself.
+- **Correction:** the line names the entries by now, and the log's last one with them.
+- **Prevention:** PF02-R02 as it stands: the search before a batch goes over the pull request's own text too, for the number that the batch replaces.
+
+### AM20-25 — A point promised for the next consultation, and not named there (follow-through)
+
+- **What happened:** a tick that outlives taking a consent back went into C7 with no consultation, as the workflow's step 6 allows. The review log said that the next consultation names it. The manager wrote DM-152 from the review's findings and C7's own decisions, and did not search the review log for what it owed.
+- **Caught by:** Dev Manager 11 (DM-152, CN4), who read the part all the same.
+- **Effect:** none. The part holds, and was needed.
+- **Correction:** the review log says so where the promise stood.
+- **Prevention:** PF02-R62 as it stands: a promise goes into the handoff's next actions in the same batch. A consultation is also held against each "the next consultation" in the review log before it is sent.
+
+### AM20-24 — A real fault called a false alarm (accuracy)
+
+- **What happened:** the manager's sweep rang once on C7's head, on "Your consent is not given yet." at the private questions. The manager had met that alarm once on its trial form, in 38,655 orders, on a trail that ends with the press: the app had the consent and not yet its new text, so the line was right by what the app had read. The manager set it aside, and C7's prompt gave "none" with no word of it. On C7's head the trail goes on. The app comes back, reads the text too, and the line still stands. The sweep said so in a second entry beside the first, and the manager took both for the known one.
+- **Caught by:** the delta review of C7 (M1), whose own sweep met it on another page and traced it to its cause. The manager then ran the order on its three copies.
+- **Effect:** AC2-C's record and a message to Nathan called the sweep clean. Nothing was merged on it.
+- **Correction:** the row in "Manager verification of C7" is corrected and marked. The fault goes to the Dev Manager (DM-152).
+- **Prevention:** PF02-R54 as it stands: a claim about what a sweep found is made from the whole trail. An alarm that is set aside as known names its cause, and is held against that cause each time that it comes, up to the trail's last event.
+
+### AM20-23 — What a line goes by, taken from its page and not from its rule (completeness)
+
+- **What happened:** for each page the manager's prompt named what its lines are held by: what the page saves, the consents, the date and the photos. "Glow no longer offers a choice of who you see by what people look for. …" is over by one thing more, the person's own answer, since a set that is just that answer is always taken (SV2-S, D4). The manager's trial ended that line only by changing the set, and its sweep, which draws a change of that answer too, did not hold the line against it.
+- **Caught by:** AC2-C C7's session, which built it in and named it as a decision of its own.
+- **Effect:** none. The line is mended, with a test for each of the four pages.
+- **Correction:** none is needed in the code. The prompt of C7's review asks whether anything else of the kind is left.
+- **Prevention:** PF02-R54 as it stands: what a line claims is read off the function that decides it (here `inTheWay`), with each thing that this function reads, and not off the page that the line stands on.
+
+### AM20-22 — A rule tried for what it ends, and not for what it takes away (completeness)
+
+- **What happened:** the manager proposed that every line gives way once the app has read something else of its page. Its trial held each line that stands against what the app had read, and found none untrue. It did not ask of each line that went whether the person still needed it. In three places they do: "That did not save, because you have used your correction." at step 5, where nothing else says it; "That name is too long." and seven like it, which no other phone can mend; and the mark on a field, which stayed where the field was right by then.
+- **Caught by:** Dev Manager 11, who built the rule from the prompt's words and counted the lines that it ended (DM-151, CM2 to CM4).
+- **Effect:** none that stayed: C7's prompt had been given to nobody. Built as it stood, it would have led people past what did not save.
+- **Correction:** DM-151's words are in the brief and in the prompt. The manager's copy has them, and each case was met there.
+- **Prevention:** PF02-R54 as it stands: a correction is also tried against what it displaces. For a rule that ends lines, that is each line that it ends.
+
+### AM20-21 — "Every line", and it was not (completeness)
+
+- **What happened:** the manager read the lists of the app's lines, made a case for each kind that it thought of, and wrote that it had gone through every line that a press can leave. Five stood untrue that it had not met: a missing time, place and choice, "Nothing has changed yet.", and a missing area. Six kinds more were in neither of the prompt's lists. And one case pressed the button before the page had read what it shows, so the manager took a fault of its trial for a limit of the rule.
+- **Caught by:** Dev Manager 11 (DM-151, CM5) for the five. The manager found the rest, by going through each call that leaves a line, once more, against both lists.
+- **Effect:** none that stayed. The rule covered them, and the tests, which are built from the table, would not have.
+- **Correction:** the prompt's table names them. AC2-C's record says that the 44 were not all.
+- **Prevention:** PF02-R54 as it stands: a completeness claim is made of a list that a script or a search gave, with each entry's place beside it. And a case meets a fault by the page's own button, after the page has read what it shows.
+
+### AM20-20 — Lines held as the press ends, and never afterwards (completeness)
+
+- **What happened:** the manager's sweeps over AC2-C's corrections compared what a page says with what the app holds at the end of each press. A line stands until the person acts, and the app reads more meanwhile. No sweep looked at the line then. The verifications of C3 to C6 said "no line untrue", and none named that limit.
+- **Caught by:** the exact-head review of C3 to C6, whose own sweep held each line that stands after every event. It found two (F1, F2). The manager then went through them, and met 44. The Dev Manager met five more (AM20-21).
+- **Effect:** one correction more, C7, and one review more. C3's prompt, which the manager wrote, gave the switch's sentence no end, so F1 came with it. Nobody was affected, since nothing is served.
+- **Correction:** the manager has a sweep now that holds each line after every event. It finds 242 untrue ones in 41,385 random orders on `e0f392b7`, and none on its trial of the new rule. AC2-C's record names what the earlier results do not show.
+- **Prevention:** PF02-R54 asks for it already for a line that a correction brings ("the later ones too until the person acts"). It gains a sentence for the sweep itself.
+
+### AM20-19 — An exception written into the check, and not into the report (completeness)
+
+- **What happened:** the last order that rang on the manager's copy had an answer that somebody chose once more as it was held. Another phone had removed it. The manager reasoned that such a press asks for no change, and taught the sweep to pass over it. The prompt's rule says otherwise: it goes by each answer that stood typed.
+- **Caught by:** AC2-C C6's session, whose own sweep followed the rule's words, nine times in 17,387 presses.
+- **Effect:** none that stayed. The session built the case. Had it taken the manager's "none" for its measure, the review would have met it.
+- **Correction:** C6 has the case, with a test. AC2-C's record names what the sweep had left out.
+- **Prevention:** PF02-R54 as it stands: a verification says what its own test lets through. Whatever a sweep is taught to pass over is named beside its result, in the prompt and in the record, with the reason.
+
+### AM20-18 — A line that was there, on a page that shows none (completeness)
+
+- **What happened:** the manager's fixed orders print the page and the line that stands on it. Two of the thirty printed `not_read` for the page. The line was the right one, so the orders counted as right, and DM-150 and AC2-C's record said that none is wrong. The screen of that page has no place for a line.
+- **Caught by:** Dev Manager 11, who read which screens show what was said.
+- **Effect:** one part more in C6's prompt, before it went out. With the manager's form somebody would still have lost an answer with no word, in the very case that it was to mend.
+- **Correction:** C6's prompt has the line stand where it is seen. The manager's sweep counts a line on a page that shows none as missing, and finds that on the copy before.
+- **Prevention:** PF02-R54 as it stands: a fault, and its correction, are met as a person would meet them, on the page that shows them. What the manager's own output says that is not expected goes into the consultation, also where it looks rare.
+
+### AM20-17 — A form tried by one way into the page (completeness)
+
+- **What happened:** the Dev Manager's message named one untrue line, with a form for it. The manager built the form on a copy and swept 336 orders. All of them came to the page through sign-up, and in all of them the other phone changed one thing. The same page opens in two more ways, and one of those forgets what was typed as the page goes.
+- **Caught by:** the manager, in C5's verification. It had begun to try the session's two finds, and drew the orders by all three ways in.
+- **Effect:** C5 took away a line that was right, in one case. One more small correction and one more consultation before the review. Nothing is served, and nothing was merged.
+- **Correction:** DM-150, and C6's prompt, with one rule for each way in and each button, and the three wrong forms named.
+- **Prevention:** PF02-R54 as it stands: a correction is tried also by "somebody who has finished and comes back to one" of the pages. The manager's sweep of that page now draws the way in as well, and holds the absence of a line as it holds the line.
+
+### AM20-16 — Random orders that ran in a circle (accuracy)
+
+- **What happened:** after AM20-14 the manager wrote a sweep with a random generator of its own, a well-known formula on plain JavaScript numbers. Its product is larger than those hold exactly, so it fell into a circle of 10,466 draws. The sweep counted the presses, and never how many of its orders were new.
+- **Caught by:** the manager, in C5's verification: two seeds gave the same counts to the digit, and a fault that fixed orders meet each time did not come up.
+- **Effect:** C5's prompt, AC2-C's record and the word to Nathan gave 7,566 and 7,734 presses as evidence, and it was a few hundred orders. The conclusion held.
+- **Correction:** both sweeps draw with the walks' own generator, and were run again on C4's and C5's heads. The record has the new figures beside the old ones, and DM-150 says so to the Dev Manager.
+- **Prevention:** PF02-R54 gains a sentence: random orders are drawn with the walks' own generator, or with one shown not to run in a circle, and the record gives how many orders there were.
+
+### AM20-14 — A sweep that ended where its author did (completeness)
+
+- **What happened:** the manager had just logged AM20-13, a form tried with nobody else acting. For DM-149 it swept 5,880 presses with another phone in them, found one untrue line, and proposed a condition that made it go. All of its orders had one press before and one after. It wrote that no other line of either sheet is untrue in any.
+- **Caught by:** Dev Manager 11, with random orders of two to seven events: the app back at the front, a third press, a refusal whose reading fails.
+- **Effect:** one more form of the line, before anything was built. C5's prompt had not gone out. The likeliest way to the line, somebody who comes back from the other phone, was one that the manager's form did not mend.
+- **Correction:** C5's prompt has the Dev Manager's form. The record says what does not hold. The manager's sweep now draws its events at random, and counts each line that says something of the answers.
+- **Prevention:** PF02-R54 as it stands: what is tried on a client that sends commands. Where a line's truth hangs on what has happened, the orders are drawn at random and longer than the case that was found, and the claims to hold are listed from the copy file, and not from memory.
+
+### AM20-13 — A form tried with nobody else acting (completeness)
+
+- **What happened:** the manager proposed CJ3's form in DM-148, and tried it with the first withdrawal arrived or not, and with each code. In none of those did another phone do anything between the two presses. If that phone agrees again to the same text, the reading shows a consent that stands, and the sheet concludes that nothing was removed. Two private answers were.
+- **Caught by:** AC2-C C4's session, before it committed. It built the prompt's rule, and wrote the line down as open. The manager then met it also where Glow answers the second press, which had been so since AC2-C's first version.
+- **Effect:** one more small correction and one more consultation before the review. Nothing is served, and nothing was merged.
+- **Correction:** DM-149, and C5's prompt.
+- **Prevention:** PF02-R54 as it stands: a client that sends commands is tried with another phone's change between two of them. The manager's sweep of the consents' sheets now has it, and holds what each line claims against what has happened at Glow.
+
+### AM20-11 — Three statements that nobody had tried (accuracy)
+
+- **What happened:** in DM-148 the manager compared C3's form with "your version and the manager's", though it had seen only its own. It wrote that the untrue line also stands while the page is first read, since the code would say it then. And it wrote that it had listed every line that stands above a page and that one more goes by something unread. Step 4's was in that list too; the manager had taken it for harmless and had not said so.
+- **Caught by:** Dev Manager 11, who tried each. It also found the way that matters more: the line comes right after an answer that shows was saved.
+- **Effect:** none on the code. C4's prompt would have asked for a case that cannot be met, and would not have named the worse one.
+- **Correction:** C4's prompt, AC2-C's record and the carried entry have it right. DM-148's consultation stays as it was sent.
+- **Prevention:** PF02-R51 and R54 as they stand. Of another's copy the manager writes only what its report says. A state is written down as met only with the presses that lead to it. A list that is called whole names what was left out, and why.
+
+### AM20-10 — A prompt's sentence wider than its trial (accuracy)
+
+- **What happened:** DM-146 (CG10) has `newer` and `early` count only a command that changed something. The manager put that sentence into C3's prompt. On its copy it had changed one place of `early`, a command that Glow took, and had left the two others, which count a command as it goes out. Both seeds were quiet, so it wrote that Part 1 was built in the prompt's own words.
+- **Caught by:** AC2-C C3's session, which asked what the sentence would let pass, and kept a refused command counted where the app itself held that the consent is not given.
+- **Effect:** none on the code. A session that followed the words would have blinded one measure of the walks, for the very thing that the consent is there for.
+- **Correction:** DM-148 says it. The walks stand as the session built them.
+- **Prevention:** PF02-R25 and R51 as they stand: the trial is built from the prompt's sentences, and a sentence is held against the trial's difference before it is written that the two are the same. For a measure that is narrowed, the manager also tries what it has to go on finding, by a fault put back.
+
+### AM20-09 — Presses that no page offers, counted as met (accuracy)
+
+- **What happened:** DM-146 said that after an earlier lost answer a refused withdrawal, pause or resume goes unsaid. The manager tried it by calling the three presses, met it in 30 of 30, and wrote so in DM-147 and in the review log. After such a loss the member's own page offers neither "Pause" nor "Resume" until the app has read again, and a test holds that. So 12 of the 30, the withdrawal's, can be met, and 18 cannot. When the manager wrote C3's prompt it wondered whether the page offers them, and wrote "where the page offers the button" in place of looking.
+- **Caught by:** Dev Manager 11, whose own CG6 had the same mistake (DM-147, CH4 and CH7).
+- **Effect:** none on the code. C3's session would have met cases that cannot fail, and by its prompt it would have had to stop.
+- **Correction:** C3's prompt has the withdrawal's cases alone, in the Dev Manager's words. The log's row for CG6 says what the 30 were. DM-147's consultation stays as it was sent.
+- **Prevention:** PF02-R54 as it stands: by the page's own button, after the page has read what it shows. The manager's probes ask the page for its button before each press, and stop where it is not there; C3's verification runs that way.
+
+### AM20-08 — A fault that stood in the manager's own rows (completeness)
+
+- **What happened:** DM-144 named CE4 on the pages of the three fields, and the manager checked C1 there. Its sweep took each save of the member's own pages. For sign-up it compared 4,095 pairs of presses before and after C1, and wrote "No difference". One row of that comparison is another phone that turns orientation's switch on, on the page of the two private questions. In both versions it ends with the answer shown, while the page says "Your answers do not show on your profile.". The two rows were the same, so nobody read them. The manager then told Nathan that every fault C1 was meant to fix is gone, and wrote it in the record and in DM-145.
+- **Caught by:** the exact-head review of C1 and C2, whose sweep went over every page that saves and asked of each what it had said.
+- **Effect:** the review of C1 and C2 could not approve. One more small correction follows, with a delta review. Nothing is served, and nothing was merged.
+- **Correction:** the record says which sentences do not hold. The sweep now goes over the pages of sign-up and the page that comes once. Nathan is told in the next message, first.
+- **Prevention:** PF02-R54 gains two sentences (DM-146): a comparison with the code before shows what a change brings, and never that either is right; and a fault that is found on one page is looked for on every other page that does the same thing. C3's verification sweeps every page that saves an answer, and asks of each what it says of who sees it.
+
+### AM20-07 — A finding made into a rule, without its bounds (accuracy)
+
+- **What happened:** the Dev Manager measured twelve cases and wrote that at 100% nothing moves there. C2's prompt gave it as a requirement for every state. It also asked for the longest line that a press can bring, which the prompt itself said may be longer than any that was tried. At 320 by 568 that line needs more than three quarters of the page at 100% as well, so one of the two had to give.
+- **Caught by:** AC2-C C2's session, which compared 52 states.
+- **Effect:** none on the code. The brief comes before the prompt, and the session followed D17's measure and said so.
+- **Correction:** the record says which state moves, and why.
+- **Prevention:** PF02-R51 stands: what a source found in some cases goes into a prompt with those cases, and as a requirement only where the brief has it.
+
+### AM20-06 — A form proposed without what it takes away (completeness)
+
+- **What happened:** the manager tried a bar whose line takes at most two fifths of the window, in a browser at four sizes. It measured the button, the page and the arrow, and proposed the form. It did not look for what stands at the end of that line, which is what Glow holds now, and which the next press writes over. In all 12 cases that the Dev Manager tried it was out of view as the line came. The second line above the same button, about an emptied box, was not measured either. And the words for D12 said that turning the switch off is "always" saved: it is not for an answer that has left the list, or under a new text of the consent.
+- **Caught by:** the Dev Manager (DM-145, CF4 and CF6), who built both forms and measured twelve cases of each.
+- **Effect:** none on the code. The form that goes into C2 is the Dev Manager's.
+- **Correction:** the brief has the Dev Manager's words (D12, D17 and AC2-C's check 8), and C2's prompt its form. The manager tried that form in the same twelve cases, with the emptied box and with the states of the switch, before it wrote the prompt.
+- **Prevention:** PF02-R54 stands, "what a correction displaces": a form that bounds, hides or moves something is measured for what a person has to read there, and not only for what they have to press. PF02-R51 stands for "always".
+
+### AM20-05 — Three earlier tests that a longer list moves (completeness)
+
+- **What happened:** C1's prompt asked for one kind more in the scan of the journey's output, and for further states in the browser's layout case. Three earlier assertions count exactly these: the made-up ledger of `journey/scan.test.ts`, the browser's last case, and "34 states". The prompt's table named none of the three. The manager's trial had run the unit tests and read the journey's cases for the pages' words alone.
+- **Caught by:** AC2-C C1's session.
+- **Effect:** none on the code. The prompt's own allowance covered them, and the session named each one in its record.
+- **Correction:** none in the prompt, which is used. The record names the three.
+- **Prevention:** PF02-R25 stands, its first step above all: a list that comes to hold more is a count that changes, and each place that reads it is named. C2's prompt searches `journey/` for each number that it moves.
+
+### AM20-04 — A cause that was read off the end of a trail (accuracy)
+
+- **What happened:** a random walk on the manager's trial of C1 rang at seed 320000295 (`left`). The manager read the last lines of its trail, saw another phone's change, and wrote in C1's trial and prompt that something typed as the app held it had been changed afterwards. The trail begins otherwise: the page of the two private questions had lost its reason, and got it back while a later page of sign-up stood open.
+- **Caught by:** AC2-C C1's session, which read the walk again. The manager then read the whole trail, and it is so.
+- **Effect:** small. The session mended the measure by the right cause (`reason`), and says so in its record.
+- **Correction:** the record of C1 has the right cause. The prompt and the trial stay as they were used.
+- **Prevention:** PF02-R51 stands: a cause is given only from the whole source, and a trail counts as one. Where only its end was read, the prompt says that the cause is open.
+
+### AM20-03 — A fault of a trial, told as one that people meet (accuracy)
+
+- **What happened:** the manager looked for the review's F1 on `main` as well, and met the ages' case at step 4 of sign-up in 16 of 20 orders. It wrote so in AC2-C's record and in DM-144, and told Nathan that the same fault is in finished code. The trial had called the press directly, before the page had read the ages. The page shows no field before that, and its button then reads and sends nothing. In the same record the manager gave its own run of a Markdown commit as "fourteen of fourteen", without reading its jobs: two had run, and twelve were skipped.
+- **Caught by:** the Dev Manager (DM-144, CE2), who tried 100 distances in 24 forms by the page's own button, and read the run job by job.
+- **Effect:** Nathan was told of a fault in finished code that is not there. No code and no decision rests on it: the scope of C1 waited for this read, and step 4 stays out of it.
+- **Correction:** the record's two passages, in the Dev Manager's words. Nathan is told in the next message, first.
+- **Prevention:** PF02-R54, whose rule and check gain a sentence: a fault that a trial finds is met once more as a person would meet it, by the page's own button, after the page has read what it shows. The sweeps for C1 press by the page's own button. PF02-R57 stands for the run.
+
+### AM20-02 — A list of what was not tried, with a gap in it (completeness)
+
+- **What happened:** the manager swept sixteen presses of AC2-C with every kind of upset answer, and changed the person at each request. It wrote under "Not tried by the manager" the real server, a screen reader, a phone and the pictures. It had also not tried what another phone changes and the app reads while a press runs, but for the random walks. The walks do that, and their measure passes over a set that the person puts back, and takes the two ages for one thing.
+- **Caught by:** the exact-head review, whose F1, F2 and F3 come by such a reading.
+- **Effect:** none on the review, which looked for itself. Three findings that block came with it, and not before it.
+- **Prevention:** PF02-R54 stands. The verification of C1 sweeps each save of these pages with a reading at each distance around it, as the manager's tries of F1 and F2 did, and C1 mends the walks' measure.
+
+### AM20-01 — A trial narrower than the sentence that it stood for (completeness)
+
+- **What happened:** before AC2-C's prompt the manager tried Part 3's rule, "sign-up is over and the person comes by a start or a sign-in", in `pageBy`, and counted the tests that move: eight. The line that was tried also asked that the page that comes once is not still to come, which the prompt's sentence does not. So a ninth test, for whoever's first photo never arrived, stood on no list.
+- **Caught by:** App Manager 20, in verifying AC2-C, by a run of the 884 tests of `src/member/` with the sentence as it is written: one moves.
+- **Effect:** the session met that test, found it on no list, kept it, and built the same exception to D3 that the trial had. It named the choice. D3 and that test say two different things, and the Dev Manager is asked which holds (M5 of the verification).
+- **Correction:** none in the prompt, which is used. The verification says it, and the next consultation asks.
+- **Prevention:** PF02-R25, whose fourth step gains: the trial makes the change as the prompt's own sentence says it, and a condition that the trial adds goes into the sentence, or out of the trial.
 
 ## App Manager 19
 
@@ -427,7 +648,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **What happened:** for C7's false line the manager chose one that the page has already for a closed form, and wrote that it is true wherever the rule holds. That was tried at the end of each press. But a line stands until the next one (D5), and the form opens again when no chart comes out. The page's own text goes by what is held, and changes with it; a line of a press does not.
 - **Caught by:** the manager, on trying what C8's session had found by reading: at every request of a press, and then with what the app reads later. A first form of that sweep found nothing, since it left off too early. Held against C7, it also missed what is known there.
 - **Effect:** a ninth correction, of one line. Nothing is served. C8 is right by its prompt.
-- **Prevention:** PF02-R54 stands. The sentence that waits for it (AM19-12, AM19-13) gets one part more: a line is read in each state that can show it, **the later ones too, until the person acts;** and a sweep that finds nothing is first held against a version with a known fault. C9's trial has the sweep, and the review after it uses it.
+- **Prevention:** PF02-R54 stands. The sentence that waits for it (AM19-12, AM19-13) gets one part more: a line is read in each state that can show it, **the later ones too, until the person acts;** and a sweep that finds nothing is first held against a version with a known fault. C9's trial has the sweep, and the review after it uses it. **In R54 since the first batch after the merge** (29 December 2026).
 
 ### AM19-13 — A true rule with a line that is not always true (accuracy)
 

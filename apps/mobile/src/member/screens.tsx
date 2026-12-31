@@ -8,13 +8,17 @@ import { Icon, LightField, type IconName } from '../components/vectors';
 import type { MediaLifecycle, ProfileCatalog } from '../contracts/generated/gapp-api-v1';
 import { pickPhoto } from '../media/picker';
 import { theme } from '../theme/tokens';
+import { BEFORE } from '../account/copy';
 import { OWN, WORDS } from './copy';
 import { ALL, privateConsentHolds, type PRIVATE_FIELDS } from './held';
 import type { PageMember as Member, SeenState } from './member';
-import { at, ConsentText, Entry, Fact, Go, Group, MemberPage, NotYet, Panel, Row, Standing, Under, Ways, type Frame } from './parts';
+import { ownPage } from './missing';
+import { offers } from './own';
+import { Answers, OWN_PAGES, TakeBack, useRead } from './own-screens';
+import { at, CannotTell, ConsentText, Entrance, Entry, Fact, Go, Group, InBar, Line, MemberPage, Notice, NotLoaded, NotYet, Panel, Row, Standing, Tells, Under, Ways, type Frame } from './parts';
 import * as press from './press';
 import { sayDate, sayMoment, sayTime } from './typed';
-import { askedPrivately, before, noDateLeft, pageOf, type Spot, type View as PageName } from './way';
+import { askedPrivately, before, emptied, inside, noDateLeft, pageOf, type Spot, type Tick, type View as PageName } from './way';
 import { STEPS } from './where';
 
 /**
@@ -25,27 +29,17 @@ type Props = Readonly<{ member: Member; seen: SeenState; frame: Frame }>;
 type Private = typeof PRIVATE_FIELDS[number];
 
 export function MemberScreen({ kept, signOut }: Frame) {
-  // From here on it saves nothing by itself: only a press does.
-  const { member, seen }: Omit<Props, 'frame'> = useMember(), page = pageOf(seen), Shown = PAGES[page];
+  const { member, seen } = useMember(), page = pageOf(seen), Shown = PAGES[page];
   // Another page is another screen, so the focus goes to its title.
   return <Shown key={page} member={member} seen={seen} frame={{ kept, signOut }} />;
 }
 
-/** A page reads what it shows before it shows it. False until that has come, or has failed. */
-function useRead(member: Member, page: PageName): boolean {
-  const [read, setRead] = useState(false);
-  useEffect(() => {
-    let here = true;
-    void member.read(...(press.SHOWS[page] ?? [])).then(() => { if (here) setRead(true); });
-    return () => { here = false; };
-  }, [member, page]);
-  return read;
-}
 /** One page of a step, in each of its states: waiting while it is read, an error where that failed, and ready. `spots` are the parts that say by themselves what is said about them. */
 function StepPage({ member, seen, frame, page, step, title, lines, spots = [], onGo, label, choices = false, wide, below, always, children }: PropsWithChildren<Props & { page: PageName; step: number; title: string; lines?: readonly string[]; spots?: readonly Spot[]; onGo?: (member: Member) => Promise<void>; label?: string; choices?: boolean; wide?: boolean; /** Under what scrolls, always in view. */ below?: ReactNode; /** Beside the page, whatever its state. */ always?: ReactNode }>) {
   const read = useRead(member, page), { way, held, trouble } = seen, lacking = press.lacks(page, held), ready = read && !lacking, again = () => void press.askAgain(member);
-  const goesBack = before(page, seen) !== null;
-  return <MemberPage name={page.replaceAll('_', '-')} step={step} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} below={below}
+  // From the member's own page it is the same page, with an arrow back in the header in place of the step (D17).
+  const home = inside(way), goesBack = !home && before(page, seen) !== null;
+  return <MemberPage name={page.replaceAll('_', '-')} step={home ? undefined : step} onBack={home ? () => { press.back(member); } : undefined} title={title} lines={lines} wide={wide} frame={frame} said={way.said?.at && spots.includes(way.said.at) && ready ? null : way.said} below={home ? undefined : below}
     buttons={<Ways onBack={goesBack ? () => { press.back(member); } : null} onGo={onGo && (() => void press.pressOn(member, page, onGo))} label={label} busy={way.pressing} waiting={press.busy(seen)} closed={!read} />}>
     {!ready ? <NotYet failed={read && lacking} choices={choices} busy={way.pressing} onAgain={again} /> : <>
       {children}
@@ -55,20 +49,11 @@ function StepPage({ member, seen, frame, page, step, title, lines, spots = [], o
   </MemberPage>;
 }
 
-/** The answers of one list, in the server's order: one of them, or as many as it allows. */
-function Answers({ values, limit, chosen, onChange, disabled, testID }: { values: readonly { id: string; label: string }[]; limit: number | null; chosen: readonly string[]; onChange: (chosen: readonly string[]) => void; disabled: boolean; testID: string }) {
-  return values.map(({ id, label }) => {
-    const on = chosen.includes(id);
-    if (limit === 1) return <Choice key={id} label={label} selected={on} edged disabled={disabled} onPress={() => onChange([id])} testID={`${testID}-${id}`} />;
-    return <Checkbox key={id} text={label} checked={on} edged disabled={disabled || (!on && limit !== null && chosen.length >= limit)} onPress={() => onChange(on ? chosen.filter(each => each !== id) : [...chosen, id])} testID={`${testID}-${id}`} />;
-  });
-}
-
 // -- Step 1 --------------------------------------------------------------------------------------
 
 function DatePage(props: Props) {
   const { member, seen, frame } = props, { held, way } = seen, given = held.age?.birth_date;
-  if (noDateLeft(held)) return <MemberPage name="no-date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.no_date]} frame={frame} said={way.said} signOutFirst />;
+  if (noDateLeft(held)) return <MemberPage name="no-date" {...(inside(way) ? { onBack: () => { press.back(member); } } : { step: STEPS.age_and_consent, signOutFirst: true })} title={WORDS.adults} lines={[WORDS.no_date]} frame={frame} said={way.said} />;
   return <StepPage {...props} page="date" step={STEPS.age_and_consent} title={WORDS.adults} lines={[WORDS.adults_text]} spots={['date']} onGo={press.pressDate}>
     {given ? <View style={styles.fieldGroup}><Fact label={WORDS.birth_date} testID="birth-date">{sayDate(given)}</Fact><Under>{press.heldDateLine(held)}</Under></View> : <>
       {(held.age?.version ?? 1) > 1 && <Standing>{OWN.date_again}</Standing>}
@@ -80,17 +65,20 @@ function DatePage(props: Props) {
 /** After a date under 18: sign-out first, and the way back in a quieter line (AG-1 to AG-5). */
 function Under18Page({ member, seen, frame }: Props) {
   const { held, way } = seen, counts = (held.age?.version ?? 1) > 1;
-  return <MemberPage name="under-18" title={WORDS.adults} lines={[WORDS.under_18]} frame={frame} said={way.said} signOutFirst aside={noDateLeft(held) ? <Text style={styles.small}>{WORDS.no_date}</Text> : <>
+  return <MemberPage name="under-18" title={WORDS.adults} lines={[WORDS.under_18]} frame={frame} said={way.said} signOutFirst onBack={inside(way) ? () => { press.back(member); } : undefined} aside={noDateLeft(held) ? <Text style={styles.small}>{WORDS.no_date}</Text> : <>
     <Text style={styles.small} testID="typed-wrong">{counts ? WORDS.typed_wrong_counts : WORDS.typed_wrong}{counts && press.correctionsLeft(held) === null ? ` ${OWN.corrections_unknown}` : ''}</Text>
     <Go label={WORDS.enter_again} onPress={() => press.enterAgain(member)} testID="enter-again" />
   </>} />;
 }
+/** Why the box is empty that the person had ticked, for as long as it is, where a press has not just said so (OC-7). */
+const Emptied = ({ seen, box }: { seen: SeenState; box: Tick }) => emptied(seen, box) && seen.way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>;
 function ConsentPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, given = press.consentHeld(held), text = held.catalog?.consents.onboarding.text;
   return <StepPage {...props} page="consent" step={STEPS.age_and_consent} title={WORDS.consent} wide lines={[WORDS.consent_text]} spots={['agree']} onGo={press.pressConsent}>
     {!given && press.newText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${WORDS.consent_changed_text}`}</Standing>}
     {text && <ConsentText>{text}</ConsentText>}
     {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Group said={at(way.said, 'agree')}><Checkbox text={WORDS.agree} checked={press.agreed(seen)} edged disabled={way.pressing} onPress={() => press.tick(member)} testID="agree" /></Group>}
+    <Emptied seen={seen} box="agreed" />
   </StepPage>;
 }
 
@@ -119,17 +107,18 @@ function AboutYouPage(props: Props) {
 const QUESTIONS = { orientation: WORDS.orientation, relationship_status: WORDS.relationship_status } as const;
 function PrivatePage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { catalog } = held, given = privateConsentHolds(held), open = press.agreedPrivately(seen), [asked, setAsked] = useState<Private | null>(null);
-  return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[WORDS.private_text]} spots={['agree']} onGo={press.pressPrivate}
+  return <StepPage {...props} page="private_questions" step={STEPS.private_questions} title={WORDS.private} lines={[press.privateText(held)]} spots={['agree']} onGo={press.pressPrivate}
     below={<Button label={WORDS.skip} secondary disabled={way.pressing} onPress={() => void press.skipPrivate(member)} testID="skip" />}
     always={asked && <Question key={asked} member={member} seen={seen} field={asked} onDone={() => setAsked(null)} />}>
     {!given && press.newPrivateText(seen) && <Standing testID="new-text">{`${WORDS.consent_changed} ${OWN.consent_first}`}</Standing>}
     {catalog && <ConsentText>{catalog.consents.sensitive_profile.text}</ConsentText>}
     {given ? <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing> : <Group said={at(way.said, 'agree')}><Checkbox text={WORDS.agree} checked={open} edged disabled={way.pressing} onPress={() => press.tickPrivate(member)} testID="agree" /></Group>}
+    <Emptied seen={seen} box="agreed_private" />
     <View style={styles.group}>
       <Text style={styles.small}>{open ? WORDS.leave_either : WORDS.once_you_agree}</Text>
       <Panel closed={!open}>{askedPrivately(seen).map((field, index) => {
-        const answer = press.privateAnswer(seen, field), { until } = press.changesLeft(held, field), value = answer ? press.labelsOf(catalog, field, answer) : WORDS.not_answered;
-        return <Row key={field} first={index === 0} label={QUESTIONS[field]} value={until ? `${value}. ${WORDS.again_from(sayMoment(until))}` : value} disabled={!open || way.pressing} onPress={until ? undefined : () => setAsked(field)} testID={`question-${field}`} />;
+        const { until } = press.changesLeft(held, field);
+        return <Row key={field} first={index === 0} label={QUESTIONS[field]} value={press.privateRow(seen, field)} disabled={!open || way.pressing} onPress={until ? undefined : () => setAsked(field)} testID={`question-${field}`} />;
       })}</Panel>
     </View>
   </StepPage>;
@@ -154,7 +143,7 @@ function WhomPage(props: Props) {
   const { member, seen } = props, { held: { catalog }, way } = seen, chosen = press.chosenGenders(seen), ages = press.chosenAges(seen), off = catalog?.gender.narrowable === false, back = way.typed.everyone ?? [];
   const age = (label: string, name: 'from' | 'to', placeholder?: string) => <View style={own.age}><Entry label={label} testID={`age-${name}`} value={ages[name]} placeholder={placeholder} onChangeText={text => press.edit(member, { [name]: text })} editable={!way.pressing} inputMode="numeric" maxLength={3} /></View>;
   return <StepPage {...props} page="whom_to_meet" step={STEPS.whom_to_meet} title={WORDS.whom} lines={[off ? OWN.whom_ages : WORDS.whom_text]} spots={['genders', 'ages']} choices onGo={press.pressWhomToMeet}>
-    {press.gendersOff(seen) && way.said?.at !== 'genders' && <Standing testID="genders-off">{OWN.genders_off}</Standing>}
+    {press.saysGendersOff(seen) && <Standing testID="genders-off">{OWN.genders_off}</Standing>}
     {off ? <Group said={at(way.said, 'genders')} /> : <Group label={WORDS.genders} said={at(way.said, 'genders')}>
       {[{ id: ALL, label: WORDS.everyone }, ...catalog?.gender.values ?? []].map(({ id, label }) => <Checkbox key={id} text={label} checked={chosen.includes(id)} edged disabled={way.pressing} onPress={() => press.chooseGender(member, id)} testID={`genders-${id}`} />)}
     </Group>}
@@ -163,7 +152,7 @@ function WhomPage(props: Props) {
     {press.standInTheWay(seen).map(({ field, why }) => <View key={field} style={styles.group} testID={`in-the-way-${field}`}>
       <Standing kind="error">{OWN.in_the_way(field, why)}</Standing>
       {why === 'consent' && press.canReadAnew(seen) && <Button label={OWN.read_text} secondary disabled={way.pressing} onPress={() => press.readPrivateText(member)} testID="read-text" />}
-      <Button label={OWN.back_to_everyone(field)} secondary disabled={way.pressing} onPress={() => press.putBack(member, field)} testID={`everyone-${field}`} />
+      <Button label={OWN.back_to_everyone} secondary disabled={way.pressing} onPress={() => press.putBack(member, field)} testID={`everyone-${field}`} />
     </View>)}
     {back.map(field => <Standing key={field}>{OWN.put_back(field)}</Standing>)}
   </StepPage>;
@@ -173,8 +162,7 @@ function WhomPage(props: Props) {
 
 function BirthPage(props: Props) {
   const { member, seen } = props, { held, way } = seen, { age, birth } = held, { time, precision, place } = press.chosenBirth(seen), left = press.correctionsLeft(held), closed = press.birthClosed(held);
-  const state = birth?.resolution, title = closed || !birth || state === 'pending' || state === 'resolved' ? { title: WORDS.birth, lines: [WORDS.birth_text] } : state === 'missing' ? { title: WORDS.once_more, lines: [WORDS.once_more_text] } : { title: WORDS.unusable, lines: [WORDS.unusable_text] };
-  const read = press.timeLine(time), changes = { time: (text: string) => press.edit(member, { time: text }), place: (text: string) => press.edit(member, { place: text }) };
+  const title = press.aboutBirth(held), read = press.timeLine(time), changes = { time: (text: string) => press.edit(member, { time: text }), place: (text: string) => press.edit(member, { place: text }) };
   return <StepPage {...props} page="birth" step={STEPS.birth} {...title} wide={title.title === WORDS.birth} spots={['time', 'precision', 'place']} onGo={press.pressBirth} always={<CheckSheet member={member} seen={seen} />}>
     <View style={styles.fieldGroup}>
       <Fact label={WORDS.birth_date} testID="birth-date">{age?.birth_date ? sayDate(age.birth_date) : WORDS.not_answered}</Fact>
@@ -208,8 +196,8 @@ function CheckSheet({ member, seen }: { member: Member; seen: SeenState }) {
   </Sheet>;
 }
 function ChangeDatePage(props: Props) {
-  const { member, seen } = props, { held, way } = seen, left = press.correctionsLeft(held);
-  const lines = left === 1 ? [WORDS.new_date_takes, WORDS.new_date_after] : [`${left === null ? OWN.corrections_unknown : OWN.uses_one_of(left)} ${OWN.under_18_ends}`];
+  const { member, seen } = props, { held, way } = seen, { field, lines } = press.aboutNewDate(held);
+  if (!field) return <StepPage {...props} page="change_date" step={STEPS.birth} title={WORDS.new_date} lines={lines}><Fact label={WORDS.birth_date} testID="birth-date">{held.age?.birth_date ? sayDate(held.age.birth_date) : WORDS.not_answered}</Fact></StepPage>;
   return <StepPage {...props} page="change_date" step={STEPS.birth} title={WORDS.new_date} lines={lines} spots={['date']} label={WORDS.change_date} onGo={press.pressNewDate}>
     <Entry label={WORDS.birth_date} hint={OWN.date_hint} testID="date" value={way.typed.new_date ?? ''} onChangeText={new_date => press.edit(member, { new_date })} editable={!way.pressing} reads={press.dateLine(way.typed.new_date, Date.now())} said={at(way.said, 'date')} maxLength={40} onSubmitEditing={() => void press.pressNewDate(member)} />
   </StepPage>;
@@ -239,7 +227,7 @@ const STATES: Readonly<Partial<Record<MediaLifecycle['state'], { words: string; 
   upload_pending: { words: WORDS.not_finished, icon: 'error', wrong: true }, quarantined: { words: WORDS.being_checked, icon: 'clock' }, review_pending: { words: WORDS.being_checked, icon: 'clock' }, approved: { words: WORDS.on_profile, icon: 'done' }, rejected: { words: WORDS.not_approved, icon: 'error', wrong: true },
 };
 /** The picture from the app's own memory, or the quiet field where that has none: the server gives none back yet (D8). Its state stands under it, never on it. */
-function Shot({ bytes, words, icon, wrong = false, testID }: { bytes: readonly number[] | Uint8Array | undefined; words: string; icon: IconName; wrong?: boolean; testID: string }) {
+function Shot({ bytes, words, icon, wrong = false, whole = false, testID }: { /** It is as wide as its place. */ whole?: boolean; bytes: readonly number[] | Uint8Array | undefined; words: string; icon: IconName; wrong?: boolean; testID: string }) {
   const uri = useMemo(() => {
     if (!bytes) return null;
     let text = '';
@@ -247,24 +235,27 @@ function Shot({ bytes, words, icon, wrong = false, testID }: { bytes: readonly n
     return `data:image/png;base64,${btoa(text)}`;
   }, [bytes]);
   return <View style={styles.fieldGroup}>
-    <View style={own.shot} aria-hidden>{uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <LightField />}</View>
+    <View style={[own.shot, whole && own.framed]} aria-hidden>{uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <LightField />}</View>
     <View style={styles.statusRow}><Icon name={icon} tone={wrong ? 'danger' : icon === 'done' ? 'success' : 'secondary'} /><Text style={[styles.small, own.state, wrong && own.wrong]} testID={testID}>{words}</Text></View>
   </View>;
 }
 /** On a phone nobody can choose a photo until a bounded reader of its file was shown on a device (D8; P09.2). The harness's web pages can. */
 const CAN_CHOOSE = Platform.OS === 'web';
-function PhotoPage(props: Props) {
-  const { member, seen } = props, { held, way, pictures, uploading } = seen, going = way.pressing && way.typed.photo;
-  // While one goes up, one that did not finish or was not approved gives way to it.
-  const photos = press.livePhotos(held).filter(({ asset_id, state }) => !uploading.includes(asset_id) && !(going && STATES[state]?.wrong));
-  // A picker that is still open when the page goes gives its photo to nobody.
-  const open = useRef<AbortController | null>(null);
+/** A picker that is still open when the page goes gives its photo to nobody. */
+function usePicker(member: Member, seen: SeenState) {
+  const { way } = seen, open = useRef<AbortController | null>(null);
   useEffect(() => () => { open.current?.abort(); }, []);
   const choose = (instead?: string) => {
     open.current?.abort(); const mine = open.current = new AbortController();
     void pickPhoto(press.newSelection(), mine.signal).then(result => press.picked(member, way.of, result, instead));
   };
-  const again = (asset?: string) => { const photo = press.sameAgain(seen, asset); if (photo) void press.addPhoto(member, photo, asset); else choose(asset); };
+  return { choose, again: (asset?: string) => { const photo = press.sameAgain(seen, asset); if (photo) void press.addPhoto(member, photo, asset); else choose(asset); } };
+}
+function PhotoPage(props: Props) {
+  const { member, seen } = props, { held, way, pictures, uploading } = seen, going = way.pressing && way.typed.photo;
+  // While one goes up, one that did not finish or was not approved gives way to it.
+  const photos = press.livePhotos(held).filter(({ asset_id, state }) => !uploading.includes(asset_id) && !(going && STATES[state]?.wrong));
+  const { choose, again } = usePicker(member, seen);
   const nth = (words: string, name: (n: number) => string, index: number) => ({ label: words, ...(photos.length > 1 && { spoken: name(index + 1) }) });
   return <StepPage {...props} page="photo" step={STEPS.photo} title={WORDS.photo} lines={[WORDS.photo_text, WORDS.photo_one]} onGo={press.pressPhoto}>
     {!CAN_CHOOSE && <Standing testID="on-a-phone">{OWN.photo_on_a_phone}</Standing>}
@@ -293,29 +284,111 @@ function WaitingPage({ member, seen, frame }: Props) {
   useEffect(() => member.wait(), [member]);
   const row = (label: string, thing: 'chart' | 'photo', first = false) => <Row first={first} label={label} value={missing.includes(thing) ? WORDS.being_checked : WORDS.done} icon={missing.includes(thing) ? 'clock' : 'done'} testID={`check-${thing}`} />;
   return <MemberPage name="waiting" title={long ? WORDS.long : WORDS.checks} lines={[long ? WORDS.long_text : WORDS.checks_text]} frame={frame} said={way.said}
-    buttons={<Button label={WORDS.check_now} waiting={way.pressing ? WORDS.checking : undefined} secondary onPress={() => void press.askAgain(member)} testID="check-now" />}>
+    buttons={<><Button label={WORDS.check_now} waiting={way.pressing ? WORDS.checking : undefined} secondary onPress={() => void press.askAgain(member)} testID="check-now" />
+      <Go label={WORDS.to_your_page} disabled={way.pressing} onPress={() => press.goHome(member)} testID="to-your-page" /></>}>
     <Panel>{row(WORDS.your_birth, 'chart', true)}{row(WORDS.your_photo, 'photo')}{missing.includes('identity_verification') && <Row label={OWN.another_check} value={WORDS.being_checked} icon="clock" />}</Panel>
     {trouble && !way.said && <Standing kind="error" testID="not-checked">{press.troubleSaid(trouble)}</Standing>}
   </MemberPage>;
 }
-/** Once, when the profile becomes ready in the run in which the person finished the steps (D11). What it offers comes with the pages that it opens (AC2-C). */
-const ReadyPage = ({ member, frame }: Props) => <MemberPage name="ready" title={WORDS.ready} lines={[OWN.ready_text]} frame={frame} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />} />;
-/** It stands in for the member's own page until AC2-C. It says who sees the profile by `where.shown` alone. */
+/** Once, when the profile becomes ready in the run in which the person finished the steps (D11). It offers what they can add, and one press goes on without any. */
+function ReadyPage({ member, seen, frame }: Props) {
+  useRead(member, 'profile');
+  return <MemberPage name="ready" title={WORDS.ready} lines={[WORDS.ready_text]} frame={frame} said={seen.way.said} buttons={<Button label={WORDS.to_your_page} onPress={() => press.leaveReady(member)} testID="to-your-page" />}>
+    <Panel>{offers(seen).map(({ opens, label, line, added }, index) => <Entrance key={label} first={index === 0} label={label} line={line} done={added} onPress={() => press.openPage(member, opens)} testID={`offer-${index}`} />)}</Panel>
+  </MemberPage>;
+}
+
+// -- The member's own page, and what hangs from it -----------------------------------------------
+
+/** What each row opens. */
+const ROWS: readonly (readonly { label: string; opens: PageName }[])[] = [[{ label: WORDS.row_profile, opens: 'profile' }, { label: WORDS.row_photos, opens: 'photos' }, { label: WORDS.row_preferences, opens: 'preferences' }], [{ label: WORDS.your_consent, opens: 'your_consent' }, { label: WORDS.help, opens: 'help' }]];
+/** Who sees the profile, or what is missing and how to put it right; the rows; the pause; and the way out (the interface standard, 12). `ownPage` says all of it. */
 function OwnPage({ member, seen, frame }: Props) {
-  const { where, way, trouble } = seen, shown = where?.shown ?? 'unsaid';
-  return <MemberPage name="own" title={WORDS.own} frame={frame} said={way.said} buttons={(shown === 'unsaid' || trouble) && <Button label={WORDS.check_now} waiting={way.pressing ? WORDS.checking : undefined} secondary onPress={() => void press.askAgain(member)} testID="check-now" />}>
-    <Standing kind={shown === 'shown' ? 'success' : 'information'} testID="who-sees">{press.whoSees(where)}</Standing>
-    {trouble && !way.said && <Standing testID="page-old">{OWN.old}</Standing>}
+  const { where, way, trouble } = seen, { line, missing, unsure, pause, loaded } = ownPage(seen), said = way.said?.at === 'missing' ? null : way.said, busy = way.pressing, does = way.pressing ? way.doing : undefined, works = (where?.glows.length ?? 0) > 0;
+  // While Glow works on something, the page asks again by itself as the page that waits does.
+  useEffect(() => works ? member.wait() : undefined, [member, works]);
+  const again = <Button label={loaded ? WORDS.check_again : WORDS.try_again} waiting={busy && !does ? WORDS.checking : undefined} secondary disabled={busy} onPress={() => void press.askAgain(member)} testID="check-again" />;
+  const control = pause && (pause.does === 'pause' ? <Button label={WORDS.pause} secondary waiting={does === 'pause' ? WORDS.saving : undefined} disabled={busy} onPress={() => press.openSheet(member, 'pause')} testID="pause" />
+    : <Button label={WORDS.resume} secondary={!pause.first} waiting={does === 'resume' ? WORDS.saving : undefined} disabled={busy} onPress={() => void press.pressResume(member)} testID="resume" />);
+  const out = <Button label={WORDS.sign_out} secondary onPress={frame.signOut} testID="sign-out" />;
+  if (!loaded) return <MemberPage name="own" title={WORDS.own} frame={frame} bare>{trouble || !seen.reading ? <><NotLoaded busy={busy} testID="page-not-loaded">{WORDS.page_not_loaded}</NotLoaded>{again}</> : <Line icon="clock" testID="page-loading">{WORDS.loading_page}</Line>}{out}</MemberPage>;
+  return <MemberPage name="own" title={WORDS.own} frame={frame} bare>
+    {said ? <Notice said={said} /> : line && <Line icon={line.icon} testID="who-sees">{line.text}</Line>}
+    {unsure && !said && <Tells said={unsure} heard={null} testID="unsure" />}
+    {missing && <Tells said={missing} heard={way.said?.at === 'missing' ? way.said : null} testID="missing" />}
+    {missing?.button && <Button label={missing.button.label} disabled={busy} onPress={() => press.openPage(member, missing.button!.opens)} testID="put-right" />}
+    {missing && missing.rows.length > 0 && <Panel>{missing.rows.map(({ thing, label, reason, opens, checking }, index) => <Entrance key={`${thing} ${label}`} first={index === 0} label={label} line={reason} icon={checking && 'clock'} disabled={busy} onPress={opens ? () => press.openPage(member, opens) : undefined} testID={`missing-${thing}`} />)}</Panel>}
+    {pause?.first && control}
+    {ROWS.map((rows, index) => <Panel key={index}>{rows.map(({ label, opens }, at) => <Entrance key={opens} first={at === 0} label={label} disabled={busy} onPress={() => press.openPage(member, opens)} testID={`row-${opens.replaceAll('_', '-')}`} />)}</Panel>)}
+    {trouble && !unsure && !said && <Standing testID="page-old">{OWN.old}</Standing>}
+    <View style={styles.group}>{(unsure || (trouble && !said)) && again}{pause && !pause.first && control}{out}</View>
+    <Sheet open={way.sheet === 'pause'} title={WORDS.pause_title} onClose={() => press.closeSheet(member)} testID="pause-sheet">
+      <Text style={styles.body}>{WORDS.pause_text}</Text>
+      <Button label={WORDS.pause} onPress={() => void press.pressPause(member)} testID="pause-now" />
+      <Button label={WORDS.keep_showing} secondary onPress={() => press.closeSheet(member)} testID="keep-showing" />
+    </Sheet>
+  </MemberPage>;
+}
+/** The photos, each with its state in words under it, and as many places as the app's own number (MP-4, MP-5; D8). */
+function PhotosPage({ member, seen, frame }: Props) {
+  const read = useRead(member, 'photos'), { held, way, pictures, uploading } = seen, { said, sheet, removing } = way, busy = way.pressing, going = busy && way.typed.photo, lacking = press.lacks('photos', held), ready = read && !lacking, { choose, again } = usePicker(member, seen);
+  const photos = press.livePhotos(held).filter(({ asset_id, state }) => !uploading.includes(asset_id) && !(going && STATES[state]?.wrong && uploading.length > 0)), waits = !going && way.typed.photo && photos.every(({ state }) => state !== 'upload_pending') ? way.typed.photo : null, places = Math.max(0, press.freePlaces(held) - (going || waits ? 1 : 0));
+  const nth = (words: string, name: (n: number) => string, index: number) => ({ label: words, ...(photos.length > 1 && { spoken: name(index + 1) }) }), only = typeof sheet === 'object' && sheet ? sheet.remove : null;
+  return <MemberPage name="photos" title={WORDS.photos} lines={ready ? [WORDS.photo_text] : []} frame={frame} onBack={() => { press.back(member); }}>
+    {!ready ? <NotYet failed={read && lacking} words={{ loading: WORDS.loading_photos, failed: WORDS.photos_not_loaded }} busy={busy} onAgain={() => void press.askAgain(member)} /> : <>
+      <Notice said={only ? null : said} />
+      {!CAN_CHOOSE && <Standing testID="on-a-phone">{OWN.no_photo_on_a_phone}</Standing>}
+      <View style={own.grid}>
+        {photos.map(({ asset_id, state }, index) => {
+          const gone = removing === asset_id, { words, icon, wrong } = gone ? { words: WORDS.removing, icon: 'clock' as const, wrong: false } : STATES[state] ?? { words: WORDS.being_checked, icon: 'clock' as const, wrong: false };
+          return <View key={asset_id} style={own.place} testID="photo">
+            <Shot whole bytes={pictures.get(asset_id)} words={words} icon={icon} wrong={wrong} testID="photo-state" />
+            {!gone && <>
+              {state === 'rejected' && <Text style={styles.small}>{WORDS.choose_another}</Text>}
+              {state === 'upload_pending' && CAN_CHOOSE && <Button {...nth(WORDS.try_again, OWN.again_nth, index)} secondary disabled={busy} onPress={() => again(asset_id)} testID="photo-again" />}
+              <Button {...nth(WORDS.remove_photo, OWN.remove_nth, index)} secondary disabled={busy} onPress={() => void press.askToRemove(member, asset_id)} testID="remove-photo" />
+            </>}
+          </View>;
+        })}
+        {going && <View style={own.place}><Shot whole bytes={going.bytes} words={WORDS.uploading} icon="clock" testID="photo-state" /></View>}
+        {waits && <View style={own.place}><Shot whole bytes={waits.bytes} words={WORDS.not_finished} icon="error" wrong testID="photo-state" /><Button label={WORDS.try_again} secondary disabled={busy} onPress={() => again()} testID="photo-again" /></View>}
+        {CAN_CHOOSE && Array.from({ length: places }, (_, place) => <Pressable key={place} accessibilityRole="button" accessibilityLabel={WORDS.add_photo} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => choose()} testID="add-photo" style={({ pressed }) => [own.shot, own.empty, own.place, busy && styles.disabled, pressed && styles.pressed]}><Icon name="add" tone="primary" /><Text style={styles.fieldLabel}>{WORDS.add_photo}</Text></Pressable>)}
+      </View>
+      <Text style={styles.small} testID="room">{OWN.room_for}</Text>
+    </>}
+    <Sheet open={only !== null} title={WORDS.remove_only} onClose={() => press.closeSheet(member)} testID="remove-sheet">
+      <Text style={styles.body}>{press.whatRemovingDoes(seen)}</Text>
+      <Button label={WORDS.keep_photo} onPress={() => press.closeSheet(member)} testID="keep-photo" />
+      <Button label={WORDS.remove_photo} destructive onPress={() => { if (only) void press.removeOnly(member, only); }} testID="remove-now" />
+    </Sheet>
+  </MemberPage>;
+}
+/** The approved words on the method, and nothing else: its links come with what they lead to (P07, P08; D17). */
+const HelpPage = ({ member, frame }: Props) => <MemberPage name="help" title={BEFORE.how} lines={BEFORE.how_text} frame={frame} onBack={() => { press.back(member); }} />;
+
+/** The onboarding consent: its text, what became of it, and the way to take it back or to give it again (the interface standard, 12.4). It stands on the consent that is held, also where the text cannot be read or is a new one. */
+function YourConsentPage({ member, seen, frame }: Props) {
+  const read = useRead(member, 'your_consent'), { held, way } = seen, { consent, catalog } = held, stands = consent?.state === 'accepted', given = press.consentHeld(held), text = catalog?.consents.onboarding.text, lacking = press.lacks('your_consent', held), busy = way.pressing;
+  const fresh = stands && !!catalog && !given, open = !lacking && !!text && !given, ready = read && !lacking, sheet = way.sheet === 'withdraw', again = () => void press.askAgain(member);
+  return <MemberPage name="your-consent" title={fresh ? WORDS.consent_changed_title : WORDS.consent_yours} size="title" lines={ready && text ? [given ? WORDS.consent_yours_text : WORDS.consent_changed_text] : []} frame={frame} onBack={() => { press.back(member); }}
+    below={ready && open ? <InBar said={sheet ? null : way.said} button={<Button label={WORDS.save_consent} waiting={busy && !sheet ? press.busy(seen) : undefined} onPress={() => void press.pressGive(member)} testID="save-consent" />}>{emptied(seen, 'agreed') && way.said?.text !== WORDS.consent_emptied && <Standing testID="box-emptied">{WORDS.consent_emptied}</Standing>}</InBar> : undefined}>
+    {!ready && <NotYet failed={read && lacking} busy={busy} onAgain={again} />}
+    {ready && text && <ConsentText>{text}</ConsentText>}
+    {ready && stands && !text && <View style={styles.group} testID="text-not-loaded"><NotLoaded busy={busy}>{OWN.text_not_loaded}</NotLoaded><Button label={WORDS.try_again} secondary waiting={busy ? WORDS.checking : undefined} onPress={again} testID="ask-again" /></View>}
+    {ready && given && (press.cannotTell(member, 'consent') ? <CannotTell busy={busy && !sheet} onAgain={again} /> : <Standing kind="success" testID="consent-given">{OWN.consent_given}</Standing>)}
+    {ready && open && <Checkbox text={WORDS.agree} checked={press.agreed(seen)} edged disabled={busy} onPress={() => press.tick(member)} testID="agree" />}
+    {ready && stands && <Go label={WORDS.take_back} onward={false} disabled={busy} onPress={() => press.openSheet(member, 'withdraw')} testID="take-back" />}
+    <TakeBack open={sheet} seen={seen} member={member} lines={press.whatWithdrawingDoes(seen)} onTake={() => void press.pressWithdraw(member)} />
   </MemberPage>;
 }
 /** Its words wait for P07: it says no more than that the account cannot be used now (D3). */
 const ClosedPage = ({ frame }: Props) => <MemberPage name="closed" title={OWN.closed} lines={[OWN.closed_text]} frame={frame} signOutFirst />;
 const OpeningPage = ({ member, seen, frame }: Props) => <MemberPage name="member-opening" title={OWN.opening} frame={frame}><NotYet failed={false} busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
-const NotReadPage = ({ member, seen, frame }: Props) => <MemberPage name="not-read" title={OWN.not_read} frame={frame}><NotYet failed busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
+const NotReadPage = ({ member, seen, frame }: Props) => <MemberPage name="not-read" title={OWN.not_read} frame={frame}><NotYet failed quiet busy={seen.way.pressing} onAgain={() => void press.askAgain(member)} /></MemberPage>;
 
 const PAGES: Readonly<Record<PageName, ComponentType<Props>>> = {
   date: DatePage, under_18: Under18Page, consent: ConsentPage, looking_for: LookingForPage, about_you: AboutYouPage, private_questions: PrivatePage, whom_to_meet: WhomPage, birth: BirthPage, change_date: ChangeDatePage, time_help: TimeHelpPage, area: AreaPage, photo: PhotoPage,
-  waiting: WaitingPage, ready: ReadyPage, own: OwnPage, closed: ClosedPage, opening: OpeningPage, not_read: NotReadPage,
+  waiting: WaitingPage, ready: ReadyPage, own: OwnPage, help: HelpPage, your_consent: YourConsentPage, photos: PhotosPage, ...OWN_PAGES, closed: ClosedPage, opening: OpeningPage, not_read: NotReadPage,
 };
 
 const { color, radius, border, size, space } = theme;
@@ -324,6 +397,10 @@ const own = StyleSheet.create({
   age: { flexGrow: 1, flexBasis: size.touchMin * 2.5 },
   none: { gap: space[1] },
   shot: { width: size.touchMin * 3.75, height: size.touchMin * 5, borderRadius: radius.card, overflow: 'hidden' },
+  // Two of them side by side, and one alone on a small phone, where the words of its buttons need the width.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[4] },
+  place: { flexGrow: 1, flexBasis: size.touchMin * 3.125, gap: space[2] },
+  framed: { width: '100%' },
   empty: { minHeight: size.touchMin * 5, height: 'auto', padding: space[3], gap: space[2], alignItems: 'center', justifyContent: 'center', backgroundColor: color.bg.surface, borderWidth: border.width, borderStyle: 'dashed', borderColor: color.line.control },
   state: { flexShrink: 1, paddingTop: border.focus },
   wrong: { color: color.status.danger },

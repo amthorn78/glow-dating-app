@@ -145,7 +145,7 @@ test('while no age state is held no save goes out, and no request of step 5 give
   at.edit(member, { time: '6:40 am', precision: 'known', place: 'Portland' }); await at.pressBirth(member);
   // A save whose answer is lost, and the readings after it: what is held of the age goes.
   server.upset('eligibility/adult', 'never'); account.birth = null; await at.saveBirth(member);
-  assert.deepEqual([sent().length, text(member)], [start, OWN.unread]);
+  assert.deepEqual([sent().length, text(member)], [start, WORDS.birth_unchecked]);
   const seen = member.getSeen(); assert.equal(at.lacks('birth', { ...seen.held, age: undefined }), true);
   await at.pressBirth(member); const change = member.getSeen().way.check!.change; assert.ok(!('birth_date' in change)); await at.saveBirth(member);
   assert.equal((intents().at(-1) as { input: { birth_date: string } }).input.birth_date, BIRTH.date);
@@ -447,11 +447,11 @@ test('at "Change the date" with more than one correction left, a date that was c
   assert.deepEqual([page(member), text(member), account.age.birth_date], ['birth', OWN.date_changed('March 3, 1994'), '1994-03-03']);
   await at.pressBirth(member); assert.equal(sent().length, start); assert.equal(account.corrections, 2);
 });
-test('a first photo that did not finish before the app was closed, and is finished in the next run: the page that comes once comes then', async () => {
+test('a first photo that did not finish before the app was closed, and is finished in the next run: a new start opens the member\'s own page, and the page that comes once does not come', async () => {
   const world = await on('photo'), { server, glow } = world; server.upset('photo-upload', 'never'); await at.addPhoto(world.member, PHOTO);
-  const { member } = await world.open(); assert.deepEqual([page(member), member.getSeen().where!.signUpOver], ['photo', true]);
-  await at.addPhoto(member, { ...PHOTO, selectionId: 'again' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); await at.pressPhoto(member); glow.work(); await at.askAgain(member);
-  assert.equal(page(member), 'ready');
+  const { member } = await world.open(); assert.deepEqual([page(member), member.getSeen().where!.signUpOver], ['own', true]);
+  at.openPage(member, 'photos'); await at.addPhoto(member, { ...PHOTO, selectionId: 'again' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); at.back(member); glow.work(); await at.askAgain(member);
+  assert.equal(page(member), 'own');
 });
 
 // -- Photos, the waiting page, and "once" --------------------------------------------------------
@@ -491,8 +491,8 @@ test('the page that says that the profile is ready stands once: not again after 
   await at.addPhoto(member, { ...PHOTO, selectionId: 'second' }, at.livePhotos(member.getSeen().held)[0]!.asset_id); await at.pressPhoto(member);
   assert.equal(await ready(), 'ready'); await member.refresh(); assert.equal(page(member), 'ready', 'it stands until the person goes on');
   // It goes because something is missing again, and does not come back.
-  account.photos = []; account.recompute(glow.catalog); await member.refresh(); assert.equal(page(member), 'photo');
-  await at.addPhoto(member, { ...PHOTO, selectionId: 'third' }); await at.pressPhoto(member); assert.equal(await ready(), 'own');
+  account.photos = []; account.recompute(glow.catalog); await member.refresh(); assert.equal(page(member), 'own'); at.openPage(member, 'photos');
+  await at.addPhoto(member, { ...PHOTO, selectionId: 'third' }); at.back(member); assert.equal(await ready(), 'own');
   assert.equal(pageOf((await open()).member.getSeen()), 'own');
   // Closed while waiting, the app opens at the member's page once it is ready.
   const other = await on('photo'); await STEPS.photo(other.member); const later = (await other.open()).member; other.glow.work(); await later.refresh(); assert.equal(pageOf(later.getSeen()), 'own');
@@ -511,7 +511,7 @@ test('who sees the profile is said only once the server has said it: neither aft
   world.server.upset('profile/visibility', 'lost'); world.server.upset('profile/completion', 'never'); await shown.save({ do: 'visibility', action: 'pause' });
   assert.deepEqual([says(shown), shown.getSeen().where!.visibility, page(shown)], [OWN.unsaid, 'visible', 'own'], 'the old word stands in `visibility`');
   await at.askAgain(shown); assert.equal(says(shown), WORDS.paused);
-  assert.equal(at.whoSees({ ...shown.getSeen().where!, visibility: 'incomplete' }), OWN.hidden);
+  assert.equal(at.whoSees({ ...shown.getSeen().where!, visibility: 'incomplete' }), WORDS.not_shown);
 });
 test('a restricted or removed account has one page, from wherever it was', async () => {
   for (const visibility of ['restricted', 'removed'] as const) {

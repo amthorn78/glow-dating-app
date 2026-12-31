@@ -32,10 +32,10 @@ test('each outcome has its words, and those that do not know whether something w
   for (const outcome of Object.values(OUTCOMES).flat()) assert.ok(wordsFor(outcome).length > 20, JSON.stringify(outcome));
   // An earlier press can have saved what was typed, also after `unread`, and `provider_unavailable` can follow a save that took effect (D3, D5).
   for (const kind of ['unknown', 'unavailable', 'fault', 'unread', 'changed'] as const) for (const outcome of OUTCOMES[kind]) assert.doesNotMatch(wordsFor(outcome), /did not save\.|not saved|nothing (?:was|is) saved|are not saved/i, kind);
-  // `unread` says two things: this press did not save the change, and what Glow holds could not be seen (DM-138, BY4).
-  assert.match(OWN.unread, /^This press did not save the change, and Glow could not check what it holds\./);
+  // `unread` says two things: what Glow holds could not be seen, and nothing more was saved (DM-138, BY4).
+  assert.match(OWN.unread, /^Glow could not check what it holds, so it saved nothing more\./);
   assert.match(OWN.unknown, /cannot tell yet whether that was saved/);
 });
-test('no line says that a profile shows by itself, but for the page that waits', () => {
-  assert.deepEqual(ALL.filter(line => /by itself/.test(line)), [WORDS.checks_text, WORDS.long_text]);
+test('no line says that a profile shows by itself, but for the page that waits, what the member\'s own page says while Glow is checking, and the sheet that takes the consent back', () => {
+  assert.deepEqual(ALL.filter(line => /by itself/.test(line)).sort(), [WORDS.checks_text, WORDS.long_text, WORDS.again_shows, WORDS.still_checking('gender')].sort());
 });

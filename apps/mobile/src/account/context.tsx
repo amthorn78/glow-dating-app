@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, BackHandler } from 'react-native';
 import { getDevelopmentConfig } from '../config/development';
+import type { PageMember, SeenState } from '../member/member';
 import { back as backOnPage } from '../member/press';
 import { createClient } from './client';
 import { secureStore } from './secure-store';
@@ -26,8 +27,8 @@ export function useAccount() {
   const { account } = theClient();
   return { account, state: useSyncExternalStore(account.subscribe, account.getSnapshot, account.getSnapshot) };
 }
-/** What the app holds of the person who is signed in, and what their pages remember. To listen is what has the store ask the server, so only their pages do. */
-export function useMember() {
+/** What the app holds of the person who is signed in, and what their pages remember. It saves nothing by itself: only a press does (D4). To listen is what has the store ask the server, so only their pages do. */
+export function useMember(): Readonly<{ member: PageMember; seen: SeenState }> {
   const { member } = theClient();
   return { member, seen: useSyncExternalStore(member.subscribe, member.getSeen, member.getSeen) };
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS } from '../account/testing.ts';
 import type { OwnBirthInput } from '../contracts/generated/gapp-api-v1.ts';
-import { OWN } from './copy.ts';
+import { OWN, WORDS } from './copy.ts';
 import * as at from './press.ts';
 import { BIRTH } from './testing.ts';
 import { names, on, page, PHOTO, text } from './walking.ts';
@@ -33,7 +33,7 @@ const FAILS: Readonly<Record<string, readonly [fails: (world: On) => void, words
   '2. Glow refuses it: `provider_unavailable`': [world => world.server.upset('api/v1/birth-input', ANSWERS.error(503, 'provider_unavailable', true)), OWN.unavailable],
   '2. Glow refuses it: `policy_unresolved`': [world => world.server.upset('api/v1/birth-input', ANSWERS.error(409, 'policy_unresolved')), OWN.unavailable],
   '2. Glow refuses it: `state_conflict`': [world => world.server.upset('api/v1/birth-input', ANSWERS.error(409, 'state_conflict')), OWN.conflict],
-  '3. the age state cannot be read, so nothing is sent; and nothing can be read': [world => world.blind(), OWN.unread],
+  '3. the age state cannot be read, so nothing is sent; and nothing can be read': [world => world.blind(), WORDS.birth_unchecked],
 };
 
 for (const state of ['unavailable', 'missing'] as const) {

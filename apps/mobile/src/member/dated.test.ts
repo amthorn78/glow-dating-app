@@ -63,7 +63,9 @@ test('only the date is in doubt, and it has moved on with other details since: b
   // The save takes effect and its answer is lost. The details can be read after it, and the date cannot.
   meddle.on = (method, path) => { if (method !== 'GET') { if (sent || path !== 'birth-input') return undefined; sent = true; return 'lost'; } return sent && path === 'eligibility/adult' ? 'never' : undefined; };
   await at.saveBirth(member); assert.deepEqual([page(member), text(member), member.doubts('birth'), member.doubts('age')], ['area', null, false, true]); world.answers(); moves(world); at.back(member);
-  await at.pressBirth(member); assert.equal(text(member), `${OWN.changed} ${holdsNow(HELD)}`);
+  // What is read before the page can name anything only asks, each time that it is read (D5).
+  const said: string[] = []; meddle.on = (_, path) => { said.push(`${path}: ${at.busy(member.getSeen())}`); return undefined; };
+  await at.pressBirth(member); assert.equal(text(member), `${OWN.changed} ${holdsNow(HELD)}`); assert.deepEqual([said.filter(one => !one.endsWith(WORDS.checking)), said.slice(-2)], [[], [`birth-input: ${WORDS.checking}`, `eligibility/adult: ${WORDS.checking}`]]);
 });
 
 // -- C8: details that Glow asks for once more are of an older date by nature ------------------------
@@ -88,4 +90,9 @@ test('C8, 11. the same, and the age state cannot be read in the press either: so
   await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([text(member), member.getSeen().way.check, member.getSeen().held.age?.birth_date], [null, null, '1994-03-05']);
   await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([text(member), member.getSeen().way.check], [`${OWN.changed} ${holdsNow(HELD)}`, null]);
   await at.pressOn(member, 'birth', at.pressBirth); assert.deepEqual([text(member), member.getSeen().way.check?.birth_date, names(world).length], [null, '1994-03-05', start]);
+});
+test('AC2-C. somebody new: the other phone has replaced the `missing` details that the app holds, and changed the date once more: the details are read again with their date, and not the date alone', async () => {
+  const world = await older(), { member, account, glow, start } = world; world.answers();
+  account.birth = { ...account.birth!, version: 3, input: { ...account.birth!.input, birth_date: '1994-03-05', local_time: '09:08:07', place_label: 'A Later Place' } }; account.age = { version: account.age.version + 1, birth_date: '1994-03-06' }; account.recompute(glow.catalog);
+  await at.saveBirth(member); assert.deepEqual([page(member), text(member), names(world).length], ['birth', `${OWN.changed} ${holdsNow('March 6, 1994, at 9:08:07 AM, in A Later Place')}`, start]);
 });

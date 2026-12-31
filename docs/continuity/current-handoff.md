@@ -1,4 +1,4 @@
-# Current handoff — App Manager 19 (29 December 2026; AC2-B is reviewed, and PR80 merges once its last run has passed)
+# Current handoff — App Manager 20 (31 December 2026; AC2-C merges)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -6,30 +6,31 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 19** (`session_01Q789tzHbvoLwYiC3T6WZA5`), created by App Manager 18 (OD-119), which pushes and edits nothing now. It pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
-- **Dev Manager 10** (`session_01Q789u3Thy92QpBas6FG4Te`; OD-101; start note `ab2ed77`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CE.
-- **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32). Sessions read GitHub with the GitHub tools where they have them, otherwise `gh api` REST, read only.
-- **`main`** is at `80d7118` (PR79: AC2-A, the app's client); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
-- **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL service; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
-- **The order** (PF01 1.26): stage 1: AC2, AC3, then P07.2, P07.3, P08.1, P08.2, P09.1; stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
-- **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2-A.
-- **Owner directions:** OD-01 to OD-119. **Review log:** DM-01 to DM-143. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **Manager: App Manager 20** (`session_01Q789u2mfwbywhfnRn1LoeN`; OD-120). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
+- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124; start note `651a3b3`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CO.
+- **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32).
+- **`main`** is at `e74d376` (PR80: AC2-B, the pages of sign-up); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
+- **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
+- **The order** (PF01 1.27): stage 1: AC2, M12 (security scans in CI; OD-121), AC3, then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
+- **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2-A, AC2-B.
+- **Owner directions:** OD-01 to OD-124. **Review log:** DM-01 to DM-152. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
 
-## Waiting checkpoint (29 December 2026)
+## Waiting checkpoint (31 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 19 | GitHub | The run on PR80's last head, and Codex's answer | The manager looks itself, and merges |
+| App Manager 20 | CI and Codex | Pull request 81's last head | Read both again |
+| Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). AC2-B, the pages of sign-up, is built ([record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). C1 to C9 are in, and their last review approves with nits. **Now:** the merge, on CD7's terms. **Then:** AC2-C. Before its prompt, the brand is asked for four things (its D15; DM-141, CB5). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). **Now: AC2-C,** the member's own page ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); **its corrections C1 to C7** (DM-144 to DM-151) are in this branch, code head `088b4c3`. **Now:** the merge, on CG11's terms and DM-152's ([the review log](dev-manager/README.md)). After it M12's brief, then AC3's, which takes DM-152's mend (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
-2. **Manager records:** PF02 is at revision 1.10. After the merge: AM19-12's to AM19-14's words in R54. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion.
+2. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.
 
 **Carried follow-ups:** [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
-## Branches and PRs (29 December 2026)
+## Branches and PRs
 
-- **Open PRs:** PR80, a draft: AC2-B.
-- **Remote branches, seventeen:** `main` (`80d7118`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`6ae4d82`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`, unmerged); `claude/pensive-hypatia-407okv` (`c8bd515`), `claude/dazzling-fermi-xwwu1j` (`e5d61e2`), `claude/compassionate-clarke-slpkl3` (`80eadb3`), `claude/tender-gauss-jonzdv` (`3dc020f`), `claude/gifted-keller-2mhqpz` (`10c89f0`), `claude/pensive-lamport-h6qsgb` (`54933ff`), `claude/focused-bohr-u17k26` (`012a2fc`), `claude/funny-sagan-c2yt41` (`4273c26`), `claude/charming-feynman-z7lzct` (`415e8cb`) and `claude/exciting-sagan-heay7o` (`51ff6a8`), AC2-B's, merged here; `claude/nifty-faraday-q762nj` (`ea33a43`), C4's build 2, **not merged,** kept until PR80 merges.
+- **Open PRs:** one, a draft, from this branch: AC2-C.
+- **Remote branches, fifteen:** `main` (`e74d376`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`61a0abf`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C), `claude/exciting-goldberg-7fkj7k` (`9f875eb`, C1), `claude/loving-edison-gdxkw9` (`fc0d7e6`, C2), `claude/fervent-bohr-ik08fk` (`7a3e334`, C3), `claude/dreamy-maxwell-mzrb9p` (`64b0986`, C4), `claude/focused-ritchie-tg4t12` (`5b17a69`, C5), `claude/youthful-einstein-l991w4` (`5dabe5f`, C6) and `claude/gallant-sagan-mvtkq4` (`b218571`, C7), all in this branch; and two that are not merged: `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

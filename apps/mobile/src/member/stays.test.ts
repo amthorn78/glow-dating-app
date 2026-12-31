@@ -58,8 +58,10 @@ test('a page that the server\'s answers put before it still comes, and the line 
 test('a page that an error held is no page that the person went back to: once it is put right it leads to where the server has the person, and not through every step after it', async () => {
   const done = async (own: 'own' | 'area') => { const world = await on(own === 'area' ? 'area' : 'photo'), { member, glow } = world; if (own === 'own') { await at.addPhoto(member, PHOTO); await at.pressPhoto(member); glow.work(); await member.refresh(); at.leaveReady(member); } assert.equal(page(member), own); return world; };
   for (const own of ['own', 'area'] as const) {
-    const world = await done(own), { member, glow } = world; glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.equal(page(member), 'consent');
-    await at.pressConsent(member); assert.deepEqual([page(member), text(member)], ['consent', WORDS.consent_missing]); const start = names(world).length; at.tick(member); await at.pressConsent(member);
+    const world = await done(own), { member, glow } = world; glow.catalog.consents.onboarding = { policy_version: 'consent.onboarding.v2', text: 'New.' }; await front(world); assert.equal(page(member), own === 'own' ? 'own' : 'consent');
+    // Once sign-up is over the consent opens from the member's own page (D17).
+    const view = own === 'own' ? 'your_consent' : 'consent', press = own === 'own' ? at.pressGive : at.pressConsent; if (own === 'own') at.openPage(member, 'your_consent');
+    await press(member); assert.deepEqual([page(member), text(member)], [view, WORDS.consent_missing]); const start = names(world).length; at.tick(member); await press(member);
     assert.deepEqual([page(member), text(member), names(world).slice(start)], [own, null, ['consent']], own);
   }
   // Step 5 opens again for somebody whose photo is there: the details gave no chart.
@@ -88,8 +90,8 @@ test('"Try again" does not lead past a birth date that did not arrive while Glow
   assert.deepEqual([page(member), member.doubts('preferences'), account.sets.gender], ['whom_to_meet', false, ['man']]); await at.pressWhomToMeet(member); if (page(member) === 'whom_to_meet') await at.pressWhomToMeet(member); assert.deepEqual([page(member), account.sets.gender], ['birth', [ALL]]);
 });
 test('a page that an error holds before the pages after sign-up is still there with its line where the app no longer knows where the person is', async () => {
-  const world = await on('photo'), { member, account, glow, meddle } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); glow.work(); await member.refresh(); at.leaveReady(member); account.birth!.resolution = 'ambiguous'; await member.refresh(); await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', WORDS.nothing_changed]);
-  account.birth!.resolution = 'resolved'; await front(world); assert.deepEqual([page(member), member.getSeen().where!.opens], ['birth', 'own']);
+  const world = await on('photo'), { member, account, glow, meddle } = world; await at.addPhoto(member, PHOTO); await at.pressPhoto(member); account.birth!.resolution = 'ambiguous'; await member.refresh(); await at.pressBirth(member); assert.deepEqual([page(member), text(member)], ['birth', WORDS.nothing_changed]);
+  account.birth!.resolution = 'resolved'; glow.work(); await front(world); assert.deepEqual([page(member), member.getSeen().where!.opens], ['birth', 'own']);
   // The save is refused for something else, and what says where the person is cannot be read after it.
   account.corrections = 1; at.edit(member, { place: 'Another Place' }); await at.pressBirth(member); meddle.on = (method, path) => method !== 'GET' ? ANSWERS.error(409, 'state_conflict') : WHERE.includes(path) ? 'never' : undefined; await at.saveBirth(member);
   assert.deepEqual([member.getSeen().where, page(member), text(member), member.getSeen().way.typed.place], [null, 'birth', OWN.conflict, 'Another Place']);
