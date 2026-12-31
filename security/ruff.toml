@@ -1,0 +1,23 @@
+target-version = "py314"
+[lint]
+select = ["S", "TID251", "PTH123"]
+
+[lint.flake8-tidy-imports.banned-api]
+"requests".msg = "Review outbound destinations and timeouts."
+"httpx".msg = "Review outbound destinations and timeouts."
+"aiohttp".msg = "Review outbound destinations and timeouts."
+"urllib3".msg = "Review outbound destinations and timeouts."
+"urllib.request".msg = "Review outbound destinations and timeouts."
+"http.client.HTTPConnection".msg = "Review outbound destinations and timeouts."
+"http.client.HTTPSConnection".msg = "Review outbound destinations and timeouts."
+"django.shortcuts.redirect".msg = "Review redirect destinations."
+"django.http.HttpResponseRedirect".msg = "Review redirect destinations."
+"django.http.HttpResponsePermanentRedirect".msg = "Review redirect destinations."
+"django.views.generic.RedirectView".msg = "Review redirect destinations."
+"django.http.FileResponse".msg = "Review which files can be served."
+"django.views.static.serve".msg = "Review which files can be served."
+"pathlib.Path".msg = "Review the origin and confinement of file paths."
+"io.open".msg = "Review the origin and confinement of file paths."
+"django.views.decorators.csrf.csrf_exempt".msg = "Review the cross-site check."
+"django.utils.safestring.mark_safe".msg = "Review the source of the text."
+"django.utils.safestring.SafeString".msg = "Review the source of the text."

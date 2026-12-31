@@ -431,7 +431,6 @@ def ruff(binary, paths):
         "check",
         "--config",
         "security/ruff.toml",
-        "--ignore-noqa",
         "--no-respect-gitignore",
         "--no-cache",
     ]
@@ -441,7 +440,7 @@ def ruff(binary, paths):
         not listed.stderr and set(listed.stdout.decode().splitlines()) == set(files),
         "Ruff file list incomplete",
     )
-    result = run(*args, "--output-format", "json", "--", *paths, exits=(0, 1))
+    result = run(*args, "--ignore-noqa", "--output-format", "json", "--", *paths, exits=(0, 1))
     require(not result.stderr, "Ruff reported an error")
     findings = []
     for item in json.loads(result.stdout):
@@ -557,7 +556,10 @@ def planted_values():
         yield label, random_text()
     yield "STRIPE_SECRET", "sk_" + "live_" + random_text(24)
     yield "GITHUB_TOKEN", "gh" + "p_" + random_text(36)
-    yield "AWS_ACCESS_KEY_ID", "AK" + "IA" + random_text(16, string.ascii_uppercase + string.digits)
+    yield (
+        "AWS_ACCESS_KEY_ID",
+        "AK" + "IA" + "".join(secrets.SystemRandom().sample(string.ascii_uppercase + "234567", 16)),
+    )
     yield "ANTHROPIC_API_KEY", "sk-" + "ant-api03-" + random_text(93) + "AA"
     yield (
         "MEMBER_TOKEN",
@@ -589,7 +591,10 @@ def gitleaks(binary, directory, source, history):
         args.append("--log-opts=--diff-merges=remerge --no-ext-diff --no-textconv --text HEAD")
     result = run(*args, source, exits=(0, 3))
     log = result.stderr.decode()
-    require(not re.search(r"\b(WRN|ERR|FTL)\b", log), "secret scan incomplete")
+    require(
+        not re.search(r"\b(?:ERR|FTL|WRN(?! leaks found: \d+\s*$))\b", log, re.M),
+        "secret scan incomplete",
+    )
     findings = json.loads(result.stdout)
     require(type(findings) is list, "invalid secret report")
     if history:

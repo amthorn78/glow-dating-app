@@ -280,8 +280,9 @@ class AdapterTests(unittest.TestCase):
                 ],
             ) as process:
                 output = scan.ruff("ruff", [path.name])
+                self.assertIn("--ignore-noqa", process.call_args.args[0])
                 for call in process.call_args_list:
-                    for flag in ("--ignore-noqa", "--no-respect-gitignore", "--config", path.name):
+                    for flag in ("--no-respect-gitignore", "--config", path.name):
                         self.assertIn(flag, call.args[0])
                 return output
 
