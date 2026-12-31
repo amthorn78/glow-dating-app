@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (31 December 2026; M12 built in its session, its relay with Nathan)
+# Current handoff — App Manager 21 (31 December 2026; M12 integrated, on its draft pull request)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,18 +13,18 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.27): stage 1: M12 (OD-121), AC3, then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2.
-- **Owner directions:** OD-01 to OD-126. **Review log:** DM-01 to DM-154. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
+- **Owner directions:** OD-01 to OD-127. **Review log:** DM-01 to DM-154. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
 
 ## Waiting checkpoint (31 December 2026)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | M12's session, by Nathan | Its report on the relay of 31 December: a push of all but the workflow, and that as a patch | Read `claude/m12`; ask Nathan |
+| App Manager 21 | GitHub | The pull request's first run on M12's code, and Codex's reading | Read both by hand |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). Part 1 is on `claude/m12` (`229d4b4`; run 53044752013 passed). By the session's report Parts 2–5 are built, in its checkout alone. **First:** its next report. Then, in order: run its regression test on the old versions (D8, DM-154); integrate `claude/m12`, with its workflow patch, unchanged; a draft PR with DM-153 CO10's eleven pairs, whose run has sixteen jobs; a new exact-head review that also attacks; the Dev Manager's read (its list: the review log, DM-154); the merge. What is private stands on the page under M12's row in Notion (D7).
+1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). All of it is on this branch: `claude/m12` merged, its workflow patch applied unchanged, the regression test that Nathan had the manager write (OD-127), and CO10's words. **Now,** on its draft pull request: read its run (sixteen jobs); run that test on the old versions at the final code head (D8); a new exact-head review that also attacks; M12's record, by its session (Markdown alone); the Dev Manager's read (its list: the review log, DM-154); the merge; then the first daily run on `main`. What is private stands on the page under M12's row in Notion (D7).
 2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5, AC2 and M12 rows in Notion.
@@ -33,5 +33,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs
 
-- **Open PRs:** none. The next one opens from this branch, a draft, with M12.
-- **Remote branches, eight:** `main` (`baa30bb`); the manager branch; `claude/m12` (`229d4b4`, M12's session); `claude/dev-manager` (`66c4a52`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Open PRs:** M12's, from this branch, a draft.
+- **Remote branches, eight:** `main` (`baa30bb`); the manager branch; `claude/m12` (`89eedfc`, merged into the manager branch); `claude/dev-manager` (`66c4a52`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

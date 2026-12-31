@@ -893,6 +893,9 @@ App Manager 21 read Dev Manager 11's report (`66c4a52`, a read of `e2f7eaa`) and
 - **`assert`, turned off whole,** covers by the session's report 53 places, and not the 43 that CO4 read: ten more in `scripts/container_smoke.py`.
 - **The Mobile job's limits,** 30 to 35 minutes, and 10 to 12 for the browser's first install, by DM-97's rule, on one first attempt that its limit stopped.
 - **More sentences of the governing files become untrue than CO10's eleven pairs mend,** by the session's list: among them the CI policy's on those limits, and that governing Markdown "skips CI".
+- **The words beyond CO10's eleven pairs** are the manager's: in the CI policy the two raised limits, the journey's own first attempt of 10 minutes, what the journey's scan looks for, and that governing Markdown is searched for secrets.
+- **The regression test is the manager's own,** at Nathan's word (OD-127), since M12's session did not write it. It was tried on both sets of versions before it was committed.
+- **An action of our own under `.github/actions/`** is not searched (the brief, "Sessions"). None exists. The review reads it first.
 - **PF02:** AM20-32 into R25, AM20-33 into R20 and AM21-01 into R44, repeats.
 
 ### DM-153 (App Manager 20, 31 December 2026)
