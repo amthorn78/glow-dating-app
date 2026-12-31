@@ -1,4 +1,4 @@
-# Current handoff — App Manager 20 (31 December 2026; M12's session goes on from its prompt's revision 2)
+# Current handoff — App Manager 20 (31 December 2026; M12's session goes on)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -24,7 +24,7 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Next actions
 
-1. **M12, automated security scans in CI:** [the brief](../planning/m12-security-scans.md), revision 3 (DM-153). Its session stopped in Part 1, before any commit, and goes on from the prompt's revision 2. **Once it reports:** the manager's verification; a pull request, **with the eleven governing pairs of DM-153, CO10**; one exact-head review by somebody new, that also attacks; the Dev Manager's read of the list, whole, of the governing words and of what the review log names "after that read" (DM-153); the merge. **After it:** what the message of DM-153 said alone goes into M12's record, and the daily run is read at each start and before each prompt.
+1. **M12, automated security scans in CI:** [the brief](../planning/m12-security-scans.md), revision 3 (DM-153). Its session stopped in Part 1 twice, before any commit, and goes on from the prompt's revision 2 with one more private point, in Nathan's message alone (the brief's "Sessions" follows with the verification: the session watches that file). **Once it reports:** the manager's verification; a pull request, **with the eleven governing pairs of DM-153, CO10**; one exact-head review by somebody new, that also attacks; the Dev Manager's read of the list, whole, of the governing words and of what the review log names "after that read" (DM-153); the merge. **After it:** what the message of DM-153 said alone goes into M12's record, and the daily run is read at each start and before each prompt.
 2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.

@@ -891,7 +891,7 @@ App Manager 20 read Dev Manager 11's report, revision 2 (`10aa166`, a read of `6
 | The message, first | What the raised packages mean for Glow's own code | **Accepted.** It goes to M12's session in the manager's message, and into M12's record once the packages are raised on `main` | "Deferred conditions" |
 | The message, second | Node 24.19.0 is behind three security releases | **Carried** | The carried-items file, for P09.1 |
 
-**After that read,** the manager's own, for the next consultation to confirm: D8's table, with the versions and the one package that leaves; D3's sentences on Ruff; the prompt for both environments; and AM20-27 into R25 and AM20-28 into R20, repeats with no rule changed.
+**After that read,** the manager's own, for the next consultation to confirm: D8's table, with the versions and the one package that leaves; D3's sentences on Ruff; the prompt for both environments; and AM20-27 and AM20-29 into R25 and AM20-28 into R20, repeats with no rule changed. **Its message's first point holds:** the manager measured it again, route by route, and M12's session has the numbers in Nathan's message alone.
 
 ### DM-152 (App Manager 20, 31 December 2026)
 

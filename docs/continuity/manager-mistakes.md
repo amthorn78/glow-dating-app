@@ -449,8 +449,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-26 | 31 Dec 2026 | follow-through | Pull request 81's text said that its governing Markdown holds PF02's places of AM20-01 to AM20-15, when nine more had come since. Each batch changed the checklist below and not the summary above it. Breaks PF02-R02 | Dev Manager 11 (DM-152, CN5) |
 | AM20-27 | 31 Dec 2026 | completeness | M12's brief and prompt gave a table of every package that moves, and said that no other may. The manager's own trial had shown one more change, proxy-from-env leaving the chat proof's lock with the new axios, and the table left it out. So the prompt's first part ran into its own stop. Breaks PF02-R25 | M12's session, which stopped as told |
 | AM20-28 | 31 Dec 2026 | process | M12's prompt named one environment, and had any name of the shared ones stop the session. The workflow has a prompt of this kind name both, with the terms for Nathan's Codex environment; AC2-C's prompt did. The session stopped at its first check until he pointed it to the clean shell. Breaks PF02-R20 | M12's session |
+| AM20-29 | 31 Dec 2026 | completeness | The part of M12's prompt that stands in Nathan's message alone asked for a test that fails on the old packages, and did not say what its request has to hold. The manager had passed on the Dev Manager's measurement and had not tried the test in the prompt's own words. The session's test, true to those words, passed on both. Breaks PF02-R25 | M12's session, which stopped as told |
 
 ## App Manager 20
+
+### AM20-29 — A test asked for, and never tried in the prompt's words (completeness)
+
+- **What happened:** one point of M12 is private until it is merged, so the prompt gives it in Nathan's message alone. It asked for a test, with the limit that the new packages keep and the old ones break. It described the request in half a sentence. A request that fits that sentence, and is much too small, stays within the limit on both.
+- **Caught by:** M12's session. It tried the test on both sets of packages before it wrote it into the repository, as it was told.
+- **Effect:** a second stop and a second relay. Nothing was pushed.
+- **Correction:** the manager tried it on both sets, on each route that the point is about, and gives the session the whole request, with what it measured.
+- **Prevention:** PF02-R25, step 4, as it stands: the trial makes each change as the prompt's own sentence says it. That holds for a test that the prompt asks for, on the code where it has to fail, and for a point that the manager passes on from a report.
 
 ### AM20-28 — A prompt for one environment, where two are meant (process)
 
