@@ -43,7 +43,7 @@ class DjangoPinTests(unittest.TestCase):
         proof_pin = re.search(r"^Django==(\S+)$", proof_input, flags=re.MULTILINE)
         assert api_pin and proof_pin
         self.assertEqual(proof_pin.group(1), api_pin.group(1))
-        self.assertEqual(proof_pin.group(1), "5.2.17")
+        self.assertEqual(proof_pin.group(1), "5.2.20")
 
     def test_psycopg_3(self) -> None:
         version, _ = pinned(PROOF / "requirements.lock", "psycopg")

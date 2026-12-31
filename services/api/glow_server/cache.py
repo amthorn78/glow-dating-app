@@ -20,7 +20,7 @@ leaving rows of at most 300 seconds). The cap of 1,000,000 is 5,000 such address
 rate together, each write counting the table first; one server process cannot take that load, and
 what it would cost is time, never a cleared count.
 
-**Three exceptions, stated** (DM-107, from the source of allauth 65.21.1 and Django 5.2.17). allauth
+**Three exceptions, stated** (DM-107, from the source of allauth 65.21.1 and Django 5.2.20). allauth
 takes a lock for each limit with ``cache.add``, which the table's primary key gives to one request;
 a request that cannot have it within a second is refused. So two requests at one limit's last slot
 do not both pass, except that: a lock row left by a process that stopped while holding it can be

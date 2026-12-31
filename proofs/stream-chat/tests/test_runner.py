@@ -754,14 +754,14 @@ class RequestHeaderTest(_NotSentTest):
 
     def test_neither_stream_chat_nor_axios_names_a_rewriting_header(self) -> None:
         """So no chat request carries one, and the refusal changes no chat case: no file of
-        the installed stream-chat 9.53.0 or axios 1.20.0 names any of the five headers, nor,
+        the installed stream-chat 9.53.0 or axios 1.23.0 names any of the five headers, nor,
         in its underscore spelling, any name the runner refuses (C5's own review)."""
         modules = RUNNER.parent.parent / "node_modules"
         versions = {
             name: json.loads((modules / name / "package.json").read_text())["version"]
             for name in ("stream-chat", "axios")
         }
-        self.assertEqual(versions, {"stream-chat": "9.53.0", "axios": "1.20.0"})
+        self.assertEqual(versions, {"stream-chat": "9.53.0", "axios": "1.23.0"})
         refused = [*REWRITING_HEADERS, "X-Forwarded-Host", "X-Original-Host", "X-Host"]
         names = [n.lower().encode() for n in REWRITING_HEADERS]
         names += [n.lower().replace("-", "_").encode() for n in refused]
@@ -778,7 +778,7 @@ class RequestHeaderTest(_NotSentTest):
 
 class HeaderAllowlistTest(_NotSentTest):
     """P06.2 B1 (the C5 review's advice): the runner refuses a request carrying any header
-    name outside the allowlist of what stream-chat 9.53.0 and axios 1.20.0 set, whatever op
+    name outside the allowlist of what stream-chat 9.53.0 and axios 1.23.0 set, whatever op
     sent it, before it is counted or sent. The routing headers the named deny-lists left
     (X-Forwarded-Prefix, X-Forwarded-Proto, X-Original-Method and their kin) are refused by
     it; a header the SDK sets passes; an ordinary request reaches the budget. Offline: a
@@ -859,7 +859,7 @@ class HeaderAllowlistTest(_NotSentTest):
     def test_the_allowlist_is_what_the_sdk_and_axios_set(self) -> None:
         """The premise: stream-chat 9.53.0 sets Authorization, stream-auth-type,
         X-Stream-Client and x-client-request-id (and a form's Content-Type for a file), and
-        axios 1.20.0 merges Accept and Content-Type before its interceptors; no other header
+        axios 1.23.0 merges Accept and Content-Type before its interceptors; no other header
         name appears in either package's request path. The allowlist in the runner is
         exactly those names."""
         modules = RUNNER.parent.parent / "node_modules"

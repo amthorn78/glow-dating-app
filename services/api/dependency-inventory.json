@@ -1,6 +1,6 @@
 {
   "source": "Installed wheel metadata after hash-locked clean virtual environment install",
-  "observed_date": "2026-12-27",
+  "observed_date": "2026-12-31",
   "python": "3.14.11",
   "platform": "Linux x86_64",
   "scopes": {
@@ -71,7 +71,7 @@
     },
     {
       "name": "certifi",
-      "version": "2026.7.22",
+      "version": "2026.10.19",
       "scope": "development",
       "license_expression": null,
       "license_field": "MPL-2.0",
@@ -130,7 +130,7 @@
     },
     {
       "name": "Django",
-      "version": "5.2.17",
+      "version": "5.2.20",
       "scope": "runtime",
       "license_expression": "BSD-3-Clause",
       "license_field": null,
@@ -157,7 +157,7 @@
     },
     {
       "name": "djangorestframework",
-      "version": "3.18.1",
+      "version": "3.18.2",
       "scope": "runtime",
       "license_expression": "BSD-3-Clause",
       "license_field": null,
@@ -535,7 +535,7 @@
     },
     {
       "name": "sqlparse",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "scope": "runtime",
       "license_expression": null,
       "license_field": null,
