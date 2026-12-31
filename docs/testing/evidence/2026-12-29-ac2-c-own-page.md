@@ -865,3 +865,7 @@ App Manager 20 read C4's difference, `3aaabf4e` to `b72c4f86`, whole: 6 files, a
 **Not tried by the manager:** the journey on the real server, beyond CI's jobs; the two states in a browser; a phone; a screen reader. Not done again on C4 alone: the sweep over each page that saves, which runs on the head that the review reads (CJ6).
 
 **Next:** DM-149, on that line. Then C5, one line, its verification, and one full exact-head review of C3, C4 and C5 together, by somebody new.
+
+**DM-149 is answered** (`83c41a7`): C4 holds, and the line gets another form. **What this section says, and does not hold:** "No other line is untrue in any", and that one condition mends it. The manager's sweep had two presses, a first loss that was always followed by lost readings or by none, and did not hold "Your answers are kept." for a claim. In random orders of two to seven events, 7,566 presses on `b72c4f86`, that line is untrue in 356 and "Nothing was removed." in 722. With the condition the second still came at a third press, and once the app had come back to the front in between (CK2).
+
+**A third line, on `main` too,** from the Dev Manager's answer: the page of the two private questions says "Your last answer was not saved." of an answer that Glow holds, where its reply was lost and another phone has changed what the person is looking for meanwhile. The manager met it in 18 of 336 orders. All three go into C5, and are untrue in no order on the manager's copy.

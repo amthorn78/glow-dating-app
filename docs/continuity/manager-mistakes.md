@@ -434,8 +434,18 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-11 | 30 Dec 2026 | accuracy | DM-148 said three things that were not so. That the Dev Manager's version of C3 lets the name go out where a switch has turned: the manager had not seen that version, and it stops there. That the untrue line also stands as the page is first read: that was read off the code, and nobody can meet it. That one line more above a page goes by something unread: there are two, and the manager had passed over step 4's in its own list. Breaks PF02-R51 and R54 | Dev Manager 11 (DM-148, CJ2, CJ4 and the relay message) |
 | AM20-12 | 30 Dec 2026 | accuracy | Typed the time of the branch list in Notion ahead of the clock, twice in one evening: 19:40 at 19:28 UTC, and 21:45 at 21:39. Each was put right within the same sync. Breaks PF02-R01: the clock's line has to come before the write | The manager, by the clock's line right after each write |
 | AM20-13 | 30 Dec 2026 | completeness | DM-148 proposed that a refused second withdrawal of the private consent is told after a reading, and had tried it with nobody else acting. It did not ask what another phone can have done between the two presses. Where that one agreed again, the sheet says "Nothing was removed.", which is untrue, after five refusals that it had answered truly before. Breaks PF02-R54, the change between two commands (DM-139) | AC2-C C4's session |
+| AM20-14 | 30 Dec 2026 | completeness | DM-149 said that form A leaves no untrue line on the private consent's sheet, and that no other line there is untrue. Its sweep had two presses at the most, never had the app come back to the front in between, and did not count "Your answers are kept." as a claim. A third press, or a return to the app, brings the line back, and that other line is untrue too. Breaks PF02-R54 | Dev Manager 11 (DM-149, CK2) |
+| AM20-15 | 30 Dec 2026 | execution | Committed and pushed the handoff at 5,001 bytes, one over its limit, since the command that counted it also made the commit. Put right in the next commit, before any message named one. Breaks PF02-R07 | The manager, by the count in the same output |
 
 ## App Manager 20
+
+### AM20-14 — A sweep that ended where its author did (completeness)
+
+- **What happened:** the manager had just logged AM20-13, a form tried with nobody else acting. For DM-149 it swept 5,880 presses with another phone in them, found one untrue line, and proposed a condition that made it go. All of its orders had one press before and one after. It wrote that no other line of either sheet is untrue in any.
+- **Caught by:** Dev Manager 11, with random orders of two to seven events: the app back at the front, a third press, a refusal whose reading fails.
+- **Effect:** one more form of the line, before anything was built. C5's prompt had not gone out. The likeliest way to the line, somebody who comes back from the other phone, was one that the manager's form did not mend.
+- **Correction:** C5's prompt has the Dev Manager's form. The record says what does not hold. The manager's sweep now draws its events at random, and counts each line that says something of the answers.
+- **Prevention:** PF02-R54 as it stands: what is tried on a client that sends commands. Where a line's truth hangs on what has happened, the orders are drawn at random and longer than the case that was found, and the claims to hold are listed from the copy file, and not from memory.
 
 ### AM20-13 — A form tried with nobody else acting (completeness)
 
