@@ -966,3 +966,57 @@ By the three ways into the page and four outcomes of a first press, 30 orders: 2
 **Next:** DM-150, on that rule. Then C6, small, its verification, and one full exact-head review of C3 to C6 together, by somebody new.
 
 **DM-150 is answered** (`f28bcdb`): the rule is right, and the line keeps its word. Nathan was asked for "is", and answered *"Keep was not saved"* (31 December 2026). So case 5 stays, and is settled: of now the line is right, since Glow does not hold that answer. **What this section says, and does not hold:** "none wrong in the 30 orders". In two of them the line stood on "That did not load.", which shows none, and "Try again" wipes it there. With one reading more, of where the person is, it stands on the page that comes once. The manager tried that with "was", by four ways into the page: 22 lines more and 14 fewer, all in `press.ts`; all 2,019 unit tests as they are; none wrong in the 30 orders, nor in 75,867 presses of random ones, 58,525 different orders. Such a line on a page that shows none counts as missing there.
+
+## C6 (31 December 2026)
+
+One session of Nathan's corrected what the page says that takes the place of the two private questions (DM-150, CL2 to CL4), by its prompt, `docs/ephemeral/2026-12-31-ac2-c-c6-prompt.md`, revision 2, at `3b565a0087ab474c4f8fd29ac940d52e68aaea4c`. The rule is built as the specification has it. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/youthful-einstein-l991w4`, `e0f392b7cb9eac2e2e2d9323c3b57c4603393d41`: `a8c84131` the rule with its tests, `e0f392b7` tests alone. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, and the proxy's and the CA's. No value was read. Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size: 36 lines more and 22 fewer outside tests and Markdown,** all in `press.ts`: one function, `replaced`, called by the page's own button, by the same where it only reads, and by "Try again". No word changes, so there is nothing for the brand. **The README:** no sentence became untrue.
+
+"The line" is "Your last answer was not saved. You are looking for this now: …". Each case by all three ways into the page and by both buttons, unless it says otherwise; "Try again" said nothing in any of them before.
+
+| Case, then "Continue" | On `b72c4f86` | On C5, `b5b85ec1` | Now, by either button |
+|---|---|---|---|
+| **1.** The answer never arrived, nor a reading after it | The line | The line; from the page that comes once nothing | The line |
+| **2.** Saved, its reply lost, and the other private answer changed elsewhere too | The line | The line | Nothing |
+| **2,** a switch or the consent's text changed in its place | The line | Nothing | Nothing |
+| **3.** The newer consent alone ticked at step 4, beside answers long held | The line | The line | Nothing |
+| **4.** Refused by `stale_version` or `state_conflict`, the readings after it lost; and "Try again" beside "Glow could not bring this page up to date." | Nothing; from the page that comes once on "That did not load." | The same | The line, on the page that comes once |
+| Two answers, one held and one that never arrived | The line | The line; from the page that comes once nothing | The line |
+| **5.** Saved, and undone elsewhere since: another answer, or the consent taken back | The line | The line; with the consent taken back, from the page that comes once, nothing | The line, as settled |
+| One answer chosen once more as it is held, so that it is not sent, and changed elsewhere, where the other phone gives the other one as it stands typed here | Nothing | Nothing | The line |
+| The answer is held, and where the person is is not known: what the app reads to lead on brings another answer and another "looking for" (sign-up) | Nothing | Nothing | The line |
+
+After a lost command their own page stands there and not the page that comes once, as before, since nothing tells whether the profile shows. **73 new tests, in `replaced.test.ts`: 32 fail on C5 and 36 on `b72c4f86`.** The 41 others hold what stays: row 2 by "Try again" and with a switch or the text, an answer that Glow stops offering as the press runs, "Skip this page", the app back at the front, the button of a page that has said that all is saved, a press of which Glow has taken all, "Glow cannot tell yet …", and the page that keeps its reason.
+
+**The sweep of this session's own,** the same orders on each version, two to eight events, by the three ways and by somebody who has gone back, drawn with the generator of `walks.ts`: 29,887 different orders of 30,000. The line, its absence, its words and the page it stands on are held against what stood typed at the press and what Glow had last answered, by the stand-in's own state.
+
+| 43,875 presses | `b72c4f86` | C5 | Now |
+|---|---|---|---|
+| No word, and an answer is not held | 1,109 | 1,404 | 0 |
+| Called not saved, and held or never typed | 783 | 740 | 0 |
+| Said where no screen shows it, since nothing says where the person is | 21 | 21 | 5, carried (DM-150) |
+
+Event by event, now and C5 differ in 2,163 orders: in 2,158 at a press that found the reason gone, and in 5 where it came back during the one reading more (see "Found"). **The last two rows of the first table are not in the prompt.** An earlier turn of this sweep found the first of them, 9 times in 17,387 presses of the first build, and reading the code after it the second.
+
+**The walks,** on `a8c84131`, whose code is the head's but for one test file: a second phone, 2,001 (3600000000, 3610000000, 3620000000, 3630000000 and 3640000000 on, and 2630000241), 41,063 presses; one phone, 550 (3700000000 and 3710000000 on), 10,026; somebody else signs in, 600 (3800000000 and 3810000000 on), 9,103. **None rings.**
+
+**What this session decided by itself:** (1) an answer in whose place no change was left at the press does not count as typed, as everywhere in `way.ts`, since Glow's stands there. (2) Where a reply was lost and all that was sent is read as held, Glow has taken it: no line, as before. (3) A lost command is over once the page leads on with no line, also that of the consent alone. (4) "Its reason gone" stays "looking for something else than romance".
+
+**Earlier tests changed:** none. **What the sections above say, and no longer holds:** in C5, "Found, and not built", 2, and the open question; in its verification, "What Part 2 leaves", rows 1 to 4.
+
+**Reversals,** each in a copy, by five test files: C5's `left` over what is typed after the reading, 19 fail; `beside`, 2, and the walk 2630000241 rings (`other`); the outcome alone, 32; "Try again" without the rule, 16; the button that only reads, 7; without the reading of where the person is, 3; the last two rows of the table, 2 and 1.
+
+```text
+left, beside, "Try again", the button that only reads:   + null   - 'Your last answer was not saved. You are looking for this now: Label of friendship.'
+the outcome alone:   + 'Your last answer was not saved. You are looking for this now: Label of friendship.'   - null
+where the person is, left out:   + 'not_read', null   - 'ready', 'Your last answer was not saved. You are looking for this now: Label of friendship.'
+```
+
+**Every check.** The trusted classifier of `main`: `"full": true`. The diff since the prompt's commit: 2 files with this record's 3rd, all owned. `npm ci --ignore-scripts`, types and lint: clean. Unit tests: 2,092, up from 2,019, none fails or is skipped. `check:expo`: up to date. `test:rendered`: 116 of 116, with another browser revision than the pinned one (1243, not 1234) and three workers. **The run of record,** [52952415223](https://github.com/amthorn78/glow-dating-app/actions/runs/52952415223), attempt 1, on the code head: **fourteen of fourteen jobs, "Application checks passed"** (2,092 unit tests, 116 rendered; the journey 33 and 21). Run 52951996820, on `a8c84131`, was cancelled by the push after it.
+
+**Found, and not built.** (1) **The reason goes and comes back within one press,** from the page that comes once: the page has closed by then, and their page opens with no word of an answer that is not saved. 2 times in 43,875 presses. (2) An answer that this very press had saved, and that another phone has changed since, while the other one was refused and is held all the same: the line, beside "Saved already: your sexual orientation." Once; and once "Glow cannot tell yet …", after a lost reply. (3) Glow stops offering every answer to both questions as a press runs: the next page says "A choice of yours is no longer offered. Choose again.", where nothing can be chosen. As on C5. (4) The README says of the page that comes once that it "stands again then"; after a lost command it is their own page. As before C6.
+
+**Limits.** Not tried: the lines in a browser, a phone, a screen reader, two real sessions of one member on the real server. That "That did not load." shows no line is read off its code. The journey ran in CI alone. Edits of files, reads of Git and `gh` ran in the session's own shell; installs, checks, sweeps, walks, commits and pushes in one that began empty. **Open:** whether (1) is carried, as a line that is only missing.
