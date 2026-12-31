@@ -445,8 +445,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-22 | 31 Dec 2026 | completeness | The manager's rule for lines that no longer hold, as proposed in DM-151, also took away what a person still needs: that a change did not save, at step 5; what is wrong with a name that is too long; and it left a right field marked as wrong. The trial looked for what stands untrue, and not for what the rule takes away. Breaks PF02-R54 | Dev Manager 11 (DM-151, CM2 to CM4) |
 | AM20-23 | 31 Dec 2026 | completeness | C7's prompt listed what a page is held by, and left out what the person is looking for, at step 4 and on three pages of whom they see. A set by what people look for that is just their own answers stands in no save's way, so the line that says it does stayed untrue once their own answer came to be the same. The manager's trial form and its sweep had the same gap. Breaks PF02-R54 | AC2-C C7's session |
 | AM20-24 | 31 Dec 2026 | accuracy | AC2-C's record, and the message to Nathan with it, said that the sweep over standing lines had found nothing on C7's head but a false alarm of its own. It was a fault: "Your consent is not given yet." still stood once the app had read that the consent is given. The alarm had come on the manager's trial form before, for the moment of the press alone. The manager set it aside there, and C7's prompt gave "none" for that sweep and did not name it. Breaks PF02-R54 | The delta review of C7 (M1), and the manager on reading that trail again |
+| AM20-25 | 31 Dec 2026 | follow-through | The review log says of C7's Part 4, which went in with no consultation, that the next consultation names it. DM-152 was that consultation, and did not. The promise stood in the review log alone, and not in the handoff's next actions. Breaks PF02-R62 | Dev Manager 11 (DM-152, CN4) |
+| AM20-26 | 31 Dec 2026 | follow-through | Pull request 81's text said that its governing Markdown holds PF02's places of AM20-01 to AM20-15, when nine more had come since. Each batch changed the checklist below and not the summary above it. Breaks PF02-R02 | Dev Manager 11 (DM-152, CN5) |
 
 ## App Manager 20
+
+### AM20-26 — The summary of a pull request, left behind by its checklist (follow-through)
+
+- **What happened:** the text of pull request 81 begins with what it holds, and goes on with its checklist. The manager moved the checklist with each batch by a script that names its lines. The line above it, on PF02's places, named AM20-01 to AM20-15 while the log grew to AM20-24.
+- **Caught by:** Dev Manager 11 (DM-152, CN5).
+- **Effect:** none. The checklist named the last entry each time, and the Dev Manager read PF02 itself.
+- **Correction:** the line names the entries by now, and the log's last one with them.
+- **Prevention:** PF02-R02 as it stands: the search before a batch goes over the pull request's own text too, for the number that the batch replaces.
+
+### AM20-25 — A point promised for the next consultation, and not named there (follow-through)
+
+- **What happened:** a tick that outlives taking a consent back went into C7 with no consultation, as the workflow's step 6 allows. The review log said that the next consultation names it. The manager wrote DM-152 from the review's findings and C7's own decisions, and did not search the review log for what it owed.
+- **Caught by:** Dev Manager 11 (DM-152, CN4), who read the part all the same.
+- **Effect:** none. The part holds, and was needed.
+- **Correction:** the review log says so where the promise stood.
+- **Prevention:** PF02-R62 as it stands: a promise goes into the handoff's next actions in the same batch. A consultation is also held against each "the next consultation" in the review log before it is sent.
 
 ### AM20-24 — A real fault called a false alarm (accuracy)
 
