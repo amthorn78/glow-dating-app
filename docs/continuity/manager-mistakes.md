@@ -451,15 +451,24 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-28 | 31 Dec 2026 | process | M12's prompt named one environment, and had any name of the shared ones stop the session. The workflow has a prompt of this kind name both, with the terms for Nathan's Codex environment; AC2-C's prompt did. The session stopped at its first check until he pointed it to the clean shell. Breaks PF02-R20 | M12's session |
 | AM20-29 | 31 Dec 2026 | completeness | The part of M12's prompt that stands in Nathan's message alone asked for a test that fails on the old packages, and did not say what its request has to hold. The manager had passed on the Dev Manager's measurement and had not tried the test in the prompt's own words. The session's test, true to those words, passed on both. Breaks PF02-R25 | M12's session, which stopped as told |
 | AM20-30 | 31 Dec 2026 | completeness | M12's regression evidence for the advisory that reaches Glow's code was required in its "fails-on-old" form, which obliges a session to install the vulnerable versions and reproduce the fault against the app's routes. A session rightly declined, after the point was relayed three times. The fix is provable by a guard on the raised versions plus the manager's own private measurement; whether that meets P09 is for the Dev Manager (DM-154). Breaks PF02-R27 | M12's session |
+| AM20-31 | 31 Dec 2026 | accuracy | The handover said that Part 1 of M12 was not pushed, and listed seven remote branches, in the handoff, M12's brief and Notion. `claude/m12` had stood on the remote at `229d4b4` for about 13 minutes by the handover commit, and its Foundation run had passed. Breaks PF02-R05 | App Manager 21, at its start, by listing the remote |
 
 ## App Manager 20
 
+### AM20-31 — "Not pushed", said of a branch that was (accuracy)
+
+- **What happened:** App Manager 20's handover commit (`ceb658e`, 22:10:24 UTC) said that Part 1 of M12 stood in the session's own workspace, "not pushed", and the handoff and Notion listed seven remote branches. The push of `claude/m12` at `229d4b4` had started its Foundation run at 21:57:35 UTC, and the run had passed by 22:08:40.
+- **Caught by:** App Manager 21, at its start, by `git ls-remote origin` and the list of runs.
+- **Effect:** the successor was told that a passed run did not exist, and that the work stood in one container alone. No prompt or decision rested on it.
+- **Correction:** the handoff, the brief and Notion name the branch, its commit and its run. The manager compared the ten locks with the brief's table.
+- **Prevention:** PF02-R05 as it stands: the remote's branches are listed in the command that writes the list, and "not pushed" is said of a session's work only after that listing.
+
 ### AM20-30 — Evidence required as a reproduction of the fault (completeness)
 
-- **What happened:** PF01 P09 asks that an advisory which reaches Glow's own code gets a test that fails on the old version. The manager required that test in its "fails-on-old" form, which means installing the vulnerable packages and running the slow path against the app's own routes — reproducing the fault. Three relays pressed the session toward it; the first gave too little of the request (AM20-29), and the full one still asked for the reproduction. The session declined, rightly.
+- **What happened:** PF01 P09 asks that an advisory which reaches Glow's own code gets a test that fails on the old version. The manager required that test in its "fails-on-old" form, which means installing the old packages and reproducing the fault against the app's own routes. Three relays pressed the session toward it; the first gave too little of the request (AM20-29), and the full one still asked for the reproduction. The session declined, rightly.
 - **Caught by:** M12's session, which stopped before building any such test, with Part 1's package bump committed in its own workspace.
-- **Effect:** a further stop on Part 1. Nothing was pushed.
-- **Correction:** the committed test guards the fix on the raised (installed) versions alone, asserting a heavy header is answered quickly; the before/after is the manager's own measurement, made once and kept private until merge, on a private page under M12's row. Whether a guard-on-the-raised-versions plus that measurement meets P09 goes to the Dev Manager (DM-154).
+- **Effect:** a further stop on Part 1, with the test not written. (This line said that nothing was pushed, which was wrong: AM20-31.)
+- **Correction:** the committed test guards the fix on the raised (installed) versions alone; the before/after is the manager's own measurement, made once and kept private until merge, on a private page under M12's row. Whether a guard-on-the-raised-versions plus that measurement meets P09 goes to the Dev Manager (DM-154).
 - **Prevention:** PF02-R27 as it stands: where required evidence cannot be produced without reproducing the fault, the prompt gives the alternative — a guard on the fixed version, plus the manager's own measurement — and routes the interpretation to the Dev Manager, rather than asking a session to reproduce it.
 
 ### AM20-29 — A test asked for, and never tried in the prompt's words (completeness)
