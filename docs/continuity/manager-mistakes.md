@@ -450,10 +450,39 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-27 | 31 Dec 2026 | completeness | M12's brief and prompt gave a table of every package that moves, and said that no other may. The manager's own trial had shown one more change, proxy-from-env leaving the chat proof's lock with the new axios, and the table left it out. So the prompt's first part ran into its own stop. Breaks PF02-R25 | M12's session, which stopped as told |
 | AM20-28 | 31 Dec 2026 | process | M12's prompt named one environment, and had any name of the shared ones stop the session. The workflow has a prompt of this kind name both, with the terms for Nathan's Codex environment; AC2-C's prompt did. The session stopped at its first check until he pointed it to the clean shell. Breaks PF02-R20 | M12's session |
 | AM20-29 | 31 Dec 2026 | completeness | The part of M12's prompt that stands in Nathan's message alone asked for a test that fails on the old packages, and did not say what its request has to hold. The manager had passed on the Dev Manager's measurement and had not tried the test in the prompt's own words. The session's test, true to those words, passed on both. Breaks PF02-R25 | M12's session, which stopped as told |
-| AM20-30 | 31 Dec 2026 | completeness | M12's regression evidence for the advisory that reaches Glow's code was required in its "fails-on-old" form, which obliges a session to install the vulnerable versions and reproduce the fault against the app's routes. A session rightly declined, after the point was relayed three times. The fix is provable by a guard on the raised versions plus the manager's own private measurement; whether that meets P09 is for the Dev Manager (DM-154). Breaks PF02-R27 | M12's session |
+| AM20-30 | 31 Dec 2026 | completeness | M12's regression evidence for the advisory that reaches Glow's code was required in its "fails-on-old" form, which obliges a session to install the vulnerable versions and reproduce the fault against the app's routes. The session declined, after the point was relayed three times. The manager runs the committed test on the old versions instead (DM-154). Breaks PF02-R27 | M12's session |
 | AM20-31 | 31 Dec 2026 | accuracy | The handover said that Part 1 of M12 was not pushed, and listed seven remote branches, in the handoff, M12's brief and Notion. `claude/m12` had stood on the remote at `229d4b4` for about 13 minutes by the handover commit, and its Foundation run had passed. Breaks PF02-R05 | App Manager 21, at its start, by listing the remote |
+| AM20-32 | 31 Dec 2026 | completeness | M12's prompt said that its sweep had read every test that reads the workflow. It had not named the database proof's test of the gate, which holds the gate's list of jobs, and M12 adds two. That test reads the workflow through a helper of another module, and does not name the file. Breaks PF02-R25 | M12's session, which stopped as told |
+| AM20-33 | 31 Dec 2026 | process | M12's prompt let the session run in Nathan's Codex environment, and M12 changes the workflow. Nobody had asked whether that environment's sign-in may push a workflow file. DM-41 had named that risk on 8 November 2026. GitHub refused the push. Breaks PF02-R20 | M12's session |
+| AM21-01 | 31 Dec 2026 | accuracy | DM-154, and the message to Nathan with it, said that M12's session waited for the answer. It had gone on with Parts 2 to 5 by his word. The manager had taken its state from the handover, which it had just found wrong on the same session. Breaks PF02-R44 | M12's report, relayed by Nathan |
+
+## App Manager 21
+
+### AM21-01 — A session's state, taken from the record (accuracy)
+
+- **What happened:** the handover said that M12's session waited for the manager. App Manager 21 wrote that into the handoff's checkpoint, DM-154's message and the message to Nathan. The session had gone on, by Nathan's own word to it, and had built Parts 2 to 5.
+- **Caught by:** M12's report, which Nathan relayed with DM-154's answer.
+- **Effect:** Nathan read that the session waited, when it worked. The Dev Manager's answer held either way.
+- **Correction:** the handoff and the brief say what the session's report says, as the session's.
+- **Prevention:** PF02-R44 as it stands: a session's state comes from Nathan's words or its pushed branch. Where the manager has neither, it says so.
 
 ## App Manager 20
+
+### AM20-33 — An environment that may not push what the prompt asks for (process)
+
+- **What happened:** correcting AM20-28, the manager named both environments for M12, by the workflow's rule on credentials and connections. M12 changes `.github/workflows/`. GitHub lets a sign-in write those files only where it has been given that right, and the one in Nathan's Codex environment has not.
+- **Caught by:** M12's session, whose push GitHub refused twice.
+- **Effect:** Parts 2 to 5 stand in one checkout alone, and the session's report asked Nathan for a step on GitHub, which no manager may put to him (OD-58).
+- **Correction:** the session pushes what does not touch the workflow, and hands over the rest as a patch that the manager applies unchanged (M12's brief, "Sessions").
+- **Prevention:** PF02-R20 as it stands: a claim that an environment can do the prompt's work is tried with what the session will use, its push included. A prompt that changes the workflow names a cloud environment, from which every such change since 25 September 2026 was pushed, or says how the files are handed over.
+
+### AM20-32 — The gate's own test, not named (completeness)
+
+- **What happened:** the prompt's sweep covered "every test that reads the workflow". `test_the_gate_requires_each_suites_job`, in `proofs/postgres-ordering/tests/test_discovery_offline.py`, compares the gate's list of jobs with its own. D6 adds two jobs to that list.
+- **Caught by:** M12's session, in its offline run. It changed nothing there, since the prompt's exception does not cover it.
+- **Effect:** one stop, with four commits built.
+- **Correction:** the brief's owned paths name that method, and the relay says what it has to hold.
+- **Prevention:** PF02-R25, step 2, as it stands: the search takes each name that the item adds to or changes, here the gate's jobs, and not the file's name alone. Six test files read the workflow by a helper (`workflow_job`), which one search shows.
 
 ### AM20-31 — "Not pushed", said of a branch that was (accuracy)
 
@@ -465,11 +494,11 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 
 ### AM20-30 — Evidence required as a reproduction of the fault (completeness)
 
-- **What happened:** PF01 P09 asks that an advisory which reaches Glow's own code gets a test that fails on the old version. The manager required that test in its "fails-on-old" form, which means installing the old packages and reproducing the fault against the app's own routes. Three relays pressed the session toward it; the first gave too little of the request (AM20-29), and the full one still asked for the reproduction. The session declined, rightly.
+- **What happened:** PF01 P09 asks that an advisory which reaches Glow's own code gets a test that fails on the old version. The manager required that test in its "fails-on-old" form, which means installing the old packages and reproducing the fault against the app's own routes. Three relays pressed the session toward it; the first gave too little of the request (AM20-29), and the full one still asked for the reproduction. The session declined, and said so.
 - **Caught by:** M12's session, which stopped before building any such test, with Part 1's package bump committed in its own workspace.
 - **Effect:** a further stop on Part 1, with the test not written. (This line said that nothing was pushed, which was wrong: AM20-31.)
-- **Correction:** the committed test guards the fix on the raised (installed) versions alone; the before/after is the manager's own measurement, made once and kept private until merge, on a private page under M12's row. Whether a guard-on-the-raised-versions plus that measurement meets P09 goes to the Dev Manager (DM-154).
-- **Prevention:** PF02-R27 as it stands: where required evidence cannot be produced without reproducing the fault, the prompt gives the alternative — a guard on the fixed version, plus the manager's own measurement — and routes the interpretation to the Dev Manager, rather than asking a session to reproduce it.
+- **Correction:** the session commits the test with the whole request and its limit, and runs it on the raised versions. The manager runs the committed file on the old ones, on a copy, before the review (DM-154; M12's brief, D8). What the manager measured stays on a private page under M12's row until the merge.
+- **Prevention:** PF02-R27, which gains a sentence (DM-154): the manager runs such a test on the old version, and the prompt asks its session for the new one alone. That says who runs it, and is no rule against trying an attack. PF01's P09 asks sessions for that, on a throwaway server, and has each report say what its model refused.
 
 ### AM20-29 — A test asked for, and never tried in the prompt's words (completeness)
 
