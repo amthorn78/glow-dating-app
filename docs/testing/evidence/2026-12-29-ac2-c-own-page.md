@@ -869,3 +869,62 @@ App Manager 20 read C4's difference, `3aaabf4e` to `b72c4f86`, whole: 6 files, a
 **DM-149 is answered** (`83c41a7`): C4 holds, and the line gets another form. **What this section says, and does not hold:** "No other line is untrue in any", and that one condition mends it. The manager's sweep had two presses, a first loss that was always followed by lost readings or by none, and did not hold "Your answers are kept." for a claim. In random orders of two to seven events, 7,566 presses on `b72c4f86`, that line is untrue in 356 and "Nothing was removed." in 722. With the condition the second still came at a third press, and once the app had come back to the front in between (CK2).
 
 **A third line, on `main` too,** from the Dev Manager's answer: the page of the two private questions says "Your last answer was not saved." of an answer that Glow holds, where its reply was lost and another phone has changed what the person is looking for meanwhile. The manager met it in 18 of 336 orders. All three go into C5, and are untrue in no order on the manager's copy.
+
+## C5 (31 December 2026)
+
+One session of Nathan's corrected three lines (DM-149, CK2 to CK4, and the Dev Manager's answer), by its prompt, `docs/ephemeral/2026-12-30-ac2-c-c5-prompt.md`, revision 2, at `12ce3e195a4ada5b6519ad2cad0da8d31351efdd`. Both parts are built as the specification has them. Development and test only, on made-up people: no deployment, live provider, HDE call or stored credential.
+
+- **Branch and code head:** `claude/focused-ritchie-tg4t12`, `b5b85ec16fa77eb3db88ca0d825b126258da8ef7`: `22e972ed` Part 1, `b5b85ec1` Part 2. The start gate passed; the checkout was shallow and was made whole first.
+- **Where it ran, names only.** A cloud environment in which neither check printed a name. Present: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, and the proxy's and the CA's. No value was read. Python 3.14.11, Node 24.19.0, npm 11.9.0.
+- **The size: 7 lines more and 7 fewer outside tests and Markdown,** in `own.ts`, `press.ts` and `copy.ts`: five of code, and two comments beside them.
+
+"Stands" is "That did not save. Your consent still stands. Try again.", "removed" the same with "Nothing was removed.", "cannot tell" is "Glow cannot tell yet whether that was saved. Try again.", and "kept" is "Glow could not check what it holds, so it saved nothing more. Your answers are kept. Try again."
+
+| Case | On `b72c4f86` | Now | In |
+|---|---|---|---|
+| **Part 1,** on the page of a private field and on the consent's own. The first press took effect, its answer was lost, and the consent was given again to the same text; the second press is answered | Removed | Stands; the next press takes it back | `stands.test.ts` |
+| The same; the app comes back to the front, and the second press is answered | Removed | Stands; the next press takes it back | The same |
+| The same; the second press is refused by `stale_version` or `state_conflict` | Removed | Stands; the next press takes it back | The same |
+| The same; it is refused by `policy_unresolved` or `provider_unavailable`, and the third is answered | Removed, twice | Stands, twice; the fourth takes it back | The same |
+| The same; the app at the front, and the second press refused by each of eight codes, with every reading after it lost | Kept; after `provider_unavailable` cannot tell | Cannot tell | The same |
+| No press before: another phone takes it back and gives it again as the press runs | Removed | Stands; the next press takes it back | The same |
+| No press before: refused by each of the eight, with every reading after it lost; and the next press, where nothing goes out since the consent cannot be read | Kept; after `provider_unavailable` cannot tell | Cannot tell | The same |
+| **Part 2,** the consent given before or in the same press: one answer, at each of the two questions, or the second of two, saved with its reply lost; then "looking for" changes elsewhere | "Your last answer was not saved. You are looking for this now: …" | The next page, with no line | `asks.test.ts` |
+
+32 new tests: 24 fail on `b72c4f86`. **The eight others hold what stays:** a consent given again to a newer text is named, and one that is held as taken back closes the sheet (2); an answer that had not arrived (4), and one of two that is not saved (2), "Your last answer was not saved."
+
+**A sweep of this session's own, with the same script on both heads.** Both consents' sheets: every pair of a first press (none, or five kinds) and a second one (13 outcomes, with none, one or all of the readings after it lost), with nothing or five things that another phone does, at seven moments; and 24,000 random orders of two to eight events, and then presses until the consent is taken back, with the app at the front, "Check again", and the sheet and its page opened anew. Part 2: each command of the press with each outcome, four changes of another phone at eleven moments, three outcomes of the next press; and 24,000 random orders of two to six events.
+
+| | Presses | On `b72c4f86` | Now |
+|---|---|---|---|
+| "Nothing was removed.", where the answers had been | 132,854 | 9,345 | Said nowhere |
+| "Your answers are kept.", on the private sheet, where they were not | The same | 3,960 | 0 |
+| Each other line of the two sheets, by the last reading of that press; a sheet that stays with no word; nobody stuck | The same | 0 | 0 |
+| "Your last answer was not saved.", where the app had read them held as asked | 163,337 | 1,938 | 22 |
+
+**The 22 are no fault,** each by its whole trail: Glow had taken no answer of this phone's. Another phone had taken the consent back, and gave it again with the very same answers as the press was reading. The app had read the consent as taken back.
+
+**The walks, on the code head,** on new seeds: a second phone, 3300000000 to 3300001599, 32,524 presses; one phone, 3400000000 to 3400000799, 14,565; somebody else signs in, 3500000000 to 3500000799, 12,454. **None rings.** The nine known ones ring as before, on `b72c4f86` too. How often these walks came to the mended states was not counted: they show that nothing else broke.
+
+**What this session decided by itself:** nothing that a person would notice. Two comments follow the code, and the cases of a reading that fails go over all eight refusals.
+
+**Earlier tests changed:** the eleven of the prompt's list, each as it says, in `fields.test.ts` (1), `refused.test.ts` (4, by one row) and `stands.test.ts` (6), with the titles that said the old line. No other. **The README:** no sentence became untrue. **For the brand:** on the sheet that takes the private consent back "Your consent still stands." stands where the brand's list has "Nothing was removed."
+
+**What the sections above say, and no longer holds:** C4's two rows with "Nothing was removed.", its "Found, and not built" and its open question; in C1 to C4, wherever the private consent's sheet says "Nothing was removed." or that the answers are kept.
+
+**Reversals,** each in a copy: "Nothing was removed." back, 25 tests fail; the other old line back after the reading that fails, 9, and where nothing goes out, 2; `before` back in Part 2, 6.
+
+```text
++ 'That did not save. Nothing was removed. Try again.'   - 'That did not save. Your consent still stands. Try again.'
++ 'Glow could not check what it holds, so it saved nothing more. Your answers are kept. Try again.'   - 'Glow cannot tell yet whether that was saved. Try again.'   (both places)
++ said: 'Your last answer was not saved. You are looking for this now: Label of friendship.'   - said: null
+```
+
+**Every check.** The trusted classifier of `main`: `"full": true`. The diff since the prompt's commit: 7 files with this record's 8th, all owned. `npm ci --ignore-scripts`, types and lint: clean. Unit tests: 2,019, up from 1,987, none fails or is skipped. `check:expo`: up to date. `test:rendered`: 116 of 116, with another browser revision than the pinned one (1243, not 1234) and three workers. **The run of record,** [52869171098](https://github.com/amthorn78/glow-dating-app/actions/runs/52869171098), attempt 1, on the code head: **fourteen of fourteen jobs, "Application checks passed"** (2,019 unit tests, 116 rendered; the journey 33 and 21). Run 52868928063, on Part 1, was cancelled by the push after it.
+
+**Found, and not built.** Each is on `main` too, in that version's words.
+
+1. **"Your last answer was not saved." of one that was saved, and that another phone has undone since.** The answer is saved and its reply is lost; another phone gives another answer, or takes the consent back, and changes "looking for" too. The next press says the line, 746 times in the sweep on either head. The app cannot know better: by what is held, the answer is not there.
+2. **The page goes with no word of an answer that is not saved,** where the press only reads. A save is refused by `stale_version`, and the readings after it fail; the page says so. Another phone changes "looking for". The button then reads what the page lacks (`pressOn`), and the next page opens with no line: 1,114 times, on either head.
+
+**Limits and open questions.** "That did not save." goes before "Your consent still stands." also where a press of theirs had taken effect and another phone has undone it since: 5,116 times, 59 of them of that very press. That is as the specification has it; the second sentence is right each time. Not tried: the new lines in a browser, two real sessions of one member on the real server, a phone, a screen reader. The journey ran in CI alone. The edits of files, reads of Git and `gh` ran in the session's own shell; the start gate, installs, checks, sweeps, walks, commits and pushes in one that began empty. **Open:** whether the two finds are carried or mended.
