@@ -993,6 +993,9 @@ def an_end_while_the_bands_are_asked_for(ctx: ChatContext) -> str:
         ("a corrected date with no chart yet", date_alone),
     ]
     for name, end in ends:
+        # The pairs before this one are out of sight, as at the start of a case: two people match
+        # through Recommended, which holds 20, and most of these pairs stay visible.
+        ctx.discovery.hide_everyone()
         one, two, match = _pair(ctx)
         session_id = session_of(one)
         found = _meanwhile(
