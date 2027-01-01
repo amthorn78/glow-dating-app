@@ -20,6 +20,7 @@ import time
 import tokenize
 import tomllib
 import urllib.request
+import uuid
 import zipfile
 
 
@@ -580,91 +581,98 @@ def static_scan(directory, head, entries):
 
 def planted_values():
     """Generate unusable test data in memory, with no sample credentials in the tree."""
+    text = string.ascii_letters + string.digits
 
-    def random_text(size=48, alphabet=string.ascii_letters + string.digits):
-        # Sample without replacement in each block so the entropy check is deterministic.
-        random = secrets.SystemRandom()
-        return "".join(
-            "".join(random.sample(alphabet, min(len(alphabet), size - start)))
-            for start in range(0, size, len(alphabet))
-        )
+    def drawn(size, alphabet=text):
+        return "".join(secrets.choice(alphabet) for _ in range(size))
 
-    yield "DATABASE_URL", "postgresql://sample:" + random_text() + "@db.sample.org/sample"
-    yield "DJANGO_SECRET_KEY", random_text(23) + "!@#$%^&*()-+=" + random_text(22)
-    for label in (
-        "STREAM_API_SECRET",
-        "RAILWAY_TOKEN",
-        "CLOUDFLARE_API_TOKEN",
-        "R2_SECRET_ACCESS_KEY",
-        "EXPO_TOKEN",
-        "HD_API_KEY",
-        "POSTGRES_PASSWORD",
-    ):
-        yield label, random_text()
-    yield "STRIPE_SECRET", "sk_" + "live_" + random_text(24)
-    yield "GITHUB_TOKEN", "gh" + "p_" + random_text(36)
+    def unrepeated(size, alphabet=text):
+        # For the kinds that the 4.2 line for randomness decides: with no sign twice they clear it.
+        return "".join(secrets.SystemRandom().sample(alphabet, size))
+
     yield (
-        "AWS_ACCESS_KEY_ID",
-        "AK" + "IA" + "".join(secrets.SystemRandom().sample(string.ascii_uppercase + "234567", 16)),
+        "DATABASE_URL",
+        "postgresql://sample:" + drawn(32, string.ascii_letters) + "@db.sample.org/sample",
     )
-    yield "ANTHROPIC_API_KEY", "sk-" + "ant-api03-" + random_text(93) + "AA"
-    yield (
-        "MEMBER_TOKEN",
-        "ey" + "J" + random_text(24) + ".ey" + "J" + random_text(32) + "." + random_text(),
-    )
+    yield "POSTGRES_PASSWORD", drawn(32, string.ascii_letters)
+    yield "DJANGO_SECRET_KEY", "!@#$%^&*()-+=".join((unrepeated(23), unrepeated(22)))
+    yield "STREAM_API_SECRET", drawn(64, string.ascii_lowercase + string.digits)
+    yield "RAILWAY_TOKEN", str(uuid.uuid4())
+    yield "R2_SECRET_ACCESS_KEY", secrets.token_hex(32)
+    yield "CLOUDFLARE_API_TOKEN", unrepeated(40, unrepeated(38) + "-_")
+    yield "EXPO_TOKEN", unrepeated(40, unrepeated(38) + "-_")
+    yield "HD_API_KEY", drawn(48)
+    yield "STRIPE_SECRET", "sk_" + "live_" + drawn(24)
+    yield "GITHUB_TOKEN", "gh" + "p_" + drawn(36)
+    yield "AWS_ACCESS_KEY_ID", "AK" + "IA" + drawn(16, string.ascii_uppercase + "234567")
+    yield "ANTHROPIC_API_KEY", "sk-" + "ant-api03-" + drawn(93) + "AA"
+    yield "MEMBER_TOKEN", "ey" + "J" + drawn(24) + ".ey" + "J" + drawn(32) + "." + drawn(48)
     marker = " PRIVATE" + " KEY-----"
-    yield "SIGNING_KEY", "-----BEGIN" + marker + "\n" + random_text(128) + "\n-----END" + marker
+    yield "SIGNING_KEY", "-----BEGIN" + marker + "\n" + drawn(128) + "\n-----END" + marker
 
 
 def gitleaks(binary, directory, source, history):
-    args = [
-        binary,
-        "git" if history else "dir",
-        "--config",
-        "security/gitleaks.toml",
-        "--no-banner",
-        "--no-color",
-        "--ignore-gitleaks-allow",
-        "--redact=100",
-        "--gitleaks-ignore-path",
-        directory,
-        "--exit-code=3",
-        "-f",
-        "json",
-        "-r",
-        "-",
-    ]
-    if history:
-        args.append("--log-opts=--diff-merges=remerge --no-ext-diff --no-textconv --text HEAD")
-    result = run(*args, source, exits=(0, 3))
-    log = result.stderr.decode()
-    require(
-        not re.search(r"\b(?:ERR|FTL|WRN(?! leaks found: \d+\s*$))\b", log, re.M),
-        "secret scan incomplete",
-    )
-    findings = json.loads(result.stdout)
-    require(type(findings) is list, "invalid secret report")
-    if history:
-        match = re.search(r"\b(\d+) commits scanned", log)
-        require(match and int(match[1]), "no commits scanned")
-        if not in_ci():
-            print(f"Gitleaks read {match[1]} commits with changes")
+    """One run by Gitleaks's own rules and one by ours, each over the whole source.
+
+    Ours run by themselves, since Gitleaks's own settings skip whole paths, such as npm's locks.
+    """
+    findings = []
+    for name in ("gitleaks.toml", "gitleaks-own.toml"):
+        # Gitleaks never reads the settings file that it is given, so it gets a copy.
+        config = directory / name
+        config.write_bytes(Path("security", name).read_bytes())
+        args = [
+            binary,
+            "git" if history else "dir",
+            "--config",
+            config,
+            "--no-banner",
+            "--no-color",
+            "--ignore-gitleaks-allow",
+            "--redact=100",
+            "--gitleaks-ignore-path",
+            directory,
+            "--exit-code=3",
+            "-f",
+            "json",
+            "-r",
+            "-",
+        ]
+        if history:
+            args.append("--log-opts=--diff-merges=remerge --no-ext-diff --no-textconv --text HEAD")
+        result = run(*args, source, exits=(0, 3))
+        log = result.stderr.decode()
+        require(
+            not re.search(r"\b(?:ERR|FTL|WRN(?! leaks found: \d+\s*$))\b", log, re.M),
+            "secret scan incomplete",
+        )
+        found = json.loads(result.stdout)
+        require(type(found) is list, "invalid secret report")
+        findings += found
+        if history:
+            match = re.search(r"\b(\d+) commits scanned", log)
+            require(match and int(match[1]), "no commits scanned")
+            if not in_ci():
+                print(f"Gitleaks read {match[1]} commits with changes by {name}")
     return findings
 
 
 def secret_samples(binary, directory):
     folder = directory / "samples"
     folder.mkdir()
-    expected = set()
     templates = (SAMPLES / "secret.sample").read_text().splitlines()
     require(len(templates) == 4, "missing sample template")
-    for number, (label, value) in enumerate(planted_values()):
+    values = dict(planted_values())
+    for number, (label, value) in enumerate(values.items()):
         for form, template in enumerate(templates):
             file = folder / f"case-{number}-{form}.{'md' if form else 'py'}"
             file.write_text(template.format(name=label, value=value))
-            expected.add(file.name)
+    # Gitleaks's own settings skip npm's locks. Our rules have to read them.
+    label = "R2_SECRET_ACCESS_KEY"
+    (folder / "package-lock.json").write_text(templates[0].format(name=label, value=values[label]))
+    expected = {file.name for file in folder.iterdir()}
     seen = {Path(item["File"]).name for item in gitleaks(binary, directory, folder, False)}
-    require(len(expected) == 60 and seen == expected, "secret sample missed")
+    require(len(expected) == 61 and seen == expected, "secret sample missed")
 
 
 def in_ci():

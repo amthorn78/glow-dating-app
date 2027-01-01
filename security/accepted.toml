@@ -134,7 +134,7 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "scripts/security_scan.py"
-digest = "be09a1ff13ca83eacb4460a6355a48a834303f4c6f9737a6be16780d15dc6ad8"
+digest = "b02824652d89f17acca2076695dc6bbbcfa77bf475e44493c2a0bed09f8c81ad"
 count = 1
 reason = "Each path is a constant of the scanner, a name from Git's list of tracked files, or a file of its own in the tool cache or its temporary folder. Some lines take the name alone. The one move puts a verified download under its digest. It serves no requests."
 read_by = "Claude M12 C1"
@@ -634,6 +634,14 @@ review = 2027-12-01
 [[accepted]]
 kind = "secret"
 tool = "gitleaks"
+fingerprint = "bca64ebb9fb1b38344c21429c4194927f19c3001:proofs/stream-chat/tests/test_redaction.py:generic-api-key:137"
+reason = "The general rule marks the same constructed token. Its middle part spells the alphabet, so that it holds the test's own key, and its signature is a plain word. No service issued it."
+read_by = "Dev Manager 11 and Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
 fingerprint = "bca64ebb9fb1b38344c21429c4194927f19c3001:proofs/stream-chat/tests/test_redaction.py:named-secret:137"
 reason = "The chat redactor checks that a constructed token is replaced by the fixed redaction marker."
 read_by = "Codex M12"
@@ -661,6 +669,14 @@ tool = "gitleaks"
 fingerprint = "f36189b611b716fdb1db2998ccd58344537da62c:services/api/tests/test_worker_execution.py:generic-api-key:39"
 reason = "The worker double supplies a synthetic argument while recording what execute receives."
 read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "e7e7e845946da1a3aa46f5fcf56add24e99dc70b:services/api/tests/test_notifications_routes_offline.py:named-secret:56"
+reason = "The offline device route registers a made-up provider token that says so in its own words. It is an input of the test and belongs to no device."
+read_by = "Dev Manager 11 and Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]

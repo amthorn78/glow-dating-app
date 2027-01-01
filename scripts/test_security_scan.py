@@ -5,12 +5,14 @@ from contextlib import chdir, redirect_stdout, redirect_stderr
 from datetime import date, timedelta
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -413,7 +415,121 @@ class AdapterTests(unittest.TestCase):
         passed, log = self.check([entry], [])
         self.assertEqual((passed, log), (False, f"Ended ruff S603 'marked.py' {digest} count 2 now 0\n"))
 
+    def searches(self, answers, history=True):
+        """What both runs find, and each command with the settings that stand there for it."""
+        shutil.copytree(ROOT / "security", "security", dirs_exist_ok=True)
+        calls = []
+        replies = iter(answers)
+
+        def tool(args, **_):
+            args = [str(arg) for arg in args]
+            config = Path(args[args.index("--config") + 1])
+            self.assertTrue(config.is_absolute() and config.is_relative_to(self.temp / "scratch"))
+            calls.append((args, config.read_bytes()))
+            return next(replies)
+
+        (self.temp / "scratch").mkdir(exist_ok=True)
+        with patch.object(scan.subprocess, "run", side_effect=tool):
+            return scan.gitleaks("gitleaks", self.temp / "scratch", ".", history), calls
+
+    def test_the_search_runs_by_each_settings_file_from_a_copy(self):
+        log = b"INF 7 commits scanned.\nWRN leaks found: 1\n"
+        answers = [self.answer([{"Fingerprint": name}], log, 3) for name in ("one", "two")]
+        for history in (True, False):
+            found, calls = self.searches(answers, history)
+            self.assertEqual([item["Fingerprint"] for item in found], ["one", "two"])
+            expected = [
+                (ROOT / "security" / name).read_bytes()
+                for name in ("gitleaks.toml", "gitleaks-own.toml")
+            ]
+            self.assertEqual([config for _, config in calls], expected)
+        settings = [tomllib.loads(config.decode()) for config in expected]
+        # Gitleaks's own settings skip whole paths, so ours must not take them in.
+        self.assertEqual([item.get("extend") for item in settings], [{"useDefault": True}, None])
+        self.assertEqual({rule["id"] for rule in settings[0]["rules"]}, {"generic-api-key"})
+
+    def test_our_rules_see_a_secret_by_its_name_or_in_an_address(self):
+        """Python stands in for Gitleaks here. The samples run through the tool itself."""
+        rules = tomllib.loads((ROOT / "security/gitleaks-own.toml").read_text())["rules"]
+
+        def rings(text):
+            for rule in rules:
+                for match in re.finditer(rule["regex"], text):
+                    value, size = match[1], len(match[1])
+                    share = [count / size for count in collections.Counter(value).values()]
+                    allowed = any(
+                        re.search(item, match[0] if "regexTarget" in group else value)
+                        for group in rule.get("allowlists", [])
+                        for item in group["regexes"]
+                    )
+                    if not allowed and -sum(p * math.log2(p) for p in share) >= rule.get("entropy", 0):
+                        return True
+            return False
+
+        values = dict(scan.planted_values())
+        token = values["STREAM_API_SECRET"]
+        password = values["POSTGRES_PASSWORD"]
+        for label in (
+            "POSTGRES_PASSWORD",
+            "STREAM_API_SECRET",
+            "RAILWAY_TOKEN",
+            "R2_SECRET_ACCESS_KEY",
+            "CLOUDFLARE_API_TOKEN",
+            "DJANGO_SECRET_KEY",
+        ):
+            for template in (SAMPLES / "secret.sample").read_text().splitlines():
+                self.assertTrue(rings(template.format(name=label, value=values[label])), label)
+        for name in ("**API_SECRET**", "apiKey", "api-key", "PASSWD", "passphrase", "`token`"):
+            for link in (": ", " = ", " is ", " "):
+                self.assertTrue(rings(name + link + token), name + link)
+        # Put together here: an address with anything else in the password's place rings for good.
+        for start, host in (("redis://", "cache.sample.org"), ("postgresql://app", "10.0.0.1:5432/app")):
+            self.assertTrue(rings(f"{start}:" + password + f"@{host}"))
+            self.assertFalse(rings(f"{start}:" + "password" + f"@{host}"))
+            self.assertFalse(rings(f"{start}:" + password + "@db.example.com"))
+        self.assertFalse(rings("token: " + "a" * 40))
+        self.assertFalse(rings("The password is as long as you like, and the token stands elsewhere."))
+
+    def test_each_planted_kind_has_its_real_form(self):
+        forms = {
+            "R2_SECRET_ACCESS_KEY": "[0-9a-f]{64}",
+            "RAILWAY_TOKEN": "[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}",
+            "POSTGRES_PASSWORD": "[A-Za-z]{32}",
+            "STREAM_API_SECRET": "[a-z0-9]{64}",
+            "CLOUDFLARE_API_TOKEN": r"(?=.*-)(?=.*_)[\w-]{40}",
+            "EXPO_TOKEN": r"(?=.*-)(?=.*_)[\w-]{40}",
+        }
+        for _ in range(50):
+            values = dict(scan.planted_values())
+            self.assertEqual(len(values), 15)
+            for label, form in forms.items():
+                self.assertRegex(values[label], rf"\A{form}\Z")
+            # What goes by the line for randomness holds no sign twice, so no draw can miss it.
+            for label in ("CLOUDFLARE_API_TOKEN", "EXPO_TOKEN"):
+                self.assertEqual(len(set(values[label])), 40)
+            first, last = values["DJANGO_SECRET_KEY"].split("!@#$%^&*()-+=")
+            self.assertEqual((len(set(first)), len(set(last))), (23, 22))
+
+    def test_the_samples_stand_in_each_form_and_in_a_skipped_path(self):
+        shutil.copytree(ROOT / "security", "security")
+        hide = None
+
+        def tool(args, **_):
+            files = [path for path in Path(args[-1]).iterdir() if path.name != hide]
+            report = [{"File": str(path)} for path in files]
+            return self.answer(report, status=3)
+
+        with patch.object(scan.subprocess, "run", side_effect=tool):
+            for hide in (None, "case-0-0.py", "case-14-3.md", "package-lock.json"):
+                with tempfile.TemporaryDirectory() as folder:
+                    if hide is None:
+                        scan.secret_samples("gitleaks", Path(folder))
+                        continue
+                    with self.assertRaisesRegex(scan.ScanError, "sample missed"):
+                        scan.secret_samples("gitleaks", Path(folder))
+
     def test_missing_files_and_silent_samples(self):
+        shutil.copytree(ROOT / "security", "security")
         answer = self.answer([])
         with patch.object(scan.subprocess, "run", return_value=answer):
             with self.assertRaises(scan.ScanError):
