@@ -38,6 +38,14 @@ carries whether D5 serves it read-only: whether any cause is present, read by th
 profile, a consent decision or an account state takes first, so it reads what the rule read. The
 rule has already served the conversation, so every cause present reads ``read_only``.
 
+**An open conversation alone** (AC3's D2; ``authorize_open``). A matched person's page is given
+only while the conversation is open. So ``glow_discovery``'s read of it calls this module, inside
+chat's own transaction (``reads._run``): D5's rule by the adapter's ``_authorize``, under its
+shared locks, and then no cause at all. A conversation that the rule serves read-only is refused
+there, with an internal reason of its own that the served layer answers as it answers every
+other (``not_found``), so no answer tells one cause from another, or read-only from hidden.
+``glow_chat`` imports nothing of ``glow_discovery``; the call goes the other way.
+
 There is no switch here (DM-13 2.1): a probe only observes the hold points, as the adapter's do.
 """
 
@@ -72,6 +80,9 @@ from glow_persistence.models import AccountSession, ChatBinding, Match
 
 # D8: the candidates the list locks, at most; the list's own ceiling.
 LIST_BOUND = LIST_LIMIT
+# AC3's D2: the internal reason of a conversation that D5 serves read-only, where only an open
+# one will do (a matched person's page). It names no cause, and is served ``not_found``.
+CONVERSATION_READ_ONLY = "conversation_read_only"
 
 _ACCOUNTS = "glow_persistence_appaccount"
 _MATCHES = "glow_persistence_match"
@@ -133,6 +144,27 @@ class ListedMatch(ServedEntry):
             raise ValueError("a listed match has its time")
         if not pf.text_ok(self.display_name, NAME_LIMIT):
             raise ValueError("a listed match has its name")
+
+
+def _state_of(cursor: Any, account_id: UUID) -> str:
+    """An account's state, with no lock of its own: for a row that the caller's transaction
+    already holds ``FOR SHARE``, so no writer has changed it since."""
+    cursor.execute(f"SELECT state FROM {_ACCOUNTS} WHERE id = %s", [account_id])
+    return str(cursor.fetchone()[0])
+
+
+def authorize_open(
+    cursor: Any, probe: TransactionProbe | None, session_id: UUID, match_id: UUID
+) -> tuple[UUID, UUID]:
+    """AC3's D2: D5's read rule for one conversation, by the adapter's own ``_authorize`` under
+    its shared locks (the match, both accounts, the session, the blocks, every cause), **and then
+    no cause at all.** Any cause refuses, one that ``chat.history`` marks ``read_only`` too. The
+    reader's account and the other member's, for the caller, which reads nothing of either before
+    this returns."""
+    members = OrmConversationReads._authorize(cursor, probe, session_id, match_id)
+    if _causes(members.actor_id, members.other_id, _state_of(cursor, members.other_id)):
+        raise _Refused(CONVERSATION_READ_ONLY)
+    return members.actor_id, members.other_id
 
 
 def _lock_many(
@@ -290,9 +322,7 @@ class RouteConversationReads(OrmConversationReads):
         other_id: UUID = high_id if actor_id == low_id else low_id
         # The other account's row, which the rule locked ``FOR SHARE`` in this transaction, so
         # no writer has changed it since.
-        cursor.execute(f"SELECT state FROM {_ACCOUNTS} WHERE id = %s", [other_id])
-        other_state = str(cursor.fetchone()[0])
-        read_only = self._read_only(actor_id, other_id, other_state)
+        read_only = self._read_only(actor_id, other_id, _state_of(cursor, other_id))
         return moved, ServedEntry(entry.match_id, entry.unread, entry.latest, read_only)
 
 

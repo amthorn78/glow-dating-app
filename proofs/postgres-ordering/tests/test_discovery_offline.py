@@ -862,6 +862,8 @@ class DiscoveryPlanTests(unittest.TestCase):
                     "api/v1/interactions/<uuid:profile_id>",
                     # SV4 A2 (its brief's D9): the member's match list.
                     "api/v1/matches",
+                    # AC3-A (its brief's D2): a matched person's page.
+                    "api/v1/matches/<uuid:match_id>/person",
                 },
             },
         )

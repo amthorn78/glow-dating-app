@@ -22,6 +22,10 @@ none: a ready result that has not exactly the ten is refused here, as the port's
 it. Never a number, a fit or a reason. The bands are made up by the app's stand-in, in development
 and test alone, and the contract calls the ready state provisional until the integration (OD-104).
 
+**A matched person's page** (AC3's D2) is ``MatchedPerson``: the match's ID as asked, and the same
+``PersonCard`` of the other member, by the same constants and the same switches, with the pair's
+``compatibility``. It takes no request DTO, since the read takes its match in its path.
+
 **Stage B's requests** (D9, D11 and D12) are the existing closed ``InteractionIntent``,
 ``UnmatchIntent`` and ``BlockIntent``, and D13's new ``InteractionUndoIntent`` (an added DTO; no
 existing DTO changes), each with ``CommandMeta`` (an idempotency key and the expected version);
@@ -236,6 +240,16 @@ def card(row: Mapping[str, Any], refs: list[str], pair: Mapping[str, Any]) -> di
         "details": row["details"],
         "compatibility": dict(pair),
     }
+
+
+MATCHED_PERSON = "matched_person"
+
+
+def matched_person(match_id: str, person: Mapping[str, Any]) -> dict[str, Any]:
+    """``MatchedPerson`` (AC3's D2): the match's ID as asked, and the ``PersonCard`` that
+    discovery shows of the other member. Nothing of the match or its conversation, and nothing
+    that a refusal would have to hide."""
+    return {"kind": MATCHED_PERSON, "match_id": match_id, "person": dict(person)}
 
 
 def page(

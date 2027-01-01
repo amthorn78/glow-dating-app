@@ -1,6 +1,7 @@
 """The eligibility predicates (the SV3 brief's D3 to D5) and D7's consumption, as SQL: the one
 source of the selection, each page's recheck and the trusted adapter's pair read (``eligibility``),
-so the three cannot disagree.
+so the three cannot disagree. Since AC3-A it is also the source of a matched person's card
+(``PERSON``), which asks none of the predicates: chat's read rule decides that read.
 
 Each predicate is written for a member alias (``v``, the viewer; ``c``, the candidate) over
 ``member``'s columns, and each holds for the viewer and for the candidate:
@@ -315,6 +316,21 @@ WHERE x.batch_id = %(batch_id)s AND x.position >= %(offset)s
 ORDER BY x.position
 LIMIT %(limit)s
 """
+
+# A matched person's card (AC3's D2): the one person, by the card's own columns (``CARD``), with
+# ADULT as every reader has it, their chart mapping and the reader's own, in one statement. It asks
+# no predicate of D3 to D5 and no consumption: a match that stands is not judged again by what
+# each would now be shown (SV3-P's D3). What decides is chat's read rule, under its locks, before
+# this statement runs (``person``).
+PERSON = f"""
+WITH c AS ({MEMBER} WHERE a.id = %(person)s),
+     v AS (SELECT %(viewer)s::uuid AS account_id)
+SELECT {CARD}, c.adult,
+       {CHART_COLUMNS.format(name="chart")}, {CHART_COLUMNS.format(name="own")}
+FROM c CROSS JOIN v {CHART.format(alias="c", name="chart")} {CHART.format(alias="v", name="own")}
+"""
+OWN_CHART_NAMES: tuple[str, ...] = ("own_state", "own_reference", "own_version", "own_birth")
+PERSON_NAMES: tuple[str, ...] = (*CARD_NAMES, "adult", *CHART_NAMES, *OWN_CHART_NAMES)
 
 # The trusted adapter's pair read (D2): both members' predicates and both directions, one row,
 # one statement. A missing member reads as NULLs, which the adapter maps to unknown.

@@ -236,10 +236,10 @@ kind = "code"
 tool = "ruff"
 rule = "S608"
 file = "services/api/glow_chat/route_reads.py"
-digest = "b9bd3c234635e331b8f567b30677bb5b97005021717b7f6fda7b6d30a75edd2e"
+digest = "11c38d8f185f31a885c290773eb5aeca00cde6ef69309d60a84b8d0f2211f27d"
 count = 1
-reason = "The latest activity subquery is a fixed expression joined to the match selection in the module."
-read_by = "Codex M12"
+reason = "The candidates' statement joins the module's fixed latest-activity subquery to the match selection, inside a coalesce with the match's own time. The member and the bound are driver parameters."
+read_by = "Claude AC3-A"
 review = 2027-12-01
 
 [[accepted]]
@@ -346,10 +346,21 @@ kind = "code"
 tool = "ruff"
 rule = "S608"
 file = "services/api/glow_discovery/predicates.py"
-digest = "c271527a1d6cfd84febea5dca97682daf77788926efc802d4d10306ee48c37f7"
+digest = "bdb86584a5c16f2529f5edc03d7160e26c0ef8195c728244a6b579121a9616ce"
 count = 1
-reason = "The recheck reuses the constant member and card projections. The batch and position inputs remain driver parameters."
-read_by = "Codex M12"
+reason = "The recheck reuses the constant member, card and chart projections and the internal predicates. The viewer, batch, position and limit remain driver parameters."
+read_by = "Claude AC3-A"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "5c900ab526b26b0180cbce4e6998dc66f959003fd02e0c1b96d4c1effcf347dd"
+count = 1
+reason = "A matched person's read inserts the constant member, card and chart projections alone, with no predicate. The person and the reader are driver parameters, and chat's read rule has decided before it runs."
+read_by = "Claude AC3-A"
 review = 2027-12-01
 
 [[accepted]]

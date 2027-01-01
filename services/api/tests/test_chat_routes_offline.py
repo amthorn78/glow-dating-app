@@ -1682,7 +1682,7 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(len(names), 1)
         self.assertLess(judging.end_lineno or 0, names[0].lineno)
         self.assertLess(names[0].lineno, naming.lineno)
-        # Nothing else in the class runs the names' statement, and it takes no lock.
+        # Nothing else in the class runs a statement of its own: the candidates' and the names'.
         executing = [
             ast.unparse(n)
             for n in ast.walk(klass)
@@ -1693,7 +1693,6 @@ class StructureTests(unittest.TestCase):
             [
                 "cursor.execute(CANDIDATES, [*_JOIN_ARGS, me, me, me, LIST_BOUND])",
                 "cursor.execute(NAMES, [list(accounts)])",
-                "cursor.execute(f'SELECT state FROM {_ACCOUNTS} WHERE id = %s', [other_id])",
             ],
         )
         locked = [
