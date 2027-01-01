@@ -475,8 +475,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-18 | 1 Jan 2027 | process | The brief's D3 sent made-up bands to the app with "no word on who made them". PF01 §5 and SV3-P's D6 say that such bands are marked as made up. The brief did not say that it turned a reviewed rule round. Breaks PF02-R14 | DM-157's report (CS1) |
 | AM21-19 | 1 Jan 2027 | accuracy | Six sentences of the same brief were contradicted by the code or by another sentence of its own. So one said that "nobody sees a change" where a list changes what it says and whom it holds. Breaks PF02-R14 and R51 | DM-157's report (CS4, CS5, CS7 to CS9, CS13) |
 | AM21-20 | 1 Jan 2027 | completeness | D16 of AC3's brief asks the brand "once" for nine points, and left out four: the lines that AC2-C's sessions wrote and left for the brand; that the drawings of November are approved only tentatively, and in one theme; what a card and a person's page lack; and the button at the end of sign-up, which leads elsewhere with AC3. Breaks PF02-R30, which gains a few words | App Manager 21, while writing the request |
+| AM21-21 | 1 Jan 2027 | completeness | AC3's brief names four states of a connection view (D3), and asked the brand for no words for two of them (D16). And D8 does not say what a box of the sheet does that is emptied and ticked again, so nobody could tell how a kind that stands only in whom a member sees gets onto their profile. Breaks PF02-R26, whose check gains a sentence | The brand's session, while it drew |
 
 ## App Manager 21
+
+### AM21-21 — Two states without words, and a box that is ticked again (completeness)
+
+- **What happened:** by D3 a card's view is ready, pending, unavailable or unsupported. The brand's standard had words for one that is pending, and they are untrue of the last two. D16 asked for none, and neither did the manager's request. D8 says what the sheet does with a kind that somebody ticks, and with one that they take away. It does not say what it does with one that is emptied and ticked again. That matters where a kind stands only in whom the member sees: its box is ticked already, so nothing in the sheet puts it on their profile.
+- **Caught by:** the brand's session, which drew each state (its notes, section 5, points 1 and 2).
+- **Effect:** none. The brand gave the words, and Nathan approved them. The brief had been read and approved without either.
+- **Correction:** the carried items ("Carried to AC3") hold both answers for the brief's next revision.
+- **Prevention:** PF02-R26's check. For a screen, each state that a decision names has its words, in the standard or in what the brand is asked; and each control has what it does in each state that it can stand in.
 
 ### AM21-20 — Nine points for the brand, and four more (completeness)
 
