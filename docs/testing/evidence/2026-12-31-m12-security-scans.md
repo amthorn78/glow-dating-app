@@ -503,3 +503,56 @@ App Manager 21 tried each on throwaway clones of the code head, with values draw
 **Runs on `abfad6cd`,** the commit that holds the review's prompt: [53089785534](https://github.com/amthorn78/glow-dating-app/actions/runs/53089785534) (event `pull_request`, first attempt) and 53089779246 (event `push`), each sixteen of sixteen, "Application checks passed". **Codex** completed its code review of that commit on 1 January 2027, 04:43:38 UTC: "Didn't find any major issues".
 
 **Not read or run by the review:** the suites of the API, the proofs and the contracts, the database suites, the rendered tests and the journey, as its prompt allows; and the 48 entries that did not change. Of the 46 breaks that no test catches it ran twelve through the real commands, and judged the rest by reading.
+
+## C2 (1 January 2027)
+
+The small correction of what C1's exact-head review and DM-156 found, by C1's session, from [its prompt](../../ephemeral/2027-01-01-m12-c2-prompt.md), revision 1, at `7180453a11122684141f8012915615d059606f06`. Branch `claude/festive-turing-17o0nh`. Code head `f5e9c046b5966776329d0494374ab26b62424330`, five commits, one for each part.
+
+**Where it ran:** `Glow App - No Stream`, no name of HDE's, Stream's or a provider's present; AWS and GitHub token names were (OD-76). Python 3.12.3, 3.13.18 and 3.14.11. Commands ran in an environment that begins empty, but for the fetches, the pushes and the reads of GitHub (`gh api`).
+
+### What rings now, and what no longer does
+
+Through the script itself, `CI=true`, Python 3.12, each planted alone with a drawn value on a throwaway clone. Those marked + are this session's own.
+
+| Planted | At `6ffb1882` | Now |
+|---|---|---|
+| Stream's secret as a typed constant; a URL-safe token in `os.environ["NAME"] = "…"`; R2's key behind a dash in a document; + a password as bytes | 4 pass | 4 ring |
+| An address with `<password>`, + and with `${DB_PASSWORD}` | 2 ring | 2 pass |
+| To pass: a commit's SHA in "Secret search passed at …", + and in a table; nothing planted | Pass | Pass |
+
+- **The rules and the samples** are the report's files, cut by script; both have the digests that the prompt gives. The history gives the same eleven findings, and no entry of the list ends.
+- **The stand-in against the tool:** 2,000 lines of the new tests, with drawn values, went through Gitleaks too. None came out otherwise. The six tests of our rules ran 60 times, and none failed by chance.
+- **A local run in a shallow clone** now says "Scan failed: shallow history" above its one line. In CI the one line stands alone.
+
+### The tests
+
+The scanner has 49 now, and `scripts/` 81. Each new one failed on the code or on the break beside it.
+
+| Test | Fails on |
+|---|---|
+| `test_our_rules_see_a_named_secret_however_it_is_written`, `…know_the_names_of_a_secret`, `…tell_a_commit_from_a_secret`, `…pass_a_placeholder_in_an_address` | C1's rules; the new third rule or an exception taken out |
+| `test_our_rules_reach_twenty_characters_behind_a_name` | C1's rules; a distance of 19 or 21 in either rule |
+| `test_no_draw_of_amazons_sample_can_miss` | The sample drawn with repeats |
+| `test_the_samples_stand_in_three_ways_of_code_and_three_of_a_document`, and the hidden samples of `test_the_samples_stand_in_each_form_and_in_a_skipped_path` | C1's samples; the samples of code in a document |
+| `test_a_search_that_fails_says_why_outside_ci_alone` | No reason outside CI; one in CI |
+| `test_any_other_error_says_nothing_of_itself` | Any error's words printed |
+| `test_an_entry_that_matches_nothing_is_named_outside_ci_alone` | The entry not named; named in CI |
+| `test_the_step_of_the_search_shows_one_line_and_fails_with_the_scanner` | The step always passes, lets errors out, or shows all output |
+| `test_each_command_refuses_a_tools_own_settings_file` | `check_names` not called, in all four commands or in any one of them |
+| `test_more_than_one_merge_base_is_refused`, `test_a_tools_exit_code_is_read`, `test_an_error_of_ruffs_is_read_in_either_run` | The check that each names |
+
+**Earlier tests changed:** the three cases that the prompt names, in `test_empty_fields_and_dates` and `test_offline_or_partial_osv`. With its check taken out each is now accepted, and its test fails. Beside them the stand-in moved out of `test_our_rules_see_a_secret_by_its_name_or_in_an_address` into a helper, and two more samples are hidden in the test above. No earlier assertion changed. 31 breaks of C2's, each part taken back among them, and C1's 42: none passes unseen.
+
+### Checks
+
+- **Nothing planted:** the four commands pass on 3.12, `secrets` and `static` on 3.13 and 3.14. The 81 tests pass on 3.14, the scanner's 49 on 3.12 and 3.13 too. The trusted classifier gives `"full": true`; only owned paths changed.
+- **Size,** outside tests and Markdown: 29 lines added and 8 removed, 37.
+- **The run of record:** [53138462791](https://github.com/amthorn78/glow-dating-app/actions/runs/53138462791) (event `push`, first attempt, on the code head): sixteen of sixteen jobs, "Application checks passed". Secret search took 14 seconds and says eleven findings; Security scans took 15 and read 185 Python files, three workflows and 21 locks.
+
+**What this session decided by itself:** a commit's SHA is held silent with backquotes and without them, in a sentence and in a table; the exit code is held at the function that all tools go through; an error in Ruff's list of files is held too; and the comment beside the samples speaks of "a line for randomness", since there are several now. Ruff's row behind a lone carriage return was tried again: it is the one that the script counts.
+
+**What the sections above say that no longer holds:** three rules of ours, 61 files of samples in four forms, the scanner's 34 tests and the 66 of `scripts/`; and, in "Limits that stay", a dash, brackets or "is now" before a value, and escaped JSON.
+
+**Found, and not built: a value with `/` in it, such as base64.** The new third rule takes the signs that the fifteen kinds have, and `/` and `.` are not among them. Of 300 drawn values of 32 bytes in base64, as a password's, 187 to 203 were seen as a typed constant, in `os.environ`, as bytes and behind a dash; all 300 in `NAME = "…"` and `NAME: …`. At `6ffb1882` none was seen in those four ways, so nothing got worse. It matters if a database's password is ever made that way.
+
+**Limits:** the run of record is of a push; the pull request's has not run on this head. No suite but that of `scripts/` was run here; CI's run stands for the others.
