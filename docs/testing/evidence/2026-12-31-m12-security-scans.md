@@ -412,7 +412,7 @@ One commit more, `6ffb1882605be1ed38e3e8a6949929d588e927a7`, on `4326cbfb36b69e6
 
 App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C1's code head `117225b519c05b947bee2b7d162bfbe03167486b`. The branch is merged by fast-forward. Between its code head and its last commit this record alone changes.
 
-**C1 holds. One thing is added to it:** a run may not print the text of the code (below).
+**C1 holds. One thing was added to it:** a run no longer prints the text of the code (below).
 
 **Read whole:** the difference from `b21ebe5d`; the scanner with its new tests; the three settings files, of which `gitleaks-own.toml` is the Dev Manager's byte for byte; each of the 19 reasons against every line that its digest now holds; and C1's own section above. All twelve paths outside Markdown are owned ones.
 
@@ -430,10 +430,18 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C1's code head `11
 
 **The runs,** job by job: [53082039154](https://github.com/amthorn78/glow-dating-app/actions/runs/53082039154) on the code head (event `push`, first attempt), sixteen of sixteen, "Application checks passed"; its step was given `c42ba0f1`, and compared with `main` all the same: the log names ten locks of the base and eleven of the head. And 53083259122 on the last commit, documentation alone: three passed, thirteen skipped.
 
-**What a run prints** (C1's open question). Neither the value nor any other text, whatever the rule, in CI and outside it. The brief says so already: a finding in the code is printed "with its rule, file and line" (D7), and "no secret is printed" (check 4). It was the prompt that asked for the text (AM21-10). Tried at C1's head: four made-up passwords of twelve small letters in the server's code, as a default, as an argument, in a variable, and inside a statement of a listed name. `static` printed all four, and `secrets` saw none. Leaving out the password rules alone would have kept the fourth. C1's session takes the text out, as an addition to C1.
+**What a run prints** (C1's open question). Neither the value nor any other text, whatever the rule, in CI and outside it. The brief says so already: a finding in the code is printed "with its rule, file and line" (D7), and "no secret is printed" (check 4). It was the prompt that asked for the text (AM21-10). Tried at C1's head: four made-up passwords of twelve small letters in the server's code, as a default, as an argument, in a variable, and inside a statement of a listed name. `static` printed all four, and `secrets` saw none. Leaving out the password rules alone would have kept the fourth. C1's session has taken the text out, in the addition.
 
 **Wider than C1 says: an import under another form.** C1 names `httpx as h` and `Path as P`. The ordinary `from httpx import get` is the same: an entry for it holds no later use. And an entry for a decorator does not hold the function below it. Both stand in "Limits that stay" above, and are carried: this is the reach of a tool, and no entry has such a form (OD-75, D-07).
 
 **How the cases were before C1.** The brief and the prompt said that each passed unseen at `51163450`. That was too much (AM21-09). Of 200 draws each in a document, 107 to 153 passwords of 32 letters were seen there, 199 of Stream's form and all of the URL-safe one. C1's table above has it right.
 
 **Not checked by the manager, and C1's own word:** the 200 runs of the samples; the 18 changed uses with one more argument; the 19 reversals; the local suites of the API, the proofs and the app, for which CI's run stands; and the digests' sameness on 3.13 and 3.14 beyond `static` passing there.
+
+**The addition holds too** (code head `6ffb1882605be1ed38e3e8a6949929d588e927a7`; merged by fast-forward). Read whole: outside tests and Markdown ten lines are added and seven removed, in the function that prints and in the comment at the top of the list. No entry changes.
+
+- **Planted again,** with `CI=true` and without it: the four passwords in the server's code, and one in a workflow. `static` names their rows and prints none. Before the addition it printed the one in the workflow as well.
+- **As before the addition:** the static cases and the workflow's own step come out the same. The four commands pass, and so do the 66 tests of `scripts/` on 3.14 and the scanner's 34 on 3.12 and 3.13.
+- **42 breaks of the scanner,** six of them in what a run says: each is caught.
+- **The runs,** job by job: [53085940626](https://github.com/amthorn78/glow-dating-app/actions/runs/53085940626) on the code head (event `push`, first attempt), sixteen of sixteen, "Application checks passed"; and 53087088204 on the record, documentation alone. **Pull request 82's run** on `4326cbfb`, with C1 and before the addition: [53085285551](https://github.com/amthorn78/glow-dating-app/actions/runs/53085285551) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed". There the step compared with `main`, the pull request's base.
+- **What its session found** is right, and a limit: a short password can be guessed from the digest of its text alone. Whoever can read the log can read the code today.

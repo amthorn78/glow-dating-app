@@ -464,8 +464,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-08 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that `permissions: write-all` for a whole workflow does not ring at zizmor's default setting. That is so for a workflow of one job, the only kind that the manager had tried. With two jobs it rings. Breaks PF02-R54 | DM-155's report (CQ3) |
 | AM21-09 | 1 Jan 2027 | accuracy | M12's brief (check 10) and C1's prompt said that each case of C1's rows 1 to 6 passes unseen at `51163450`. Three kinds of secret were seen there, two of them nearly always and one in half of the draws and more, and one of the files named did not exist there. The manager's own counts had shown it. Breaks PF02-R51 | C1's session, by its prompt's rule to see each case pass first |
 | AM21-10 | 1 Jan 2027 | accuracy | C1's prompt told the session to print the text of each marked line, since "nothing of it is hidden" in a public repository. The brief's D7 says rule, file and line, and its check 4 that no secret is printed. Built so, a run prints a password that stands in the server's code. Breaks PF02-R59 | C1's session, as its open question |
+| AM21-11 | 1 Jan 2027 | accuracy | In Notion, the "Next items" bullet of Implementation Control went on saying that M12's review was with Nathan through two syncs after it had come back. The manager's script showed that bullet at its first "is current", which belongs to an item long done. Breaks PF02-R11 | App Manager 21, reading the whole bullet at the next sync |
 
 ## App Manager 21
+
+### AM21-11 — A line of Notion that the check looked at in the wrong place (accuracy)
+
+- **What happened:** the syncs for `14feaaf3` and `b21ebe5d` left "its review with Nathan" in the "Next items" bullet, when the review was in and its correction under way. The manager reads each standing line by a script of its own, and that printed this bullet at the first "is current", AC2's. PF02-R11's comparison would not have caught it either: of this bullet it asked for the next item's name, and not for its state.
+- **Caught by:** App Manager 21, reading the bullet to its end at the sync for `4326cbfb`.
+- **Effect:** one line of the page contradicted the others on M12's state, from 02:11 to 03:58 UTC. Nobody is known to have read it.
+- **Correction:** the line, at that sync. The script now shows the bullet's last "is current".
+- **Prevention:** PF02-R11's comparison asks for the state of the item under way in that bullet.
 
 ### AM21-10 — A prompt that asked for more than the brief allows (accuracy)
 
