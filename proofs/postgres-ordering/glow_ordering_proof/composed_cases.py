@@ -94,7 +94,7 @@ PROOF_ROOT = Path(__file__).resolve().parents[1]
 COMPOSED_SETTINGS = "glow_ordering_proof.composed_settings"
 ERROR_KEYS = ["code", "contract_version", "request_id", "retryable"]
 # The pinned number of cases: the suite refuses to run with any other.
-CASE_COUNT = 56
+CASE_COUNT = 57
 
 
 @dataclass
@@ -1348,13 +1348,23 @@ def locked_door(ctx: ComposedContext) -> str:
     """The read of the member's session comes before any slice's own transaction, so nothing of a
     slice catches its timeout: the server's own handler gives the same answer, on SV1's route and on
     each slice's, and on allauth's sign-in. The table is locked whole, which nothing of the app's
-    does, since that read takes no row lock to wait on."""
-    from glow_ordering_proof.chat_support import CONVERSATIONS, MATCHES, NOTIFICATIONS
+    does, since that read takes no row lock to wait on. Since AC3-A the member's one list of
+    matches and a matched person's page are among them."""
+    from glow_ordering_proof.chat_support import CONVERSATIONS, MATCHES, NOTIFICATIONS, OWN_MATCHES
     from glow_ordering_proof.profile_support import PROFILE
 
     _clear_limits()
     member = ctx.profiles.member()
-    routes = ("/api/v1/account/access", PROFILE, MATCHES, CONVERSATIONS, NOTIFICATIONS)
+    person = f"{MATCHES}/{uuid4()}/person"
+    routes = (
+        "/api/v1/account/access",
+        PROFILE,
+        MATCHES,
+        CONVERSATIONS,
+        OWN_MATCHES,
+        person,
+        NOTIFICATIONS,
+    )
     sessions = "LOCK TABLE glow_persistence_accountsession IN ACCESS EXCLUSIVE MODE"
     users = "LOCK TABLE account_emailaddress IN ACCESS EXCLUSIVE MODE"
     with configured(2):
@@ -2222,6 +2232,13 @@ def sign_ups_for_two_answers(ctx: ComposedContext) -> str:
     expect('"worker_warning"' not in warned, "and the worker had nothing to warn of")
     profiles.hold_media()
     return "one for romance and one for friendship, each with their own start, and no words"
+
+
+# AC3-A: its case registers here, after the two journeys above and before every later case
+# (acceptance checks 1 to 3, over HTTP). It waits for the worker to finish what is queued, as
+# the journey does, so it runs before the concurrency run, which leaves a queue behind. Every name
+# that it takes from this module is defined above.
+from glow_ordering_proof import ac3a_composed_cases  # noqa: E402, F401
 
 
 @case("journey.the_photo_check_turned_on", "D12", "D14")

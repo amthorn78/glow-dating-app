@@ -686,6 +686,16 @@ PLAN = (
     "list.bounded_locks",
     "send.one_answer_for_every_version_and_session",
     "list.block_session_and_own_account_checks",
+    # AC3-A: its 9, after the cases of the two older lists and before every later case.
+    "ac3a.matches.names_states_and_order",
+    "ac3a.matches.read_only_is_the_same_for_every_cause",
+    "ac3a.matches.an_ended_one_and_another_members_are_never_there",
+    "ac3a.matches.a_new_one_beside_two_hundred_conversations",
+    "ac3a.matches.the_lists_cost_with_1_20_and_200",
+    "ac3a.person.the_card_of_discovery_and_every_switch",
+    "ac3a.person.one_refusal_whatever_the_cause",
+    "ac3a.person.nothing_of_the_person_before_the_rule",
+    "ac3a.person.bands_for_each_answer_of_the_port",
     # SV4 B2-C1 (DM-105): B2's post-merge review's F1 to F4 and the inert re-judgement, just before
     # B2's cases.
     "sv5c1.a_dropped_ledger_read_still_runs_discards",
@@ -767,9 +777,36 @@ PLAN = (
 
 class ChatPlanTests(unittest.TestCase):
     def test_the_case_count_is_pinned(self) -> None:
-        self.assertEqual(chat_cases.CASE_COUNT, 80)
+        # Re-pinned by AC3-A: its 9, named in the plan after the cases of the two older lists.
+        self.assertEqual(chat_cases.CASE_COUNT, 89)
         self.assertEqual(len(chat_cases.CASES), chat_cases.CASE_COUNT)
         self.assertEqual(chat_cases.plan(), PLAN)
+
+    def test_ac3as_own_cases_name_its_checks_and_come_before_every_later_case(self) -> None:
+        # AC3-A's own cases, each under its own prefix and naming its brief's acceptance checks as
+        # "AC3-A <n>": 1 (the list), 2 (a matched person's page), 8 (the list's cost) and, of 3, a
+        # match's bands; 7, that each fails once without what it is for, is every one's. They stand
+        # together, right after the last case of the two older lists: they read conversations
+        # that a cause makes read-only, so they come before the cases that publish a cause hidden
+        # (``test_the_cases_that_publish_hidden_run_last`` holds that none of them publishes one).
+        ids = chat_cases.plan()
+        own = [index for index, case_id in enumerate(ids) if case_id.startswith("ac3a.")]
+        self.assertEqual(len(own), 9)
+        self.assertEqual(own, list(range(own[0], own[0] + 9)))
+        self.assertEqual(ids[own[0] - 1], "list.block_session_and_own_account_checks")
+        self.assertEqual(ids[own[-1] + 1], "sv5c1.a_dropped_ledger_read_still_runs_discards")
+        named: set[str] = set()
+        for entry in chat_cases.CASES:
+            checks = {check for check in entry.checks if check.startswith("AC3-A ")}
+            with self.subTest(case=entry.case_id):
+                if entry.case_id.startswith("ac3a."):
+                    self.assertIn("AC3-A 7", checks)
+                    self.assertGreater(len(checks), 1)
+                    self.assertEqual(entry.run.__module__, "glow_ordering_proof.ac3a_chat_cases")
+                    named |= checks
+                else:
+                    self.assertEqual(checks, set())
+        self.assertEqual(named, {f"AC3-A {number}" for number in (1, 2, 3, 7, 8)})
 
     def test_the_cases_that_publish_hidden_run_last(self) -> None:
         # A cause published hidden cannot be made readable again under the launch consent
@@ -884,10 +921,12 @@ class ChatPlanTests(unittest.TestCase):
 
 
 def _function(name: str) -> ast.FunctionDef:
-    tree = ast.parse((PROOF / "chat_cases.py").read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name == name:
-            return node
+    """A case's function, by its name: in the suite's own module or, since AC3-A, in AC3-A's."""
+    for module in ("chat_cases.py", "ac3a_chat_cases.py"):
+        tree = ast.parse((PROOF / module).read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name == name:
+                return node
     raise AssertionError(f"no function {name}")
 
 

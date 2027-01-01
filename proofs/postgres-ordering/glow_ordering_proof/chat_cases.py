@@ -48,6 +48,7 @@ from glow_ordering_proof.chat_support import (
     MESSAGES,
     NOTIFICATION_SETTINGS,
     NOTIFICATIONS,
+    OWN_MATCHES,
     REACH_SECONDS,
     READ_CURSOR,
     BeginHold,
@@ -77,7 +78,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 80
+CASE_COUNT = 89
 
 
 def case(
@@ -274,7 +275,8 @@ def routes_refuse(ctx: ChatContext) -> str:
     """Each route answers its DTO to a signed-in member and refuses, as the contract's ``Error``
     naming a code and never a value, with nothing cached: no token or a refused token (401); a
     body that is not its DTO, a field naming an actor, a query string or another content type
-    (400); another method (405). The list and the match list refuse a body and a query string."""
+    (400); another method (405). The three lists and a matched person's page (AC3-A), which take
+    no body, refuse one and a query string, and each of their 401s carries the challenge."""
     one, two, match = _pair(ctx)
     submission = ctx.sent(one, match.id)
     bodies = {
@@ -315,16 +317,33 @@ def routes_refuse(ctx: ChatContext) -> str:
             _refused(ctx, call(method, path, body), 405, "invalid_request", f"{what}: {method}")
             expect("Cache-Control: no-store" in _last_headers(ctx), f"{what}: no-store")
         count += 1
-    for path in (CONVERSATIONS, MATCHES):
-        what = path.rsplit("/", 1)[1]
+    person = f"{MATCHES}/{match.id}/person"
+    for path in (CONVERSATIONS, MATCHES, OWN_MATCHES, person):
+        what = "chat/matches" if path == OWN_MATCHES else path.rsplit("/", 1)[1]
         call = partial(ctx.profiles.call, one)
         _refused(ctx, call("GET", path, {"x": 1}), 400, "invalid_request", f"{what}: a body")
         _refused(ctx, call("GET", path + "?state=open"), 400, "invalid_request", f"{what}: query")
         _refused(ctx, call("POST", path, {}), 405, "invalid_request", f"{what}: POST")
-        _refused(ctx, call("GET", path, bearer=False), 401, "unauthenticated", f"{what}: token")
+        for name, bearer in (("no token", False), ("a refused token", "not-a-token")):
+            reply = call("GET", path, bearer=bearer)
+            _refused(ctx, reply, 401, "unauthenticated", f"{what}: {name}")
+            if path in (OWN_MATCHES, person, CONVERSATIONS):
+                # A2R-11, which AC3-A took: a 401 of chat's reads carries its challenge.
+                expect(
+                    "WWW-Authenticate: Bearer" in _last_headers(ctx),
+                    f"{what}: {name}: the challenge",
+                )
+        if path in (OWN_MATCHES, person):
+            for method in ("PUT", "PATCH", "DELETE"):
+                _refused(ctx, call(method, path, {}), 405, "invalid_request", f"{what}: {method}")
+                expect("Cache-Control: no-store" in _last_headers(ctx), f"{what}: no-store")
         count += 1
     ctx.conversations(one)
     expect("Cache-Control: no-store" in _last_headers(ctx), "a served list is not cached")
+    ctx.own_matches_alone(one)
+    expect("Cache-Control: no-store" in _last_headers(ctx), "nor the one list of matches")
+    ctx.person(one, match.id)
+    expect("Cache-Control: no-store" in _last_headers(ctx), "nor a matched person's page")
     ctx.history(one, match.id)
     expect("Cache-Control: no-store" in _last_headers(ctx), "a served page is not cached")
     return f"{count} routes refuse what is not their DTO, each as the contract's Error"
@@ -720,8 +739,9 @@ def ended_hidden(ctx: ChatContext) -> str:
 @case("d4.block_and_unmatch_serve_the_same", "D4", "DM-75", "DM-96", "F13")
 def d4_sameness(ctx: ChatContext) -> str:
     """What a member who did not block is served on every chat surface and the match routes (the
-    send, the history, the list, the read cursor, the match read and the match list) is the same
-    after a block as after an unmatch, and stays so after the blocker's unblock and unmatch."""
+    send, the history, the list, the read cursor, the match read and the match list; and, since
+    AC3-A, the one list of matches and the matched person's page) is the same after a block as
+    after an unmatch, and stays so after the blocker's unblock and unmatch."""
     blocked, blocker, blocked_match = _pair(ctx)
     unmatched, ender, unmatched_match = _pair(ctx)
     one = ctx.sent(blocked, blocked_match.id)
@@ -730,13 +750,16 @@ def d4_sameness(ctx: ChatContext) -> str:
     ctx.sent(ender, unmatched_match.id)
     _block(ctx, blocker, blocked)
     _unmatch(ctx, ender, unmatched_match)
-    expected = {
+    expected: dict[str, Any] = {
         "send": (404, "not_found"),
         "history": (404, "not_found"),
         "listed": None,
         "cursor": (404, "not_found"),
         "match": (200, "unmatched", 2),
         "match_list": 0,
+        # AC3-A (its brief's D2): the new list leaves it out, and the person's page is refused.
+        "own_matches": [],
+        "person": (404, "not_found"),
     }
     steps = 0
 
@@ -824,8 +847,9 @@ def match_list(ctx: ChatContext) -> str:
 @case("wrong_member.every_route_not_found", "D8", "F11", "OwnedObjectRequest")
 def wrong_member(ctx: ChatContext) -> str:
     """A member who is not a participant is answered ``not_found`` by every route that names the
-    match (the send, the history, the read cursor, the match read), and finds it in neither list;
-    a match that does not exist answers the same."""
+    match (the send, the history, the read cursor, the match read and, since AC3-A, the matched
+    person's page), and finds it in none of the three lists; a match that does not exist answers
+    the same."""
     one, two, match = _pair(ctx)
     submission = ctx.sent(one, match.id)
     stranger = ctx.visible()
@@ -848,9 +872,12 @@ def wrong_member(ctx: ChatContext) -> str:
             f"{what}: cursor",
         )
         _refused(ctx, ctx.match_read(stranger, match_id), 404, "not_found", f"{what}: match read")
+        _refused(ctx, ctx.person_reply(stranger, match_id), 404, "not_found", f"{what}: person")
     expect(ctx.conversations(stranger) == {}, "not in the stranger's list")
     expect(ctx.match_list(stranger)["matches"] == [], "not in the stranger's match list")
+    expect(ctx.own_matches(stranger) == [], "nor in the stranger's one list of matches")
     expect(len(ctx.history(two, match.id)["messages"]) == 1, "the participants still read it")
+    expect(ctx.person(two, match.id)["profile_id"], "and each other's page")
     return "another's match and a missing one: not_found on every route, in no list"
 
 
@@ -877,11 +904,15 @@ def non_atomic(ctx: ChatContext) -> str:
         sent = ctx.profiles.data(ctx.send(one, body), "message", "send")
         page = ctx.history(one, match.id)
         listed = ctx.conversations(one)
+        own = ctx.own_matches_alone(one)
+        card = ctx.person(one, match.id)
         moved = ctx.cursor(one, match.id, submission)
     finally:
         settings["ATOMIC_REQUESTS"] = before
     expect(sent["state"] == "pending", "with ATOMIC_REQUESTS on, the send answers")
     expect(len(page["messages"]) == 2 and str(match.id) in listed, "and the reads answer")
+    expect([e["match_id"] for e in own] == [str(match.id)], "the one list of matches too")
+    expect(card["profile_id"], "and a matched person's page")
     expect(moved["unread_count"] == 0, "and the cursor moves")
     ctx.deliver()
     calls = _text_reads()
@@ -895,6 +926,8 @@ def non_atomic(ctx: ChatContext) -> str:
             replies = [
                 ctx.history_reply(one, match.id),
                 ctx.conversations_reply(one),
+                ctx.profiles.call(one, "GET", OWN_MATCHES),
+                ctx.person_reply(one, match.id),
                 ctx.cursor_reply(one, match.id, submission),
             ]
         for reply in replies:
@@ -991,10 +1024,20 @@ POPULATION = 205
 @case("list.bounded_locks", "D8", "C1 finding 4", "D9")
 def bounded_locks(ctx: ChatContext) -> str:
     """With more active matches than the list's bound, the list reads its candidates (the top 200
-    by latest activity) before its first lock, then locks only those, one statement per table:
-    the accounts they name, then their matches, then the session. A writer holding an account
-    the bound left out does not hold the list up; a writer holding one it kept does, until it
-    commits. The match list holds 200, newest first."""
+    by latest activity, or by the match's own time where nobody has written: AC3's D2) before its
+    first lock, then locks only those, one statement per table: the accounts they name, then
+    their matches, then the session. A writer holding an account the bound left out does not hold
+    the list up; a writer holding one it kept does, until it commits. The match list holds 200,
+    newest first.
+
+    **The case sets the times that it means** (AC3-A): the seeded matches are older than the one
+    message, and the younger the smaller their ID, so the order that ``main`` had, which put every
+    match without a message last and then went by the ID, would keep others. **Each list is read
+    by itself here,** since the case counts what one read sends: the member's one list of matches
+    takes the same locks over the same rows and sends as many statements, one of them for all
+    the names."""
+    from datetime import timedelta
+
     from django.db.models import Q
     from glow_domain import profile_settings as ps
     from glow_persistence.models import Match
@@ -1028,8 +1071,16 @@ def bounded_locks(ctx: ChatContext) -> str:
         .values_list("id", flat=True)
     )
     expect(len(seeded_matches) == POPULATION, "the seeded matches")
-    kept = {match.id, *seeded_matches[-199:]}
-    left_out = set(seeded_matches[:-199])
+    # HARNESS WRITE: each seeded match's own time, an hour and more before the pair's, and a
+    # second older for each place in the order of the IDs.
+    base = Match.objects.get(pk=match.id).created_at - timedelta(hours=1)
+    rows = list(Match.objects.filter(pk__in=seeded_matches).order_by("id"))
+    for place, row in enumerate(rows):
+        row.created_at = base - timedelta(seconds=place)
+    Match.objects.bulk_update(rows, ["created_at"])
+    in_order = [match.id, *seeded_matches[:199]]
+    kept = set(in_order)
+    left_out = set(seeded_matches[199:])
     pair_of = dict(
         (row[0], {row[1], row[2]})
         for row in Match.objects.filter(pk__in=seeded_matches).values_list(
@@ -1038,23 +1089,59 @@ def bounded_locks(ctx: ChatContext) -> str:
     )
     left_out_accounts = {a for m in left_out for a in pair_of[m]} - {member.account_id}
     with lock_statements() as sent:
-        listed = ctx.conversations(member)
+        listed = ctx.conversations_alone(member)
+    with lock_statements() as own_sent:
+        own = ctx.own_matches_alone(member)
     expect(len(listed) == 200, f"the list serves 200 ({len(listed)})")
-    expect(next(iter(listed)) == str(match.id), "the conversation with a message first")
-    expect(set(listed) == {str(m) for m in kept}, "the top 200 by latest activity")
-    locks = [(sql, params) for sql, params in sent.statements if "FOR SHARE" in sql.upper()]
-    accounts = [p for sql, p in locks if "glow_persistence_appaccount" in sql]
-    matches = [p for sql, p in locks if "glow_persistence_match" in sql]
-    sessions = [p for sql, p in locks if "glow_persistence_accountsession" in sql]
-    expect(len(accounts) == 1 and len(matches) == 1 and len(sessions) == 1, "one per table")
-    locked_accounts = {UUID(str(a)) for a in accounts[0][0]}
-    locked_matches = {UUID(str(m)) for m in matches[0][0]}
+    expect(
+        [str(c["match_id"]) for c in listed] == [str(m) for m in in_order],
+        "the conversation with a message first, then the 199 youngest matches, youngest first",
+    )
+    expect(
+        [entry["match_id"] for entry in own] == [str(m) for m in in_order],
+        "the one list of matches: the same 200, in the same order",
+    )
+
+    def locked(record: Any, what: str) -> tuple[set[UUID], set[UUID]]:
+        locks = [(sql, params) for sql, params in record.statements if "FOR SHARE" in sql.upper()]
+        accounts = [p for sql, p in locks if "glow_persistence_appaccount" in sql]
+        matches = [p for sql, p in locks if "glow_persistence_match" in sql]
+        sessions = [p for sql, p in locks if "glow_persistence_accountsession" in sql]
+        expect(
+            len(accounts) == 1 and len(matches) == 1 and len(sessions) == 1,
+            f"{what}: one per table",
+        )
+        first_lock = next(i for i, sql in enumerate(record.order) if "FOR SHARE" in sql.upper())
+        candidates = [
+            i for i, sql in enumerate(record.order) if "LIMIT %s" in sql and "active_at" in sql
+        ]
+        expect(
+            len(candidates) == 1 and candidates[0] < first_lock,
+            f"{what}: the candidates read first",
+        )
+        return {UUID(str(a)) for a in accounts[0][0]}, {UUID(str(m)) for m in matches[0][0]}
+
+    locked_accounts, locked_matches = locked(sent, "the conversation list")
     expect(len(locked_matches) == 200 and locked_matches == kept, "only the bound's matches")
     expect(len(locked_accounts) == 201, f"their accounts and the member's ({len(locked_accounts)})")
     expect(not locked_accounts & left_out_accounts, "no account the bound left out")
-    first_lock = next(i for i, sql in enumerate(sent.order) if "FOR SHARE" in sql.upper())
-    candidates = [i for i, sql in enumerate(sent.order) if "LIMIT %s" in sql and "latest_at" in sql]
-    expect(len(candidates) == 1 and candidates[0] < first_lock, "the candidates read first")
+    expect(
+        locked(own_sent, "the one list of matches") == (locked_accounts, locked_matches),
+        "the one list of matches locks the same rows",
+    )
+    expect(
+        [sql for sql, _ in own_sent.statements] == [sql for sql, _ in sent.statements],
+        "by the same locking statements in the same order, and no other",
+    )
+    names = [
+        i for i, sql in enumerate(own_sent.order) if "display_name" in sql and "profile" in sql
+    ]
+    last_lock = max(i for i, sql in enumerate(own_sent.order) if "FOR SHARE" in sql.upper())
+    expect(len(names) == 1 and names[0] > last_lock, "all 200 names in one statement, under them")
+    expect(
+        len(own_sent.order) == len(sent.order),
+        "and it sends as many statements as the older list, which reads through the same code",
+    )
     expect(len(ctx.match_list(member)["matches"]) == 200, "the match list holds 200")
     # A writer holding an account the bound left out does not hold the list up.
     outside = sorted(left_out_accounts)[0]
@@ -1094,7 +1181,10 @@ def bounded_locks(ctx: ChatContext) -> str:
         expect(writer.done(HOLD_SECONDS + 30) and reader.done(HOLD_SECONDS + 30), "both finished")
     expect(waited is not None and waited.observed, "the list waited on a kept row's writer")
     expect(reader.result is not None and reader.result.outcome == "listed", "then listed")
-    return f"{POPULATION + 1} active matches: 200 candidates locked in one statement per table"
+    return (
+        f"{POPULATION + 1} active matches: 200 candidates locked in one statement per table, by"
+        f" each list alike; each list sends {len(own_sent.order)} statements in its request"
+    )
 
 
 # -- 14. the send under every row of the review's probe table (A2-C1; DM-99's AK2) ---------------
@@ -1240,6 +1330,13 @@ def list_checks(ctx: ChatContext) -> str:
     _refused(ctx, reply, 404, "not_found", "a list whose account is not active in its locks")
     return "a block not listed; an ended session and an inactive own account refused, each waited"
 
+
+# AC3-A: its cases register here, after the cases of the two older lists and before every case
+# that comes later (acceptance checks 1, 2 and 8, and a match's bands of 3). They read
+# conversations that a cause makes read-only, so they come before the three cases that read or
+# publish a cause ``hidden``, which cannot be undone. Every name that they take from this module is
+# defined above.
+from glow_ordering_proof import ac3a_chat_cases  # noqa: E402, F401
 
 # =============================================================================================
 # SV4 B1 (its brief's D16 to D20 and D29's B1 cases; DM-101's AM1 to AM7 and AM13): F12's devices

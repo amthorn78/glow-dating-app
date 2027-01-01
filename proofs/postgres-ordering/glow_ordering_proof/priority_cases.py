@@ -37,7 +37,7 @@ from glow_ordering_proof.discovery_cases import (
     _Worker,
     case,
 )
-from glow_ordering_proof.discovery_support import DiscoveryContext
+from glow_ordering_proof.discovery_support import DiscoveryContext, expected_pair
 from glow_ordering_proof.identity_support import CaseFailed, Member, expect
 from glow_ordering_proof.interaction_cases import (
     INTERACTION,
@@ -425,7 +425,12 @@ def page_follows_the_fit(ctx: DiscoveryContext) -> str:
         order, _ = _expected(ctx, viewer, members, number_one, own, ranking=False)
         with ctx.counting_port() as calls:
             expect(_order(ctx, viewer, members) == order, "ranking off: the keyed order alone")
-            expect(calls[0] == len(members), "with every pair still asked for")
+            # AC3-A (its brief's D3): once each for the order, which the first page's cards use
+            # too, and once more for each card of the later pages (``_order`` reads pages of 5).
+            expect(
+                calls[0] == len(members) + (len(members) - 5),
+                "with every pair still asked for, and each later page's own asked for again",
+            )
         with ctx.counting_port("unsupported-contract"):
             expect(_order(ctx, viewer, members) == [], "and the same pairs left out")
     finally:
@@ -441,10 +446,22 @@ def page_follows_the_fit(ctx: DiscoveryContext) -> str:
                 not any(word in name for word in ("fit", "band", "priorit", "digest")),
                 "the batch keeps places only",
             )
+    # AC3-A (its brief's D3): a card names its pair's ten bands, and each is the sample's own for
+    # that pair, whatever the viewer has set. No fit, level or priority is served with them.
+    cards = {card["profile_id"]: card for page in ctx.pages for card in page["items"]}
+    for member in members:
+        found = cards[ctx.profile_id(member)]["compatibility"]
+        expect(
+            found == expected_pair(viewer.account_id, member.account_id),
+            "each card names its pair's ten bands, and their source",
+        )
     served = json.dumps(ctx.pages)
-    for word in ("importance", "number_one", "band", '"fit"', "ranking", "zero_rule"):
-        expect(word not in served, "no page names the order, a band or a priority")
-    return f"three sets in {spread} fits, and three with one fit alone, each page in its order"
+    for word in ("importance", "number_one", '"fit"', "level", "ranking", "zero_rule", "score"):
+        expect(word not in served, "no page names the order, a fit or a priority")
+    return (
+        f"three sets in {spread} fits, and three with one fit alone, each page in its order, each"
+        f" card with its pair's ten bands"
+    )
 
 
 @case("priorities.one_order_a_day_for_one_set", "SV3-P 4", "D5", "DM-122")

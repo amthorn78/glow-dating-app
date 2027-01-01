@@ -18,7 +18,12 @@ identity verification SV2's suite writes in setup. Then:
   in Stage A); a lagging age state or consent row (D3: ``visible`` can lag them); and the plans'
   population (Q13), written directly with every row completion requires;
 - **Counters:** statements per page request (``count_statements``, through the connection's execute
-  wrapper, which logs nothing) and compatibility port calls (``counting_port``);
+  wrapper, which logs nothing) and compatibility port calls (``counting_port``); since AC3-A also
+  for whom each call asked, and whether a transaction was open then (``watching_port``);
+- **The card** (AC3-A; AC3's D2 and D3): each page's cards are checked to be in one piece, a ready
+  pair with its source and all ten bands and any other with its state alone (``check_page``); and
+  what a card must hold is read from the person's own rows, with the sample's own bands for the
+  pair, apart from the page's reading (``expected_card``, ``expected_pair``);
 - **The plans** (D14; DB11): each candidate query's ``EXPLAIN (ANALYZE, BUFFERS)``. No statement
   carries a key (the tie-break is drawn in the selection, DM-61 K2, and the order of
   recommendations and broader discovery's order for the day are worked out after it, SV3-P's D5
@@ -67,6 +72,18 @@ CHICAGO = "16980"
 __all__ = ["CaseFailed", "expect"]
 
 AREA_ID = re.compile(r"\b[0-9]{5}\b")
+# AC3's D2 and D3: a card's own keys, the four words of a band, and a pair's other states.
+CARD_KEYS = {
+    "profile_id",
+    "display_name",
+    "age",
+    "summary",
+    "media_delivery_refs",
+    "details",
+    "compatibility",
+}
+BAND_WORDS = {"cool", "open", "warm", "glow"}
+PAIR_STATES = {"pending", "unavailable", "unsupported"}
 # The salt DM-60 Q2's keyed tie-break used, kept only so that the tie-break check looks for the
 # derived key and pads it would have sent (DM-61 K2 removed it; no app code names it).
 REMOVED_TIE_BREAK_SALT = "glow_discovery.tie_break"
@@ -232,7 +249,7 @@ class DiscoveryContext:
         limit: int = 50,
     ) -> dict[str, Any]:
         reply = self.page_reply(member, collection, cursor, limit)
-        data = self.profiles.data(reply, "candidate_card_page", f"the {collection} page")
+        data = self.profiles.data(reply, "person_card_page", f"the {collection} page")
         expect(data["collection"] == collection, "the page names its collection")
         self.check_page(data)
         self.pages.append(data)
@@ -264,10 +281,20 @@ class DiscoveryContext:
         return set(self.all_ids(self.pages_of(viewer, collection)))
 
     def check_page(self, data: dict[str, Any]) -> None:
-        """D8 and D13 in every page: each card's profile ID twice and equal; no area ID; the card's
-        own keys only (the schema check has refused any other field)."""
+        """D8 and D13 in every page: the card in one piece (AC3's D2), with the card's own keys
+        only (the schema check has refused any other field); a pair that is ready names its source
+        and all ten bands, and any other says its state alone (AC3's D3); no area ID."""
         for card in data["items"]:
-            expect(card["profile_id"] == card["profile"]["profile_id"], "a card's IDs agree")
+            expect(set(card) == CARD_KEYS, "a card is one piece, with its own keys only")
+            pair = card["compatibility"]
+            if pair["status"] == "ready":
+                expect(set(pair) == {"status", "source", "bands"}, "a ready pair's own keys")
+                expect(pair["source"] == "fixture", "a ready pair names its source, the stand-in")
+                expect(list(pair["bands"]) == list(CATEGORIES), "all ten bands, by name")
+                expect(set(pair["bands"].values()) <= BAND_WORDS, "each one of the four words")
+            else:
+                expect(set(pair) == {"status"}, "a pair that is not ready says its state alone")
+                expect(pair["status"] in PAIR_STATES, "one of the three other states")
         text = json.dumps(data)
         expect(self.private.found_in(text) == 0, "a page carries no internal point or distance")
         for area_id in set(self.areas.values()):
@@ -392,6 +419,50 @@ class DiscoveryContext:
 
     @staticmethod
     @contextmanager
+    def watching_port(
+        case: str | None = "explicitly-synthetic-ready", *, error: BaseException | None = None
+    ) -> Iterator[list[dict[str, Any]]]:
+        """AC3's D3: the compatibility port the pages use, recording each call: for whom it was
+        asked, and whether a transaction was open on this thread's connection then (so a call
+        made under the page's locks is told from one made after them). ``error`` makes every call
+        raise it, after it is recorded. Nothing recorded is logged or kept."""
+        from unittest import mock
+
+        from django.db import connection
+        from django.test import override_settings
+        from glow_discovery import policy
+
+        seen: list[dict[str, Any]] = []
+        real = policy.compatibility_port
+
+        class Watching:
+            def __init__(self, inner: Any) -> None:
+                self.inner = inner
+
+            def evaluate_pair(self, request: Any) -> Any:
+                seen.append(
+                    {
+                        "inside": bool(connection.in_atomic_block),
+                        "viewer": str(request.viewer.account_id.value),
+                        "candidate": str(request.candidate.account_id.value),
+                    }
+                )
+                if error is not None:
+                    raise error
+                return self.inner.evaluate_pair(request)
+
+        def port() -> Any:
+            inner = real()
+            return None if inner is None else Watching(inner)
+
+        with (
+            override_settings(GLOW_DISCOVERY_COMPATIBILITY_FIXTURE=case),
+            mock.patch.object(policy, "compatibility_port", port),
+        ):
+            yield seen
+
+    @staticmethod
+    @contextmanager
     def counting_port(case: str | None = "explicitly-synthetic-ready") -> Iterator[list[int]]:
         """The compatibility port the pages use, counting its calls; ``case`` selects the fixture's
         case (``None``: no port selected, the runtime's case)."""
@@ -440,6 +511,45 @@ def expected_details(account_id: UUID) -> dict[str, Any]:
     found: dict[str, Any] | None = contract.details(rows, name)
     assert found is not None
     return found
+
+
+def expected_pair(viewer_id: UUID, candidate_id: UUID) -> dict[str, Any]:
+    """AC3's D3: what a card must say of a pair while the sample port answers ``ready``: the
+    sample's ten made-up bands for the two chart references, each by its word, and the stand-in's
+    source. Read here from the two members' own rows, apart from the page's own reading."""
+    from glow_domain.compatibility import sample_bands
+    from glow_persistence.models import EngineIdentity
+
+    references = dict(
+        EngineIdentity.objects.filter(
+            account_id__in=(viewer_id, candidate_id), state="resolved"
+        ).values_list("account_id", "engine_reference")
+    )
+    ten = sample_bands(str(references[viewer_id]), str(references[candidate_id]))
+    return {
+        "status": "ready",
+        "source": "fixture",
+        "bands": {category: band.name.lower() for category, band in ten},
+    }
+
+
+def expected_card(account_id: UUID, pair: dict[str, Any]) -> dict[str, Any]:
+    """AC3's D2: the whole card that a page must hold of a person, in one piece, from their own
+    rows, with the pair's ``compatibility`` as given."""
+    from glow_domain.identity import whole_years
+    from glow_persistence.models import AccountAgeState, Profile
+
+    profile = Profile.objects.get(account_id=account_id)
+    born = AccountAgeState.objects.get(account_id=account_id).birth_date
+    return {
+        "profile_id": str(profile.id),
+        "display_name": profile.display_name,
+        "age": whole_years(born, db_today()),
+        "summary": profile.bio,
+        "media_delivery_refs": expected_refs(account_id),
+        "details": expected_details(account_id),
+        "compatibility": pair,
+    }
 
 
 def expected_refs(account_id: UUID) -> list[str]:

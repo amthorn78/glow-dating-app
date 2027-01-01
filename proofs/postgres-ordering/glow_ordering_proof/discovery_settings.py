@@ -13,15 +13,17 @@ On top of SV1's fragment (``glow_identity.conf``) and SV2's (``glow_profiles.con
 (``glow_ordering_proof.discovery_urls``: SV1's identity routes, through which the suite signs in,
 SV2's member routes, through which it builds the cases' own members, and SV3's page route). Its two
 keys, the JWT signing key and its own ``SECRET_KEY`` (which keys SV2's stored digests, SV3's
-cursors, D7, and, since SV3-P, the order of recommendations within one fit; not the selection's
-tie-break, D6), are generated for the run and each read from a file named by its variable
+cursors, D7, since SV3-P the order of recommendations within one fit and, since AC3-A, broader
+discovery's order for the day; not the selection's tie-break, D6), are generated for the run and
+each read from a file named by its variable
 (``identity_environment``; the job names the discovery suite's own files).
 ``ATOMIC_REQUESTS`` is off: each page is the whole of its transaction.
 
 **The compatibility port** (D6): these settings and the chat suite's alone select the fixture
 adapter, with its synthetic ready case; the process's own ``GLOW_ENV`` admits it, and no setting
 does. A case may select another fixture case, or none, for its own pages. No HDE call is possible:
-the fixture adapter is in-process.
+the fixture adapter is in-process. Since AC3-A a card names the ten bands of its pair, which this
+adapter makes up and says so (``source: fixture``).
 
 **The media ports** (the SV5 brief's D4): these settings name the photos' ports, the sample ones in
 this process's memory (``GLOW_PROFILES_MEDIA_PORTS``); ``glow_profiles`` has no default to them.
