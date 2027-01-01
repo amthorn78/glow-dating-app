@@ -545,7 +545,9 @@ production catalog's paths map stays empty, and the sealed server routes are
   so they have no order to get wrong. Each is `cool`, `open`, `warm` or `glow`. Ten or none: nine,
   eleven, and a band under another name are refused.
 - **`PairCompatibility`:** one of two closed shapes. `status: ready` with `source: fixture` and
-  `bands`; or `status` alone, `pending`, `unavailable` or `unsupported`. **A ready answer names its
+  `bands`; or `status` alone, `pending`, `unavailable` or `unsupported`. The two exclude each other
+  by their status, so the schema has them as an `anyOf`, which the proof's own schema check reads
+  too (it decides a `oneOf` by `kind` alone). **A ready answer names its
   source, and the only source is `fixture`:** the bands are made up by the app's own stand-in, in
   development and test alone (AC3's D3; DM-157, CS1). **The ready state is provisional until the
   integration** (OD-104): HDE decides whether members see bands at all, what a ready answer then

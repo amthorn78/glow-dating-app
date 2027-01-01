@@ -1507,8 +1507,12 @@ class AC3AContractTests(unittest.TestCase):
                     self.assertEqual(read_projection(flow_id, name, context), "not_found")
 
     def test_a_pair_is_ready_with_its_source_and_all_ten_or_says_its_state_alone(self):
-        ready, other = self.definitions["PairCompatibility"]["oneOf"]
-        self.assertEqual(list(self.definitions["PairCompatibility"]), ["oneOf", "description"])
+        # The two shapes exclude each other by their status, so ``anyOf`` takes what ``oneOf``
+        # would; the proof's own schema check reads an ``anyOf`` of any kind, and a ``oneOf``
+        # only by ``kind`` (``proofs/postgres-ordering``'s ``schema_check``).
+        ready, other = self.definitions["PairCompatibility"]["anyOf"]
+        self.assertEqual(list(self.definitions["PairCompatibility"]), ["anyOf", "description"])
+        self.assertNotIn("ready", other["properties"]["status"]["enum"])
         self.assertEqual(ready["required"], ["status", "source", "bands"])
         self.assertEqual(list(ready["properties"]), ready["required"])
         self.assertEqual(ready["properties"]["status"], {"const": "ready"})

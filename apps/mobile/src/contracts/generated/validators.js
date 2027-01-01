@@ -38285,7 +38285,7 @@ validate239.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false}
 
 const schema98 = {"type":"object","additionalProperties":false,"required":["kind","collection","batch_id","version","state","items","next_cursor","expires_at"],"properties":{"kind":{"const":"person_card_page"},"collection":{"type":"string","enum":["recommendations","discovery"],"not":{"pattern":"[\\ud800-\\udfff]"}},"batch_id":{"type":"string","pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])","minLength":36,"maxLength":36,"not":{"pattern":"[\\ud800-\\udfff]"}},"version":{"type":"integer","minimum":1,"maximum":9007199254740991},"state":{"type":"string","enum":["pending","ready","empty","stale","unavailable"],"not":{"pattern":"[\\ud800-\\udfff]"}},"items":{"type":"array","maxItems":50,"items":{"$ref":"#/$defs/PersonCard"}},"next_cursor":{"anyOf":[{"type":"string","minLength":1,"maxLength":100,"pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])","not":{"pattern":"[\\ud800-\\udfff]"}},{"type":"null"}]},"expires_at":{"$ref":"#/$defs/Instant"}},"allOf":[{"if":{"properties":{"state":{"enum":["pending","empty","stale","unavailable"]}},"required":["state"]},"then":{"properties":{"items":{"maxItems":0},"next_cursor":{"type":"null"}}}},{"if":{"properties":{"state":{"const":"ready"}},"required":["state"]},"then":{"properties":{"items":{"minItems":1}}}}],"description":"A page of a recommendations or broader-discovery batch, as PersonCard items (AC3, D2 and D3): CandidateCardPage's fields and state rules, with each person in one piece and the pair's compatibility on each card. A card whose pair is not ready stays in its place and says so. Additive: CandidateCardPage is unchanged, and this discriminator joins AppResponse as earlier additions did."};
 const schema99 = {"type":"object","additionalProperties":false,"required":["profile_id","display_name","age","summary","media_delivery_refs","details","compatibility"],"properties":{"profile_id":{"$ref":"#/$defs/Identifier"},"display_name":{"type":"string","minLength":1,"maxLength":80,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\ud800-\\udfff]"}},"age":{"type":"integer","minimum":18,"maximum":150},"summary":{"anyOf":[{"const":""},{"type":"string","minLength":1,"maxLength":500,"pattern":"[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]","not":{"pattern":"[\\ud800-\\udfff]"}}]},"media_delivery_refs":{"type":"array","maxItems":20,"items":{"type":"string","minLength":1,"maxLength":100,"pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])","not":{"pattern":"[\\ud800-\\udfff]"}},"uniqueItems":true},"details":{"$ref":"#/$defs/CandidateDetails"},"compatibility":{"$ref":"#/$defs/PairCompatibility"}},"description":"One person as another member may see them (AC3, D2): CandidateCard in one piece. Each field has the rule it has in CandidateProfile and CandidateCard: the name, the age of 18 to 150, words that may be empty, the approved photos' delivery references, and CandidateDetails, which shows gender, orientation and relationship status only while the person's own switch for that field is on. compatibility is the pair's own, as PairCompatibility has it. Never a \"show me\" set, a filter, an area ID, an internal point, a distance, a birth date, a priority, a count or a reason."};
-const schema100 = {"oneOf":[{"type":"object","additionalProperties":false,"required":["status","source","bands"],"properties":{"status":{"const":"ready"},"source":{"const":"fixture"},"bands":{"$ref":"#/$defs/CategoryBands"}}},{"type":"object","additionalProperties":false,"required":["status"],"properties":{"status":{"type":"string","enum":["pending","unavailable","unsupported"],"not":{"pattern":"[\\ud800-\\udfff]"}}}}],"description":"What Glow can say of one pair (AC3, D3; DM-157, CS1): ready, with the ten bands and the source that gave them, or one of pending, unavailable and unsupported, with nothing else. The only source is fixture: the bands are made up by the app's own stand-in, in development and test alone, and a ready answer that does not say so is refused. The ready state is provisional until the integration (OD-104): HDE decides whether members see bands at all, what a ready answer then holds and what marks it as out of date, and its source is added here then. CompatibilityProjection, which has no ready state, is unchanged."};
+const schema100 = {"anyOf":[{"type":"object","additionalProperties":false,"required":["status","source","bands"],"properties":{"status":{"const":"ready"},"source":{"const":"fixture"},"bands":{"$ref":"#/$defs/CategoryBands"}}},{"type":"object","additionalProperties":false,"required":["status"],"properties":{"status":{"type":"string","enum":["pending","unavailable","unsupported"],"not":{"pattern":"[\\ud800-\\udfff]"}}}}],"description":"What Glow can say of one pair (AC3, D3; DM-157, CS1): ready, with the ten bands and the source that gave them, or one of pending, unavailable and unsupported, with nothing else. The only source is fixture: the bands are made up by the app's own stand-in, in development and test alone, and a ready answer that does not say so is refused. The ready state is provisional until the integration (OD-104): HDE decides whether members see bands at all, what a ready answer then holds and what marks it as out of date, and its source is added here then. CompatibilityProjection, which has no ready state, is unchanged."};
 const schema101 = {"type":"object","additionalProperties":false,"required":["harmony","heat","communication","alignment","comfort","consistency","expansion","creativity","drive","balance"],"properties":{"harmony":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"heat":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"communication":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"alignment":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"comfort":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"consistency":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"expansion":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"creativity":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"drive":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}},"balance":{"type":"string","enum":["cool","open","warm","glow"],"not":{"pattern":"[\\ud800-\\udfff]"}}},"description":"A pair's band in each of the ten categories, keyed by name as CategoryPriorities is (AC3, D3; SV3-P, D2), so they have no order to get wrong: all ten or none, and a missing or unknown one is refused here. A band is one of four words, cool, open, warm or glow. Never a number, a score, a fit, a level or a reason."};
 
 function validate246(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -38839,13 +38839,12 @@ evaluated0.items = undefined;
 }
 const _errs0 = errors;
 let valid0 = false;
-let passing0 = null;
 const _errs1 = errors;
 if(errors === _errs1){
 if(data && typeof data == "object" && !Array.isArray(data)){
 let missing0;
 if((((data.status === undefined) && (missing0 = "status")) || ((data.source === undefined) && (missing0 = "source"))) || ((data.bands === undefined) && (missing0 = "bands"))){
-const err0 = {instancePath,schemaPath:"#/oneOf/0/required",keyword:"required",params:{missingProperty: missing0},message:"must have required property '"+missing0+"'"};
+const err0 = {instancePath,schemaPath:"#/anyOf/0/required",keyword:"required",params:{missingProperty: missing0},message:"must have required property '"+missing0+"'"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -38858,7 +38857,7 @@ else {
 const _errs3 = errors;
 for(const key0 in data){
 if(!(((key0 === "status") || (key0 === "source")) || (key0 === "bands"))){
-const err1 = {instancePath,schemaPath:"#/oneOf/0/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+const err1 = {instancePath,schemaPath:"#/anyOf/0/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err1];
 }
@@ -38873,7 +38872,7 @@ if(_errs3 === errors){
 if(data.status !== undefined){
 const _errs4 = errors;
 if("ready" !== data.status){
-const err2 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/0/properties/status/const",keyword:"const",params:{allowedValue: "ready"},message:"must be equal to constant"};
+const err2 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/0/properties/status/const",keyword:"const",params:{allowedValue: "ready"},message:"must be equal to constant"};
 if(vErrors === null){
 vErrors = [err2];
 }
@@ -38891,7 +38890,7 @@ if(valid1){
 if(data.source !== undefined){
 const _errs5 = errors;
 if("fixture" !== data.source){
-const err3 = {instancePath:instancePath+"/source",schemaPath:"#/oneOf/0/properties/source/const",keyword:"const",params:{allowedValue: "fixture"},message:"must be equal to constant"};
+const err3 = {instancePath:instancePath+"/source",schemaPath:"#/anyOf/0/properties/source/const",keyword:"const",params:{allowedValue: "fixture"},message:"must be equal to constant"};
 if(vErrors === null){
 vErrors = [err3];
 }
@@ -38923,7 +38922,7 @@ var valid1 = true;
 }
 }
 else {
-const err4 = {instancePath,schemaPath:"#/oneOf/0/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err4 = {instancePath,schemaPath:"#/anyOf/0/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err4];
 }
@@ -38934,9 +38933,8 @@ errors++;
 }
 }
 var _valid0 = _errs1 === errors;
+valid0 = valid0 || _valid0;
 if(_valid0){
-valid0 = true;
-passing0 = 0;
 var props0 = true;
 }
 const _errs7 = errors;
@@ -38944,7 +38942,7 @@ if(errors === _errs7){
 if(data && typeof data == "object" && !Array.isArray(data)){
 let missing1;
 if((data.status === undefined) && (missing1 = "status")){
-const err5 = {instancePath,schemaPath:"#/oneOf/1/required",keyword:"required",params:{missingProperty: missing1},message:"must have required property '"+missing1+"'"};
+const err5 = {instancePath,schemaPath:"#/anyOf/1/required",keyword:"required",params:{missingProperty: missing1},message:"must have required property '"+missing1+"'"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -38957,7 +38955,7 @@ else {
 const _errs9 = errors;
 for(const key1 in data){
 if(!(key1 === "status")){
-const err6 = {instancePath,schemaPath:"#/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+const err6 = {instancePath,schemaPath:"#/anyOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -38972,7 +38970,7 @@ if(_errs9 === errors){
 if(data.status !== undefined){
 let data3 = data.status;
 if(typeof data3 !== "string"){
-const err7 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/1/properties/status/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err7 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/1/properties/status/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -38982,7 +38980,7 @@ vErrors.push(err7);
 errors++;
 }
 if(!(((data3 === "pending") || (data3 === "unavailable")) || (data3 === "unsupported"))){
-const err8 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/1/properties/status/enum",keyword:"enum",params:{allowedValues: schema100.oneOf[1].properties.status.enum},message:"must be equal to one of the allowed values"};
+const err8 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/1/properties/status/enum",keyword:"enum",params:{allowedValues: schema100.anyOf[1].properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -39008,7 +39006,7 @@ errors++;
 }
 var valid3 = _errs13 === errors;
 if(valid3){
-const err10 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/1/properties/status/not",keyword:"not",params:{},message:"must NOT be valid"};
+const err10 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/1/properties/status/not",keyword:"not",params:{},message:"must NOT be valid"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -39034,7 +39032,7 @@ vErrors = null;
 }
 }
 else {
-const err11 = {instancePath,schemaPath:"#/oneOf/1/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err11 = {instancePath,schemaPath:"#/anyOf/1/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -39045,21 +39043,14 @@ errors++;
 }
 }
 var _valid0 = _errs7 === errors;
-if(_valid0 && valid0){
-valid0 = false;
-passing0 = [passing0, 1];
-}
-else {
+valid0 = valid0 || _valid0;
 if(_valid0){
-valid0 = true;
-passing0 = 1;
 if(props0 !== true){
 props0 = true;
 }
 }
-}
 if(!valid0){
-const err12 = {instancePath,schemaPath:"#/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+const err12 = {instancePath,schemaPath:"#/anyOf",keyword:"anyOf",params:{},message:"must match a schema in anyOf"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -52524,13 +52515,12 @@ evaluated0.items = undefined;
 }
 const _errs0 = errors;
 let valid0 = false;
-let passing0 = null;
 const _errs1 = errors;
 if(errors === _errs1){
 if(data && typeof data == "object" && !Array.isArray(data)){
 let missing0;
 if((((data.status === undefined) && (missing0 = "status")) || ((data.source === undefined) && (missing0 = "source"))) || ((data.bands === undefined) && (missing0 = "bands"))){
-const err0 = {instancePath,schemaPath:"#/oneOf/0/required",keyword:"required",params:{missingProperty: missing0},message:"must have required property '"+missing0+"'"};
+const err0 = {instancePath,schemaPath:"#/anyOf/0/required",keyword:"required",params:{missingProperty: missing0},message:"must have required property '"+missing0+"'"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -52543,7 +52533,7 @@ else {
 const _errs3 = errors;
 for(const key0 in data){
 if(!(((key0 === "status") || (key0 === "source")) || (key0 === "bands"))){
-const err1 = {instancePath,schemaPath:"#/oneOf/0/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+const err1 = {instancePath,schemaPath:"#/anyOf/0/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err1];
 }
@@ -52558,7 +52548,7 @@ if(_errs3 === errors){
 if(data.status !== undefined){
 const _errs4 = errors;
 if("ready" !== data.status){
-const err2 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/0/properties/status/const",keyword:"const",params:{allowedValue: "ready"},message:"must be equal to constant"};
+const err2 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/0/properties/status/const",keyword:"const",params:{allowedValue: "ready"},message:"must be equal to constant"};
 if(vErrors === null){
 vErrors = [err2];
 }
@@ -52576,7 +52566,7 @@ if(valid1){
 if(data.source !== undefined){
 const _errs5 = errors;
 if("fixture" !== data.source){
-const err3 = {instancePath:instancePath+"/source",schemaPath:"#/oneOf/0/properties/source/const",keyword:"const",params:{allowedValue: "fixture"},message:"must be equal to constant"};
+const err3 = {instancePath:instancePath+"/source",schemaPath:"#/anyOf/0/properties/source/const",keyword:"const",params:{allowedValue: "fixture"},message:"must be equal to constant"};
 if(vErrors === null){
 vErrors = [err3];
 }
@@ -52608,7 +52598,7 @@ var valid1 = true;
 }
 }
 else {
-const err4 = {instancePath,schemaPath:"#/oneOf/0/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err4 = {instancePath,schemaPath:"#/anyOf/0/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err4];
 }
@@ -52619,9 +52609,8 @@ errors++;
 }
 }
 var _valid0 = _errs1 === errors;
+valid0 = valid0 || _valid0;
 if(_valid0){
-valid0 = true;
-passing0 = 0;
 var props0 = true;
 }
 const _errs7 = errors;
@@ -52629,7 +52618,7 @@ if(errors === _errs7){
 if(data && typeof data == "object" && !Array.isArray(data)){
 let missing1;
 if((data.status === undefined) && (missing1 = "status")){
-const err5 = {instancePath,schemaPath:"#/oneOf/1/required",keyword:"required",params:{missingProperty: missing1},message:"must have required property '"+missing1+"'"};
+const err5 = {instancePath,schemaPath:"#/anyOf/1/required",keyword:"required",params:{missingProperty: missing1},message:"must have required property '"+missing1+"'"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -52642,7 +52631,7 @@ else {
 const _errs9 = errors;
 for(const key1 in data){
 if(!(key1 === "status")){
-const err6 = {instancePath,schemaPath:"#/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+const err6 = {instancePath,schemaPath:"#/anyOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -52657,7 +52646,7 @@ if(_errs9 === errors){
 if(data.status !== undefined){
 let data3 = data.status;
 if(typeof data3 !== "string"){
-const err7 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/1/properties/status/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err7 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/1/properties/status/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -52667,7 +52656,7 @@ vErrors.push(err7);
 errors++;
 }
 if(!(((data3 === "pending") || (data3 === "unavailable")) || (data3 === "unsupported"))){
-const err8 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/1/properties/status/enum",keyword:"enum",params:{allowedValues: schema100.oneOf[1].properties.status.enum},message:"must be equal to one of the allowed values"};
+const err8 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/1/properties/status/enum",keyword:"enum",params:{allowedValues: schema100.anyOf[1].properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -52693,7 +52682,7 @@ errors++;
 }
 var valid3 = _errs13 === errors;
 if(valid3){
-const err10 = {instancePath:instancePath+"/status",schemaPath:"#/oneOf/1/properties/status/not",keyword:"not",params:{},message:"must NOT be valid"};
+const err10 = {instancePath:instancePath+"/status",schemaPath:"#/anyOf/1/properties/status/not",keyword:"not",params:{},message:"must NOT be valid"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -52719,7 +52708,7 @@ vErrors = null;
 }
 }
 else {
-const err11 = {instancePath,schemaPath:"#/oneOf/1/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err11 = {instancePath,schemaPath:"#/anyOf/1/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -52730,21 +52719,14 @@ errors++;
 }
 }
 var _valid0 = _errs7 === errors;
-if(_valid0 && valid0){
-valid0 = false;
-passing0 = [passing0, 1];
-}
-else {
+valid0 = valid0 || _valid0;
 if(_valid0){
-valid0 = true;
-passing0 = 1;
 if(props0 !== true){
 props0 = true;
 }
 }
-}
 if(!valid0){
-const err12 = {instancePath,schemaPath:"#/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+const err12 = {instancePath,schemaPath:"#/anyOf",keyword:"anyOf",params:{},message:"must match a schema in anyOf"};
 if(vErrors === null){
 vErrors = [err12];
 }

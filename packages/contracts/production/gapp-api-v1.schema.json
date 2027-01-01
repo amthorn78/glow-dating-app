@@ -5571,7 +5571,7 @@
       "description": "A pair's band in each of the ten categories, keyed by name as CategoryPriorities is (AC3, D3; SV3-P, D2), so they have no order to get wrong: all ten or none, and a missing or unknown one is refused here. A band is one of four words, cool, open, warm or glow. Never a number, a score, a fit, a level or a reason."
     },
     "PairCompatibility": {
-      "oneOf": [
+      "anyOf": [
         {
           "type": "object",
           "additionalProperties": false,
