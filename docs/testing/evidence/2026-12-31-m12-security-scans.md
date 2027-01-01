@@ -225,3 +225,19 @@ The scanner, samples, settings, list and workflow can themselves change enforcem
 The lock checks omit the Python, Node and npm runtimes and the server and database images. OSV coverage depends on published records. Bundle membership needs separate evidence. The checks provide no evidence of a deployed service.
 
 [Daily advisories](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/.github/workflows/advisories.yml) has read-only contents, a ten-minute limit and a 05:37 UTC schedule on main with no manual trigger. After merge the manager should check the first run’s date, coverage and result, then check at startup and before each prompt. Treat a missing run or a result over two days old as a failure. Scheduling, notification delivery and the first hosted duration remain unverified.
+
+## Manager verification of M12
+
+App Manager 21, 31 December 2026 and 1 January 2027, in `Glow App - No Stream`. The code head is `51163450`.
+
+**What was checked:**
+
+- **The locks:** all ten compared entry by entry, `6d2281f` against `229d4b4`, with the brief's D8. They agree, and nothing else moved.
+- **The hand-over:** `claude/m12` merged at `89eedfcc`, with every path outside Markdown byte for byte the same. The patch has the SHA-256 that its file gives, and the three files have the blobs that the session named.
+- **Read whole:** the scanner, its tests, its settings and samples, the app's lint rules with their test, the workflow patch, and the list's 14 entries that are not about code.
+- **Run here:** the four commands on the code head, all passed; the 49 tests of `scripts/`, before the last Markdown commit; and the test of OD-127 on the committed file.
+- **Eight things planted in a throwaway clone:** the brief, "Sessions", has them. Seven failed as they should. An action of our own under `.github/actions/` passed.
+- **The runs:** 53055694327, 53055689553, 53057371321 and 53053326425, job by job. The two API tests that skip in a shallow checkout skip on `main` too (53027803048), so M12 did not bring that.
+- **The sums of the monthly estimate** and the count of 53 code entries with 63 places.
+
+**What was not:** the reasons of the list's 53 code entries against their places; the 27 planted cases; the 260 runs behind the browser's limits and December's counts of runs, which are the session's; whether the four packages that stay are in a bundle, which is the Dev Manager's (DM-153); and any of the local suites again. The exact-head review reads the entries, one by one.
