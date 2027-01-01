@@ -1,4 +1,4 @@
-# Current handoff — App Manager 20 (31 December 2026; AC2-C merges)
+# Current handoff — App Manager 21 (1 January 2027; M12 is approved, and its merge is under way)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -6,31 +6,32 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 20** (`session_01Q789u2mfwbywhfnRn1LoeN`; OD-120). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`.
-- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124; start note `651a3b3`) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CO.
+- **Manager: App Manager 21** (`session_01Q789tytPgLyEadvxjUtFt3`; OD-126). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 20 created it (OD-126) and is finished: send it no message.
+- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CS.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32).
-- **`main`** is at `e74d376` (PR80: AC2-B, the pages of sign-up); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
-- **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision; what waits for the integration is not made final), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
-- **The order** (PF01 1.27): stage 1: AC2, M12 (security scans in CI; OD-121), AC3, then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
-- **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2-A, AC2-B.
-- **Owner directions:** OD-01 to OD-124. **Review log:** DM-01 to DM-152. **Linear (OD-29).** Every prompt names its environment (OD-36) and glow-docs as attached (OD-74).
+- **`main`** is at `baa30bb` (PR81: AC2-C); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
+- **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
+- **The order** (PF01 1.27): stage 1: M12 (OD-121), AC3, then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
+- **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2.
+- **Owner directions:** OD-01 to OD-127. **Review log:** DM-01 to DM-156. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
 
-## Waiting checkpoint (31 December 2026)
+## Waiting checkpoint (1 January 2027)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 20 | CI and Codex | Pull request 81's last head | Read both again |
+| App Manager 21 | PR82's run and Codex, on its last head | Then it merges PR82 | A refusal of Codex's blocks nothing (OD-100) |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC2, onboarding to a visible profile:** [the brief](../planning/ac2-onboarding-to-a-visible-profile.md), revision 3, approved in DM-135. **AC2-A,** the client, is done ([its record](../testing/evidence/2026-12-27-ac2-a-client.md)). **AC2-B,** the pages of sign-up, is done ([its record](../testing/evidence/2026-12-27-ac2-b-way-in.md)). **Now: AC2-C,** the member's own page ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); **its corrections C1 to C7** (DM-144 to DM-151) are in this branch, code head `088b4c3`. **Now:** the merge, on CG11's terms and DM-152's ([the review log](dev-manager/README.md)). After it M12's brief, then AC3's, which takes DM-152's mend (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 9; DM-153 to DM-156; [the record](../testing/evidence/2026-12-31-m12-security-scans.md)). All of it is on this branch, the corrections C1 and C2 too, and checked by the manager. C2's delta review approves with nits, and the Dev Manager's read is done (CR8). **Now: step 7's checklist, the merge, and the close-out** (the receipt, the prune, the private page's list "After the merge"); then the first daily run on `main` (05:37 UTC). **If `test_answer_time.py` changes,** run it on the old versions again (D8). What is private: the page under M12's row in Notion (D7).
+2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
-2. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on their pages under SV5's row in Notion, and three under AC2's.
+3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5, AC2 and M12 rows in Notion.
 
 **Carried follow-ups:** [`carried-to-later-items.md`](../planning/carried-to-later-items.md), the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs
 
-- **Open PRs:** one, a draft, from this branch: AC2-C.
-- **Remote branches, fifteen:** `main` (`e74d376`); `claude/practical-maxwell-nw906f`; `claude/dev-manager` (`61a0abf`, merged); `claude/fervent-cannon-68k6t6` (`7096b40`, frozen) and `claude/magical-wozniak-yfmmx2` (`73f50f5`, frozen), all four beside `main` on `KEEP`; `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C), `claude/exciting-goldberg-7fkj7k` (`9f875eb`, C1), `claude/loving-edison-gdxkw9` (`fc0d7e6`, C2), `claude/fervent-bohr-ik08fk` (`7a3e334`, C3), `claude/dreamy-maxwell-mzrb9p` (`64b0986`, C4), `claude/focused-ritchie-tg4t12` (`5b17a69`, C5), `claude/youthful-einstein-l991w4` (`5dabe5f`, C6) and `claude/gallant-sagan-mvtkq4` (`b218571`, C7), all in this branch; and two that are not merged: `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Open PRs:** [82](https://github.com/amthorn78/glow-dating-app/pull/82), M12, from this branch, a draft. **Code head:** `f5e9c04`.
+- **Remote branches, nine:** `main` (`baa30bb`); the manager branch; `claude/m12` (`4e3aba4`) and `claude/festive-turing-17o0nh` (C1 and C2, `1ddd467`), both merged into it; `claude/dev-manager` (`d4cd8d6`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

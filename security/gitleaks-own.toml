@@ -1,0 +1,38 @@
+title = "Glow's own rules. They run without Gitleaks's own settings, which skip whole paths."
+
+[[rules]]
+id = "address-with-password"
+description = "A connection address with a password in it"
+regex = '''(?i)[a-z][a-z0-9+.-]*://[^\s/:@]*:([^\s/@]+)@[a-z0-9.\[\]:_-]+'''
+secretGroup = 1
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''(?i)@(?:localhost|127\.[0-9.]+|\[::1\]|(?:[\w-]+\.)*(?:example|test|invalid)|(?:[\w-]+\.)*example\.(?:com|net|org))(?::[0-9]+)?$''']
+# The word itself, or a placeholder in the password's place.
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:password|<[^<>]*>|\*+|\$\{\w+\}|\$(?-i:[A-Z][A-Z0-9_]*)|\{\{?\w+\}?\})$''']
+
+[[rules]]
+id = "named-run"
+description = "A secret's name, then one run of letters and digits, or a UUID"
+regex = '''(?i)(?:secret(?:[_ -]?(?:access[_ -]?)?key)?|token|password|passwd|passphrase|api[_ -]?key)\b[^\n]{0,20}?([0-9a-z]{32,}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})(?:[^0-9a-z]|$)'''
+secretGroup = 1
+entropy = 2.5
+# A commit's full SHA behind words is no secret, as in "Secret search passed at <SHA>".
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''(?i)^(?:secret(?:[_ -]?(?:access[_ -]?)?key)?|token|password|passwd|passphrase|api[_ -]?key)\b[^="']*\b(?:[a-z]{3,}|at|by|in|of|on)\b[^="']*\b[0-9a-f]{40}[^0-9a-z]?$''']
+
+[[rules]]
+id = "named-key"
+description = "A secret's name, then one long random run of letters, digits and the signs that keys have"
+regex = '''(?i)(?:secret(?:[_ -]?(?:access[_ -]?)?key)?|token|password|passwd|passphrase|api[_ -]?key)\b[^\n]{0,20}?([a-z0-9!@#$%^&*()_=+~-]{32,})'''
+secretGroup = 1
+entropy = 4.4
+
+[[rules]]
+id = "named-secret"
+description = "A secret's name, then any other long random value"
+regex = '''(?i)(?:secret(?:_key|_access_key)?|token|password|passwd|passphrase|api[_-]?key)\b["'\x60]?\*{0,2}[ \t]{0,5}[:=|][ \t]{0,5}\*{0,2}[ \t]{0,5}((?:["'][^\s"']{32,}["']|\x60[^\s\x60{]{32,}\x60|[^\s"'\x60()]{32,}|[a-z0-9!@#$%^&*()_=+~-]{32,}))'''
+secretGroup = 1
+entropy = 4.2

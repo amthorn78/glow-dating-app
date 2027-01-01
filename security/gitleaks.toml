@@ -1,0 +1,10 @@
+title = "Glow history"
+
+[extend]
+useDefault = true
+
+# Keep structured rules on documents. The default heuristic mistakes prose for assignments.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+paths = ['''(?i)\.md$''']

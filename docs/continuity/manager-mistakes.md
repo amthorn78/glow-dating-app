@@ -447,8 +447,199 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-24 | 31 Dec 2026 | accuracy | AC2-C's record, and the message to Nathan with it, said that the sweep over standing lines had found nothing on C7's head but a false alarm of its own. It was a fault: "Your consent is not given yet." still stood once the app had read that the consent is given. The alarm had come on the manager's trial form before, for the moment of the press alone. The manager set it aside there, and C7's prompt gave "none" for that sweep and did not name it. Breaks PF02-R54 | The delta review of C7 (M1), and the manager on reading that trail again |
 | AM20-25 | 31 Dec 2026 | follow-through | The review log says of C7's Part 4, which went in with no consultation, that the next consultation names it. DM-152 was that consultation, and did not. The promise stood in the review log alone, and not in the handoff's next actions. Breaks PF02-R62 | Dev Manager 11 (DM-152, CN4) |
 | AM20-26 | 31 Dec 2026 | follow-through | Pull request 81's text said that its governing Markdown holds PF02's places of AM20-01 to AM20-15, when nine more had come since. Each batch changed the checklist below and not the summary above it. Breaks PF02-R02 | Dev Manager 11 (DM-152, CN5) |
+| AM20-27 | 31 Dec 2026 | completeness | M12's brief and prompt gave a table of every package that moves, and said that no other may. The manager's own trial had shown one more change, proxy-from-env leaving the chat proof's lock with the new axios, and the table left it out. So the prompt's first part ran into its own stop. Breaks PF02-R25 | M12's session, which stopped as told |
+| AM20-28 | 31 Dec 2026 | process | M12's prompt named one environment, and had any name of the shared ones stop the session. The workflow has a prompt of this kind name both, with the terms for Nathan's Codex environment; AC2-C's prompt did. The session stopped at its first check until he pointed it to the clean shell. Breaks PF02-R20 | M12's session |
+| AM20-29 | 31 Dec 2026 | completeness | The part of M12's prompt that stands in Nathan's message alone asked for a test that fails on the old packages, and did not say what its request has to hold. The manager had passed on the Dev Manager's measurement and had not tried the test in the prompt's own words. The session's test, true to those words, passed on both. Breaks PF02-R25 | M12's session, which stopped as told |
+| AM20-30 | 31 Dec 2026 | completeness | M12's regression evidence for the advisory that reaches Glow's code was required in its "fails-on-old" form, which obliges a session to install the vulnerable versions and reproduce the fault against the app's routes. The session declined, after the point was relayed three times. The manager runs the committed test on the old versions instead (DM-154). Breaks PF02-R27 | M12's session |
+| AM20-31 | 31 Dec 2026 | accuracy | The handover said that Part 1 of M12 was not pushed, and listed seven remote branches, in the handoff, M12's brief and Notion. `claude/m12` had stood on the remote at `229d4b4` for about 13 minutes by the handover commit, and its Foundation run had passed. Breaks PF02-R05 | App Manager 21, at its start, by listing the remote |
+| AM20-32 | 31 Dec 2026 | completeness | M12's prompt said that its sweep had read every test that reads the workflow. It had not named the database proof's test of the gate, which holds the gate's list of jobs, and M12 adds two. That test reads the workflow through a helper of another module, and does not name the file. Breaks PF02-R25 | M12's session, which stopped as told |
+| AM20-33 | 31 Dec 2026 | process | M12's prompt let the session run in Nathan's Codex environment, and M12 changes the workflow. Nobody had asked whether that environment's sign-in may push a workflow file. DM-41 had named that risk on 8 November 2026. GitHub refused the push. Breaks PF02-R20 | M12's session |
+| AM21-01 | 31 Dec 2026 | accuracy | DM-154, and the message to Nathan with it, said that M12's session waited for the answer. It had gone on with Parts 2 to 5 by his word. The manager had taken its state from the handover, which it had just found wrong on the same session. Breaks PF02-R44 | M12's report, relayed by Nathan |
+| AM21-02 | 1 Jan 2027 | accuracy | PR82's description called the four packages that stay on the security list "the app's build tools". Two of them, css-what and domutils, come with `react-native-svg`, a package of the app itself, as M12's brief says (D8). Breaks PF02-R51 | M12's exact-head review (F8) |
+| AM21-03 | 1 Jan 2027 | accuracy | The manager put DM-153's words for the CI policy into the pull request without holding each against the code. Two say more than the code does: that every push is searched, and that the script alone runs every search. PF02-R17 gains a sentence | M12's exact-head review (F8) |
+| AM21-04 | 1 Jan 2027 | accuracy | M12's review prompt names three kinds of private finding at its end, and its seventh focus speaks of "your two private kinds". A third kind had been added, and the older count left. Breaks PF02-R51 | The manager, after the prompt had been given |
+| AM21-05 | 1 Jan 2027 | accuracy | M12's record and DM-155, at `bc8e1aa`, said that the manager's trial of the correction passes the scanner's four commands and its tests. The trial's last change had come after they ran, and with it one command and one test failed. DM-155 also named six of seven things, and gave 37 changes where there were 24. Breaks PF02-R57 | The manager, on reading both again before the message went to Nathan |
+| AM21-06 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that the scanner's four commands pass on the manager's trial, and recommended its form. It had been run on Python 3.14 alone. The scan job runs on the runner's 3.12, where the trial's `static` stops: Python's own parser cannot read 14 of the server's files there. Breaks PF02-R20 | DM-155's report (CQ1) |
+| AM21-07 | 1 Jan 2027 | accuracy | DM-155 proposed a rule for addresses, and wrote an example of one into its own text. By that rule the example rings, so every run from the correction's first one on would have been red. The manager had not run the proposed rules over the commit that holds the proposal. Breaks PF02-R16 | DM-155's report (CQ2) |
+| AM21-08 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that `permissions: write-all` for a whole workflow does not ring at zizmor's default setting. That is so for a workflow of one job, the only kind that the manager had tried. With two jobs it rings. Breaks PF02-R54 | DM-155's report (CQ3) |
+| AM21-09 | 1 Jan 2027 | accuracy | M12's brief (check 10) and C1's prompt said that each case of C1's rows 1 to 6 passes unseen at `51163450`. Three kinds of secret were seen there, two of them nearly always and one in half of the draws and more, and one of the files named did not exist there. The manager's own counts had shown it. Breaks PF02-R51 | C1's session, by its prompt's rule to see each case pass first |
+| AM21-10 | 1 Jan 2027 | accuracy | C1's prompt told the session to print the text of each marked line, since "nothing of it is hidden" in a public repository. The brief's D7 says rule, file and line, and its check 4 that no secret is printed. Built so, a run prints a password that stands in the server's code. Breaks PF02-R59 | C1's session, as its open question |
+| AM21-11 | 1 Jan 2027 | accuracy | In Notion, the "Next items" bullet of Implementation Control went on saying that M12's review was with Nathan through two syncs after it had come back. The manager's script showed that bullet at its first "is current", which belongs to an item long done. Breaks PF02-R11 | App Manager 21, reading the whole bullet at the next sync |
+| AM21-12 | 1 Jan 2027 | accuracy | The manager verified C1, and wrote in M12's record and to Nathan that it holds. Of "in code", where the brief says that each kind of secret rings, it had tried one way of writing, `NAME = "…"`. A typed constant, which is Glow's own style, passes unseen, and so do more. Breaks PF02-R54 | C1's exact-head review (C1R-1) |
+| AM21-13 | 1 Jan 2027 | accuracy | C1's prompt asked for 200 runs of the scanner's samples, "none may" miss, as the proof that chance cannot miss one, and the manager ran its own trial 300 times and wrote that none missed. Such a count does not show a miss rarer than about one in a hundred. One kind is missed in one run of 5,121: the prompt had it drawn as it comes, and Gitleaks's own rule for it has a line for randomness. Breaks PF02-R56 | DM-156's report (CR2) |
+| AM21-14 | 1 Jan 2027 | accuracy | The manager told Nathan, and wrote into the text of pull request 82, that with C2 a secret is seen however it is written, up to 20 characters behind its name. The Dev Manager's sentence speaks of the kinds of secret that Glow has. A value with `/` in it, such as base64, still passes in some ways of writing. Breaks PF02-R51 | C2's session, which tried base64 |
+
+## App Manager 21
+
+### AM21-14 — "A secret", where the source says which kinds (accuracy)
+
+- **What happened:** DM-156 says of its four rules that every *kind* which goes by its name rings however it is written. The manager had tried that with the eight kinds in 56 ways. In its message to Nathan, and in the pull request's text, "every kind" became "a secret". The third rule takes the signs that those kinds have, and its own line shows that `/` is not among them.
+- **Caught by:** C2's session, which drew 300 values in base64 during its run.
+- **Effect:** until the manager's next message Nathan had a sentence that promised more than the search does. No decision rested on it, and none of the eight kinds is made so.
+- **Correction:** told to Nathan in the next message; the pull request's text; a limit in the brief's D9 and in M12's record; carried, with the point at which such a key is tried first.
+- **Prevention:** PF02-R51 as it stands: a source's qualifiers in its own words.
+
+### AM21-13 — A count of runs that could not show the chance (accuracy)
+
+- **What happened:** the brief's D5 says that no sample may be missed by chance. C1's prompt said that only our own line for randomness decides on a sample, and had all others "drawn as they come", after DM-155's words "as they really are". The manager did not look whether a rule of Gitleaks's own has such a line. The one for Amazon's keys has it. The prompt then asked for 200 runs as the proof. In its trial of C2 the manager ran the samples 300 times, and wrote into M12's record that none missed.
+- **Caught by:** Dev Manager 11, which computed the chance, and took its own part in it (CR9). The manager's sum gives the same.
+- **Effect:** none yet. At C1's head one run of the search in about 5,000 turns red for nothing.
+- **Correction:** C2 draws that sample without repeats, as before C1, and a test holds it.
+- **Prevention:** PF02-R56 as it stands: whoever judges by a count of runs says what size of effect that count can see. Where chance alone decides, the chance is computed.
+
+### AM21-12 — "In code", tried in one way of writing (accuracy)
+
+- **What happened:** the brief's check 4 says that each kind of D9 rings "in code and in a document". The manager planted the document's three forms, and of code `NAME = "…"` alone, as the samples and DM-155's trials do. It then wrote "C1 holds". `NAME: str = "…"`, `NAME: Final = "…"`, `os.environ["NAME"] = "…"`, bytes, a value in brackets, and TypeScript's typed constant pass unseen for eight kinds of fifteen.
+- **Caught by:** C1's exact-head review, with values drawn for each way of writing.
+- **Effect:** none yet: `main` has no such search at all, and rules that see these ways find no such value in the whole history. One correction more, with one consultation and one small review.
+- **Correction:** C2, by the Dev Manager's lines (DM-156). The manager's own table now has 56 ways.
+- **Prevention:** PF02-R54 as it stands: a verification that meets "each" or "every" tries at least two forms that the session did not list. Here the forms to try stand in Glow's own code.
+
+### AM21-11 — A line of Notion that the check looked at in the wrong place (accuracy)
+
+- **What happened:** the syncs for `14feaaf3` and `b21ebe5d` left "its review with Nathan" in the "Next items" bullet, when the review was in and its correction under way. The manager reads each standing line by a script of its own, and that printed this bullet at the first "is current", AC2's. PF02-R11's comparison would not have caught it either: of this bullet it asked for the next item's name, and not for its state.
+- **Caught by:** App Manager 21, reading the bullet to its end at the sync for `4326cbfb`.
+- **Effect:** one line of the page contradicted the others on M12's state, from 02:11 to 03:58 UTC. Nobody is known to have read it.
+- **Correction:** the line, at that sync. The script now shows the bullet's last "is current".
+- **Prevention:** PF02-R11's comparison asks for the state of the item under way in that bullet.
+
+### AM21-10 — A prompt that asked for more than the brief allows (accuracy)
+
+- **What happened:** DM-155 asks that a run which ends an entry also says the lines that it holds. C1's prompt made of it "each statement or text that the digest holds, with its row", and gave a reason of its own: "It is code of ours in a public repository, so nothing of it is hidden." It did not quote D7, whose sentence speaks of this very output: a finding in the code is printed "with its rule, file and line". Ruff's rules for passwords mark the value itself.
+- **Caught by:** C1's session, which built what the prompt asked and then put the question.
+- **Effect:** none yet: today each such text is a label or a public placeholder. At C1's head a made-up password in the server's code stands in the log (four of four, tried by the manager). One round more with that session.
+- **Correction:** an addition to C1: a run names rows, and prints no text (the brief, revision 6, D3, D7 and check 4).
+- **Prevention:** PF02-R59 as it stands: a prompt that has a rule of the brief built quotes the rule's own sentence. Here two decisions spoke of the same output, and the prompt quoted one.
+
+### AM21-09 — "Each passes unseen", against the manager's own counts (accuracy)
+
+- **What happened:** the brief's check 10 said that each case of C1's rows 1 to 6 passes unseen at the reviewed head, and C1's prompt listed the cases under that sentence. In a document 32 letters were seen in half of the draws and more, Stream's 64 characters and a URL-safe token of 40 nearly always. `security/gitleaks-own.toml` did not exist there. The record's own line on F1 gives such a count, and so does DM-155's table.
+- **Caught by:** C1's session. Its prompt told it to see each case pass before mending it, so it found at once which did not.
+- **Effect:** none on the code: each case rings at C1's head.
+- **Correction:** check 10 points to the record, whose table says how each case was.
+- **Prevention:** PF02-R51 as it stands: "each" and "every" only after each was traced; here a look at the counts already made.
+
+### AM21-08 — One case tried, and every case claimed (accuracy)
+
+- **What happened:** the manager gave zizmor one made-up workflow with `write-all` at its top, of one job, and wrote that the setting is not reported "for a whole workflow".
+- **Caught by:** Dev Manager 11, which tried the three workflows that Glow has.
+- **Effect:** the gap looked wider than it is, in the record and in the question to the Dev Manager. Its answer is the same.
+- **Correction:** the record's line, in the Dev Manager's words.
+- **Prevention:** PF02-R54 as it stands: a claim of "any" or "every" is tried in at least two forms, here one job and two.
+
+### AM21-07 — A proposal that its own rule refuses (accuracy)
+
+- **What happened:** DM-155's second question proposed that the search also takes an address without a user's name, and gave an example of such an address, with the word "password" in the password's place. The trial had been run before that text existed.
+- **Caught by:** Dev Manager 11, which ran the proposed rules over the whole history.
+- **Effect:** none in a run. Built as proposed, the correction would have been red from its first run on, until an entry stood for the manager's own sentence.
+- **Correction:** the Dev Manager's rule leaves out the word `password` itself.
+- **Prevention:** PF02-R16 as it stands: the words for what a check refuses are tried on forms just inside them. Here that includes the text that proposes them. Until M12 merges, the manager also runs the new rules over each commit before it pushes.
+
+### AM21-06 — Tried on another Python than the job's (accuracy)
+
+- **What happened:** the manager built the correction on a clone to ask with numbers, and ran it on Python 3.14, the server's. It recommended the form, and wrote into the record that the four commands pass. The job **Security scans** uses the runner's own `python3`, which is 3.12 (M04's record), and the brief says that the script has to run on 3.13 too. On 3.12 the trial's `static` stops with a `SyntaxError` at a line that only 3.14 can read.
+- **Caught by:** Dev Manager 11, from M04's record and by its own run.
+- **Effect:** none in a run. Built as recommended, the job would have failed on its first run.
+- **Correction:** the Dev Manager's form cuts the files with the tokenizer. The manager's second trial passes on 3.12, 3.13 and 3.14, and the record says what each ran on.
+- **Prevention:** PF02-R20 as it stands: a claim is tested with the tool that will be used, here the Python of the job. C1's prompt names all three.
+
+### AM21-05 — A result of a state before the last change (accuracy)
+
+- **What happened:** the manager tried M12's corrections together on a clone, ran the scanner's commands and tests, and then made one change more, the copy of Gitleaks's settings file. It wrote into M12's record and DM-155 that "the four commands, the scanner's 17 tests and the app's lint pass". On the changed trial `static` failed, since the change had ended an entry of the list, and one test failed for want of a file. Two figures in DM-155 were wrong besides: one of the seven names that Ruff marks was left out, and "37 later changes" counted a change once for each entry that it met.
+- **Caught by:** the manager, holding both texts against the outputs once more before giving Nathan the message.
+- **Effect:** two public files were wrong for some minutes, at `bc8e1aa`. Nobody had been sent to them.
+- **Correction:** the trial was finished and everything run on its final state, each gap planted again; then both texts.
+- **Prevention:** PF02-R57 as it stands, and its check: a result is that of the state it names. After the last change to a trial, each command that the text will name runs again.
+
+### AM21-04 — A count left as it was when the list grew (accuracy)
+
+- **What happened:** the review prompt's last part lists three kinds of finding that go to the manager alone. Its seventh focus, written before the third was added, says "the first of your two private kinds".
+- **Caught by:** the manager, reading the prompt again after Nathan had it.
+- **Effect:** none seen. The review gave each kind its own place.
+- **Correction:** none in the prompt, which is used up and is pruned with M12.
+- **Prevention:** PF02-R51 as it stands, with the manager workflow's "Claims: a checklist": after an edit each count in the text is held against what it counts.
+
+### AM21-03 — The Dev Manager's words, not held against the code (accuracy)
+
+- **What happened:** DM-153 gave the words of the CI policy's "Security scans" before any code existed (CO10). The manager put them in with M12's pull request, and held its own additions against the code, but not those. They say that the secret search runs "on every push", when a push starts a run on the push filter's branches alone; and that `scripts/security_scan.py` runs every search "and it alone decides", when the app's rules run in ESLint.
+- **Caught by:** M12's exact-head review (F8).
+- **Effect:** a governing file on an open pull request said too much. Nothing was merged on it.
+- **Correction:** DM-155 proposes the words.
+- **Prevention:** PF02-R17 gains a sentence: words that a report gives for a governing file are held against the code, the workflow and the settings that they speak of before they go in, whoever wrote them.
+
+### AM21-02 — Two packages called build tools (accuracy)
+
+- **What happened:** the description of pull request 82 said that every package with an advisory is raised "but for four of the app's build tools". The brief's D8, which the manager had read, says that `react-native-svg` asks for two of them. That is a package of the app.
+- **Caught by:** M12's exact-head review (F8).
+- **Effect:** none on a decision. None of the four is in a bundle, and the list gives each its true reason.
+- **Correction:** the description says "four of the app's packages, none of which is in a bundle".
+- **Prevention:** PF02-R51 as it stands: a source's qualifiers in its own words.
+
+### AM21-01 — A session's state, taken from the record (accuracy)
+
+- **What happened:** the handover said that M12's session waited for the manager. App Manager 21 wrote that into the handoff's checkpoint, DM-154's message and the message to Nathan. The session had gone on, by Nathan's own word to it, and had built Parts 2 to 5.
+- **Caught by:** M12's report, which Nathan relayed with DM-154's answer.
+- **Effect:** Nathan read that the session waited, when it worked. The Dev Manager's answer held either way.
+- **Correction:** the handoff and the brief say what the session's report says, as the session's.
+- **Prevention:** PF02-R44 as it stands: a session's state comes from Nathan's words or its pushed branch. Where the manager has neither, it says so.
 
 ## App Manager 20
+
+### AM20-33 — An environment that may not push what the prompt asks for (process)
+
+- **What happened:** correcting AM20-28, the manager named both environments for M12, by the workflow's rule on credentials and connections. M12 changes `.github/workflows/`. GitHub lets a sign-in write those files only where it has been given that right, and the one in Nathan's Codex environment has not.
+- **Caught by:** M12's session, whose push GitHub refused twice.
+- **Effect:** Parts 2 to 5 stand in one checkout alone, and the session's report asked Nathan for a step on GitHub, which no manager may put to him (OD-58).
+- **Correction:** the session pushes what does not touch the workflow, and hands over the rest as a patch that the manager applies unchanged (M12's brief, "Sessions").
+- **Prevention:** PF02-R20 as it stands: a claim that an environment can do the prompt's work is tried with what the session will use, its push included. A prompt that changes the workflow names a cloud environment, from which every such change since 25 September 2026 was pushed, or says how the files are handed over.
+
+### AM20-32 — The gate's own test, not named (completeness)
+
+- **What happened:** the prompt's sweep covered "every test that reads the workflow". `test_the_gate_requires_each_suites_job`, in `proofs/postgres-ordering/tests/test_discovery_offline.py`, compares the gate's list of jobs with its own. D6 adds two jobs to that list.
+- **Caught by:** M12's session, in its offline run. It changed nothing there, since the prompt's exception does not cover it.
+- **Effect:** one stop, with four commits built.
+- **Correction:** the brief's owned paths name that method, and the relay says what it has to hold.
+- **Prevention:** PF02-R25, step 2, as it stands: the search takes each name that the item adds to or changes, here the gate's jobs, and not the file's name alone. Six test files read the workflow by a helper (`workflow_job`), which one search shows.
+
+### AM20-31 — "Not pushed", said of a branch that was (accuracy)
+
+- **What happened:** App Manager 20's handover commit (`ceb658e`, 22:10:24 UTC) said that Part 1 of M12 stood in the session's own workspace, "not pushed", and the handoff and Notion listed seven remote branches. The push of `claude/m12` at `229d4b4` had started its Foundation run at 21:57:35 UTC, and the run had passed by 22:08:40.
+- **Caught by:** App Manager 21, at its start, by `git ls-remote origin` and the list of runs.
+- **Effect:** the successor was told that a passed run did not exist, and that the work stood in one container alone. No prompt or decision rested on it.
+- **Correction:** the handoff, the brief and Notion name the branch, its commit and its run. The manager compared the ten locks with the brief's table.
+- **Prevention:** PF02-R05 as it stands: the remote's branches are listed in the command that writes the list, and "not pushed" is said of a session's work only after that listing.
+
+### AM20-30 — Evidence required as a reproduction of the fault (completeness)
+
+- **What happened:** PF01 P09 asks that an advisory which reaches Glow's own code gets a test that fails on the old version. The manager required that test in its "fails-on-old" form, which means installing the old packages and reproducing the fault against the app's own routes. Three relays pressed the session toward it; the first gave too little of the request (AM20-29), and the full one still asked for the reproduction. The session declined, and said so.
+- **Caught by:** M12's session, which stopped before building any such test, with Part 1's package bump committed in its own workspace.
+- **Effect:** a further stop on Part 1, with the test not written. (This line said that nothing was pushed, which was wrong: AM20-31.)
+- **Correction:** the session commits the test with the whole request and its limit, and runs it on the raised versions. The manager runs the committed file on the old ones, on a copy, before the review (DM-154; M12's brief, D8). What the manager measured stays on a private page under M12's row until the merge.
+- **Prevention:** PF02-R27, which gains a sentence (DM-154): the manager runs such a test on the old version, and the prompt asks its session for the new one alone. That says who runs it, and is no rule against trying an attack. PF01's P09 asks sessions for that, on a throwaway server, and has each report say what its model refused.
+
+### AM20-29 — A test asked for, and never tried in the prompt's words (completeness)
+
+- **What happened:** one point of M12 is private until it is merged, so the prompt gives it in Nathan's message alone. It asked for a test, with the limit that the new packages keep and the old ones break. It described the request in half a sentence. A request that fits that sentence, and is much too small, stays within the limit on both.
+- **Caught by:** M12's session. It tried the test on both sets of packages before it wrote it into the repository, as it was told.
+- **Effect:** a second stop and a second relay. Nothing was pushed.
+- **Correction:** the manager tried it on both sets, on each route that the point is about, and gives the session the whole request, with what it measured.
+- **Prevention:** PF02-R25, step 4, as it stands: the trial makes each change as the prompt's own sentence says it. That holds for a test that the prompt asks for, on the code where it has to fail, and for a point that the manager passes on from a report.
+
+### AM20-28 — A prompt for one environment, where two are meant (process)
+
+- **What happened:** the manager had tried the tools' downloads in `Glow App - No Stream`, and so wrote that environment alone into M12's brief and prompt. The workflow's step 4 has a prompt that authorizes no credential, no live action and no shared database name both environments, with the terms that let a session go on in Nathan's Codex environment (DM-114, DM-120). AC2-C's prompt had them.
+- **Caught by:** M12's session, whose first check stopped it.
+- **Effect:** one stop, which Nathan had to answer himself.
+- **Correction:** the prompt's revision 2 names both, with the terms, and has the session try each host that it needs.
+- **Prevention:** PF02-R20 as it stands: a claim on the environment is held against where the session will run. A new prompt's section 1 is taken from the last prompt that ran, and each word that differs has its reason in the header.
+
+### AM20-27 — A change that the trial had shown, and the table left out (completeness)
+
+- **What happened:** the manager raised the packages on a copy, and saw proxy-from-env leave the chat proof's lock, since axios 1.23.0 no longer asks for it. The table in the brief's D8 was written from the versions that move. The prompt then said "no package moves that is not in that table", and stopped the session on any.
+- **Caught by:** M12's session, which stopped before any commit, and compared all ten locks.
+- **Effect:** one stop and one relay. Nothing was pushed.
+- **Correction:** D8 names the package that leaves, and what was compared; the prompt says "enters, leaves or moves". The other stops of the prompt were held against the repository as it is, and two are worded anew.
+- **Prevention:** PF02-R25, step 5, as it stands: each stop clause is held against each item. For a table of what changes that means the trial's whole difference, entry by entry, by script, and not the list of versions.
 
 ### AM20-26 — The summary of a pull request, left behind by its checklist (follow-through)
 

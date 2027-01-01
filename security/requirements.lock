@@ -1,0 +1,3 @@
+# Offline workflow checker, Linux x86-64 wheel from PyPI.
+zizmor==1.34.0 \
+    --hash=sha256:e571bfa5d8d97da8c5979bd03a8748a3abb9a3aab029bb9e7411572e49537e10

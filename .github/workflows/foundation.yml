@@ -48,6 +48,55 @@ jobs:
             echo 'Full checks: trusted comparison policy unavailable.'
           fi
 
+  secret-search:
+    name: Secret search
+    needs: scope
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          show-progress: false
+      # Keep the public output count-only even if the scanner or interpreter fails.
+      - name: Check the history
+        run: |
+          status=0
+          result=$(python3 -I scripts/security_scan.py secrets 2>/dev/null) || status=$?
+          if [[ "$result" =~ ^Secret[[:blank:]]findings:[[:blank:]][0-9]+$ ]]; then
+            printf '%s\n' "$result"
+            exit "$status"
+          fi
+          echo 'Secret findings: unavailable'
+          exit 1
+
+  security:
+    name: Security scans
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check server, scripts and workflows
+        run: python3 -I scripts/security_scan.py static
+      - name: Compare locks with the merge base
+        env:
+          COMPARE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A push to a branch is compared with main: the push before it may have failed for
+          # that very package.
+          if [[ "$COMPARE_BASE" == 0000000000000000000000000000000000000000
+            || ( "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" != refs/heads/main ) ]]; then
+            COMPARE_BASE=$(git rev-parse refs/remotes/origin/main)
+          fi
+          python3 -I scripts/security_scan.py advisories --base "$COMPARE_BASE"
+
   api:
     needs: scope
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
@@ -74,12 +123,13 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.14.11'
-      - name: Test candidate scope and branch cleanup policies after trusted classification
+      - run: python -m pip install --require-hashes -r requirements-dev.lock
+      - name: Test scope, branch cleanup and security scans after trusted classification
         working-directory: ${{ github.workspace }}
         run: |
           python -I -m unittest discover -s scripts -p 'test_change_scope.py' -v
           python -I -m unittest discover -s scripts -p 'test_branch_cleanup.py' -v
-      - run: python -m pip install --require-hashes -r requirements-dev.lock
+          python -I -m unittest discover -s scripts -p 'test_security_scan.py' -v
       - run: python -m pip check
       - run: python manage.py check && python manage.py test tests --verbosity 2
         env:
@@ -92,7 +142,7 @@ jobs:
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.full != 'false') }}
     name: Mobile checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     env:
       EXPO_OFFLINE: '1'
     defaults:
@@ -115,11 +165,9 @@ jobs:
         working-directory: packages/contracts
       - run: npm run check && npm run check:expo
       - run: npm run export:development
-      # DM-59 item 7: one retry of the Chromium install, on DM-41's pattern. Each attempt has its
-      # own timeout, so both attempts, the pause and the rendered checks fit in the job's 30
-      # minutes: from 23 to 25 December 2026 the steps before the install took up to 2.4 minutes, a
-      # passing install up to 7 and, since AC1-A's cases, the rendered checks up to 6.3, so 2.4 + 10
-      # + 1 + 6 + 6.3 is 25.7, with 4.3 to spare (AC1-B; it was 25 minutes before).
+      # DM-97. One first attempt timed out. Allow 12 minutes for it and 6 for the retry.
+      # The other steps took up to 232 s and the rendered checks up to 413 s in the M12 sample.
+      # Including the 60 s pause this reserves 1,785 s and leaves 315 s in the 35-minute job.
       # The retry has no continue-on-error, so a second failure fails the job.
       # DM-115 (BB3): the retry installs the browser alone, without --with-deps, so it needs neither
       # the package mirror nor the package lock. A time limit stops the first attempt's shell only:
@@ -131,7 +179,7 @@ jobs:
       - name: Install Chromium for rendered fixture checks
         id: chromium
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 12
         run: npx playwright install --with-deps chromium
       - name: Wait 60 s before the one retry of the Chromium install (DM-59 item 7)
         if: steps.chromium.outcome == 'failure'
@@ -2347,8 +2395,8 @@ jobs:
       # its output are clean: composed_scan, and the journey's own for each token, password, code and
       # address that the run used, and for its made-up members' birth dates, times and places, own words,
       # names, texts, area names and photo references, from the ledger that it wrote into the job's
-      # protected directory. It does not look for what a member picks from a list, such as a gender or an
-      # orientation: those are words of the catalog. Otherwise only counts are said.
+      # protected directory. Since AC2-C C1 the scan also covers some choices from lists.
+      # Otherwise only counts are said.
       # After a run of the journey that failed, each place in the suite's own files that its output
       # names is shown too, whatever the scans say. Nothing is uploaded.
       - name: "AC1: apply the reviewed migrations from zero, then start the composed server on one address"
@@ -2516,7 +2564,7 @@ jobs:
   gate:
     name: Foundation gate
     if: always()
-    needs: [scope, api, mobile, smoke, artifact, proof, database-ordering, database-identity, database-profile, database-discovery, database-chat, database-composed, app-journey]
+    needs: [scope, secret-search, security, api, mobile, smoke, artifact, proof, database-ordering, database-identity, database-profile, database-discovery, database-chat, database-composed, app-journey]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -2528,11 +2576,12 @@ jobs:
           import json, os
           results = json.loads(os.environ["RESULTS"])
           assert results["scope"]["result"] == "success", "Change classification failed"
+          assert results["secret-search"]["result"] == "success", "Secret search failed"
           full = results["scope"]["outputs"].get("full")
           assert full in {"true", "false"}, "Missing classification output"
           expected = "success" if full == "true" else "skipped"
           jobs = (
-              "api", "mobile", "smoke", "artifact", "proof",
+              "security", "api", "mobile", "smoke", "artifact", "proof",
               "database-ordering", "database-identity", "database-profile", "database-discovery",
               "database-chat", "database-composed", "app-journey",
           )

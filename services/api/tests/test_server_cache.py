@@ -61,7 +61,7 @@ with mock.patch.object(ratelimit, "cache", recorder):
     get_adapter().pre_authenticate(request, email="Someone@example.invalid", password="x")
 print(json.dumps(sorted(recorder.keys)))
 """
-# Django 5.2.17's command and backend, as the locks install them. A change of either is read
+# Django 5.2.20's command and backend, as the locks install them. A change of either is read
 # again before these digests move: the migration is written to be what the command makes.
 CREATECACHETABLE_SHA256 = "6dd29fc5fb5f7e3a0a4204897c2049460542c3386a9d49fcf0cbc030f3538adb"
 DATABASE_CACHE_SHA256 = "8ebce0cd54b4c2ca3c5d5f415eabb364f4671ccd1dfa520e9ecfdebea3d8cff2"

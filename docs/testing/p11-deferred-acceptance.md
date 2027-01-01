@@ -306,6 +306,7 @@ From SV5 A2 (its [brief](../planning/sv5-composed-server-worker.md); its [record
 - **`GLOW_IDENTITY_CHAT_PROVIDER`** keeps the identity fragment's `fixture` where the server's table gives no entry for the environment; stage 2's table gives one.
 - **Readiness** is open to anyone and builds the migration graph at each request (about 35 ms in the review's run, against 0.4 ms for liveness).
 - **The secret source** (ER-6b to d): the directory's name may not end in `/` and lead through a link; its parents are not checked; a file is read with one `os.read`.
+- **How Glow's own secrets are made** (M12's C2; its delta review, 1 January 2027): as hexadecimal or URL-safe values, the database role's password among them, and not as base64, of which the search for secrets sees only a part in some ways of writing ([M12's brief](../planning/m12-security-scans.md), D9).
 
 ## SV5 B carryforward
 

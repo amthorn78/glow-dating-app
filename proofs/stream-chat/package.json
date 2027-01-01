@@ -12,6 +12,6 @@
   "dependencies": {
     "https-proxy-agent": "5.0.1",
     "stream-chat": "9.53.0",
-    "ws": "8.21.3"
+    "ws": "8.23.4"
   }
 }

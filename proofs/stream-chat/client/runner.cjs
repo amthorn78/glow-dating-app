@@ -136,7 +136,7 @@ const UNRESOLVED_HOST = 'unresolved.invalid';
 const FORWARDING_HEADERS = ['x-forwarded-host', 'forwarded', 'x-original-host', 'x-host'];
 // Headers that ask a server or its edge to take the request as another method or path
 // (P06.1-C5; the manager's addition to the C4 review's finding 1). Neither stream-chat
-// 9.53.0 nor axios 1.20.0 sends any of them.
+// 9.53.0 nor axios 1.23.0 sends any of them.
 const REWRITING_HEADERS = [
   'x-http-method-override',
   'x-http-method',
@@ -148,7 +148,7 @@ const REWRITING_HEADERS = [
 // (P06.2 B1; the C5 review's advice to reconsider an allowlist before the harness is used
 // live again): what stream-chat 9.53.0 sets (`_enrichAxiosOptions`: Authorization,
 // stream-auth-type, X-Stream-Client, x-client-request-id; `sendFile`: the form's
-// Content-Type) and what axios 1.20.0 merges in before its interceptors (its defaults'
+// Content-Type) and what axios 1.23.0 merges in before its interceptors (its defaults'
 // Accept and Content-Type). Anything else, which only a request-options argument could
 // add, is refused before the request is counted or sent, so the routing headers the
 // named deny-lists do not cover (X-Forwarded-Prefix, X-Forwarded-Proto, X-Original-Method

@@ -69,6 +69,7 @@ The Dev Manager does not replace the exact-head code and security reviews that N
 
 - **Governing Markdown:** `AGENTS.md` or `CLAUDE.md` at any level, `docs/pf-canon/`, the manager workflow, this charter and the CI and review policy. The primary manager batches these per PR. The PR merges only after the review log records a disposition for them.
 - **Prompts that authorize credential use or live provider actions:** read before Nathan runs them.
+- **Entries of the security list** (M12; the CI policy, "Security scans"): each secret, each high or critical advisory in what is served or shipped, and each rule that is turned off whole. They are read in the pre-merge read of the change that adds them.
 - **A read covers one commit** (DM-03 G2). The review log names the commit each read covered. A governing change after that commit needs another read before the PR merges, but for two: a change that only applies a Dev Manager finding's own text or instruction; and a mistake's place in GAPP-PF02 that repeats a rule and changes none (PF02-R69). The primary manager lists those changes in the disposition and on the pre-merge read's list, and the next consultation or the pre-merge read confirms them. A change that applies the Dev Manager's own words takes no row of its own among the deferred conditions (M09, section 8.1).
 
 **Also:** a periodic process and build review whenever Nathan asks for one, based on a fresh [State of the App](../continuity/state-of-the-app.md).

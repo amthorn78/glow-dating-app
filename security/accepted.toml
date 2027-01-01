@@ -1,0 +1,727 @@
+# M12. Review dates are inclusive (UTC). Use one ID per advisory, in any of its names.
+# An entry for an import holds its uses only where Ruff marks a name alone, as at `import httpx` or
+# `from pathlib import Path`. With `as`, `from httpx import get` or `*` it holds the import and no use,
+# so write the import plainly first. An entry for a decorator does not hold the function below it.
+
+[[accepted]]
+kind = "rule"
+tool = "ruff"
+rule = "S101"
+reason = "The 43 API assertions document types, internal invariants and settings. Authorization uses explicit checks. The ten smoke assertions check test outcomes. CI runs without optimization and the composed entrypoint excludes PYTHONOPTIMIZE."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "scripts/branch_cleanup.py"
+digest = "4c30fa01f1e9e08363173a6e203c2c5fb45d53d487a75927804eed2cd02ce3ca"
+count = 4
+reason = "Cleanup uses urllib only for paginated reads of open PRs at the fixed GitHub API. Its opener refuses redirects, and authorization stays on the initial request."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S603"
+file = "scripts/branch_cleanup.py"
+digest = "d0f10113da1a664dc472f366a61e62681891beabd649e7fbf4967c0564af0dd6"
+count = 1
+reason = "Cleanup passes the Git subcommand and each ref as separate arguments. Only its remote operations receive the workflow token variable."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S310"
+file = "scripts/branch_cleanup.py"
+digest = "4bae3c05e25a9855e0f6ebaa5b9f9ee781ac0a2c348fd317d15c226f91fbf291"
+count = 1
+reason = "The request starts with a constant HTTPS API origin, validates the repository name and generates page numbers locally."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "PTH123"
+file = "scripts/branch_cleanup.py"
+digest = "f048db83517786ac469e9b19bc55b540ff964bac70033e0b95e64e241df5e5e3"
+count = 2
+reason = "The offline cleanup mode reads the caller's PR JSON, and the reporter appends a summary to the runner's step summary file. Neither path comes from a ref."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S603"
+file = "scripts/change_scope.py"
+digest = "c7b705f6583431d7aa0003a1607b594b981ee79ce90ec51ef6adb47b9b8cd55d"
+count = 1
+reason = "The scope classifier passes validated commit IDs to Git in an argument vector with fixed comparison options."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S607"
+file = "scripts/change_scope.py"
+digest = "35c8ace02420665c5093f0926bcdc8c8ebf3aded08b78974d320dc69d59dc340"
+count = 1
+reason = "The trusted classifier runs the runner's Git from PATH before executing anything in the candidate checkout."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "PTH123"
+file = "scripts/change_scope.py"
+digest = "e28bde816b1fd4a3a019a949832b97953c090b9530834b62fb85b49f1607e977"
+count = 1
+reason = "The classifier appends its Boolean decision to the runner-provided output file."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S603"
+file = "scripts/container_smoke.py"
+digest = "404cc9b44ba4ab0d90463395e13c18286f22fd0def287f505bcf85770d1378b8"
+count = 2
+reason = "Both calls start Docker with an argument vector that the smoke script builds, and no shell. One runs every command on the test image and its container, the other the starts that the image has to refuse. The only input is the script's own probe."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S607"
+file = "scripts/container_smoke.py"
+digest = "1a36ca9f63ced5687401aeced98575a214a89c9516b424ba58e8872a0c0a03b6"
+count = 1
+reason = "Image inspection uses the runner's Docker installation on PATH."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S108"
+file = "scripts/container_smoke.py"
+digest = "f1cea2e2e618c78ff65e4d2286a4a45b2ce286d870a9d0d77984fb11c97e56ba"
+count = 1
+reason = "This is the mount specification of a size-limited private tmpfs in the isolated test container."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S607"
+file = "scripts/container_smoke.py"
+digest = "86d5c530eb801cebde460a1d59169ab507a31774fb67bc224d5896638046521a"
+count = 1
+reason = "The refusal test starts the runner's Docker client to check a local image with fixed sandbox options."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "scripts/security_scan.py"
+digest = "933e621466237ca1f9a9bdff2a23a39ef0f82fc8753c622aa45e13cb3055cc1e"
+count = 1
+reason = "Each path is a constant of the scanner, a name from Git's list of tracked files, or a file of its own in the tool cache or its temporary folder. Some lines take the name alone. The one move puts a verified download under its digest. It serves no requests."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "scripts/security_scan.py"
+digest = "75c03a0cdf01055ba3c6e317a964cd675514d222e0448e4dd3c2670cd9646c09"
+count = 2
+reason = "Only fixed release and PyPI URLs enter the scanner's downloader. The archive is verified before extraction."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S603"
+file = "scripts/security_scan.py"
+digest = "8547358f47c1ec83175b2e8befa1aa424ad5ac625e54308a55e529ff73b218c3"
+count = 1
+reason = "The scanner passes Git operations and verified tool paths directly as arguments. It never interprets a shell command."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S310"
+file = "scripts/security_scan.py"
+digest = "4db35645c08dcf56acce1d664b11a18cacceb48081efc018c9e9c3aafcda4909"
+count = 1
+reason = "The downloader accepts only the four hardcoded HTTPS release URLs and checks each downloaded file against its pinned digest."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S108"
+file = "services/api/glow_api/runtime.py"
+digest = "7900b5d52d4e3bf7918e652c0e4aa1d483fa424714ba5dc59943602f240eaa56"
+count = 1
+reason = "The prepared API passes the container temporary directory to Gunicorn for worker bookkeeping."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S606"
+file = "services/api/glow_api/runtime.py"
+digest = "eb96220e566e27b0018e472e9c8769d3a9ff0ed833fd052bf6b2a2f52d3affbf"
+count = 1
+reason = "The prepared runtime replaces itself with the Python interpreter running the fixed Gunicorn module and a validated argument list. It hands on the environment that it was started with, once the configuration check has refused inherited connections by name, and fixes the settings module in it."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_api/settings.py"
+digest = "d0b3bb399e43fd141cef9d8cd1dc70b90acaed25db7edd66381166267d74dc61"
+count = 1
+reason = "The prepared settings contain a public development placeholder and cannot start in production."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S110"
+file = "services/api/glow_api/telemetry.py"
+digest = "64dc58883060dfdfc2fae49a40b7984f765cd01dbbfd3cdbb63a0d8ea7a2734f"
+count = 1
+reason = "A malformed event leaves the fixed framework diagnostic in place. A raw logging fallback could disclose the rejected record."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_chat/contact.py"
+digest = "9afde8cfad3ccfb82b72a77980e2ebc6fb4fee26052e3561967baf6d7b192a29"
+count = 1
+reason = "Only the chat readers supply the table and column tuples from their own schema constants. The shared row key is a bound parameter."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_chat/route_reads.py"
+digest = "b9bd3c234635e331b8f567b30677bb5b97005021717b7f6fda7b6d30a75edd2e"
+count = 1
+reason = "The latest activity subquery is a fixed expression joined to the match selection in the module."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_chat/route_reads.py"
+digest = "b0bdcd23e30b2cce8127509971ae35b7d10b9f014378b862fe37ae4efaf14fed"
+count = 1
+reason = "The batched lock uses the account or match table and fixed field tuples. Its entire ID array is bound separately."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_chat/route_reads.py"
+digest = "1e5954180b630ca4a4c219c0add2946bae2c1a2575d2d4a2a58763601d817aac"
+count = 1
+reason = "The account table is constant. The other account ID goes to the driver as a parameter."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "cdd1243164a897d868e277a192345c00bcc3c5be4bfeffe7d18fe6160fa89f96"
+count = 1
+reason = "The member projection inserts the fixed birth column, age calculation and integer ceiling. The date, states and consent version are bound."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "616ee2e13dc165180e47387a642c10ccca35cb2fc322360b3398c667cf6806a8"
+count = 1
+reason = "The preference field comes from the closed profile field collection. The aliases and catalogue markers come from code."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "2a8a2d9900a377f48c6fb234dc84b689b114de74866ccd491010420df00ee08b"
+count = 1
+reason = "The priority exclusion substitutes only the two fixed query aliases. Its policy switch is bound."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "64f10153abfd361304dcb7dd486649755003210e4b33e9cad16d171af0aa8480"
+count = 1
+reason = "The block predicate inserts the viewer and candidate aliases in the two directions chosen by eligible()."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "d6ca63e396323fe764196bdb4029ef71aa8abf29f40e025fa8250275dbf58f75"
+count = 1
+reason = "The interaction and match exclusions use fixed aliases for the two sides. They interpolate no account values."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "2c088b167ebc39a5b80d39300fd85f11f968ee734c3f1321a45deaeeff7bcb37"
+count = 1
+reason = "The viewer query inserts the member projection, state checks and fixed chart projection. The viewer ID is bound."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "69c168e18206dec5db1a16ba399b5a4cc4f41d71f771cf5626974619b54072c5"
+count = 1
+reason = "Selection combines the fixed projections, predicates and tie-break. The viewer, excluded batch and limit are parameters."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "c271527a1d6cfd84febea5dca97682daf77788926efc802d4d10306ee48c37f7"
+count = 1
+reason = "The recheck reuses the constant member and card projections. The batch and position inputs remain driver parameters."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "51b697f4f9aac33a5430a09393ec16789eca70d2a6d6e1028553dd24d3360522"
+count = 1
+reason = "The pair check expands only internal acceptance and state predicates. Both IDs are separately bound."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S608"
+file = "services/api/glow_discovery/predicates.py"
+digest = "f664514260bd91478132b50b03ca39e7aa8b61d32c0811e414bae8a65ee6083f"
+count = 1
+reason = "The consumption query wraps the internal predicate with two UUID placeholders bound by the driver."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "services/api/glow_domain/chat_provider_stream.py"
+digest = "4aeebc648b6da6474b7a389f0a3f3cef0acdeeda051b903d88445587c3eb1aaa"
+count = 1
+reason = "The Stream adapter imports httpx for one class of transport error, which three places tell apart from others. None of them makes a request or selects a destination."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "services/api/glow_domain/discovery_fixtures.py"
+digest = "752462215873cedb835b0c95e2014107e53fb4b62c1d6682259e9be47a9d6118"
+count = 1
+reason = "The discovery fixture loader resolves the checked-in discovery corpus relative to the module."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_domain/eligibility.py"
+digest = "fedce8e8af485c2586f54c43a9b656dc70b41eb9be8c64b69c98391847dd4baf"
+count = 1
+reason = "The predicate result is an enumeration member indicating that the eligibility check passed."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_domain/identity.py"
+digest = "fedce8e8af485c2586f54c43a9b656dc70b41eb9be8c64b69c98391847dd4baf"
+count = 1
+reason = "The adult check uses a pass outcome label for its decision."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "services/api/glow_domain/interactions.py"
+digest = "5f36bba421dd5d8a6f818a419359b416ce9ae659673356eb48712b6643537e57"
+count = 1
+reason = "The interaction sample loader resolves the fixed interaction contract fixture relative to its source file."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_domain/notifications.py"
+digest = "f73366d14b981b65fee5deaee4d3ce485889e6c8115893e2d52686f1eb25ca41"
+count = 1
+reason = "The registration refusal code reports failure of the token store without including a device value."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_domain/notifications.py"
+digest = "31695a28451b436974683e0a8e6072e29aaef3535fa6f983d9b39cb114cc82d9"
+count = 1
+reason = "The missing-handle code describes a notification delivery state without including a handle."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_notifications/contract.py"
+digest = "8fe1135e1158af52991e8a46857a1c9ecc2657bc962b7cb6e477f569a8798944"
+count = 1
+reason = "The contract names the response for an unavailable token store. It carries no registration data."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_notifications/providers.py"
+digest = "74e1bddf9b6fd893ad6fb33a0d2ae5896048ef9156d68d31f0e4d9c8ce5b726d"
+count = 1
+reason = "The provider constant names the Django setting for a token store factory."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "services/api/glow_persistence/migrations/0006_area_table.py"
+digest = "498de400123548ce0fb54a8c2d2d2993d00ecd449097be26fcdbfc786baa3b35"
+count = 1
+reason = "The migration reads its packaged area table from a fixed path and verifies the table digest."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "services/api/glow_profiles/areas_source.py"
+digest = "aec6c206eedb522fa40f213e48bf3b9a162d4f8729d3ae0cbd7907c92b098f01"
+count = 1
+reason = "Only the offline area derivation and verification CLI take paths from their caller. The one constant names the committed table beside the module."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "PTH123"
+file = "services/api/glow_profiles/areas_source.py"
+digest = "6a9bf2a368ba0cdf5efabbcf2a8709493a0fa331a4185370142ee2a69903c964"
+count = 1
+reason = "The derivation CLI opens its output in exclusive-create binary mode so an existing file cannot be overwritten."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S108"
+file = "services/api/glow_server/runtime.py"
+digest = "7900b5d52d4e3bf7918e652c0e4aa1d483fa424714ba5dc59943602f240eaa56"
+count = 1
+reason = "The composed runtime sets Gunicorn's worker temporary directory inside the container."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S606"
+file = "services/api/glow_server/runtime.py"
+digest = "eb96220e566e27b0018e472e9c8769d3a9ff0ed833fd052bf6b2a2f52d3affbf"
+count = 1
+reason = "The composed server replaces its process with the current interpreter and fixed server module using the filtered runtime environment."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_server/secret_files.py"
+digest = "1922ce9f7073db6362ceb94e5e98c23df2611ab4c4859e80effe5725bb2c5708"
+count = 1
+reason = "This constant identifies the secret file slot for the Django signing key. The key itself is read separately at startup."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S105"
+file = "services/api/glow_server/secret_files.py"
+digest = "677339c5a0468267197e6bdab97d9723195bb660bba662a7039096fc17c98604"
+count = 1
+reason = "The loader uses this slot name to locate the database runtime file in the protected directory."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "S606"
+file = "services/api/glow_server/worker_runtime.py"
+digest = "5ab2cb459b956c386ed81014aa322b9a21efb3ad2cecae1f5ba4ab2a5922ae81"
+count = 1
+reason = "The worker starts the current Python interpreter with the fixed Django worker command and the server's filtered environment."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "ruff"
+rule = "TID251"
+file = "services/api/smoke.py"
+digest = "6e64decfa604210994f65a42eff83fe06113a3bb02c38bd39c21e4669b7098c9"
+count = 3
+reason = "The smoke client uses a loopback server on a port selected by the OS. Its opener disables external proxies."
+read_by = "Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "zizmor"
+rule = "adhoc-packages"
+file = ".github/workflows/foundation.yml"
+digest = "d50c65394ff00df6738647dc8998b55944ac33e72f979545685949ed7bac0313"
+count = 3
+reason = "Mobile, journey and Stream proof install the exact npm release checked by the repository toolchain test."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "code"
+tool = "zizmor"
+rule = "adhoc-packages"
+file = ".github/workflows/foundation.yml"
+digest = "b90dd8528bd2c8480718d2963af1768c6a95f9b793e53817e9429ff4a6b563e4"
+count = 1
+reason = "The API smoke job installs the exact npm release that the package manifests and the toolchain test require."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "2403e40c428e01726720f65a04987f79607ad0a0:services/api/tests/test_interactions_offline.py:generic-api-key:1033"
+reason = "The interaction proof emits its synthetic command key to verify output filtering."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "8e4e8af6b42c01b9ddbdf2383d53100aa8652611:services/api/tests/test_identity_offline.py:generic-api-key:769"
+reason = "The identity proof pins the digest of the login-key implementation it relies on."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "935272e36dbd8222cf52f05a14b57654c39549ee:proofs/stream-chat/tests/test_procedures.py:jwt:86"
+reason = "The unit test supplies a made-up token and verifies its removal from evidence."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "935272e36dbd8222cf52f05a14b57654c39549ee:proofs/stream-chat/tests/test_procedures.py:named-secret:86"
+reason = "The named variable in the procedure test holds the same synthetic evidence input checked by the token rule."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "a88cab8938c3f19fd979ce2c1951520581d82503:services/api/tests/test_server_loader.py:generic-api-key:557"
+reason = "The negative loader test deliberately builds a malformed slot value and checks its rejection."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "bca64ebb9fb1b38344c21429c4194927f19c3001:proofs/stream-chat/tests/test_redaction.py:generic-api-key:137"
+reason = "The general rule marks the same constructed token. Its middle part spells the alphabet, so that it holds the test's own key, and its signature is a plain word. No service issued it."
+read_by = "Dev Manager 11 and Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "bca64ebb9fb1b38344c21429c4194927f19c3001:proofs/stream-chat/tests/test_redaction.py:named-secret:137"
+reason = "The chat redactor checks that a constructed token is replaced by the fixed redaction marker."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "e3f66a3119899e669625057408530d8ab623c91e:services/api/tests/test_chat_routes_offline.py:generic-api-key:298"
+reason = "The output check prints the route proof's own synthetic message key so the proof can verify detection."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "e3f66a3119899e669625057408530d8ab623c91e:services/api/tests/test_chat_routes_offline.py:generic-api-key:50"
+reason = "The offline chat route uses a synthetic submission key for its message fixture."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "f36189b611b716fdb1db2998ccd58344537da62c:services/api/tests/test_worker_execution.py:generic-api-key:39"
+reason = "The worker double supplies a synthetic argument while recording what execute receives."
+read_by = "Codex M12"
+review = 2027-12-01
+
+[[accepted]]
+kind = "secret"
+tool = "gitleaks"
+fingerprint = "e7e7e845946da1a3aa46f5fcf56add24e99dc70b:services/api/tests/test_notifications_routes_offline.py:named-secret:56"
+reason = "The offline device route registers a made-up provider token that says so in its own words. It is an input of the test and belongs to no device."
+read_by = "Dev Manager 11 and Claude M12 C1"
+review = 2027-12-01
+
+[[accepted]]
+kind = "advisory"
+tool = "osv-scanner"
+lock = "apps/mobile/package-lock.json"
+package = "css-what"
+scope = "neither"
+ids = ["GHSA-2xp8-p559-r942", "GHSA-4x64-245j-54h4", "GHSA-9j36-46c5-8qff"]
+reason = "The native SVG dependency still resolves css-select with this selector parser. Wait for an SVG dependency update that permits a fixed parser. It was absent from the three bundles."
+read_by = "Codex M12"
+review = 2027-03-15
+
+[[accepted]]
+kind = "advisory"
+tool = "osv-scanner"
+lock = "apps/mobile/package-lock.json"
+package = "domutils"
+scope = "neither"
+ids = ["GHSA-42h4-gpjh-8xhf", "GHSA-5pwf-qwq7-cwxj", "GHSA-67qx-9g9r-35qr", "GHSA-f3vc-4w2g-4762", "GHSA-pvqx-4ghw-x6gp", "GHSA-qx47-vpjg-465w"]
+reason = "The SVG dependency's css-select still selects this DOM helper. Wait for that chain to accept a fixed domutils release. The helper was absent from the three bundles."
+read_by = "Codex M12"
+review = 2027-03-15
+
+[[accepted]]
+kind = "advisory"
+tool = "osv-scanner"
+lock = "apps/mobile/package-lock.json"
+package = "glob"
+scope = "neither"
+ids = ["GHSA-3g3m-2fjr-6pw4", "GHSA-ph72-6qx5-m2gq", "GHSA-qxr8-q827-836c", "GHSA-w4g8-mp59-hhc3"]
+reason = "Expo's configuration and build tools depend on this glob line. Wait for compatible Expo tooling. The exported bundles did not include glob."
+read_by = "Codex M12"
+review = 2027-03-15
+
+[[accepted]]
+kind = "advisory"
+tool = "osv-scanner"
+lock = "apps/mobile/package-lock.json"
+package = "minimatch"
+scope = "neither"
+ids = ["GHSA-c859-jr93-m5j4", "GHSA-g3hv-75wg-m249"]
+reason = "Expo fingerprinting, glob and ESLint resolve this matcher. Wait for compatible ranges in those tools. No bundle contained minimatch."
+read_by = "Codex M12"
+review = 2027-03-15

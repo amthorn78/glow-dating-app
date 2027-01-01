@@ -323,7 +323,7 @@ One session of Nathan's read `211109f1` in his Codex environment, by [its prompt
 
 **The Dev Manager's read (DM-144, 30 December 2026):** C1's scope and its forms are settled, with one finding more that blocks. On the page of one of the three fields, a save can go out with the switch turned on, after the page said "Off. Others do not see this answer." at the press, since another phone turned it on meanwhile (CE4). Two passages above are corrected in its words (CE2, AM20-03).
 
-**Next:** C1, in one session ([its prompt](../../ephemeral/2026-12-30-ac2-c-c1-prompt.md)), and its own exact-head review. The manager built nearly all of it on a copy first. Five earlier unit tests move, two more than DM-144 lists, by its own new lines ([the trial](../../ephemeral/2026-12-30-ac2-c-c1-trial.md)).
+**Next:** C1, in one session ([its prompt](https://github.com/amthorn78/glow-dating-app/blob/baa30bb23a054dabf5fa55bb25b666f35a30f6c3/docs/ephemeral/2026-12-30-ac2-c-c1-prompt.md)), and its own exact-head review. The manager built nearly all of it on a copy first. Five earlier unit tests move, two more than DM-144 lists, by its own new lines ([the trial](https://github.com/amthorn78/glow-dating-app/blob/baa30bb23a054dabf5fa55bb25b666f35a30f6c3/docs/ephemeral/2026-12-30-ac2-c-c1-trial.md)).
 
 ## C1 (30 December 2026)
 
@@ -1043,7 +1043,7 @@ App Manager 20 read C6's difference, `3b565a00` to `e0f392b7`, whole: two files,
 
 **Not tried by the manager:** the lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
 
-**The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [one full exact-head review of C3 to C6 together](../../ephemeral/2026-12-31-ac2-c-last-review-prompt.md), by somebody who built none of C1 to C6; then the merge, on CG11's terms.
+**The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [one full exact-head review of C3 to C6 together](https://github.com/amthorn78/glow-dating-app/blob/baa30bb23a054dabf5fa55bb25b666f35a30f6c3/docs/ephemeral/2026-12-31-ac2-c-last-review-prompt.md), by somebody who built none of C1 to C6; then the merge, on CG11's terms.
 
 ## Exact-head review of C3 to C6 (31 December 2026)
 
@@ -1157,7 +1157,7 @@ App Manager 20 read C7's difference, `e0f392b7` to `088b4c3d`, whole: twelve fil
 
 **Not tried by the manager:** the lines in a browser, the rendered tests, the journey beyond CI's jobs, a phone, a screen reader.
 
-**The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [the delta review of C7](../../ephemeral/2026-12-31-ac2-c-c7-review-prompt.md), by somebody who built none of C1 to C7; then the merge, on CG11's terms.
+**The manager's sweep that CG11 asks for is done on this head,** which is the one that the review reads. **Next:** [the delta review of C7](https://github.com/amthorn78/glow-dating-app/blob/baa30bb23a054dabf5fa55bb25b666f35a30f6c3/docs/ephemeral/2026-12-31-ac2-c-c7-review-prompt.md), by somebody who built none of C1 to C7; then the merge, on CG11's terms.
 
 ## Delta review of C7 (31 December 2026)
 
@@ -1180,8 +1180,27 @@ One new session of Nathan's read `e0f392b7` to `088b4c3d`, by its prompt, `docs/
 
 **How rare it is.** In random orders of three to eight events about nothing but a consent, its text, its state and their readings, on five pages, the line stood untrue 14 times in 11,773 orders on the code head, and 69 times in 1,277 on `e0f392b7`. In the review's sweep over everything it came once.
 
-**It is not merged on that yet.** The end rule of DM-150 (CL5) sends back a line that says something false of what Glow holds, and DM-151 carries one that Glow makes untrue by its own lists. M1 is both. So [DM-152](../../ephemeral/2026-12-31-dm-152-ac2-c-c7-review.md) asks which holds, before the merge.
+**It is not merged on that yet.** The end rule of DM-150 (CL5) sends back a line that says something false of what Glow holds, and DM-151 carries one that Glow makes untrue by its own lists. M1 is both. So [DM-152](https://github.com/amthorn78/glow-dating-app/blob/baa30bb23a054dabf5fa55bb25b666f35a30f6c3/docs/ephemeral/2026-12-31-dm-152-ac2-c-c7-review.md) asks which holds, before the merge.
 
 **DM-152 is answered** (31 December 2026, `61a0abf7`; [the report](../../continuity/dev-manager/reviews/2026-12-31-dm-152-ac2-c-c7-review-and-the-merge.md), CN1 to CN7): M1 is carried, and one rule (CN2) takes the place of CL5's end rule, so that no line has two answers. The mend is a little wider than the manager's, in the same two lines, and goes first into the next change to `apps/mobile/src/member/`, into AC3 at the latest ([the carried items](../../planning/carried-to-later-items.md)). Decision 1 stands and is needed, and so do the other three, and Part 4. Pull request 81 merges on CG11's terms, with no further read.
 
 **Two points more of the Dev Manager's,** both on `main` too and both carried. The manager met each by the page's own button, on `main` and on C7's head: at the private questions a press can end with no word that a screen shows, where the consent's text changes and is agreed to elsewhere at that moment; and a line can stand on beside an answer that is new on Glow's own list.
+
+## The merge of PR81: AC2-C is closed, and AC2 with it (31 December 2026)
+
+- **PR81** merged into `main` at `baa30bb` on 31 December 2026, 19:46:03 UTC, with the expected head `fc3aa4a` pinned. `main`'s tree equals that head's, whose non-Markdown paths equal the code head `088b4c3`.
+- **Its terms held** (DM-146, CG11, with the words of DM-147 to DM-152; the manager workflow, step 7):
+  - **the reviews:** the full one of C3 to C6, whose word stands for `e0f392b`, and the delta one of C7, which approves with nits. Each by somebody who built none of what it read;
+  - **the manager's sweeps** on C7's head ("Manager verification of C7", with its correction);
+  - **each case** has a test that fails on the code before it;
+  - **no decision** that a person would notice and that no report of the Dev Manager's holds: C7's first one is confirmed (DM-152, CN4);
+  - **PR run** 53025725694 on `fc3aa4a`, first attempt: fourteen of fourteen jobs, "Application checks passed" (19:41:30 UTC);
+  - **Codex** read `fc3aa4a`, which holds C7, and found no major issues (19:34:37 UTC). Once the draft was marked ready it read the head again, and ended with no finding (19:45:27 UTC);
+  - **the twenty-three threads** are answered and resolved;
+  - **the governing Markdown** is what the Dev Manager read at `266b893`, with DM-152's words, and PF02's places of AM20-25 and AM20-26, repeats, which are on the next consultation's list.
+- **`main`'s push run** 53027803048 on `baa30bb`, first attempt: success, fourteen of fourteen jobs (19:56:19 UTC).
+- **The branch cleanup** (run 53027803017) deleted exactly the eight merged session branches: `claude/nice-ramanujan-3rkqtz` (`6479407`, AC2-C), `claude/exciting-goldberg-7fkj7k` (`9f875eb`, C1), `claude/loving-edison-gdxkw9` (`fc0d7e6`, C2), `claude/fervent-bohr-ik08fk` (`7a3e334`, C3), `claude/dreamy-maxwell-mzrb9p` (`64b0986`, C4), `claude/focused-ritchie-tg4t12` (`5b17a69`, C5), `claude/youthful-einstein-l991w4` (`5dabe5f`, C6) and `claude/gallant-sagan-mvtkq4` (`b218571`, C7). It kept `main`, the four others on `KEEP`, and two that are not merged: `revert-62-…` and `claude/nifty-faraday-q762nj` (`ea33a43`), which nothing needs.
+- **Pruned,** their links pinned at `baa30bb`: AC2-C's prompt, those of C1 to C7 and of the four reviews, C1's trial, the consultations DM-144 to DM-152, and two of AC2 as a whole, the brand's prompt for the rest of its pages and DM-130.
+- **What AC2-C leaves,** each in [the carried items](../../planning/carried-to-later-items.md): the lines that go by what Glow offers, with their mend, which goes into AC3 at the latest (DM-152, CN3); the points on sign-up's pages, the member's own, the app's store and the walks; and the photo's way on a phone, which stops at step 7 until P09.2. **For the brand:** the new lines of C1, C3, C4, C5 and C7.
+- **Nobody is affected by what is left:** no environment serves sign-in to a person (DM-108, DM-111).
+- **Next:** [M12](../../planning/m12-security-scans.md), the security scans in CI. Its brief is with the Dev Manager (DM-153).

@@ -617,9 +617,14 @@ class DiscoveryWorkflowTests(unittest.TestCase):
         self.assertEqual(at[-1], len(ordering) - 1)
 
     def test_the_gate_requires_each_suites_job(self) -> None:
-        # SV4 A0 (D2): the gate needs every suite's job and requires each one's result, success
-        # on a full-scope change and skipped on ordinary documentation, as for every other job.
-        jobs = (
+        # M12 requires Secret search in both modes. Security scans follows the application jobs.
+        conditional = [
+            "security",
+            "api",
+            "mobile",
+            "smoke",
+            "artifact",
+            "proof",
             "database-ordering",
             "database-identity",
             "database-profile",
@@ -629,21 +634,25 @@ class DiscoveryWorkflowTests(unittest.TestCase):
             # SV5 A2 (its brief's D14; DM-107): the composed suite's job, the thirteenth, in both
             # lists. Left out of the script's, its failure would not stop a merge.
             "database-composed",
-            # AC1-B (its brief's D12; DM-126, BM2): the app journey's job, the fourteenth.
+            # AC1-B (its brief's D12; DM-126, BM2): the app journey's job.
             "app-journey",
-        )
+        ]
         gate = "\n".join(workflow_job("gate"))
         needs = re.search(r"^    needs: \[(.*)\]$", gate, flags=re.MULTILINE)
         assert needs is not None
         self.assertEqual(
             [name.strip() for name in needs.group(1).split(",")],
-            ["scope", "api", "mobile", "smoke", "artifact", "proof", *jobs],
+            ["scope", "secret-search", *conditional],
         )
         listed = re.search(r"jobs = \((.*?)\)", gate, flags=re.DOTALL)
         assert listed is not None
         self.assertEqual(
             re.findall(r'"([a-z-]+)"', listed.group(1)),
-            ["api", "mobile", "smoke", "artifact", "proof", *jobs],
+            conditional,
+        )
+        self.assertIn(
+            'assert results["secret-search"]["result"] == "success", "Secret search failed"',
+            gate,
         )
         self.assertIn('expected = "success" if full == "true" else "skipped"', gate)
         self.assertIn('assert results[job]["result"] == expected', gate)
@@ -661,7 +670,6 @@ class DiscoveryWorkflowTests(unittest.TestCase):
             0
         ]
         script = "\n".join(line[10:] for line in script.splitlines())
-        every = ["api", "mobile", "smoke", "artifact", "proof", *jobs]
 
         def gate_run(full: str, results: dict[str, str]) -> subprocess.CompletedProcess[str]:
             needs: dict[str, Any] = {
@@ -681,17 +689,23 @@ class DiscoveryWorkflowTests(unittest.TestCase):
             ("true", "success", "Application checks passed"),
             ("false", "skipped", "Ordinary documentation: application jobs intentionally skipped"),
         ):
-            passed = gate_run(full, dict.fromkeys(every, expected))
+            results = {"secret-search": "success", **dict.fromkeys(conditional, expected)}
+            passed = gate_run(full, results)
             self.assertEqual(passed.returncode, 0, passed.stderr)
             self.assertEqual(passed.stdout, line + "\n")
-            for job in every:
+            for job, required in results.items():
                 for wrong in ("success", "failure", "cancelled", "skipped"):
-                    if wrong == expected:
+                    if wrong == required:
                         continue
                     with self.subTest(full=full, job=job, result=wrong):
-                        failed = gate_run(full, {**dict.fromkeys(every, expected), job: wrong})
+                        failed = gate_run(full, {**results, job: wrong})
                         self.assertNotEqual(failed.returncode, 0)
-                        self.assertIn(f"AssertionError: Unexpected {job} result", failed.stderr)
+                        reason = (
+                            "Secret search failed"
+                            if job == "secret-search"
+                            else f"Unexpected {job} result"
+                        )
+                        self.assertIn(f"AssertionError: {reason}", failed.stderr)
 
 
 class DiscoveryPlanTests(unittest.TestCase):

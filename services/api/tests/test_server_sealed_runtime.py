@@ -33,7 +33,7 @@ UNCHANGED = {
     "Dockerfile": "c644f3287b48db52c0c62efb4e8c1078c62f5b83f1d2e662105dd4e778919263",
     ".dockerignore": "b98aa764296a24f1e9f654f8612680fc2a384ca85ae18a285b44d41e20610250",
     "services/api/requirements.lock": (
-        "12bd03bd4607b836b368f9158c666335a60badf357318e37bd5f7b7194260c28"
+        "22e478a67b70df1a2b9de81ee7ebf4b61397e821af9a7162da1b8bf7fb7eff28"
     ),
 }
 
