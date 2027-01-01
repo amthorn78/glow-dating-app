@@ -201,3 +201,28 @@ A throwaway PostgreSQL under P06.DB's D4: the local binaries of **16.16**, since
 - **Not tried:** a writer holding a row against the person's page (it takes the locks of the history read, whose waits the earlier cases hold); the list with conversations of many messages each (one message each here).
 - **The page's own reasons are pinned by a list written by hand** (`test_every_refusal_is_the_history_reads`): the rule's reasons come from the history read's own table, but a reason added later to `person.py` alone fails nothing until it is listed. An unknown reason answers `not_found`, so it would fail closed.
 - **Nothing stopped the work.** No path beyond the owned ones, no new command, lock or order of locks, and no type that stood changed but for N2's two descriptions.
+
+## Manager verification of AC3-A
+
+App Manager 21, 1 January 2027, in `Glow App - No Stream`, on the code head `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb`. The manager branch took the session's branch by a merge (`5f4aabc`), since four commits of documentation had come meanwhile. Every path outside Markdown is the session's, byte for byte.
+
+**AC3-A holds, and its code is integrated as it came.**
+
+**Read whole:** the 21 files of the API; the contract's change and the migration; the three new modules of cases, and every change to an earlier case or helper; and the guides. The 62 paths are all owned ones. No earlier rule became weaker: each changed assertion says what the brief's D2 or D3 now says, and the three outside the prompt's table are of the kind that the prompt allows.
+
+| What the manager ran, on a copy, in an environment that begins empty | Result |
+|---|---|
+| The API's offline tests on 3.14.11 | 1,176 pass, two of them skipped for want of a Git history |
+| The proof's offline tests | 541 pass |
+| `static`, and `advisories` against `main`, on the merge | Pass |
+| Six things undone, one at a time, against the offline tests: that only an open conversation gives the page; the code of an ended session there; the bands' source read from the result; Explore's own salt; the order of the candidates; and the adult state on a person's page | Each is caught |
+
+**The run of record, job by job** (53179604865, event `push`, first attempt): sixteen of sixteen, "Application checks passed". From the logs: 1,176, 541 and 72 tests in Python; 1,534 and 2,413 in Node; discovery 91 of 91, chat 89 of 89 and composed 57 of 57; no deadlock in the concurrency run; and the list's 15, 167 and 1,607 statements, in 8, 96 and 936 milliseconds where nobody had written.
+
+**The session's open question, F2:** it stays carried. The prompt had asked for less than the brief's table (AM21-23). It is the reach of a test, which no correction is for (D-07).
+
+**Put right by the manager beside the merge:** the two sentences of the P11 plan that the session names, and a third there ("Recommendations from a random 100"); the CI policy's sentence on `SECRET_KEY`; one sentence of `production-contracts.md`, which left out that the composed server serves these routes too; and the carried entries that AC3-A took.
+
+**For the review, from this reading:** a match whose other member has no usable name is left out of every list, and nothing says so; the new reads have not run beside the writers of the concurrency run; and `matched_at` and a message's time come from two clocks, by which one list is ordered.
+
+**Not checked by the manager, and the session's own word:** what `main` sent for the same list (14, 166 and 1,606), which the cost case is held against; the 35 reversals, but for the six above; the runs on a local database; and the query plans.

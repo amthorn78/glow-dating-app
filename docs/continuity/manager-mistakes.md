@@ -476,8 +476,35 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-19 | 1 Jan 2027 | accuracy | Six sentences of the same brief were contradicted by the code or by another sentence of its own. So one said that "nobody sees a change" where a list changes what it says and whom it holds. Breaks PF02-R14 and R51 | DM-157's report (CS4, CS5, CS7 to CS9, CS13) |
 | AM21-20 | 1 Jan 2027 | completeness | D16 of AC3's brief asks the brand "once" for nine points, and left out four: the lines that AC2-C's sessions wrote and left for the brand; that the drawings of November are approved only tentatively, and in one theme; what a card and a person's page lack; and the button at the end of sign-up, which leads elsewhere with AC3. Breaks PF02-R30, which gains a few words | App Manager 21, while writing the request |
 | AM21-21 | 1 Jan 2027 | completeness | AC3's brief names four states of a connection view (D3), and asked the brand for no words for two of them (D16). And D8 does not say what a box of the sheet does that is emptied and ticked again, so nobody could tell how a kind that stands only in whom a member sees gets onto their profile. Breaks PF02-R26, whose check gains a sentence | The brand's session, while it drew |
+| AM21-22 | 1 Jan 2027 | currency | The register's copy in Notion gained OD-127 on 31 December 2026, and its line "Matched to" went on naming OD-126 and its commit until 1 January. Breaks PF02-R11, whose check gains that line | App Manager 21, while it added OD-128 to OD-130 |
+| AM21-23 | 1 Jan 2027 | accuracy | AC3-A's prompt asked for the carried entry F2 only if the reach of that test changes. The brief's table asks for it wherever the file changes, and the brief wins. The file changed for other tests, so the session had to choose, and asked. Breaks PF02-R30, whose check gains a sentence | AC3-A's session, in its report |
+| AM21-24 | 1 Jan 2027 | accuracy | The handoff and the review log waited for a branch called `claude/ac3-a`, a name that AC3-A's prompt suggests and does not fix. The session's had another one. Breaks PF02-R42, a repeat of AM12-10, which gains a few words | App Manager 21, while it listed the branches |
 
 ## App Manager 21
+
+### AM21-24 — A branch awaited by a name that nobody had fixed (accuracy)
+
+- **What happened:** the handoff's waiting checkpoint and a condition in the review log both said "once `claude/ac3-a` exists". The prompt allows that name or "your session's own `claude/**` branch", and a session's harness often gives the other. The draft of DM-158 said so too.
+- **Caught by:** the manager, which listed every branch before it wrote them into Notion, and found `claude/gracious-edison-6lavyk` with AC3-A's commits.
+- **Effect:** none. DM-158 had not gone out. Without that listing, the CI policy's words on SENTINEL-1 would have waited for a branch that never comes.
+- **Correction:** the handoff, the review log and DM-158, at `1503a3ee`.
+- **Prevention:** PF02-R42. A session's branch is found by the commit that it starts from, and not by the name that its prompt suggests.
+
+### AM21-23 — A prompt that asks for less than its brief (accuracy)
+
+- **What happened:** the brief's table of carried entries gives F2 to AC3-A "if it changes the file". The prompt says "if you change ... the reach of `test_chat_routes_offline.py`'s completeness test". The file changed for other tests. By the prompt's own rule the brief wins where the prompt summarizes it, so the two did not agree on whether F2 was due.
+- **Caught by:** AC3-A's session, which went by the prompt, said so in its record, and asked.
+- **Effect:** small. F2 is the reach of a test, and stays carried (D-07). Nathan had an open question to relay.
+- **Correction:** the carried entry says why AC3-A left it.
+- **Prevention:** PF02-R30's check. A prompt gives each carried entry the condition that the brief's table has, in its words.
+
+### AM21-22 — A line of the register's copy that stood still (currency)
+
+- **What happened:** the register's copy in Notion says at its top which commit it is matched to, and which direction came last. When OD-127 joined its rows, that line was left as it was. The read-back compared the rows, and the control page's range line, and was right about both.
+- **Caught by:** the manager, which read the line when it added three more rows.
+- **Effect:** none. The copy held every row.
+- **Correction:** the line names OD-127's commit and the newest one.
+- **Prevention:** PF02-R11's check. The register page's "Matched to" line names the last direction that its rows hold.
 
 ### AM21-21 — Two states without words, and a box that is ticked again (completeness)
 

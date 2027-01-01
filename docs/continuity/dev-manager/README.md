@@ -200,7 +200,7 @@ Conditions that wait on a later event. The manager keeps this table current, and
 | OD-129: the way of M13, and the two rules, go to Nathan in one message, with both managers' views | DM-158's answer | Open |
 | What the next consultation holds: the brief's next revision, which takes in the brand's answer | AC3-A's read before its merge (D-07) | Open |
 | CS1, CS3: with the pictures of AC3-C Nathan is told that the bands are made up, and that Recommended holds 20 | AC3-C's pictures (BM12) | Open |
-| CS10: AC3-A's record says how many statements the list sends while it holds the rows, at 1, 20 and 200, and how long that takes | AC3-A's record; then M11 | Open |
+| CS10: AC3-A's record says how many statements the list sends while it holds the rows, at 1, 20 and 200, and how long that takes | AC3-A's record; then M11 | **Done:** the record, "The list's cost"; the numbers are in "Carried to M11" and in the P11 plan |
 | DM-157, question 7: P08.2 in PF01 names the pages for the address and the password | PF01's next revision | Open |
 | CQ5: C1's review starts from a list of the paths outside Markdown that changed since `51163450`, reads the workflows whole, and holds each new digest's reason against every line that it covers; somebody new | C1's review prompt | **Done:** the prompt at `abfad6cd`, and the review's report (M12's record, "Exact-head review of C1") |
 | DM-155, the message: what M12's record says of the regression test after the merge (one fix, and not both) | M12's merge | **Done:** M12's record, "The advisory that reaches Glow's own code" |
