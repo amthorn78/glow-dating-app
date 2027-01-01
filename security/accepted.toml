@@ -1,4 +1,7 @@
 # M12. Review dates are inclusive (UTC). Use one ID per advisory, in any of its names.
+# An entry for an import holds its uses only where Ruff marks a name alone, as at `import httpx` or
+# `from pathlib import Path`. With `as`, `from httpx import get` or `*` it holds the import and no use,
+# so write the import plainly first. An entry for a decorator does not hold the function below it.
 
 [[accepted]]
 kind = "rule"

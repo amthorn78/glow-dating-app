@@ -9,7 +9,9 @@ import math
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
+import string
 import subprocess
 import tempfile
 import textwrap
@@ -399,10 +401,7 @@ class AdapterTests(unittest.TestCase):
             log.splitlines(),
             [
                 f"Ended ruff S603 'marked.py' {entries[0]['digest']} count 2 now 0",
-                f"Unlisted ruff S603 'marked.py' digest {changed[0][0][3]} count 2",
-                "  4: with tool.run(two,\\x0c",
-                "  5:             env={}) as done:",
-                "  8: wait(f'{tool.run}')",
+                f"Unlisted ruff S603 'marked.py' rows 4-5, 8 digest {changed[0][0][3]} count 2",
             ],
         )
         # The same for a finding that is in no entry, for a count alone, and for one that is gone.
@@ -412,7 +411,7 @@ class AdapterTests(unittest.TestCase):
         passed, log = self.check([entry | {"count": 3}], changed)
         self.assertFalse(passed)
         self.assertIn(f"{digest} count 3 now 2\nUnlisted", log)
-        self.assertIn(f"{digest} count 2\n  4: with", log)
+        self.assertIn(f"rows 4-5, 8 digest {digest} count 2\n", log)
         passed, log = self.check([entry], [])
         self.assertEqual((passed, log), (False, f"Ended ruff S603 'marked.py' {digest} count 2 now 0\n"))
 
@@ -587,11 +586,11 @@ class AdapterTests(unittest.TestCase):
             expected = f"-I scripts/security_scan.py advisories --base {expected}\n"
             self.assertEqual((result.stdout, result.returncode), (expected, 0), (event, ref))
 
-    def workflow(self, ignored=False, log=None):
+    def workflow(self, ignored=False, log=None, jobs="{}"):
         """What the scanner makes of one zizmor finding, and the command that it starts."""
         path = self.temp / "flow.yml"
-        path.write_text("on: push\njobs: {}\n")
-        span = {"offset_span": {"start": 9, "end": 17}, "start_point": {"row": 1}}
+        path.write_text(f"on: push\njobs: {jobs}\n")
+        span = {"offset_span": {"start": 9, "end": 15 + len(jobs)}, "start_point": {"row": 1}}
         place = {"key": {"Local": {"verbatim_path": path.name}}, "kind": "Primary"}
         report = [
             {
@@ -615,6 +614,40 @@ class AdapterTests(unittest.TestCase):
         for log in (b"INFO audit: completed other.yml\n", b"WARN skipped\nINFO completed flow.yml\n"):
             with self.assertRaisesRegex(scan.ScanError, "every workflow"):
                 self.workflow(log=log)
+
+    def test_a_run_names_rows_and_prints_no_text_of_the_code(self):
+        """Ruff marks the very value beside a name such as password, and a statement can hold one."""
+        drawn = ["".join(secrets.choice(string.ascii_lowercase) for _ in range(12)) for _ in range(5)]
+        default, argument, variable, held, flow = drawn
+        source = (
+            f'def opens(password="{default}"):\n'
+            f'    sign(password="{argument}")\n'
+            f'    password = "{variable}"\n'
+            "    return tool.run(one,\n"
+            f'        key="{held}")\n'
+        )
+        findings, lines = [], []
+        for rule, text, rows in [
+            ("S107", f'"{default}"', "1"),
+            ("S106", f'password="{argument}"', "2"),
+            ("S105", f'"{variable}"', "3"),
+            ("S603", "tool.run", "4-5"),
+        ]:
+            ((key, texts),) = self.marked(source, text, rule)
+            findings.append((key, texts))
+            lines.append(f"Unlisted ruff {rule} 'marked.py' rows {rows} digest {key[3]} count 1")
+        # Two places of one workflow finding, and one of them ends at its line feed.
+        ((key, texts),), _ = self.workflow(jobs='{a: "' + flow + '"}')
+        findings.append((key, [*texts, (4, f"{flow}\n{flow}\n")]))
+        lines.append(f"Unlisted zizmor rule 'flow.yml' rows 2, 4-5 digest {key[3]} count 1")
+        for name in ("CI", "ELSEWHERE"):
+            with patch.dict(os.environ, {name: "true"}, clear=True):
+                passed, log = self.check([], findings)
+            self.assertFalse(passed)
+            # First, and without the log in the message: a test that fails prints no value either.
+            self.assertFalse(any(value in log for value in drawn), "a value is printed")
+            self.assertFalse(any(word in log for word in ("password", "sign", "tool", "jobs")), "text")
+            self.assertEqual(log.splitlines(), lines)
 
     def test_a_link_or_a_missing_file_is_refused(self):
         hits = [(("ruff", code, "", ""), []) for code in ("S307", "TID251", "PTH123")]

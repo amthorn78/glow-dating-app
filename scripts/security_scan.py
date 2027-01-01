@@ -255,16 +255,16 @@ def check_code(entries, findings):
             else:
                 print("Ended", *key[:2], repr(key[2]), key[3], "count", e["count"], "now", counts[key])
                 ended = True
-    # What is left comes in the place of an entry that ended, or is new. Say what to read and list.
+    # What is left comes in the place of an entry that ended, or is new. Say which rows to read, and
+    # never their text: a tool can mark the very value of a password, and a statement can hold one.
     held = {key: set() for key in counts}
     for key, texts in findings:
         if key in held:
-            held[key].update(texts)
-    for key, texts in held.items():
-        print("Unlisted", *key[:2], repr(key[2]), "digest", key[3], "count", counts[key])
-        for row, text in sorted(texts):
-            for number, line in enumerate(text.split("\n"), row):
-                print(f"  {number}:", "".join(c if c.isprintable() else ascii(c)[1:-1] for c in line))
+            # A text that ends at a line feed does not reach into the row below it.
+            held[key].update((row, row + text[:-1].count("\n")) for row, text in texts)
+    for key, spans in held.items():
+        rows = ", ".join(str(a) if a == z else f"{a}-{z}" for a, z in sorted(spans))
+        print("Unlisted", *key[:2], repr(key[2]), "rows", rows, "digest", key[3], "count", counts[key])
     require(not ended and not counts, "ended entries or unlisted static findings")
 
 
