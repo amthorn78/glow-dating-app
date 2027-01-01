@@ -208,7 +208,7 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on the code head `8d9
 
 **AC3-A holds, and its code is integrated as it came.**
 
-**Read whole:** the 21 files of the API; the contract's change and the migration; the three new modules of cases, and every change to an earlier case or helper; and the guides. The 62 paths are all owned ones. No earlier rule became weaker: each changed assertion says what the brief's D2 or D3 now says, and the three outside the prompt's table are of the kind that the prompt allows.
+**Read whole:** the 21 files of the API; the contract's change and the migration; the three new modules of cases, and every change to an earlier case or helper; and the guides. The 62 paths are all owned ones. No earlier rule became weaker, **but for one check, which the review found (its finding 4, below; AM21-31):** each changed assertion says what the brief's D2 or D3 now says, and the three outside the prompt's table are of the kind that the prompt allows.
 
 | What the manager ran, on a copy, in an environment that begins empty | Result |
 |---|---|
@@ -226,3 +226,76 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on the code head `8d9
 **For the review, from this reading:** a match whose other member has no usable name is left out of every list, and nothing says so; the new reads have not run beside the writers of the concurrency run; and `matched_at` and a message's time come from two clocks, by which one list is ordered.
 
 **Not checked by the manager, and the session's own word:** what `main` sent for the same list (14, 166 and 1,606), which the cost case is held against; the 35 reversals, but for the six above; the runs on a local database; and the query plans.
+
+## Exact-head review of AC3-A
+
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb` at `fc173247`, by [its prompt](../../ephemeral/2027-01-01-ac3-a-review-prompt.md), revision 1, and attacked a throwaway server of its own, with made-up members. Five sub-reviewers read beside it. Its model refused nothing.
+
+**Verdict: approve with nits.** By its own word nothing in the code has to be mended before the merge. By the workflow's rule (step 6 (a)) finding 1 falls in a class that its prompt names, so a small correction, **C1,** comes first.
+
+**Kept out of this record for now:** three points that are on `main` already and that AC3-A does not mend, and a note for a later adapter. Each of the three needs a cause that staff have published as hidden, or a deletion. No stranger can use one, and nothing is served. They stand on a private page under AC3's row in Notion, for the Dev Manager's read (DM-159).
+
+### What it confirmed
+
+- **Nothing of a person goes to somebody it is not for.** Every field of the page was the other member's own. Ten other IDs in the match's place, a profile's and a batch's among them, got one answer of 123 bytes.
+- **No cause can be told from another by what is sent:** the eleven read-only causes are alike on every surface, bytes and headers, and so are an unmatch and a block. A deletion differs on the older read of one match alone, as is known (A2R-12).
+- **A session that ends while the request waits in its locks** gets 404 on the page and 401 on the list, and a suspended account 404 on both.
+- **Two requests at one moment:** ten kinds of writer in both orders, and twelve seconds of readers against pauses and publications. Each waited where it should, none met a deadlock, and each read served what was committed. What comes after the transaction is finding 1.
+- **The limits:** 199 to 206 matches, 0 to 140 people, sizes of 5, 20 and 100. At most 200 in order, in about 1.2 seconds; nobody in both lists, and no duplicate, in 44 readings.
+- **Malformed input, photos, and a port that raises with a name in its message:** nothing of a person in an answer or in a log.
+- **The orders:** Recommended goes by the fit, with no better fit left in Explore. Explore's order equals its key and does not move with the priorities. Over 1,500 people it has no relation to another member's, another day's or the person's ID.
+- **The tests:** 20 of this record's reversals, all caught, and 15 breaks of its own. Eleven were caught, three by nothing (findings 7 and 8), and one was void.
+- **The re-runs pass:** 1,176, 541 and 72 tests in Python, 1,534 and 2,413 in Node; the discovery, chat and composed suites, 91, 89 and 57, on PostgreSQL 16.16; the concurrency run with no deadlock; `static` and `secrets`. **It counted what `main` sends for the same list:** 14, 166 and 1,606 statements, as this record says.
+
+### Findings, and the manager's check of each
+
+App Manager 21 read each at its lines. Where it says "tried", it was on a copy of the code head.
+
+| Finding | What it is | The manager's check | Where it goes |
+|---|---|---|---|
+| **1,** should fix, a security boundary | After the rule's transaction the page asks the port and reads the photos, and nothing looks again. With the port held, a block and an unmatch were committed, and the page still answered with the person. An Explore page likewise showed somebody who had blocked the viewer meanwhile. Today the gap is the stand-in's call. With HDE it is as long as HDE takes | Tried with the offline tests' own stand-ins: after a block, an unmatch or a pause in that gap the page is given. The history read looks again after its provider call; this page was never asked to (AM21-32) | **C1,** for the person's page. The lists with the integration, where the port's place is decided (the P11 plan, "The compatibility port under a page's locks"). DM-159, questions 1 and 2 |
+| **2,** should fix | Two sentences of ADR 0005 are false. Distance goes by the looking member alone, and not each way. And with 20 people or fewer Explore is empty only while Recommended's list is good | Read: so, and both are the manager's (AM21-30) | **Mended** with this section: the ADR, three guides and AC3's brief. One docstring in C1 |
+| **3,** should fix | `glow_discovery/policy.py` says that no band is served. Since this change they are | Read: so | C1 |
+| **4,** should fix, tests | One earlier check proves less. The helper that it calls asks a second route now, so the check reads that route's `no-store` header | Read: so. The manager had written that no earlier rule became weaker (AM21-31) | C1 |
+| **5,** should fix, tests | The proof never asks for the page of a conversation that a published cause hides, nor for either new route with a session or an account that ends inside its locks. The review's own runs show each right | Read: so | C1: the behaviour is at a security boundary |
+| **6,** nit, tests | A case that says "nothing of the person before the rule" knows such a statement by a parameter and two tables. One that reads both names passes it. The offline test fails then, in its set-up | Read: so | C1, by DM-159's answer |
+| **7,** nit, tests | Nothing holds the list's own sort | Tried without it: the 92 tests of the three modules pass | The same |
+| **8,** nit, tests | Nothing holds that Explore leaves out Recommended's people only while that list is good. The rule is older than AC3-A | Tried without it: the same 92 pass | The same |
+| **9,** nit | `error_for` and `error()` in `glow_domain/chat_projections.py` still give a list's answer to a later caller that leaves something out | Read: tests alone call `error()` and `response()` | Carried, to the next change of that file |
+| **10,** nit, tests | "One refusal" compares status and body, and no header | Read: so | C1, by DM-159's answer |
+| **11,** nit, tests | Nothing holds that a match without a usable name is left out. A made-up name in its place passes | Tried: the 92 pass | The same |
+| **12,** nits, words | Some twenty places in docstrings, guides, READMEs and this record | Each read | The guides and READMEs are mended with this section, this record below. C1 takes the docstrings of the files that it changes. The others are carried |
+| **13,** nits, the contract and the proof | Six places that hold less than they could, such as no corpus case that joins `read_only` with a cause | Read in part | C1 takes three, by DM-159's answer. The others are carried |
+
+### Its answers to the manager's three questions
+
+1. **A match whose other member has no usable name** may be left out in silence for now: no writer leaves a profile without one. Once one can, by moderation in P07 or a deletion in P08.2, silence is wrong. After AC3-E the member could then neither end that match nor block from it. Carried to both.
+2. **The two clocks** matter to the order alone, and within their difference. `matched_at` is the application's, a message's time the database's. Nothing is lost or shown to the wrong person. Carried to the P11 plan: the match takes its time from the database's clock.
+3. **`pending` on one card** comes up on no path that it found. It tried a corrected birth date over HTTP: the person became incomplete, left the lists, and came back with every card `ready`. What HDE's own `pending` says is for the integration.
+
+### Words of this record that it corrects
+
+- **Part 2:** the union of `AppResponse` changed too, beside what F07, F09 and F11 gain.
+- **"My own search":** `read_error` has five callers, and not three. `NAMES` is a fourth statement, and the matches' lock reads two columns more.
+- **"Earlier tests and cases changed":** the composed suite's case stands between the two journeys.
+- **"What the review must know":** "no statement reads the person" holds for the card. The rule itself reads the person's account, the state of their profile and their consent.
+
+**Runs on `fc173247`,** the commit that holds the review's prompt: [53184090198](https://github.com/amthorn78/glow-dating-app/actions/runs/53184090198) (event `pull_request`, first attempt) and 53184058363 (event `push`), each sixteen of sixteen, "Application checks passed". **Codex** completed its code review of that commit on 1 January 2027, 18:59:24 UTC: "Didn't find any major issues".
+
+**The count of 35 reversals** it did not check, since the table has 31 rows. It is right: three of the rows hold more than one thing undone.
+
+**Not read or run by the review:** the ordering, identity and profile suites and the rendered tests, for which it took CI's results; PostgreSQL 17; the send and the read cursor against the clock; what a push carries.
+
+### The manager's trial of C1
+
+On a clone of the manager branch, and not for use as it is. **The whole look at the page is made again once the port has answered, and what is shown is the second one's.** Where a chart of the two changed meanwhile, the answer is `state_conflict`, to be tried again. Something committed while the port is asked:
+
+| Committed meanwhile | The code head | The trial |
+|---|---|---|
+| A block or an unmatch | The page | `not_found` |
+| A pause | The page | `not_found` |
+| Another name | The page, with the old name | The page, with the new one |
+| A switch turned off | The page, with what it showed | The page without it, read in the second look |
+| A chart corrected | The page, with the old bands | `state_conflict`, to be tried again |
+
+All 1,176 offline tests pass as they are, so none holds the second look yet; Ruff and mypy pass. With the words that go with it the trial is 57 lines by step 6's count, so a delta review reads it. No database was used.

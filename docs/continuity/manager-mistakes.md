@@ -484,8 +484,35 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-27 | 1 Jan 2027 | completeness | DM-158 recommended a key in this repository for the app's alerts, and a form in which each day's alerts follow from two things alone. The manager had not gone through three days that will come: the repository goes private again, and the key stops working; Nathan closes an alert himself, and it comes back the next morning; a flaw stands in a tool that only builds, and he gets mail that never needs him. Breaks PF02-R46, which gains a sentence | DM-158's report (CT7, CT9) |
 | AM21-28 | 1 Jan 2027 | accuracy | Two answers that the manager wrote for the next revision of AC3's brief, to mend AM21-21, did not fit their case. One took words that guess at a wrong reason. The other, after a change on another phone, had the sheet show one choice and save another. Breaks PF02-R26, whose check gains a few words | DM-158's report (CT16) |
 | AM21-29 | 1 Jan 2027 | accuracy | The CI policy says that a "high or critical" advisory in what is served is mended before the next merge. M12's brief (D2) counts one without a rating as high, and the policy left it out. The words were the Dev Manager's (DM-153); the manager put them in without holding them against the brief. Breaks PF02-R17, a repeat of AM21-03, which gains a few words | DM-158's report (CT15) |
+| AM21-30 | 1 Jan 2027 | accuracy | ADR 0005 said two things that the code does not: that distance holds each way, where it goes by the looking member alone; and that Explore is empty for whoever has 20 people or fewer, which holds only while Recommended's list is good. The second stood in AC3's brief too (D2), against its own D6. Breaks PF02-R51 | AC3-A's exact-head review (finding 2) |
+| AM21-31 | 1 Jan 2027 | accuracy | The manager wrote into AC3-A's record that no earlier rule had become weaker. One check had: a helper asks a second route now, and the check after it reads that route's header. The manager had read the changed assertions and helpers, and not each earlier call of a changed helper. Breaks PF02-R54, whose check gains a few words | AC3-A's exact-head review (finding 4) |
+| AM21-32 | 1 Jan 2027 | completeness | AC3's brief and AC3-A's prompt put the port's call after the page's transaction, and did not say that the page looks again after it. The history read does, for the same reason. So a person's card could leave after a block, for as long as the port takes. Breaks PF02-R14, which gains a sentence | AC3-A's exact-head review (finding 1) |
 
 ## App Manager 21
+
+### AM21-32 — A wait outside the transaction, and no second look (completeness)
+
+- **What happened:** AC3's brief (D2, D3) and AC3-A's prompt have the port asked once the page's transaction has ended, so that no lock waits for a provider. Neither says what holds of the person by the time that the port has answered. The history read makes its checks again after its provider call, in a new transaction (DM-22, 3.2). The manager had read that code for the same brief, for its refusals alone.
+- **Caught by:** AC3-A's exact-head review, which held the port and committed a block meanwhile.
+- **Effect:** none today: the stand-in answers at once, and nothing is served. With HDE the gap would have been as long as HDE takes.
+- **Correction:** C1, for the person's page; the P11 plan's line on the port, for the lists (DM-159).
+- **Prevention:** PF02-R14. A design that waits for something outside a transaction says what is looked at again afterwards.
+
+### AM21-31 — "No earlier rule became weaker", and one check had (accuracy)
+
+- **What happened:** the chat suite's helper `conversations` asks the new list as well since AC3-A, and holds the two together. An earlier case calls it and then reads the header of the last answer, which is the new list's by now. So that case no longer holds the header of the older list. The manager's verification said that every changed assertion and helper was read, and drew the sum from that.
+- **Caught by:** AC3-A's exact-head review.
+- **Effect:** small. The older list does send the header, and its route goes with AC3-E.
+- **Correction:** C1. The record's sentence names the check.
+- **Prevention:** PF02-R54's check. For a changed helper of the tests, each earlier call of it is read for what it shows now.
+
+### AM21-30 — Two sentences of ADR 0005 that the code does not bear out (accuracy)
+
+- **What happened:** the manager wrote in ADR 0005 that both members' rules hold "each way", and named distance among them. `predicates.py` asks distance of the looking member alone. It also wrote that Explore is empty with 20 people or fewer, without the condition that AC3's brief gives in D6: only while Recommended's list is good. The brief's D2 left it out as well, and three guides and a docstring of AC3-A's repeat it.
+- **Caught by:** AC3-A's exact-head review.
+- **Effect:** none. The Dev Manager had not read the ADR yet.
+- **Correction:** the ADR, the brief and the guides, with the review's record; the docstring in C1.
+- **Prevention:** PF02-R51, a repeat. A rule that is said of both sides is read in the code for each side.
 
 ### AM21-29 — An advisory without a rating, left out of the CI policy (accuracy)
 

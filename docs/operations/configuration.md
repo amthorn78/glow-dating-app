@@ -635,7 +635,7 @@ stale. A like and a pass read it with the selection's other settings, under both
   compatibility port for each pair and keeps the first `size` in the order of the fit. So a smaller
   size asks for no fewer pairs.
 - **Everybody else who was drawn stands in broader discovery.** For whoever has `size` people or
-  fewer it is empty: everybody who fits them is recommended.
+  fewer it is empty while that batch is good: everybody who fits them is recommended.
 - **A size of 100** is the draw itself: Recommended then holds everybody drawn, as before AC3-A.
 - The draw's 100, the page's 50 and the order's key are code, and no setting is taken for them.
   Nothing else is in the setting: another key is refused by the schema.

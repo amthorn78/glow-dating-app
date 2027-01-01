@@ -15,7 +15,7 @@ The ten bands are made up until HDE's own arrive with the integration (OD-104).
 ## Decision
 
 **1. First, who may be there at all.** No order changes that, and no order is asked for somebody who may not.
-- Both members' rules hold, each way: a visible profile, an adult, the consent, whom each wants to see, age, distance and blocks ([SV3's brief](../planning/sv3-eligibility-discovery-interactions.md), D3 to D5). Whoever the member has already liked or passed, or matched with, is not shown again. A pass can end, where staff have switched undo or resurfacing on.
+- Both members are visible, adult and under the consent in force, and neither blocks the other. **Whom each wants to see holds both ways,** and so does age, while the setting says so, as it does at launch. **Distance goes one way:** it is the looking member's own choice, so somebody who looks only nearby can still be shown to people farther off ([SV3's brief](../planning/sv3-eligibility-discovery-interactions.md), D3 to D5). Whoever the member has already liked or passed, or matched with, is not shown again. A pass can end, where staff have switched undo or resurfacing on.
 - **The zero rule** (OD-102): when one of two members has set a category to 0, and it is the other's number one, neither sees the other. It reads the two members' own settings and no band.
 - Each page asks all of it again, and so does a like.
 
@@ -51,7 +51,7 @@ The ten bands are made up until HDE's own arrive with the integration (OD-104).
 ## Limits
 
 - **With more than 100 people left for a member, the best for them can be outside the draw,** and each new list draws others, so its best 20 change too (the [P11 plan](../testing/p11-deferred-acceptance.md), "Recommendations from a random 100").
-- **With 20 people or fewer, Explore is empty.** It says that everybody who fits is in Recommended.
+- **With 20 people or fewer, Explore is empty while Recommended's list is good.** It then says that everybody who fits is in Recommended. Once that list has run out, or a like or a pass has used it up, Explore alone would hold them all. So the app reads Recommended first ([AC3's brief](../planning/ac3-discovery-to-conversation.md), D6).
 - **The bands' cut holds only while HDE keeps its mix.** If HDE changes it, staff switch the ranking off at once, and the code follows.
 - **What the law calls such a list** is for counsel (the carried items, "Carried to P09", on UST-37 and UST-38).
 

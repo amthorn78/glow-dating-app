@@ -309,7 +309,7 @@ neither has the match in the list, and the page answers the one refusal
 (`ac3a.journey.the_one_list_and_the_other_persons_page`). The case writes no row.
 `timeouts.a_read_before_a_slice_answers_the_same` takes the two routes more.
 
-The 80 chat cases include a failed ledger select followed by disposal, both deliverers'
+The chat cases include a failed ledger select followed by disposal, both deliverers'
 lease, plan and receipt failures, failed recovery and mark statements, stale receipts,
 expired leases and insufficient time for a push. The backoff cases age test data.
 SV5 C1-C1 (DM-114) adds three: a lapsed lease waits as a recorded retry does at each gap, with a

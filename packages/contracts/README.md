@@ -561,7 +561,8 @@ production catalog's paths map stays empty, and the sealed server routes are
   `PersonCard` items. The contract's unique-key rule over a page's `items` applies unchanged, since
   a card's `profile_id` stands at its top.
 - **`MatchedPerson`** (`kind: matched_person`): the match's ID as asked, and the `person`. It is served
-  only while the conversation is open; every other case answers one refusal.
+  only while the conversation is open; every other state of the match or of that person answers one
+  refusal.
 - **`OwnMatch`:** `match_id`, `version`, `matched_at`, `display_name`, `state` (`open` or
   `read_only`), `unread_count` and `latest`. **It has no `closed`,** and no rule takes the count or
   the marker from a read-only one. It names the other person by their name alone: no profile or
