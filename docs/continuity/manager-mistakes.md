@@ -459,8 +459,35 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-03 | 1 Jan 2027 | accuracy | The manager put DM-153's words for the CI policy into the pull request without holding each against the code. Two say more than the code does: that every push is searched, and that the script alone runs every search. PF02-R17 gains a sentence | M12's exact-head review (F8) |
 | AM21-04 | 1 Jan 2027 | accuracy | M12's review prompt names three kinds of private finding at its end, and its seventh focus speaks of "your two private kinds". A third kind had been added, and the older count left. Breaks PF02-R51 | The manager, after the prompt had been given |
 | AM21-05 | 1 Jan 2027 | accuracy | M12's record and DM-155, at `bc8e1aa`, said that the manager's trial of the correction passes the scanner's four commands and its tests. The trial's last change had come after they ran, and with it one command and one test failed. DM-155 also named six of seven things, and gave 37 changes where there were 24. Breaks PF02-R57 | The manager, on reading both again before the message went to Nathan |
+| AM21-06 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that the scanner's four commands pass on the manager's trial, and recommended its form. It had been run on Python 3.14 alone. The scan job runs on the runner's 3.12, where the trial's `static` stops: Python's own parser cannot read 14 of the server's files there. Breaks PF02-R20 | DM-155's report (CQ1) |
+| AM21-07 | 1 Jan 2027 | accuracy | DM-155 proposed a rule for addresses, and wrote an example of one into its own text. By that rule the example rings, so every run from the correction's first one on would have been red. The manager had not run the proposed rules over the commit that holds the proposal. Breaks PF02-R16 | DM-155's report (CQ2) |
+| AM21-08 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that `permissions: write-all` for a whole workflow does not ring at zizmor's default setting. That is so for a workflow of one job, the only kind that the manager had tried. With two jobs it rings. Breaks PF02-R54 | DM-155's report (CQ3) |
 
 ## App Manager 21
+
+### AM21-08 — One case tried, and every case claimed (accuracy)
+
+- **What happened:** the manager gave zizmor one made-up workflow with `write-all` at its top, of one job, and wrote that the setting is not reported "for a whole workflow".
+- **Caught by:** Dev Manager 11, which tried the three workflows that Glow has.
+- **Effect:** the gap looked wider than it is, in the record and in the question to the Dev Manager. Its answer is the same.
+- **Correction:** the record's line, in the Dev Manager's words.
+- **Prevention:** PF02-R54 as it stands: a claim of "any" or "every" is tried in at least two forms, here one job and two.
+
+### AM21-07 — A proposal that its own rule refuses (accuracy)
+
+- **What happened:** DM-155's second question proposed that the search also takes an address without a user's name, and gave an example of such an address, with the word "password" in the password's place. The trial had been run before that text existed.
+- **Caught by:** Dev Manager 11, which ran the proposed rules over the whole history.
+- **Effect:** none in a run. Built as proposed, the correction would have been red from its first run on, until an entry stood for the manager's own sentence.
+- **Correction:** the Dev Manager's rule leaves out the word `password` itself.
+- **Prevention:** PF02-R16 as it stands: the words for what a check refuses are tried on forms just inside them. Here that includes the text that proposes them. Until M12 merges, the manager also runs the new rules over each commit before it pushes.
+
+### AM21-06 — Tried on another Python than the job's (accuracy)
+
+- **What happened:** the manager built the correction on a clone to ask with numbers, and ran it on Python 3.14, the server's. It recommended the form, and wrote into the record that the four commands pass. The job **Security scans** uses the runner's own `python3`, which is 3.12 (M04's record), and the brief says that the script has to run on 3.13 too. On 3.12 the trial's `static` stops with a `SyntaxError` at a line that only 3.14 can read.
+- **Caught by:** Dev Manager 11, from M04's record and by its own run.
+- **Effect:** none in a run. Built as recommended, the job would have failed on its first run.
+- **Correction:** the Dev Manager's form cuts the files with the tokenizer. The manager's second trial passes on 3.12, 3.13 and 3.14, and the record says what each ran on.
+- **Prevention:** PF02-R20 as it stands: a claim is tested with the tool that will be used, here the Python of the job. C1's prompt names all three.
 
 ### AM21-05 — A result of a state before the last change (accuracy)
 

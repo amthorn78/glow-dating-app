@@ -567,10 +567,11 @@ PF01 1.27 has the four parts and their rules (P09, "Security testing"). M12, the
 
 ## Carried to the next change to the security scans (M12's exact-head review, 1 January 2027)
 
-None of these is a way past the scans that M12's brief names; they are the reach of free tools (D-07), and each is a limit in [M12's record](../testing/evidence/2026-12-31-m12-security-scans.md), "Limits that stay, written down". What [DM-155](../ephemeral/2027-01-01-dm-155-m12-review-correction.md) moves into M12's correction leaves this list.
+None of these is a way past the scans that M12's brief names; they are the reach of free tools (D-07), and each is a limit in [M12's record](../testing/evidence/2026-12-31-m12-security-scans.md), "Limits that stay, written down". What [DM-155](../continuity/dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md) moved into M12's correction C1 has left this list.
 
-- **Secrets:** a value without its name, or split over two lines; a name in bold, in an arrow or a sentence, or one that the brief's D9 does not list (`apiKey`, `secretKey`, `PASSWD`, `PWD`, a name that ends in `KEY` alone); `Authorization: Bearer`; under 32 characters in a document; compressed or UTF-16 text; the name of a file, a branch or a tag, and a message. The number of commits read is printed, and held to nothing.
+- **Secrets:** a value without its name, or split over two lines; one behind an arrow, or beside a name that the brief's D9 does not list (`secretKey`, `PWD`, a name that ends in `KEY` alone); `Authorization: Bearer`; under 32 characters in a document; compressed or UTF-16 text; the name of a file, a branch or a tag; a commit's message, and the text of a pull request; a key with a form of its own, without its name, in a path that Gitleaks skips by itself. The number of commits read is printed, and held to nothing.
 - **Static analysis:** the shell and Node scripts of `scripts/`, the `Dockerfile`, Python without its ending, a notebook, and a test's module that server code would import, are given to no tool. In a workflow `pip install <name>`, `npx <name>` and a script piped into a shell ring nowhere, and nobody checks that an action's commit is its release's.
+- **An entry that holds a name** covers each statement in which the name stands, and not what is done later with what the call gave back, such as a `Path` that is kept in a variable (DM-155, CQ1).
 - **Advisories:** a lock under another name (`constraints.txt`, `requirements/base.txt`, `pylock.dev.toml`); a second copy or a new dependent of a listed package; a lock entry from another host; and "shipped" or "neither", which is the entry's own word.
 - **The runner image's own Python** runs the scans, and no lock names it (with the images, for P09.1).
 

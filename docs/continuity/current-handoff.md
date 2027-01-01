@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; M12's review asks for a correction; DM-155 out)
+# Current handoff — App Manager 21 (1 January 2027; M12's correction C1 with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 21** (`session_01Q789tytPgLyEadvxjUtFt3`; OD-126). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 20 created it (OD-126) and is finished: send it no message.
-- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CQ.
+- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CR.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32).
 - **`main`** is at `baa30bb` (PR81: AC2-C); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | Dev Manager 11, by Nathan | Its report on [DM-155](../ephemeral/2027-01-01-dm-155-m12-review-correction.md) | Ask Nathan whether to go on without it |
+| App Manager 21 | M12 C1's session, by Nathan | The report of [its prompt](../ephemeral/2027-01-01-m12-c1-prompt.md) | Ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). All of it is on this branch, with the regression test that Nathan had the manager write (OD-127) and CO10's words. Run 53055694327 passed, sixteen of sixteen. **The exact-head review asks for changes, nothing blocking** ([the record](../testing/evidence/2026-12-31-m12-security-scans.md), "Exact-head review of M12"). **Now:** DM-155. Then the brief's revision 5 and one correction session, in `Glow App - No Stream` (it changes the workflow); its review; the Dev Manager's read (its list: the review log, DM-154, and DM-155, section 3); the merge; then the first daily run on `main`. What is private stands on the page under M12's row in Notion (D7).
+1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 5; DM-153 to DM-155). All of it is on this branch. Its exact-head review asks for changes, nothing blocking ([the record](../testing/evidence/2026-12-31-m12-security-scans.md)). **Now: the correction C1,** one session, in `Glow App - No Stream`. Then: verify it, and run `test_answer_time.py` on the old versions again (D8; the private page); PR82's run; a new exact-head review on DM-155's terms (CQ5); the Dev Manager's read (its lists: the review log, DM-154 and DM-155); the merge; the first daily run on `main`. **Until the merge, before each push,** run the new rules too ([DM-155's report](dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md), section 10; AM21-07). What is private: the page under M12's row in Notion (D7).
 2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5, AC2 and M12 rows in Notion.
@@ -34,4 +34,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs
 
 - **Open PRs:** [82](https://github.com/amthorn78/glow-dating-app/pull/82), M12, from this branch, a draft. **Code head:** `5116345`.
-- **Remote branches, eight:** `main` (`baa30bb`); the manager branch; `claude/m12` (`4e3aba4`, merged into the manager branch); `claude/dev-manager` (`66c4a52`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Remote branches, eight:** `main` (`baa30bb`); the manager branch; `claude/m12` (`4e3aba4`, merged into the manager branch); `claude/dev-manager` (`8d6c832`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
