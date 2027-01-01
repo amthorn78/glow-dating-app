@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; M12 is done, and AC3's brief is next)
+# Current handoff — App Manager 21 (1 January 2027; AC3's brief is with the Dev Manager, DM-157)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,18 +13,18 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.27): stage 1: AC3, then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2, M12.
-- **Owner directions:** OD-01 to OD-127. **Review log:** DM-01 to DM-156. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
+- **Owner directions:** OD-01 to OD-127. **Review log:** DM-01 to DM-157. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
 
 ## Waiting checkpoint (1 January 2027)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | Nobody | It writes AC3's brief | – |
+| App Manager 21 | Dev Manager 11, by Nathan | The answer to [DM-157](../ephemeral/2027-01-01-dm-157-ac3-brief.md) | Ask Nathan whether to go on without it |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app: its brief.** It takes the mend of DM-152 (CN3) first, and the points on the app's pages in the carried items. Then a consultation (D-07). **AC2 is done** ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 1: five sessions, AC3-A to AC3-E). **Now: DM-157.** Then the brief's revision 2; AC3-A's prompt, the server's part; and beside it the brand's fourth request (D16; D-06). AC3-B begins with the mend of DM-152 (CN3). **AC2 is done** ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **M12 is done** ([its record](../testing/evidence/2026-12-31-m12-security-scans.md); PR82). **Read the daily run** (`advisories.yml`, 05:37 UTC, first on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`. Each review of a route also attacks.
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5 and AC2 rows in Notion.
