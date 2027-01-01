@@ -1,7 +1,7 @@
 """The conversation reads as chat's routes serve them (the SV4 brief's D8 and D9), sealed until
 integration.
 
-``RouteConversationReads`` is ``glow_chat.reads.OrmConversationReads`` with two additions, and
+``RouteConversationReads`` is ``glow_chat.reads.OrmConversationReads`` with three additions, and
 ``reads.py`` is unchanged: the history read is the adapter's own, and the read rule, the causes,
 the shared locks, the clock and the refusal of a caller's transaction are its, called as they
 are.
@@ -9,14 +9,28 @@ are.
 **The list's locks** (D8; the P11 plan's C1 finding 4). The adapter's list locks every account
 and every active match of the member, so its 200 cap bounds the output, not the locked set. Here
 the list first bounds its candidates, with no lock: the member's active matches, ranked as the
-list is ordered (those with a message first, by the latest activity the member may see, then by
-match ID, newest first), the top ``LIST_BOUND`` (200). Then it locks only those, ``FOR SHARE``,
+list is ordered (below), the top ``LIST_BOUND`` (200). Then it locks only those, ``FOR SHARE``,
 in the canonical order, one statement per table: every account they name with the member's own,
 by ID; then their matches, by ID; then the member's session; then ``chat.history``'s pointer
 (SV2's D19 order), as the adapter's list does. Each candidate is then judged under D5's read rule
 by the adapter's own helpers. A candidate whose rank moved between the bound and the locks is
 judged on its locked rows; a hidden one leaves its place empty, so the list can hold fewer than
 200 conversations when more than 200 matches are active.
+
+**The order, and the bound with it** (AC3's D2; DM-157, CS5): newest first, by the latest activity
+the member may see or, where nobody has written, by the match's own time, and then by the match's
+ID. The candidates' statement and the sort say the same. Until AC3-A every match without a message
+stood last, so whoever had 200 conversations did not see a new match.
+
+**Who each match is** (AC3's D2). The list is also the member's list of matches
+(``GET api/v1/chat/matches``): each entry is a ``ListedMatch``, the served conversation with three
+things more. The match's **version** and its **time** come with its locked row, in the statement
+that locks the matches. The other member's **name** comes for all of them in one statement
+(``NAMES``), under the shared account locks that the list holds, which every writer of a profile
+takes first. Nothing else is added for a match, and nothing else of the person is read. An entry
+without a name, a version or a time cannot be made: none has a default, and a conversation whose
+other member has no usable name is left out of the list, as a hidden one is. The older list
+(``GET api/v1/chat/conversations``) reads through the same code, and takes the same order.
 
 **The read-only mark** (D9). Each conversation the list serves, and the read cursor's answer,
 carries whether D5 serves it read-only: whether any cause is present, read by the adapter's own
@@ -31,6 +45,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -50,6 +65,7 @@ from glow_chat.reads import (
     readable,
 )
 from glow_domain import chat
+from glow_domain import profile_fields as pf
 from glow_domain.chat import TransactionProbe
 from glow_domain.chat_reads import LIST_LIMIT, ConversationEntry, ReadCursorCommand
 from glow_persistence.models import AccountSession, ChatBinding, Match
@@ -71,15 +87,23 @@ _LATEST = (
     + _ACCEPTED
     + ") OR (s.actor_id = %s AND s.state IN ('pending', 'failed'))))"
 )
-# D8: the bounded candidates, with no lock: one statement.
+# D8: the bounded candidates, with no lock: one statement. AC3's D2: ranked as the list is
+# ordered, by the latest activity or, where nobody has written, by the match's own time, then by
+# the match's ID, so that the bound takes a new match too for whoever has 200 conversations.
 CANDIDATES = (
-    "SELECT m.id, m.account_low_id, m.account_high_id, "
+    "SELECT m.id, m.account_low_id, m.account_high_id, coalesce("
     + _LATEST
-    + " AS latest_at FROM glow_persistence_match m"
+    + ", m.created_at) AS active_at FROM glow_persistence_match m"
     " LEFT JOIN glow_persistence_chatbinding b ON b.match_id = m.id"
     " WHERE m.state = 'active' AND (m.account_low_id = %s OR m.account_high_id = %s)"
-    " ORDER BY latest_at DESC NULLS LAST, m.id DESC LIMIT %s"
+    " ORDER BY active_at DESC, m.id DESC LIMIT %s"
 )
+# AC3's D2: the other members' names, all in one statement, with no lock of its own: the list
+# holds each of these accounts' rows ``FOR SHARE``, and every writer of a profile takes its
+# account's row first. It reads the name and nothing else of a profile.
+NAMES = "SELECT account_id, display_name FROM glow_persistence_profile WHERE account_id = ANY(%s)"
+# ``Profile.display_name``'s and the contract's bound.
+NAME_LIMIT = 80
 
 
 @dataclass(frozen=True)
@@ -88,6 +112,27 @@ class ServedEntry(ConversationEntry):
     The mark has no default (A2R-10): an entry is marked only by the read that judged it."""
 
     read_only: bool
+
+
+@dataclass(frozen=True)
+class ListedMatch(ServedEntry):
+    """A match of the member's own list (AC3's D2): the served conversation, with the match's
+    version and time, as its locked row holds them, and the other member's name.
+
+    **None of the three has a default, and each is checked:** an entry without a name, a version
+    or a time cannot be made, so the list can never show a match without one."""
+
+    version: int
+    matched_at: datetime
+    display_name: str
+
+    def __post_init__(self) -> None:
+        if type(self.version) is not int or self.version < 1:
+            raise ValueError("a listed match has its version")
+        if not isinstance(self.matched_at, datetime) or self.matched_at.tzinfo is None:
+            raise ValueError("a listed match has its time")
+        if not pf.text_ok(self.display_name, NAME_LIMIT):
+            raise ValueError("a listed match has its name")
 
 
 def _lock_many(
@@ -117,6 +162,15 @@ class RouteConversationReads(OrmConversationReads):
         return [(row[0], row[1], row[2]) for row in cursor.fetchall()]
 
     @staticmethod
+    def names(cursor: Any, accounts: Sequence[UUID]) -> dict[UUID, Any]:
+        """AC3's D2: each of these accounts' profile's name, in one statement whatever their
+        number (``NAMES``); none, and no statement, where there is nobody to name."""
+        if not accounts:
+            return {}
+        cursor.execute(NAMES, [list(accounts)])
+        return {row[0]: row[1] for row in cursor.fetchall()}
+
+    @staticmethod
     def _read_only(actor_id: UUID, other_id: UUID, other_state: str) -> bool:
         """D9: whether a conversation the rule serves has a cause, which it serves read-only."""
         return bool(_causes(actor_id, other_id, other_state))
@@ -124,7 +178,9 @@ class RouteConversationReads(OrmConversationReads):
     def _list(
         self, cursor: Any, probe: TransactionProbe | None, session_id: UUID
     ) -> tuple[ConversationEntry, ...]:
-        """The adapter's list, bounded before it locks (D8), each entry marked (D9)."""
+        """The adapter's list, bounded before it locks (D8), each entry marked (D9) and, since
+        AC3-A, each a ``ListedMatch``: with its match's version and time, and the other member's
+        name."""
         session_account = (
             AccountSession.objects.filter(pk=session_id)
             .values_list("account_id", flat=True)
@@ -145,7 +201,8 @@ class RouteConversationReads(OrmConversationReads):
             cursor,
             _MATCHES,
             sorted(match_id for match_id, _, _ in matches),
-            ("state", "account_low_id", "account_high_id"),
+            # AC3's D2: the version and the time come with the locked row.
+            ("state", "account_low_id", "account_high_id", "version", "created_at"),
         )
         locked_account, session_state, session_epoch, expires_at = _lock_shared(
             _SESSIONS, session_id, ("account_id", "state", "epoch", "expires_at"), cursor
@@ -168,13 +225,13 @@ class RouteConversationReads(OrmConversationReads):
             raise _Refused(chat.SESSION_EXPIRED)
         if session_epoch != my_epoch:
             raise _Refused(chat.SESSION_EPOCH_STALE)
-        entries: list[ConversationEntry] = []
+        served: list[tuple[ConversationEntry, bool, UUID, int, datetime]] = []
         for match_id, low_id, high_id in matches:
             locked = locked_matches.get(match_id)
             other_id = high_id if me == low_id else low_id
             if locked is None or other_id not in accounts:
                 continue
-            state, locked_low, locked_high = locked
+            state, locked_low, locked_high, version, matched_at = locked
             if state != "active" or (locked_low, locked_high) != (low_id, high_id):
                 continue
             other_state = str(accounts[other_id][0])
@@ -190,18 +247,29 @@ class RouteConversationReads(OrmConversationReads):
                 ChatBinding.objects.filter(match_id=match_id).values_list("id", flat=True).first()
             )
             entry = self._entry(cursor, match_id, me, binding_id)
-            read_only = bool(causes)
-            entries.append(ServedEntry(entry.match_id, entry.unread, entry.latest, read_only))
-        # The adapter's order: the latest activity first; conversations with no message after
-        # them; the match ID decides a tie.
-        entries.sort(
-            key=lambda entry: (
-                entry.latest is not None,
-                entry.latest.at if entry.latest is not None else now,
-                entry.match_id,
-            ),
-            reverse=True,
-        )
+            served.append((entry, bool(causes), other_id, version, matched_at))
+        # AC3's D2: who each of them is, in one statement, under the account locks held above.
+        named = self.names(cursor, sorted({other_id for _, _, other_id, _, _ in served}))
+        entries: list[ListedMatch] = []
+        for entry, read_only, other_id, version, matched_at in served:
+            name = named.get(other_id)
+            if not pf.text_ok(name, NAME_LIMIT):
+                # No usable name: the entry cannot be made, and leaves its place empty.
+                continue
+            entries.append(
+                ListedMatch(
+                    entry.match_id,
+                    entry.unread,
+                    entry.latest,
+                    read_only,
+                    int(version),
+                    matched_at,
+                    str(name),
+                )
+            )
+        # AC3's D2, as ``CANDIDATES`` ranks them: the latest activity or, where nobody has
+        # written, the match's own time; the match ID decides a tie. Newest first.
+        entries.sort(key=activity, reverse=True)
         return tuple(entries[:LIST_LIMIT])
 
     def _move(
@@ -228,6 +296,12 @@ class RouteConversationReads(OrmConversationReads):
         return moved, ServedEntry(entry.match_id, entry.unread, entry.latest, read_only)
 
 
+def activity(entry: ListedMatch) -> tuple[datetime, UUID]:
+    """What the list is ordered by (AC3's D2): the latest message's time or, where there is
+    none, the match's own; then the match's ID."""
+    return (entry.latest.at if entry.latest is not None else entry.matched_at, entry.match_id)
+
+
 class NotJudged(TypeError):
     """An entry the read rule has not judged was asked for its mark (A2R-10). A programming
     error, never a member's refusal: its message names no value."""
@@ -247,3 +321,16 @@ def is_read_only(entry: ConversationEntry) -> bool:
 
 def marked(entries: Sequence[ConversationEntry]) -> list[tuple[ConversationEntry, bool]]:
     return [(entry, is_read_only(entry)) for entry in entries]
+
+
+def listed(entries: Sequence[ConversationEntry]) -> list[ListedMatch]:
+    """The list's entries as the matches they are (AC3's D2). One that the list did not make, with
+    its name, its version and its time, is refused as an unjudged one is: nothing stands in for
+    what it lacks."""
+    found: list[ListedMatch] = []
+    for entry in entries:
+        if not isinstance(entry, ListedMatch):
+            raise NotJudged()
+        is_read_only(entry)
+        found.append(entry)
+    return found

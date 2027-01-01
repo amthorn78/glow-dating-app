@@ -410,7 +410,8 @@ class RouteTests(ServerCase):
                 "glow_profiles.urls": 20,
                 "glow_discovery.urls": 1,
                 "glow_discovery.interaction_urls": 7,
-                "glow_chat.urls": 4,
+                # Since AC3-A: the member's one list of matches.
+                "glow_chat.urls": 5,
                 "glow_notifications.urls": 3,
             },
         )

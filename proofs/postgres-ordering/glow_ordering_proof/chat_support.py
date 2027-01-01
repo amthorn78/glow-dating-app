@@ -82,7 +82,9 @@ CONVERSATIONS = "/api/v1/chat/conversations"
 HISTORY = "/api/v1/chat/history"
 READ_CURSOR = "/api/v1/chat/read-cursor"
 MATCHES = "/api/v1/matches"
-CHAT_ROUTES = (MESSAGES, CONVERSATIONS, HISTORY, READ_CURSOR)
+# AC3-A (its brief's D2): the member's one list of matches, each with its conversation.
+OWN_MATCHES = "/api/v1/chat/matches"
+CHAT_ROUTES = (MESSAGES, CONVERSATIONS, OWN_MATCHES, HISTORY, READ_CURSOR)
 # SV4 B1 (D19): F12's three routes, and the header naming the requesting installation.
 NOTIFICATIONS = "/api/v1/notifications"
 DEVICE = "/api/v1/notifications/device"
