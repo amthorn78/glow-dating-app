@@ -458,8 +458,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-02 | 1 Jan 2027 | accuracy | PR82's description called the four packages that stay on the security list "the app's build tools". Two of them, css-what and domutils, come with `react-native-svg`, a package of the app itself, as M12's brief says (D8). Breaks PF02-R51 | M12's exact-head review (F8) |
 | AM21-03 | 1 Jan 2027 | accuracy | The manager put DM-153's words for the CI policy into the pull request without holding each against the code. Two say more than the code does: that every push is searched, and that the script alone runs every search. PF02-R17 gains a sentence | M12's exact-head review (F8) |
 | AM21-04 | 1 Jan 2027 | accuracy | M12's review prompt names three kinds of private finding at its end, and its seventh focus speaks of "your two private kinds". A third kind had been added, and the older count left. Breaks PF02-R51 | The manager, after the prompt had been given |
+| AM21-05 | 1 Jan 2027 | accuracy | M12's record and DM-155, at `bc8e1aa`, said that the manager's trial of the correction passes the scanner's four commands and its tests. The trial's last change had come after they ran, and with it one command and one test failed. DM-155 also named six of seven things, and gave 37 changes where there were 24. Breaks PF02-R57 | The manager, on reading both again before the message went to Nathan |
 
 ## App Manager 21
+
+### AM21-05 — A result of a state before the last change (accuracy)
+
+- **What happened:** the manager tried M12's corrections together on a clone, ran the scanner's commands and tests, and then made one change more, the copy of Gitleaks's settings file. It wrote into M12's record and DM-155 that "the four commands, the scanner's 17 tests and the app's lint pass". On the changed trial `static` failed, since the change had ended an entry of the list, and one test failed for want of a file. Two figures in DM-155 were wrong besides: one of the seven names that Ruff marks was left out, and "37 later changes" counted a change once for each entry that it met.
+- **Caught by:** the manager, holding both texts against the outputs once more before giving Nathan the message.
+- **Effect:** two public files were wrong for some minutes, at `bc8e1aa`. Nobody had been sent to them.
+- **Correction:** the trial was finished and everything run on its final state, each gap planted again; then both texts.
+- **Prevention:** PF02-R57 as it stands, and its check: a result is that of the state it names. After the last change to a trial, each command that the text will name runs again.
 
 ### AM21-04 — A count left as it was when the list grew (accuracy)
 
