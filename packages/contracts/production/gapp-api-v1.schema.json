@@ -3258,6 +3258,15 @@
             },
             {
               "$ref": "#/$defs/OwnStartingPoint"
+            },
+            {
+              "$ref": "#/$defs/PersonCardPage"
+            },
+            {
+              "$ref": "#/$defs/MatchedPerson"
+            },
+            {
+              "$ref": "#/$defs/OwnMatches"
             }
           ]
         }
@@ -5421,6 +5430,503 @@
         }
       },
       "description": "What goes with the member's answers to \"looking for\", as Glow set it or as they had it go with them again (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their \"show me\" sets, everyone included. looking_for_follows says whether the \"looking for\" set goes with their answers when they change: from Glow's own write, or from a save that made it exactly them, until they save another one. A set of their own can hold the same and stay, so a client goes by this and never compares. It is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority."
+    },
+    "CategoryBands": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harmony",
+        "heat",
+        "communication",
+        "alignment",
+        "comfort",
+        "consistency",
+        "expansion",
+        "creativity",
+        "drive",
+        "balance"
+      ],
+      "properties": {
+        "harmony": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "heat": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "communication": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "alignment": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "comfort": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "consistency": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "expansion": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "creativity": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "drive": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "balance": {
+          "type": "string",
+          "enum": [
+            "cool",
+            "open",
+            "warm",
+            "glow"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        }
+      },
+      "description": "A pair's band in each of the ten categories, keyed by name as CategoryPriorities is (AC3, D3; SV3-P, D2), so they have no order to get wrong: all ten or none, and a missing or unknown one is refused here. A band is one of four words, cool, open, warm or glow. Never a number, a score, a fit, a level or a reason."
+    },
+    "PairCompatibility": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "source",
+            "bands"
+          ],
+          "properties": {
+            "status": {
+              "const": "ready"
+            },
+            "source": {
+              "const": "fixture"
+            },
+            "bands": {
+              "$ref": "#/$defs/CategoryBands"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "unavailable",
+                "unsupported"
+              ],
+              "not": {
+                "pattern": "[\\ud800-\\udfff]"
+              }
+            }
+          }
+        }
+      ],
+      "description": "What Glow can say of one pair (AC3, D3; DM-157, CS1): ready, with the ten bands and the source that gave them, or one of pending, unavailable and unsupported, with nothing else. The only source is fixture: the bands are made up by the app's own stand-in, in development and test alone, and a ready answer that does not say so is refused. The ready state is provisional until the integration (OD-104): HDE decides whether members see bands at all, what a ready answer then holds and what marks it as out of date, and its source is added here then. CompatibilityProjection, which has no ready state, is unchanged."
+    },
+    "PersonCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "display_name",
+        "age",
+        "summary",
+        "media_delivery_refs",
+        "details",
+        "compatibility"
+      ],
+      "properties": {
+        "profile_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 150
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "const": ""
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+              "not": {
+                "pattern": "[\\ud800-\\udfff]"
+              }
+            }
+          ]
+        },
+        "media_delivery_refs": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])",
+            "not": {
+              "pattern": "[\\ud800-\\udfff]"
+            }
+          },
+          "uniqueItems": true
+        },
+        "details": {
+          "$ref": "#/$defs/CandidateDetails"
+        },
+        "compatibility": {
+          "$ref": "#/$defs/PairCompatibility"
+        }
+      },
+      "description": "One person as another member may see them (AC3, D2): CandidateCard in one piece. Each field has the rule it has in CandidateProfile and CandidateCard: the name, the age of 18 to 150, words that may be empty, the approved photos' delivery references, and CandidateDetails, which shows gender, orientation and relationship status only while the person's own switch for that field is on. compatibility is the pair's own, as PairCompatibility has it. Never a \"show me\" set, a filter, an area ID, an internal point, a distance, a birth date, a priority, a count or a reason."
+    },
+    "PersonCardPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "collection",
+        "batch_id",
+        "version",
+        "state",
+        "items",
+        "next_cursor",
+        "expires_at"
+      ],
+      "properties": {
+        "kind": {
+          "const": "person_card_page"
+        },
+        "collection": {
+          "type": "string",
+          "enum": [
+            "recommendations",
+            "discovery"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "batch_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])",
+          "minLength": 36,
+          "maxLength": 36,
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "ready",
+            "empty",
+            "stale",
+            "unavailable"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/PersonCard"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$(?![\\s\\S])",
+              "not": {
+                "pattern": "[\\ud800-\\udfff]"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "$ref": "#/$defs/Instant"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "pending",
+                  "empty",
+                  "stale",
+                  "unavailable"
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "maxItems": 0
+              },
+              "next_cursor": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "ready"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "description": "A page of a recommendations or broader-discovery batch, as PersonCard items (AC3, D2 and D3): CandidateCardPage's fields and state rules, with each person in one piece and the pair's compatibility on each card. A card whose pair is not ready stays in its place and says so. Additive: CandidateCardPage is unchanged, and this discriminator joins AppResponse as earlier additions did."
+    },
+    "MatchedPerson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "match_id",
+        "person"
+      ],
+      "properties": {
+        "kind": {
+          "const": "matched_person"
+        },
+        "match_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])",
+          "minLength": 36,
+          "maxLength": 36,
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "person": {
+          "$ref": "#/$defs/PersonCard"
+        }
+      },
+      "description": "The other member of a match, as its participant may see them (AC3, D2): the match's ID as asked, and the same PersonCard that discovery shows, by the same switches. It is served only while the conversation is open. A read-only, hidden or ended one, another member's match and one that does not exist answer one refusal, whatever the cause."
+    },
+    "OwnMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "match_id",
+        "version",
+        "matched_at",
+        "display_name",
+        "state",
+        "unread_count",
+        "latest"
+      ],
+      "properties": {
+        "match_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])",
+          "minLength": 36,
+          "maxLength": 36,
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "matched_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "read_only"
+          ],
+          "not": {
+            "pattern": "[\\ud800-\\udfff]"
+          }
+        },
+        "unread_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LatestMessageMarker"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "One match of the member's own list, with its conversation (AC3, D2): the match's ID and version, which is the expected_version a send or an unmatch carries, since when, the other person's name, Glow's state (open; or read_only, the one state for every cause the read rule serves read-only, SV4 D5 and D9), the count of their accepted messages after the member's own read cursor, and the latest-message marker, or null while nobody has written. No text of a message, no provider field, no profile or account ID of the other person, and no reason why a conversation is read-only. An ended match is never one: there is no closed state here."
+    },
+    "OwnMatches": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "matches"
+      ],
+      "properties": {
+        "kind": {
+          "const": "own_matches"
+        },
+        "matches": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/OwnMatch"
+          }
+        }
+      },
+      "description": "The member's matches that they may still see, each with its conversation, from one read (AC3, D2): at most 200, newest first by the latest message, or by the match's own time where there is none, then by the match's ID. An ended match is not listed (an unmatch, or a block, which ends it as an unmatch does), nor one whose other member's account is being or has been deleted (a deletion works as an unmatch; OD-60, H), nor one that the read rule hides."
     }
   }
 }

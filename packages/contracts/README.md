@@ -527,3 +527,63 @@ the development contract, whose samples keep their own rule on words.
   invalid ones among them still fail for the reason in their name.
 - **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`; `gapp-dev-v1.ts` is
   unchanged, and a second `npm run generate` changes nothing.
+
+## AC3-A: a person in one piece, the pair's bands, one list of matches and a matched person's page
+
+AC3-A ([brief](../../docs/planning/ac3-discovery-to-conversation.md), revision 2, D2 and D3; DM-157)
+adds seven closed definitions to the unpublished design catalog. **Additions alone: no type that
+stood gains a field or a value.** The only touch to an existing definition is the end of one list:
+**`PersonCardPage`, `MatchedPerson` and `OwnMatches` join `AppResponse.data`'s `oneOf`,** so older
+validators reject each. With them go the two descriptions that SV2-S's review left for the contract's
+next change (N2: `ProfileCatalog` and `OwnStartingPoint`). No request contract is added, since each
+new read takes only its actor and its path, and no `ApiError` code. No route is activated: the
+production catalog's paths map stays empty, and the sealed server routes are
+`services/api/glow_discovery`'s `POST api/v1/discovery/page` and
+`GET api/v1/matches/<match_id>/person`, and `services/api/glow_chat`'s `GET api/v1/chat/matches`.
+
+- **`CategoryBands`:** the ten categories by name, each required, as `CategoryPriorities` has them,
+  so they have no order to get wrong. Each is `cool`, `open`, `warm` or `glow`. Ten or none: nine,
+  eleven, and a band under another name are refused.
+- **`PairCompatibility`:** one of two closed shapes. `status: ready` with `source: fixture` and
+  `bands`; or `status` alone, `pending`, `unavailable` or `unsupported`. **A ready answer names its
+  source, and the only source is `fixture`:** the bands are made up by the app's own stand-in, in
+  development and test alone (AC3's D3; DM-157, CS1). **The ready state is provisional until the
+  integration** (OD-104): HDE decides whether members see bands at all, what a ready answer then
+  holds, and what marks it as out of date. `CompatibilityProjection`, which has no ready state, is
+  unchanged, and so are `CandidateProfile`, `CandidateCard` and `CandidateCardPage`, which carry it.
+- **`PersonCard`:** today's card in one piece. `profile_id`, `display_name`, `age`, `summary` and
+  `media_delivery_refs` each have the rule that `CandidateProfile` gives them, `details` is
+  `CandidateDetails` by reference, and `compatibility` is `PairCompatibility`. So the person's own
+  switches decide what shows of gender, orientation and relationship status, as before.
+- **`PersonCardPage`** (`kind: person_card_page`): `CandidateCardPage`'s fields and state rules, with
+  `PersonCard` items. The contract's unique-key rule over a page's `items` applies unchanged, since
+  a card's `profile_id` stands at its top.
+- **`MatchedPerson`** (`kind: matched_person`): the match's ID as asked, and the `person`. It is served
+  only while the conversation is open; every other case answers one refusal.
+- **`OwnMatch`:** `match_id`, `version`, `matched_at`, `display_name`, `state` (`open` or
+  `read_only`), `unread_count` and `latest`. **It has no `closed`,** and no rule takes the count or
+  the marker from a read-only one. It names the other person by their name alone: no profile or
+  account ID, no reason, no text of a message.
+- **`OwnMatches`** (`kind: own_matches`): at most 200 `OwnMatch`.
+- **The registry** (`flows-v1.json`): F07's response contracts gain `PersonCardPage`, projected to
+  its `owner`; F09's gain `OwnMatches` and `MatchedPerson`, and F11's `OwnMatches`, each projected to
+  the `participant`. No request contract and no transition changes.
+  `tests/test_transition_contract.py`'s `AC3AContractTests` gives the allowed example and the
+  forbidden ones for each, pins the new definitions, and holds everything that stood before to a
+  digest taken from `main`, with every flow's request contracts and transitions. Four earlier tests
+  change with the lists: F07's and F09's, and the place of `OwnPriorities` and `OwnStartingPoint`,
+  which no longer end the union.
+- **The shared corpus** gains 357 cases (48 valid, 309 invalid): the bands with each of the ten
+  missing, eleven, a band under another name, and a number, a score, a boolean or another word in a
+  band's place; a ready pair without its source, with another source, without bands and with nine;
+  each other state with bands or a source; `stale`, which is the older projection's; a card with
+  each field missing, in the older two pieces, with each private field, and with each bound crossed;
+  the page in each state with and without items, 50 and 51 cards, the older kind, the older cards,
+  and the same person twice; a matched person with a state, a cause or a reason; a match with no
+  name, an empty or blank one, `closed`, each cause as a state, each field missing and each private
+  field; a list of 200 and of 201, and with a `MatchProjection` or a `ConversationSummary` for an
+  entry; the three unions, with the four parts refused as answers by themselves; and eleven cases in
+  which a type that stood still refuses what is new, through Python and the generated validators.
+- **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`; `gapp-dev-v1.ts`
+  is unchanged, and a second `npm run generate` changes nothing. `PairCompatibility` is a union of
+  its two shapes in the generated types.

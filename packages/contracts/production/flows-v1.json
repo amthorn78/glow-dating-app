@@ -935,7 +935,8 @@
       ],
       "response_contracts": [
         "CandidatePage",
-        "CandidateCardPage"
+        "CandidateCardPage",
+        "PersonCardPage"
       ],
       "private_projection": "Version/cursor tied to authenticated viewer; exclusion reasons private",
       "public_projection": "Eligible CandidateProfile only",
@@ -1008,6 +1009,9 @@
           "owner"
         ],
         "CandidateCardPage": [
+          "owner"
+        ],
+        "PersonCardPage": [
           "owner"
         ]
       }
@@ -1133,7 +1137,9 @@
       ],
       "response_contracts": [
         "MatchProjection",
-        "MatchList"
+        "MatchList",
+        "OwnMatches",
+        "MatchedPerson"
       ],
       "private_projection": "Participants only",
       "public_projection": "None",
@@ -1170,6 +1176,12 @@
           "participant"
         ],
         "MatchList": [
+          "participant"
+        ],
+        "OwnMatches": [
+          "participant"
+        ],
+        "MatchedPerson": [
           "participant"
         ]
       }
@@ -1252,7 +1264,8 @@
         "MessageSubmission",
         "ConversationList",
         "ConversationSummary",
-        "MessagePage"
+        "MessagePage",
+        "OwnMatches"
       ],
       "private_projection": "Two participants only; history, the conversation list and unread through Glow's API after the send's checks, with the provider's text only when its digest is Glow's; no provider ID, field or token",
       "public_projection": "None",
@@ -1336,6 +1349,9 @@
           "participant"
         ],
         "MessagePage": [
+          "participant"
+        ],
+        "OwnMatches": [
           "participant"
         ]
       }
