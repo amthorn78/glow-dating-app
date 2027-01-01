@@ -282,6 +282,7 @@ App Manager 21 tried each on throwaway clones of the code head, with values draw
 As the correction C1 leaves them (the brief, revision 5; [DM-155](../../continuity/dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md)).
 
 - **Forms of a secret that nothing sees:** a value without its name, or split over two lines; one beside a name that the brief's D9 does not list, such as `PWD` or one that ends in `KEY` alone; `Authorization: Bearer`; a value under 32 characters in a document; text that is compressed or in UTF-16; a file's, a branch's or a tag's name; a commit's message, and the text of a pull request; and, in a path that Gitleaks skips by itself, a key that has a form of its own but stands without its name.
+- **More of the same, found by C1's review** (C1R-3; it tried each, and the manager most of them): in a path that Gitleaks skips by itself, an AWS key or a private key with its name beside it; a key in such a path whose file later gets an ordinary name; what a merge of three branches or more itself brings; an address with a placeholder for its host, or with none; a dash, brackets or "is now" before the value; escaped JSON; and `name:` and `value:` on two rows. **Other ways of writing a named secret in code** are open until the correction C2 (C1R-1, below).
 - **Code that no tool is given:** the shell and Node scripts of `scripts/`, the `Dockerfile`, Python without its ending, a notebook, and a test's module that server code would import. None of these is in the image that P03 builds.
 - **Workflows:** `pip install <name>`, `npx <name>` and a script piped into a shell ring at no setting of zizmor. Nobody checks that an action's commit is its release's.
 - **Advisories:** a lock under another name, such as `constraints.txt`, is not seen. A second copy of a listed package passes, and so does a lock entry from another host.
@@ -445,3 +446,44 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C1's code head `11
 - **42 breaks of the scanner,** six of them in what a run says: each is caught.
 - **The runs,** job by job: [53085940626](https://github.com/amthorn78/glow-dating-app/actions/runs/53085940626) on the code head (event `push`, first attempt), sixteen of sixteen, "Application checks passed"; and 53087088204 on the record, documentation alone. **Pull request 82's run** on `4326cbfb`, with C1 and before the addition: [53085285551](https://github.com/amthorn78/glow-dating-app/actions/runs/53085285551) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed". There the step compared with `main`, the pull request's base.
 - **What its session found** is right, and a limit: a short password can be guessed from the digest of its text alone. Whoever can read the log can read the code today.
+
+## Exact-head review of C1
+
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `6ffb1882605be1ed38e3e8a6949929d588e927a7` at `abfad6cd`, by [its prompt](../../ephemeral/2027-01-01-m12-c1-review-prompt.md), revision 1, on DM-155's terms (CQ5). It used no sub-reviewer, and its model refused nothing.
+
+**Verdict: changes requested. Nothing is blocking.** One finding falls in a correction class (C1R-1), and the review recommends to mend it before the merge. Merged as it is, M12 would still be better than what `main` has.
+
+**No value that may be a real secret was found,** and no defect on `main` that this change leaves. What the report says of `services/api/tests/test_answer_time.py` stands on the private page under M12's row in Notion, as its prompt asks.
+
+### What it confirmed
+
+- **F1 to F9 and the two ways of CQ7** are closed or carried, but for F1 in the ways of writing of C1R-1.
+- **Nothing gets out.** 29 made-up passwords in the server's code, 13 in workflows and actions, one in an entry that ends, and a failure of each tool: no value in any output, in CI or outside it.
+- **The 21 new or renewed entries** are true of every line that they hold, with the right count and day. The two values in the history are made up.
+- **An entry covers what it says.** Of 29 changes that have to ring 26 do. The other three take intent: a full-width letter in a name, twice, and `globals()["Path"]`. The digests are the same on 3.12, 3.13 and 3.14 for 5,256 names in 428 files.
+- **The workflows:** each kind of push compares with what it should, and none of 150 wrong results passes the gate. What zizmor's stricter setting raised at 23 ordinary additions can all be mended.
+- **The app's rules** hold for all 265 code files.
+- **The tests** catch every break that C1's row names, and all 29 of this record's that it tried. Of 108 breaks of its own they miss 46, most of them in checks that can only fail (C1R-2).
+- **The re-runs pass:** the four commands with an empty tool cache; 66 and 34 tests; the app's 2,413 with types and lint; the scanner's samples 300 times.
+- **The hosted runs** are as this record says, 53089785534 and 53089779246 on `abfad6cd` with them (below).
+
+### Findings, and the manager's check of each
+
+App Manager 21 tried each on throwaway clones of the code head, with values drawn at random and never printed. Each holds.
+
+| Finding | What it is | The manager's own check | Where it goes |
+|---|---|---|---|
+| **C1R-1,** should fix, a security boundary | Eight of D9's fifteen kinds have no form of their own. For them a named secret passes unseen in common ways of writing code: `NAME: str = "…"`, `NAME: Final = "…"`, `os.environ["NAME"] = "…"`, `NAME = b"…"`, `NAME = ("…")`, and TypeScript's `const NAME: string = '…'`. In a document, behind "is" or "to", Django's key passes and the URL-safe tokens do in part | The eight kinds in 56 ways, 25 draws each: every value is seen in 20 ways, some are in 13, and none in 23, those that the review names among them. 33 strings in `services/api` and 16 in the proofs are typed constants | The correction C2; the lines are the Dev Manager's (DM-156, question 1) |
+| **C1R-2,** should fix, tests alone | Some checks can be broken with every test green: the Secret search step's text, and the call of `check_names` | Nine breaks: seven leave all tests green. The step always passes; it lets errors out; it shows all output; `check_names` is not called; several merge bases, a tool's exit code, and Ruff's errors are not read | C2, as tests |
+| **C1R-3,** nit | The written limits are not complete | Six planted through the script, and the ways of writing among them in the table of C1R-1: each passes unseen. The history has no merge of three or more | "Limits that stay", above; carried; one sentence of the brief's D9 (DM-156, question 5) |
+| **C1R-4,** nit | A local run says too little | In a shallow clone "Secret findings: unavailable", and no reason. Of an entry that matches nothing, the count alone | C2, if the Dev Manager agrees (DM-156, question 2) |
+| **C1R-5,** nit | A placeholder in an address rings: `<password>`, `***`, `${DB_PASSWORD}` | All three ring | With C1R-1 |
+| **C1R-6,** nit | Words: a comment on rows, one on the t-string, and a test's name that says more than it holds | Read: so | The comment on rows in C2; the rest carried |
+
+**Its answers to the manager's two questions:** it is right to carry what an entry for some imports and for a decorator does not hold, since to list the first one is a full-scope change, and the comment stands at the top of the list. And the rule on an unbroken run of 32 does not ring too often: in 602,081 added lines of the history no name stands within 20 characters before such a run.
+
+**The manager's trial of C2,** on a clone and not for use as it is: three lines of `security/gitleaks-own.toml`, two samples and a few lines of the scanner, 21 lines by the manager workflow's count. The four commands pass on 3.12 with nothing planted, `secrets` on 3.13 too. The 66 tests of `scripts/` pass, and none has to change. The ways that the review names ring through the script, and placeholders no longer do. The samples ran 300 times, and none missed. On the history the wider rules find the eleven that the list has, and no other.
+
+**Runs on `abfad6cd`,** the commit that holds the review's prompt: [53089785534](https://github.com/amthorn78/glow-dating-app/actions/runs/53089785534) (event `pull_request`, first attempt) and 53089779246 (event `push`), each sixteen of sixteen, "Application checks passed". **Codex** completed its code review of that commit on 1 January 2027, 04:43:38 UTC: "Didn't find any major issues".
+
+**Not read or run by the review:** the suites of the API, the proofs and the contracts, the database suites, the rendered tests and the journey, as its prompt allows; and the 48 entries that did not change. Of the 46 breaks that no test catches it ran twelve through the real commands, and judged the rest by reading.

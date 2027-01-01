@@ -11,7 +11,7 @@
 - **The Dev Manager's read:** none before it runs. It authorizes no stored credential and no live provider action.
 - **One paragraph stands in Nathan's message alone,** under this prompt (DM-154). It is private until M12 is merged.
 - **It runs alone** (OD-29). Then: a correction by the workflow's step 6, if one is needed; the Dev Manager's read before the merge; the merge of pull request 82; and the first daily run on `main`.
-- **Codex** answered that its usage limits are reached (1 January 2027, 00:24:25 UTC; OD-100), so this review runs without its reading. The manager asks it once more for the final head.
+- **Codex** completed its code review of the commit that holds this prompt, `abfad6cd`, before Nathan got it: no findings (1 January 2027, 04:43:38 UTC). On earlier heads it had answered that its usage limits are reached (OD-100).
 - **Deletion condition:** prune after M12's pull request merges and its merge receipt is recorded.
 
 **Manager:** before giving this prompt to Nathan, replace every `<PROMPT_SHA>` with the full SHA of the manager-branch commit that holds this revision, by script, and run its start gate against the live branch. Give him the text below the line, and the private paragraph after it (GAPP-PF02, PF02-R68).

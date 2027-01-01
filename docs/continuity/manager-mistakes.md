@@ -465,8 +465,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-09 | 1 Jan 2027 | accuracy | M12's brief (check 10) and C1's prompt said that each case of C1's rows 1 to 6 passes unseen at `51163450`. Three kinds of secret were seen there, two of them nearly always and one in half of the draws and more, and one of the files named did not exist there. The manager's own counts had shown it. Breaks PF02-R51 | C1's session, by its prompt's rule to see each case pass first |
 | AM21-10 | 1 Jan 2027 | accuracy | C1's prompt told the session to print the text of each marked line, since "nothing of it is hidden" in a public repository. The brief's D7 says rule, file and line, and its check 4 that no secret is printed. Built so, a run prints a password that stands in the server's code. Breaks PF02-R59 | C1's session, as its open question |
 | AM21-11 | 1 Jan 2027 | accuracy | In Notion, the "Next items" bullet of Implementation Control went on saying that M12's review was with Nathan through two syncs after it had come back. The manager's script showed that bullet at its first "is current", which belongs to an item long done. Breaks PF02-R11 | App Manager 21, reading the whole bullet at the next sync |
+| AM21-12 | 1 Jan 2027 | accuracy | The manager verified C1, and wrote in M12's record and to Nathan that it holds. Of "in code", where the brief says that each kind of secret rings, it had tried one way of writing, `NAME = "…"`. A typed constant, which is Glow's own style, passes unseen, and so do more. Breaks PF02-R54 | C1's exact-head review (C1R-1) |
 
 ## App Manager 21
+
+### AM21-12 — "In code", tried in one way of writing (accuracy)
+
+- **What happened:** the brief's check 4 says that each kind of D9 rings "in code and in a document". The manager planted the document's three forms, and of code `NAME = "…"` alone, as the samples and DM-155's trials do. It then wrote "C1 holds". `NAME: str = "…"`, `NAME: Final = "…"`, `os.environ["NAME"] = "…"`, bytes, a value in brackets, and TypeScript's typed constant pass unseen for eight kinds of fifteen.
+- **Caught by:** C1's exact-head review, with values drawn for each way of writing.
+- **Effect:** none yet: `main` has no such search at all, and rules that see these ways find no such value in the whole history. One correction more, with one consultation and one small review.
+- **Correction:** C2, by the Dev Manager's lines (DM-156). The manager's own table now has 56 ways.
+- **Prevention:** PF02-R54 as it stands: a verification that meets "each" or "every" tries at least two forms that the session did not list. Here the forms to try stand in Glow's own code.
 
 ### AM21-11 — A line of Notion that the check looked at in the wrong place (accuracy)
 
