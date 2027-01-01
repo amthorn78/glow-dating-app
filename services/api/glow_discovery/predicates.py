@@ -238,6 +238,7 @@ CARD_NAMES: tuple[str, ...] = (
 )
 
 # A member's chart mapping, for the compatibility port's request (D6).
+CHART_NAMES: tuple[str, ...] = ("chart_state", "chart_reference", "chart_version", "chart_birth")
 CHART = """
 LEFT JOIN LATERAL (
   SELECT ei.state, ei.engine_reference, ei.version, bi.version AS birth_version
@@ -298,15 +299,17 @@ LIMIT %(limit)s
 
 # Each page's recheck (D2, D7; DM-60 Q1): one statement, so one snapshot, that evaluates every
 # predicate and consumption again for every entry from the cursor's offset, in position order.
+# Since AC3-A it also brings each person's chart mapping, as the selection does, for the pair's
+# bands: they are asked for after the page's transaction, for the people of that page alone.
 RECHECK = f"""
 WITH v AS ({MEMBER} WHERE a.id = %(viewer)s),
      c AS ({MEMBER} WHERE a.id IN (
        SELECT candidate_id FROM glow_persistence_recommendationentry
        WHERE batch_id = %(batch_id)s))
-SELECT x.position, {CARD}
+SELECT x.position, {CARD}, {CHART_COLUMNS.format(name="chart")}
 FROM glow_persistence_recommendationentry x
 JOIN c ON c.account_id = x.candidate_id
-CROSS JOIN v
+CROSS JOIN v {CHART.format(alias="c", name="chart")}
 WHERE x.batch_id = %(batch_id)s AND x.position >= %(offset)s
   AND {eligible()} AND {unconsumed()}
 ORDER BY x.position

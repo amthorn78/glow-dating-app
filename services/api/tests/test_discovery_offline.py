@@ -21,6 +21,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from typing import Any
 
 from tests.test_profiles_offline import last_json
 
@@ -830,7 +831,7 @@ found["no_looking_for"] = contract.details({"gender": fields["gender"]}, "x")
 profile = str(uuid4())
 row = {"profile_id": profile, "display_name": "Synthetic Member", "age": 30,
        "bio": "A synthetic member.", "details": details}
-card = contract.card(row, ["delivery-0123456789abcdef0123456789abcdef"])
+card = contract.card(row, ["delivery-0123456789abcdef0123456789abcdef"], {"status": "pending"})
 page = contract.page(
     collection="recommendations", batch_id=str(uuid4()), version=1, state="ready",
     items=[card], next_cursor=None,
@@ -840,7 +841,8 @@ envelope = app_response(page, str(uuid4()))
 found["valid_page"] = valid("production", "AppResponse", envelope)
 found["page_keys"] = sorted(page)
 found["card_keys"] = sorted(card)
-found["profile_keys"] = sorted(card["profile"])
+found["card_is_a_person_card"] = valid("production", "PersonCard", card)
+found["page_kind"] = page["kind"]
 found["expires_at"] = page["expires_at"]
 empty = contract.page(collection="discovery", batch_id=str(uuid4()), version=1, state="empty",
                       items=[], next_cursor=None, expires_at=datetime(2026, 11, 11, tzinfo=UTC))
@@ -902,12 +904,16 @@ class ContractTests(unittest.TestCase):
                 "version",
             ],
         )
-        self.assertEqual(seen["card_keys"], ["details", "profile", "profile_id"])
+        # AC3-A (its brief's D2): the card in one piece, as ``PersonCard`` has it, and the page
+        # under its own kind.
+        self.assertEqual(seen["page_kind"], "person_card_page")
+        self.assertTrue(seen["card_is_a_person_card"])
         self.assertEqual(
-            seen["profile_keys"],
+            seen["card_keys"],
             [
                 "age",
                 "compatibility",
+                "details",
                 "display_name",
                 "media_delivery_refs",
                 "profile_id",
@@ -916,6 +922,340 @@ class ContractTests(unittest.TestCase):
         )
         # Whole seconds, a fraction dropped (never rounded up).
         self.assertEqual(seen["expires_at"], "2026-11-11T20:00:01Z")
+
+
+BANDS = """
+import json, sys
+sys.path.insert(0, "../../packages/contracts")
+from types import SimpleNamespace
+from unittest import mock
+from uuid import UUID, uuid4
+from glow_discovery import contract, pages, policy
+from glow_domain.compatibility import (
+    CompatibilityStatus, FixtureCase, FixtureCompatibilityResult, sample_bands)
+from glow_domain.identity import AccountId, ChartMapping, ChartMappingState, EngineChartReference
+from glow_domain.priorities import CATEGORIES, Band
+from glow_profiles.tx import Result
+from runtime import valid
+
+def result(case, bands=None):
+    status = {"explicitly-synthetic-ready": "ready", "pending-chart": "pending",
+              "engine-unavailable": "unavailable", "unsupported-contract": "unsupported"}[case]
+    return FixtureCompatibilityResult(CompatibilityStatus(status), FixtureCase(case),
+                                      policy.PROVENANCE, bands)
+
+ten = sample_bands("fixture:a", "fixture:b")
+found = {}
+ready = contract.compatibility(result("explicitly-synthetic-ready", ten))
+found["ready"] = ready
+found["ready valid"] = valid("production", "PairCompatibility", ready)
+found["names"] = list(ready["bands"]) == list(CATEGORIES)
+found["words"] = ready["bands"] == {c: b.name.lower() for c, b in ten}
+found["each word"] = sorted(contract.BAND_WORDS.values())
+found["others"] = {case: contract.compatibility(result(case))
+                   for case in ("pending-chart", "engine-unavailable", "unsupported-contract")}
+found["others valid"] = all(valid("production", "PairCompatibility", given)
+                            for given in found["others"].values())
+
+# The source is the result's own: another result's is passed on as it says, and the contract then
+# refuses it. So nothing in the route can call an answer the stand-in's.
+def duck(status, bands=None, source="fixture"):
+    return SimpleNamespace(status=CompatibilityStatus(status), bands=bands,
+                           provenance=SimpleNamespace(source=source))
+other = contract.compatibility(duck("ready", ten, source="another-source"))
+found["the source is the result's"] = other["source"]
+found["the contract refuses another"] = valid("production", "PairCompatibility", other)
+def refusal(call):
+    try:
+        call()
+    except Exception as error:
+        return type(error).__name__
+    return "no refusal"
+found["nine"] = refusal(lambda: contract.compatibility(duck("ready", ten[:9])))
+found["eleven"] = refusal(lambda: contract.compatibility(
+    duck("ready", ten + (("trust", Band.GLOW),))))
+found["none"] = refusal(lambda: contract.compatibility(duck("ready", None)))
+found["a number for a band"] = refusal(lambda: contract.compatibility(
+    duck("ready", tuple((c, 3) for c in CATEGORIES))))
+found["another name"] = refusal(lambda: contract.compatibility(
+    duck("ready", tuple(("passion" if c == "heat" else c, b) for c, b in ten))))
+# A result that is not ready says its state alone, whatever else it carries.
+found["pending with bands"] = contract.compatibility(duck("pending", ten))
+found["ready said alone"] = refusal(lambda: contract.pair_state(CompatibilityStatus.READY))
+
+# The step after the page's transaction.
+def mapping(number):
+    return ChartMapping(AccountId(str(UUID(int=number))), ChartMappingState.RESOLVED,
+                        EngineChartReference(f"fixture:{number}"), "1", "1")
+viewer = mapping(99)
+def row(number, **more):
+    return {"account_id": UUID(int=number), "chart": ("resolved", f"fixture:{number}", 1, 1),
+            "media_ids": [], "profile_id": str(UUID(int=1000 + number)),
+            "display_name": "Synthetic Member", "age": 30, "bio": "",
+            "details": {"looking_for": ["long-term"], "gender": None, "orientation": None,
+                        "relationship_status": None, "area_name": None}, **more}
+asked, read = [], []
+class Port:
+    def __init__(self, case="explicitly-synthetic-ready", error=None):
+        self.inner = policy.FixtureCompatibilityProvider("test", FixtureCase(case),
+                                                         policy.PROVENANCE)
+        self.error = error
+    def evaluate_pair(self, request):
+        asked.append([request.viewer.account_id.value, request.candidate.account_id.value,
+                      request.eligibility_policy_version])
+        if self.error is not None:
+            raise self.error
+        return self.inner.evaluate_pair(request)
+def under(port):
+    def give():
+        read.append(1)
+        return port
+    return mock.patch.object(policy, "compatibility_port", give)
+def bands(rows, port, who=viewer):
+    del asked[:], read[:]
+    with under(port):
+        given = pages.bands(rows, who, "discovery.1.1.1.1.1.1.1")
+    return [given, len(asked), len(read)]
+VERSION = "discovery.1.1.1.1.1.1.1"
+# The first page of recommendations: each row brings its answer, and nothing is asked or read.
+kept = [row(n, pair=Port().inner.evaluate_pair(pages.CompatibilityRequest(
+    viewer, mapping(n), VERSION))) for n in (1, 2, 3)]
+step = {}
+given, calls, reads = bands(kept, Port())
+step["kept"] = [[g["status"] for g in given], calls, reads]
+step["kept are the answers"] = given == [contract.compatibility(r["pair"]) for r in kept]
+# Every other page: these rows alone, each once.
+rows = [row(n) for n in (4, 5, 6, 7)]
+given, calls, reads = bands(rows, Port())
+step["asked"] = [[g["status"] for g in given], calls, reads]
+step["asked for"] = asked == [[str(UUID(int=99)), str(UUID(int=n)), VERSION] for n in (4, 5, 6, 7)]
+step["both ways the same"] = given[0]["bands"] == {c: b.name.lower() for c, b in
+                                                    sample_bands("fixture:99", "fixture:4")}
+step["valid"] = all(valid("production", "PairCompatibility", g) for g in given)
+# Each answer of the port, in its card's place.
+for case in ("pending-chart", "engine-unavailable", "unsupported-contract"):
+    given, calls, reads = bands(rows[:2], Port(case))
+    step[case] = [given, calls]
+# No port selected: every card says unavailable, and nothing is asked.
+step["no port"] = bands(rows[:2], None)
+# A missing chart, the person's or the viewer's own: pending, with no call for that pair.
+chartless = [rows[0], row(8, chart=(None, None, None, None)), rows[1]]
+given, calls, reads = bands(chartless, Port())
+step["a person without a chart"] = [[g["status"] for g in given], calls]
+given, calls, reads = bands(rows[:2], Port(), who=None)
+step["a viewer without a chart"] = [[g["status"] for g in given], calls]
+# A chart that is held and not resolved is the port's to answer: pending, by its call.
+given, calls, reads = bands([row(9, chart=("pending", None, 1, 1))], Port())
+step["an unresolved chart"] = [[g["status"] for g in given], calls]
+# A mixed page: the kept are not asked for again, the others once.
+given, calls, reads = bands([kept[0], rows[0], kept[1]], Port())
+step["mixed"] = [[g["status"] for g in given], calls, reads]
+found["step"] = step
+
+# The whole step, with a port that raises: provider_unavailable, by the exception's type alone.
+SECRET = "a-synthetic-message-that-must-not-leave"
+page = {"collection": "discovery", "batch_id": str(uuid4()), "version": 1, "state": "ready",
+        "next_cursor": None, "expires_at": __import__("datetime").datetime(
+            2027, 1, 1, 20, tzinfo=__import__("datetime").UTC)}
+def served(rows, port, who=viewer):
+    del asked[:], read[:]
+    with under(port):
+        return pages._with_photos_and_bands(Result("read", data={
+            "page": dict(page), "rows": rows, "viewer": who, "policy": VERSION}))
+raised = served(rows[:2], Port(error=RuntimeError(SECRET)))
+found["raised"] = [raised.outcome, raised.code, raised.reason, raised.data, raised.ok,
+                   SECRET in repr(raised)]
+found["raised after one call"] = len(asked)
+nine = served([row(1, pair=duck("ready", ten[:9]))], Port())
+found["nine from the port"] = [nine.outcome, nine.code, nine.reason, nine.data]
+good = served(rows[:2], Port())
+found["served"] = [good.outcome, good.data["kind"], len(good.data["items"]),
+                   valid("production", "PersonCardPage", good.data),
+                   [set(item) for item in good.data["items"]] == [
+                       {"profile_id", "display_name", "age", "summary", "media_delivery_refs",
+                        "details", "compatibility"}] * 2]
+# A refusal of the transaction passes through untouched, and nothing is asked.
+refused = Result("refused", "stale_version", "stale:batch")
+found["a refusal passes"] = [served.__name__ and pages._with_photos_and_bands(refused) is refused]
+print(json.dumps(found))
+"""
+
+
+class BandTests(unittest.TestCase):
+    """AC3-A (its brief's D3; DM-157, CS1): the pair's ten bands on a card, made up and named as
+    such; ten or none; the source read from the port's result; and the step that adds them after
+    the page's transaction."""
+
+    seen: dict[str, Any] = {}
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.seen = last_json(under_discovery_settings(BANDS))
+
+    def test_a_ready_pair_gives_its_ten_bands_by_name_and_its_source(self) -> None:
+        seen = self.seen
+        self.assertEqual(sorted(seen["ready"]), ["bands", "source", "status"])
+        self.assertEqual((seen["ready"]["status"], seen["ready"]["source"]), ("ready", "fixture"))
+        self.assertTrue(seen["ready valid"])
+        self.assertTrue(seen["names"])
+        self.assertTrue(seen["words"])
+        self.assertEqual(seen["each word"], ["cool", "glow", "open", "warm"])
+        # Any other answer gives its state alone.
+        self.assertEqual(
+            seen["others"],
+            {
+                "pending-chart": {"status": "pending"},
+                "engine-unavailable": {"status": "unavailable"},
+                "unsupported-contract": {"status": "unsupported"},
+            },
+        )
+        self.assertTrue(seen["others valid"])
+        self.assertEqual(seen["pending with bands"], {"status": "pending"})
+        self.assertEqual(seen["ready said alone"], "ValueError")
+
+    def test_the_source_is_read_from_the_result_and_never_written_here(self) -> None:
+        self.assertEqual(self.seen["the source is the result's"], "another-source")
+        self.assertFalse(self.seen["the contract refuses another"])
+        # No string in the module is the source's word: it comes with the result or not at all.
+        for name, tree in modules().items():
+            if name == "policy.py":
+                # The port's own provenance is made there, with the fixture adapter.
+                continue
+            words = [
+                node.value
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            ]
+            with self.subTest(module=name):
+                self.assertNotIn("fixture", words)
+        self.assertIn(
+            "'source': str(result.provenance.source)", ast.unparse(modules()["contract.py"])
+        )
+
+    def test_ten_or_none(self) -> None:
+        for given in ("nine", "eleven", "none", "another name"):
+            with self.subTest(given=given):
+                self.assertEqual(self.seen[given], "ValueError")
+        self.assertIn(self.seen["a number for a band"], ("ValueError", "KeyError"))
+        # From the port itself, after the transaction: refused as any error of the port's.
+        self.assertEqual(
+            self.seen["nine from the port"], ["error", "provider_unavailable", "ValueError", None]
+        )
+
+    def test_the_first_page_of_recommendations_asks_for_no_pair_again(self) -> None:
+        step = self.seen["step"]
+        # Three answers kept by the order: none asked for, and the port is not even read.
+        self.assertEqual(step["kept"], [["ready", "ready", "ready"], 0, 0])
+        self.assertTrue(step["kept are the answers"])
+        self.assertEqual(step["mixed"], [["ready", "ready", "ready"], 1, 1])
+
+    def test_every_other_page_asks_for_its_own_pairs_alone_each_once(self) -> None:
+        step = self.seen["step"]
+        self.assertEqual(step["asked"], [["ready"] * 4, 4, 1])
+        self.assertTrue(step["asked for"])
+        self.assertTrue(step["both ways the same"])
+        self.assertTrue(step["valid"])
+        for case, state in (
+            ("pending-chart", "pending"),
+            ("engine-unavailable", "unavailable"),
+            ("unsupported-contract", "unsupported"),
+        ):
+            with self.subTest(case=case):
+                # One that is not ready leaves its card in place, which says so.
+                self.assertEqual(step[case], [[{"status": state}] * 2, 2])
+        self.assertEqual(step["no port"], [[{"status": "unavailable"}] * 2, 0, 1])
+        self.assertEqual(step["a person without a chart"], [["ready", "pending", "ready"], 2])
+        self.assertEqual(step["a viewer without a chart"], [["pending", "pending"], 0])
+        self.assertEqual(step["an unresolved chart"], [["pending"], 1])
+        served = self.seen["served"]
+        self.assertEqual(served, ["read", "person_card_page", 2, True, True])
+        self.assertEqual(self.seen["a refusal passes"], [True])
+
+    def test_a_port_that_raises_is_provider_unavailable_by_its_type_alone(self) -> None:
+        outcome, code, reason, data, ok, leaked = self.seen["raised"]
+        self.assertEqual(
+            (outcome, code, reason, data, ok),
+            ("error", "provider_unavailable", "RuntimeError", None, False),
+        )
+        # The exception's message goes nowhere.
+        self.assertFalse(leaked)
+        self.assertEqual(self.seen["raised after one call"], 1)
+
+    def test_the_port_is_asked_in_one_place_and_under_a_lock_only_where_it_was(self) -> None:
+        tree = modules()["pages.py"]
+        functions = {
+            node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+        }
+
+        def calls(node: ast.AST) -> set[str]:
+            return {ast.unparse(n.func) for n in ast.walk(node) if isinstance(n, ast.Call)}
+
+        asking = sorted(
+            name for name, node in functions.items() if "port.evaluate_pair" in calls(node)
+        )
+        self.assertEqual(asking, ["_ask"])
+        users = sorted(name for name, node in functions.items() if "_ask" in calls(node))
+        self.assertEqual(users, ["_recommend", "bands"])
+        bodies = {}
+        for name in ("create", "continue_page"):
+            outer = functions[name]
+            body = next(item for item in outer.body if isinstance(item, ast.FunctionDef))
+            bodies[name] = calls(body)
+            # What each returns is the step after its transaction, over that transaction.
+            self.assertEqual(
+                ast.unparse(outer.body[-1]), "return _with_photos_and_bands(run(body, probe))"
+            )
+        # Under the viewer's lock the port is asked only by the order of recommendations, as it
+        # was before AC3-A; a page with a cursor asks nothing there.
+        for name, found in bodies.items():
+            with self.subTest(transaction=name):
+                for word in ("bands", "_ask", "photos", "policy.compatibility_port"):
+                    self.assertNotIn(word, found)
+        self.assertIn("_recommend", bodies["create"])
+        self.assertNotIn("_recommend", bodies["continue_page"])
+        # Nothing of a pair is written: a batch and its entries take the columns they took.
+        written = {
+            ast.unparse(node.func): sorted(k.arg or "" for k in node.keywords)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and ast.unparse(node.func)
+            in ("RecommendationEntry", "RecommendationBatch.objects.create")
+        }
+        self.assertEqual(
+            written,
+            {
+                "RecommendationBatch.objects.create": [
+                    "account_id",
+                    "blocks_version",
+                    "collection",
+                    "eligibility_version",
+                    "expires_at",
+                    "id",
+                    "limit",
+                    "policy_version",
+                    "preferences_version",
+                    "state",
+                ],
+                "RecommendationEntry": [
+                    "batch",
+                    "candidate_blocks_version",
+                    "candidate_eligibility_version",
+                    "candidate_id",
+                    "candidate_preferences_version",
+                    "position",
+                ],
+            },
+        )
+        # The recheck brings the charts, as the selection does.
+        seen = last_json(
+            under_discovery_settings(
+                "import json\nfrom glow_discovery import predicates as p\n"
+                "chart = p.CHART_COLUMNS.format(name='chart')\n"
+                "print(json.dumps({name: chart in getattr(p, name)"
+                " for name in ('SELECTION', 'RECHECK', 'VIEWER', 'PAIR')}))"
+            )
+        )
+        self.assertEqual(seen, {"SELECTION": True, "RECHECK": True, "VIEWER": True, "PAIR": False})
 
 
 class AgeCeilingTests(unittest.TestCase):

@@ -1,7 +1,8 @@
 """The member's page route (the SV3 brief's D13 for Stage A; F07), sealed until P11.
 
-``POST api/v1/discovery/page`` takes a ``PageRequest`` body and answers a ``CandidateCardPage`` in
-the ``AppResponse`` envelope. It takes its actor from SV1's ``GlowActorAuthentication`` only (an
+``POST api/v1/discovery/page`` takes a ``PageRequest`` body and answers a ``PersonCardPage`` in
+the ``AppResponse`` envelope (since AC3-A: each person in one piece, with the pair's bands). It
+takes its actor from SV1's ``GlowActorAuthentication`` only (an
 ``active`` account with a ``valid``, unexpired session at the current epoch; ``unauthenticated``,
 401, otherwise), never from the body or another header, and pages only the actor's own batches:
 another viewer's cursor or batch is the generic stale response (``stale_version``, 409), as are a
@@ -9,6 +10,8 @@ forged, expired or outdated one. A body that is not the DTO, any query string, a
 or another method is ``invalid_request`` (400; 405 for the method, as SV2's routes answer). A viewer
 who fails a predicate is ``forbidden`` (403). Every refusal is the contract's ``Error``, which names
 a code and never a value, and no log line carries a value: a refusal is logged by its internal code.
+A compatibility port that raises, inside the page's transaction or after it, is
+``provider_unavailable`` (503, retryable), logged by the exception's type alone.
 Nothing is cached (``Cache-Control: no-store``). Stage A serves no action route.
 """
 

@@ -49,14 +49,32 @@ their order, each through SV2's ``delivery_reference`` (approved variants only, 
 first), read after the page's transaction, since that read runs its own; one that is no longer
 deliverable gives no reference.
 
+**The pair's bands** (AC3's D3; ``_with_photos_and_bands``). Each card says what Glow can say of
+the viewer and that person: ``ready`` with the ten bands and the source that the port's result
+names, or the result's state alone. A missing chart is ``pending`` with no call, and where no port
+is selected every card says ``unavailable``.
+
+- **The first page of recommendations shows the answers that its order asked for:** ``_recommend``
+  keeps each with its row, and no pair is asked twice for it.
+- **On every other page,** a later one of recommendations and each one of broader discovery, **the
+  pairs of that page alone are asked for,** at most 50, **after the page's transaction has ended,**
+  where the photos are read. The transaction brings the viewer's chart mapping and each person's
+  (the selection's, and since AC3-A the recheck's). So no lock waits for a provider that did not
+  wait for one before: only the first page of recommendations asks under the viewer's account
+  lock, as it did.
+- **A port that raises there** answers as an error inside the transaction does:
+  ``provider_unavailable``, with the exception's type as the internal reason and nothing else.
+- One that is not ready leaves its card in place, which says so.
+
 **The order reads the viewer's own priorities** (SV3-P) in the selection's statement, under the
 viewer's account lock, which ``create`` holds from its first statement to its commit and every
 writer of theirs takes first. So the order and the batch's ``preferences_version`` are of one
 moment: a save of the viewer's is in both or in neither, and makes the batch stale.
 
-Nothing here logs or returns a birth date, a coordinate, an area ID, a distance, a "show me" set, a
-filter, a priority, a band, a fit, a count or a reason (D8, D17). No band or fit is stored: the
-batch keeps places only.
+Nothing here logs a value, and nothing here returns a birth date, a coordinate, an area ID, a
+distance, a "show me" set, a filter, a priority, a fit, a count or a reason (D8, D17). A page
+returns the bands of the pairs it shows, and no other. No band or fit is stored or logged: the
+batch keeps places only, and a result lives no longer than its request.
 """
 
 from __future__ import annotations
@@ -69,7 +87,7 @@ from uuid import UUID, uuid4
 
 from glow_discovery import contract, keys, policy, predicates
 from glow_discovery.eligibility import parameters
-from glow_domain.chat import TransactionProbe
+from glow_domain.chat import TransactionProbe, TransactionTrace
 from glow_domain.compatibility import CompatibilityRequest, CompatibilityStatus
 from glow_domain.identity import AccountId, ChartMapping, ChartMappingState, EngineChartReference
 from glow_domain.priorities import Priority, fit
@@ -77,6 +95,7 @@ from glow_persistence.models import AppAccount, RecommendationBatch, Recommendat
 from glow_profiles import media, settings_store
 from glow_profiles.tx import (
     FORBIDDEN,
+    PROVIDER_UNAVAILABLE,
     STALE_VERSION,
     Refused,
     Result,
@@ -139,6 +158,21 @@ def _mapping(account_id: UUID, chart: tuple[Any, ...]) -> ChartMapping | None:
     )
 
 
+def _charts(rows: list[dict[str, Any]]) -> None:
+    """Each row's four chart columns (``predicates.CHART_NAMES``) as its one ``chart``."""
+    for row in rows:
+        row["chart"] = tuple(row.pop(name) for name in predicates.CHART_NAMES)
+
+
+def _ask(port: Any, viewer: ChartMapping | None, row: Mapping[str, Any], version: str) -> Any:
+    """The port's answer for the viewer and one person, or ``None`` where either has no chart
+    mapping: that pair is pending, and the port is not asked (D6). The only call of the port."""
+    candidate = _mapping(row["account_id"], row["chart"])
+    if viewer is None or candidate is None:
+        return None
+    return port.evaluate_pair(CompatibilityRequest(viewer, candidate, version))
+
+
 def _own_priorities(raw: Any) -> dict[str, Priority]:
     """The viewer's ten as the selection brings them (``predicates.OWN_PRIORITIES``), or nothing
     where they set none."""
@@ -161,7 +195,11 @@ def _recommend(
 
     **The cut comes last** (AC3's D2): every drawn pair is asked for and judged, and one that is
     pending or unavailable makes the whole list so, before the order keeps its first
-    ``selection.recommended``. Cut before the sort, the list would hold 20 drawn by chance."""
+    ``selection.recommended``. Cut before the sort, the list would hold 20 drawn by chance.
+
+    **Each entry keeps its pair's answer** (``pair``; AC3's D3), for the card of the page that
+    this request serves, so that no pair is asked twice for it. It goes no further than that page:
+    nothing of it is stored."""
     if not rows:
         return "empty", []
     port = policy.compatibility_port()
@@ -171,20 +209,17 @@ def _recommend(
     statuses: set[CompatibilityStatus] = set()
     ranked: list[tuple[int, str, dict[str, Any]]] = []
     for row in rows:
-        candidate_map = _mapping(row["account_id"], row["chart"])
-        if viewer_map is None or candidate_map is None:
+        result = _ask(port, viewer_map, row, selection.version)
+        if result is None:
             statuses.add(CompatibilityStatus.PENDING)
             continue
-        result = port.evaluate_pair(
-            CompatibilityRequest(viewer_map, candidate_map, selection.version)
-        )
         statuses.add(result.status)
         if result.bands is not None:
             apart = fit(own, result.bands) if selection.ranking else 0
             place = keys.order(
                 viewer_id, selection.today, selection.ranking, own, row["account_id"]
             )
-            ranked.append((apart, place, row))
+            ranked.append((apart, place, {**row, "pair": result}))
     if CompatibilityStatus.UNAVAILABLE in statuses:
         return "unavailable", []
     if CompatibilityStatus.PENDING in statuses:
@@ -279,26 +314,13 @@ def create(
             tx,
             predicates.SELECTION,
             values,
-            (
-                *predicates.CARD_NAMES,
-                "chart_state",
-                "chart_reference",
-                "chart_version",
-                "chart_birth",
-                "tie_break",
-                "own_priorities",
-            ),
+            (*predicates.CARD_NAMES, *predicates.CHART_NAMES, "tie_break", "own_priorities"),
         )
         own: dict[str, Priority] = {}
         for row in rows:
             # The same on every row; it goes no further than the order.
             own = _own_priorities(row.pop("own_priorities"))
-            row["chart"] = (
-                row.pop("chart_state"),
-                row.pop("chart_reference"),
-                row.pop("chart_version"),
-                row.pop("chart_birth"),
-            )
+        _charts(rows)
         if collection == policy.RECOMMENDATIONS:
             state, entries = _recommend(account_id, viewer, own, rows, selection)
         else:
@@ -349,10 +371,12 @@ def create(
                     expires_at=batch.expires_at,
                 ),
                 "rows": shown,
+                "viewer": _mapping(account_id, viewer.chart),
+                "policy": selection.version,
             },
         )
 
-    return _with_photos(run(body, probe))
+    return _with_photos_and_bands(run(body, probe))
 
 
 def continue_page(
@@ -382,12 +406,19 @@ def continue_page(
         versions = (int(account[0]), int(account[1]), int(account[2]))
         if not _fresh(batch, account_id, collection, versions, selection, now):
             raise Refused(STALE_VERSION, f"{STALE}:batch")
-        if not _viewer(tx, account_id, selection).eligible:
+        viewer = _viewer(tx, account_id, selection)
+        if not viewer.eligible:
             raise Refused(FORBIDDEN, "viewer_not_eligible")
         values = parameters(selection, account_id)
         values.update(batch_id=batch_id, offset=offset, limit=limit + 1)
         signal(tx.probe, "before_recheck")
-        rows = _rows(tx, predicates.RECHECK, values, ("position", *predicates.CARD_NAMES))
+        rows = _rows(
+            tx,
+            predicates.RECHECK,
+            values,
+            ("position", *predicates.CARD_NAMES, *predicates.CHART_NAMES),
+        )
+        _charts(rows)
         shown = _cards(rows[:limit])
         following = (
             keys.cursor(account_id, collection, batch_id, int(rows[limit]["position"]))
@@ -406,26 +437,75 @@ def continue_page(
                     expires_at=batch.expires_at,
                 ),
                 "rows": shown,
+                "viewer": _mapping(account_id, viewer.chart),
+                "policy": selection.version,
             },
         )
 
-    return _with_photos(run(body, probe))
+    return _with_photos_and_bands(run(body, probe))
 
 
-def _with_photos(result: Result) -> Result:
-    """The page's cards with their photos' delivery references (D13; F05), each through SV2's
-    ``delivery_reference``, after the page's transaction."""
+def photos(row: Mapping[str, Any]) -> list[str]:
+    """A person's approved photos' delivery references (D13; F05), in their order, each through
+    SV2's ``delivery_reference``, which runs its own transaction; one that is no longer deliverable
+    gives none."""
+    refs: list[str] = []
+    for asset_id in row["media_ids"] or ():
+        delivered = media.delivery_reference(UUID(str(asset_id)))
+        reference = delivered.detail.get("delivery_ref") if delivered.ok else None
+        if isinstance(reference, str):
+            refs.append(reference)
+    return refs
+
+
+def bands(
+    rows: list[dict[str, Any]], viewer: ChartMapping | None, version: str
+) -> list[dict[str, Any]]:
+    """Each row's ``PairCompatibility`` (AC3's D3), in the rows' order, for these rows alone and
+    never inside a transaction of the caller's. A row that brings its pair's answer (``pair``: the
+    first page of recommendations, whose order asked for it) is not asked for again. For the others
+    the port is read once and asked once a pair: where none is selected every pair is
+    ``unavailable``, and where a chart is missing that pair is ``pending``, with no call."""
+    found: list[dict[str, Any]] = []
+    port: Any = None
+    read = False
+    for row in rows:
+        if "pair" in row:
+            found.append(contract.compatibility(row["pair"]))
+            continue
+        if not read:
+            port, read = policy.compatibility_port(), True
+        if port is None:
+            found.append(contract.pair_state(CompatibilityStatus.UNAVAILABLE))
+            continue
+        result = _ask(port, viewer, row, version)
+        found.append(
+            contract.pair_state(CompatibilityStatus.PENDING)
+            if result is None
+            else contract.compatibility(result)
+        )
+    return found
+
+
+def failed(error: Exception, trace: TransactionTrace | None) -> Result:
+    """A port that raised after the page's transaction, as ``tx.run`` answers one inside it:
+    ``provider_unavailable``, by the exception's type alone. Its message may hold anything, so it
+    is not kept."""
+    return Result("error", PROVIDER_UNAVAILABLE, type(error).__name__, trace=trace)
+
+
+def _with_photos_and_bands(result: Result) -> Result:
+    """The page's cards, each with its photos' delivery references and its pair's bands, after the
+    page's transaction (D13, F05; AC3's D3): so neither the photos' own transactions nor the port
+    run under a lock of the page's."""
     if not result.ok or result.data is None:
         return result
-    items: list[dict[str, Any]] = []
-    for row in result.data["rows"]:
-        refs: list[str] = []
-        for asset_id in row["media_ids"] or ():
-            delivered = media.delivery_reference(UUID(str(asset_id)))
-            reference = delivered.detail.get("delivery_ref") if delivered.ok else None
-            if isinstance(reference, str):
-                refs.append(reference)
-        items.append(contract.card(row, refs))
+    rows = result.data["rows"]
+    try:
+        pairs = bands(rows, result.data["viewer"], result.data["policy"])
+    except Exception as error:  # noqa: BLE001 - answered by its type, as tx.run answers one
+        return failed(error, result.trace)
+    items = [contract.card(row, photos(row), pair) for row, pair in zip(rows, pairs, strict=True)]
     page = contract.page(items=items, **result.data["page"])
     return Result(result.outcome, data=page, trace=result.trace, events=result.events)
 
