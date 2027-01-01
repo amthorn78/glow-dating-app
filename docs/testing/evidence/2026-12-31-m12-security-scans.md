@@ -373,7 +373,7 @@ The entries for code stay 53. With the two secrets, in `test_redaction.py` and `
 
 ### What this session decided by itself
 
-- What a run says: a line `Ended` with the old digest and both counts, then `Unlisted` with the new one and its lines. A sign that does not print, such as a form feed, is shown by its code.
+- What a run says: a line `Ended` with the old digest and both counts, then `Unlisted` with the new one. At C1's code head the text of its lines followed; since the addition below it names their rows alone.
 - Both of a database's samples have a password of 32 letters. The one in a skipped path is R2's, in an npm lock.
 - Three more tests than asked: our rules held by Python against names and addresses that no sample has; each tool's whole command held, and not single arguments; and the workflow step's text run for four kinds of event.
 - The Playwright settings are named by their two file names, without a pattern.
@@ -389,11 +389,24 @@ The entries for code stay 53. With the two secrets, in `test_redaction.py` and `
 
 - **An import under another name.** Ruff marks `httpx as h` or `Path as P` whole, which is no name alone, so an entry for it would hold the import and none of its uses. No entry is like that today. Whoever lists one has to know it.
 - **A t-string** (Python 3.14): 3.12's tokenizer sees no name inside it, so such a statement is not held there. None stands in the code.
-- **A run prints the text that Ruff marks** (D3, D7), for `S105` and its like the very value beside a name such as `password`. Today all are labels, or a public placeholder. A real password in the server's code would then stand in the log of Security scans as well as in the code.
+- **A run printed the text that Ruff marks,** for `S105` and its like the very value beside a name such as `password`. Closed by the addition below.
 
 **Two slips, neither in public.** The first form of Part 2's commit held two addresses in a test that our new rule rings at; the search before the push found them, and the commit was mended before it was pushed. And while reading the two made-up values, this session's own terminal showed the one of `test_redaction.py`, since a mask did not cover its dots.
 
-**Limits:** the run of record is of a push; the pull request's, the daily run and its new group have not run. Nothing was run on the old versions of the packages, which the manager does for `test_answer_time.py`. The contracts' suites, the chat proof, the database suites, the rendered tests and the journey ran on GitHub alone. **Open question:** whether the last point under "Found" is wanted once there are real values to leak.
+**Limits:** the run of record is of a push; the pull request's, the daily run and its new group have not run. Nothing was run on the old versions of the packages, which the manager does for `test_answer_time.py`. The contracts' suites, the chat proof, the database suites, the rendered tests and the journey ran on GitHub alone. The open question, whether a run should print that text, is answered: it prints none (the addition).
+
+### The addition
+
+One commit more, `6ffb1882605be1ed38e3e8a6949929d588e927a7`, on `4326cbfb36b69e6ffbca7dad675802fcd33f686b`, by the same session in the same environment (1 January 2027; the brief, revision 6: D3, D7, check 4).
+
+- **What a run says now.** A line `Unlisted` has the tool, the rule, the file, the rows, the digest and the count, and no text of the code, in CI and outside it, for Ruff and for zizmor: `Unlisted ruff S603 'marked.py' rows 4-5, 8 digest … count 2`. `Ended` is as it was. The same rows are named once, and a text that ends at a line feed does not name the row below it.
+- **The list's head** says which entries hold less than they seem to: one for an import that Ruff does not mark by its name alone, and one for a decorator. Tried again: Ruff marks `import httpx` by its name, and the four other forms with more. No entry and no digest changed: 69 entries, 53 of them for code.
+- **The test,** `test_a_run_names_rows_and_prints_no_text_of_the_code`: values drawn as it runs, as a default, as an argument, in a variable and inside a statement of a listed name, and one in a workflow finding of two places. It failed on `117225b5`'s scanner, and its message holds no value then either. One earlier test changed, `test_a_run_that_ends_an_entry_says_what_comes_in_its_place`, in its three lines on the text. The scanner has 34 tests now, and `scripts/` 66; they pass on 3.14, and the scanner's on 3.12 and 3.13 too. Of 42 breaks none passes unseen.
+- **On a throwaway clone,** the same four places in `worker_runtime.py` and a value in a workflow, by the real tools: at `117225b5` `static` printed all five, and now none, with `CI=true` and without it. Each rings with its rows. `secrets` sees none of them, since they are short.
+- **Nothing planted:** `secrets` and `static` pass on 3.12, 3.13 and 3.14, `daily` and `advisories --base baa30bb2…` on 3.12.
+- **Size,** outside tests and Markdown: 10 lines added and 7 removed.
+- **The run:** [53085940626](https://github.com/amthorn78/glow-dating-app/actions/runs/53085940626) (event `push`, first attempt, on that commit): sixteen of sixteen jobs, "Application checks passed". Secret search took 16 seconds and says eleven findings; Security scans took 16 and read 185 Python files, three workflows and 21 locks.
+- **What stays:** the digest is printed, since an entry needs it. A short or common password can be guessed from the digest of its text alone. That matters only where somebody sees a log and not the code.
 
 ## Manager verification of C1
 
