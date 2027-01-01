@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; AC3-A's prompt is with Nathan)
+# Current handoff — App Manager 21 (1 January 2027; AC3-A's prompt and the brand's request are with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -20,11 +20,12 @@ This file only routes: the current item, what happens next and who waits on whom
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
 | App Manager 21 | AC3-A's session, by Nathan | Its report on [its prompt](../ephemeral/2027-01-01-ac3-a-prompt.md) | Look whether `claude/ac3-a` exists, and ask Nathan |
+| App Manager 21 | The brand's session, by Nathan | Its report on [the fourth request](../ephemeral/2027-01-01-brand-what-ac3-lacks-prompt.md) | AC3-C's prompt waits; AC3-A and AC3-B go on |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 2, approved in DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part.** Beside it the brand's fourth request (D16; D-06), not written yet. **With AC3-A's pull request:** ADR 0005 (D18), and the manager's corrections that "Owned paths" names. AC3-B begins with the mend of DM-152 (CN3). **AC2 is done** ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 2, approved in DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part.** Beside it the brand's fourth request (D-06): D16's nine points and four more, **which D16 takes once `claude/ac3-a` exists** (AC3-A's start gate compares the brief). **With AC3-A's pull request:** ADR 0005 (D18), and the manager's corrections that "Owned paths" names. AC3-B begins with the mend of DM-152 (CN3). **AC2 is done** ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **M12 is done** ([its record](../testing/evidence/2026-12-31-m12-security-scans.md); PR82). **Read the daily run** (`advisories.yml`, 05:37 UTC, first on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`. Each review of a route also attacks.
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5 and AC2 rows in Notion.

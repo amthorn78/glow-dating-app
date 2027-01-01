@@ -194,7 +194,7 @@ Conditions that wait on a later event. The manager keeps this table current, and
 
 | Condition | Waits on | State |
 |---|---|---|
-| What the next consultation holds: the manager's own words in the brief's revision 2; PF02's places of AM21-17 (R30, R26), AM21-18 (R14) and AM21-19 (R14, R51), with the words that R14's, R26's and R30's checks gain | AC3-A's read before its merge (D-07) | Open |
+| What the next consultation holds: the manager's own words in the brief's revision 2; PF02's places of AM21-17 (R30, R26), AM21-18 (R14), AM21-19 (R14, R51) and AM21-20 (R30), with the words that R26, R30 and the checks of R14, R26 and R30 gain | AC3-A's read before its merge (D-07) | Open |
 | CS1, CS3: with the pictures of AC3-C Nathan is told that the bands are made up, and that Recommended holds 20 | AC3-C's pictures (BM12) | Open |
 | CS10: AC3-A's record says how many statements the list sends while it holds the rows, at 1, 20 and 200, and how long that takes | AC3-A's record; then M11 | Open |
 | DM-157, question 7: P08.2 in PF01 names the pages for the address and the password | PF01's next revision | Open |

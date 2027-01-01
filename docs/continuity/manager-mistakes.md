@@ -474,8 +474,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-17 | 1 Jan 2027 | completeness | AC3's brief, in its first revision, left out seven entries that wait for the next change to a file of AC3-A's. PF02-R30's check, a search by each owned file's name, finds them, and had not been run. The same brief gave most of D14, and a restricted member's way to their matches, to no session and to no check. Breaks PF02-R30; PF02-R26 gains a sentence | DM-157's report (CS6, CS14) |
 | AM21-18 | 1 Jan 2027 | process | The brief's D3 sent made-up bands to the app with "no word on who made them". PF01 §5 and SV3-P's D6 say that such bands are marked as made up. The brief did not say that it turned a reviewed rule round. Breaks PF02-R14 | DM-157's report (CS1) |
 | AM21-19 | 1 Jan 2027 | accuracy | Six sentences of the same brief were contradicted by the code or by another sentence of its own. So one said that "nobody sees a change" where a list changes what it says and whom it holds. Breaks PF02-R14 and R51 | DM-157's report (CS4, CS5, CS7 to CS9, CS13) |
+| AM21-20 | 1 Jan 2027 | completeness | D16 of AC3's brief asks the brand "once" for nine points, and left out four: the lines that AC2-C's sessions wrote and left for the brand; that the drawings of November are approved only tentatively, and in one theme; what a card and a person's page lack; and the button at the end of sign-up, which leads elsewhere with AC3. Breaks PF02-R30, which gains a few words | App Manager 21, while writing the request |
 
 ## App Manager 21
+
+### AM21-20 — Nine points for the brand, and four more (completeness)
+
+- **What happened:** AC3's brief lists in D16 what the screens still lack, for one request to the brand. The manager had put the list together from the carried items and from the decisions D5 to D14. It had not read what AC2-C's record leaves "for the brand", 51 new lines of the app and 11 changed ones. Nor had it held the November drawings against the brand's own log, which calls them tentatively approved, or the drawn card and the drawn page of a person against what the server gives.
+- **Caught by:** App Manager 21, while it checked each fact of the request.
+- **Effect:** none. The request holds all of it. The brief had been read and approved without.
+- **Correction:** points 1, 3, 6 and 11 of the request. D16 follows in the brief's next revision, once AC3-A's session has started.
+- **Prevention:** PF02-R30: what the record of the item before leaves for somebody is a recorded follow-up too, and is read before a brief asks them. For a page that "is drawn", the drawing is opened and held against what the page has to show.
 
 ### AM21-19 — Six sentences that the code or the brief itself contradicts (accuracy)
 
