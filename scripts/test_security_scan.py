@@ -608,7 +608,110 @@ class AdapterTests(unittest.TestCase):
     def test_the_workflow_check_runs_offline_and_strictly(self):
         ((key, texts),), args = self.workflow()
         self.assertEqual((key[:3], texts), (("zizmor", "rule", "flow.yml"), [(2, "jobs: {}")]))
-        self.assertEqual(args[args.index("--persona") + 1], "pedantic")
+        flags = "--offline --no-config --no-ignores --persona pedantic --no-progress --no-exit-codes"
+        self.assertEqual(list(args), ["zizmor", *flags.split(), "--format", "json-v1", "--", "flow.yml"])
+        with self.assertRaisesRegex(scan.ScanError, "ignored"):
+            self.workflow(ignored=True)
+        for log in (b"INFO audit: completed other.yml\n", b"WARN skipped\nINFO completed flow.yml\n"):
+            with self.assertRaisesRegex(scan.ScanError, "every workflow"):
+                self.workflow(log=log)
+
+    def test_a_link_or_a_missing_file_is_refused(self):
+        hits = [(("ruff", code, "", ""), []) for code in ("S307", "TID251", "PTH123")]
+        flow = [(("zizmor", "unpinned-uses", "", ""), [])]
+        for folder in ("services/api", ".github/workflows"):
+            Path(folder).mkdir(parents=True)
+        for name in ("services/api/a.py", ".github/workflows/a.yml"):
+            path = Path(name)
+            for mode, kind in [
+                ("100644", "file"),
+                ("120000", "file"),
+                ("160000", "file"),
+                ("100644", "link"),
+                ("100644", "gone"),
+            ]:
+                path.unlink(missing_ok=True)
+                if kind == "file":
+                    path.write_text("text")
+                elif kind == "link":
+                    path.symlink_to(SAMPLES / "python.sample")
+                with (
+                    self.subTest(name=name, mode=mode, kind=kind),
+                    patch.object(scan, "tool", return_value="tool"),
+                    patch.object(scan, "ruff", side_effect=[hits, []]),
+                    patch.object(scan, "zizmor", side_effect=[flow, []]),
+                ):
+                    if (mode, kind) == ("100644", "file"):
+                        scan.static_scan(self.temp, {name: (mode, "oid")}, [])
+                        continue
+                    with self.assertRaisesRegex(scan.ScanError, "non-file"):
+                        scan.static_scan(self.temp, {name: (mode, "oid")}, [])
+
+    def test_the_command_of_the_search_for_secrets(self):
+        flags = "--no-banner --no-color --ignore-gitleaks-allow --redact=100".split()
+        history = ["--log-opts=--diff-merges=remerge --no-ext-diff --no-textconv --text HEAD"]
+        good = b"INF 7 commits scanned.\nINF no leaks found\n"
+        for kind, extra in (("git", history), ("dir", [])):
+            _, calls = self.searches([self.answer([], good)] * 2, kind == "git")
+            self.assertEqual(len(calls), 2)
+            for args, _ in calls:
+                expected = ["gitleaks", kind, "--config", args[3], *flags]
+                expected += ["--gitleaks-ignore-path", str(self.temp / "scratch"), "--exit-code=3"]
+                self.assertEqual(args, [*expected, "-f", "json", "-r", "-", *extra, "."])
+
+    def test_a_search_that_did_not_read_everything_fails_in_either_run(self):
+        good = self.answer([], b"INF 7 commits scanned.\n")
+        self.assertEqual(self.searches([good, good])[0], [])
+        for log in (
+            b"INF 7 commits scanned.\nERR could not read\n",
+            b"INF 7 commits scanned.\nFTL stopped\n",
+            b"INF 7 commits scanned.\nWRN skipped a file\n",
+            b"INF 0 commits scanned.\n",
+            b"INF no leaks found\n",
+        ):
+            bad = self.answer([], log)
+            for answers in ([bad, good], [good, bad]):
+                with self.assertRaises(scan.ScanError, msg=log):
+                    self.searches(answers)
+
+    def test_the_search_refuses_a_shallow_history_and_runs_its_samples_first(self):
+        for shallow, samples, error in [
+            ("false\n", None, None),
+            ("true\n", None, "shallow"),
+            ("false\n", scan.ScanError("secret sample missed"), "sample missed"),
+        ]:
+            with (
+                patch.object(scan, "tool", return_value="tool"),
+                patch.object(scan, "git", return_value=shallow),
+                patch.object(scan, "secret_samples", side_effect=samples) as probe,
+                patch.object(scan, "gitleaks", return_value=[]) as search,
+            ):
+                if error is None:
+                    self.assertEqual(scan.secret_scan(self.temp, []), 0)
+                    search.assert_called_once()
+                else:
+                    with self.assertRaisesRegex(scan.ScanError, error):
+                        scan.secret_scan(self.temp, [])
+                    search.assert_not_called()
+                probe.assert_called_once()
+
+    def test_the_command_of_the_search_for_advisories(self):
+        def tool(args, **_):
+            args = [str(arg) for arg in args]
+            start = "scan source --all-packages --all-vulns --no-resolve --no-ignore --config".split()
+            self.assertEqual(args[1:8], start)
+            self.assertEqual(Path(args[8]).read_text(), "")
+            self.assertEqual(args[9:13], ["--format", "json", "--verbosity", "warn"])
+            self.assertEqual(args[13], "--lockfile")
+            package = {"name": "library", "ecosystem": "PyPI", "version": "1.0"}
+            return self.answer(
+                {"results": [{"source": {"path": args[14]}, "packages": [{"package": package}]}]}
+            )
+
+        with patch.object(scan.subprocess, "run", side_effect=tool) as process:
+            found = scan.osv("scanner", self.temp / "probe", {"HEAD": {API: b"library==1.0"}})
+        self.assertEqual(found, {"HEAD": set()})
+        process.assert_called_once()
 
     def test_missing_files_and_silent_samples(self):
         shutil.copytree(ROOT / "security", "security")
