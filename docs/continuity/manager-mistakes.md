@@ -479,8 +479,53 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-22 | 1 Jan 2027 | currency | The register's copy in Notion gained OD-127 on 31 December 2026, and its line "Matched to" went on naming OD-126 and its commit until 1 January. Breaks PF02-R11, whose check gains that line | App Manager 21, while it added OD-128 to OD-130 |
 | AM21-23 | 1 Jan 2027 | accuracy | AC3-A's prompt asked for the carried entry F2 only if the reach of that test changes. The brief's table asks for it wherever the file changes, and the brief wins. The file changed for other tests, so the session had to choose, and asked. Breaks PF02-R30, whose check gains a sentence | AC3-A's session, in its report |
 | AM21-24 | 1 Jan 2027 | accuracy | The handoff and the review log waited for a branch called `claude/ac3-a`, a name that AC3-A's prompt suggests and does not fix. The session's had another one. Breaks PF02-R42, a repeat of AM12-10, which gains a few words | App Manager 21, while it listed the branches |
+| AM21-25 | 1 Jan 2027 | currency | In Notion, the "Main" bullet of Implementation Control went on saying "Open pull requests: none since PR63's merge on 21 December 2026" through PR64 to PR82. The comparison of standing lines asked that bullet for the commit of `main` alone. Breaks PF02-R11, whose check gains the open pull request | App Manager 21, while it wrote PR83 into that page |
+| AM21-26 | 1 Jan 2027 | accuracy | PF01's words on unified alerts (1.28, P09) gave the way of M13 as settled, which Nathan has still to choose, and said that SENTINEL-1 looks at the daily run and the list once a day, which it does not do yet. Breaks PF02-R18, whose check gains a few words | DM-158's report (CT6) |
+| AM21-27 | 1 Jan 2027 | completeness | DM-158 recommended a key in this repository for the app's alerts, and a form in which each day's alerts follow from two things alone. The manager had not gone through three days that will come: the repository goes private again, and the key stops working; Nathan closes an alert himself, and it comes back the next morning; a flaw stands in a tool that only builds, and he gets mail that never needs him. Breaks PF02-R46, which gains a sentence | DM-158's report (CT7, CT9) |
+| AM21-28 | 1 Jan 2027 | accuracy | Two answers that the manager wrote for the next revision of AC3's brief, to mend AM21-21, did not fit their case. One took words that guess at a wrong reason. The other, after a change on another phone, had the sheet show one choice and save another. Breaks PF02-R26, whose check gains a few words | DM-158's report (CT16) |
+| AM21-29 | 1 Jan 2027 | accuracy | The CI policy says that a "high or critical" advisory in what is served is mended before the next merge. M12's brief (D2) counts one without a rating as high, and the policy left it out. The words were the Dev Manager's (DM-153); the manager put them in without holding them against the brief. Breaks PF02-R17, a repeat of AM21-03, which gains a few words | DM-158's report (CT15) |
 
 ## App Manager 21
+
+### AM21-29 — An advisory without a rating, left out of the CI policy (accuracy)
+
+- **What happened:** M12's D2 says that an advisory without a number counts as high. The CI policy's sentence on times speaks of "high or critical" alone. It came with the Dev Manager's words for the policy (DM-153, CO10), which the manager put in at `51163450`. It passed the reads of both until DM-158, and is on `main` since PR82.
+- **Caught by:** Dev Manager 11, as it read the same section for DM-158 (CT15).
+- **Effect:** none known.
+- **Correction:** the policy names one without a rating.
+- **Prevention:** PF02-R17. Words for a governing file are held against the item's brief too, and for what they leave out.
+
+### AM21-28 — Two answers that did not fit their case (accuracy)
+
+- **What happened:** after AM21-21 the manager wrote two answers for the next revision of AC3's brief. For a whole Recommended that the server calls `unavailable` it took the words of a list that could not load: they guess at a reason, and it is not this one. For the sheet it wrote that the save goes by how each box stood when the sheet opened, and did not say what holds after a change on another phone.
+- **Caught by:** DM-158's report (CT16).
+- **Effect:** none. Both stood in the carried items alone, and no prompt had taken them.
+- **Correction:** "Carried to AC3", in the Dev Manager's words. The brand is asked for its line with the next request.
+- **Prevention:** PF02-R26's check. The words of a state are true of its cause, and a control is gone through after a change on another phone too.
+
+### AM21-27 — Three days that a proposal did not go through (completeness)
+
+- **What happened:** for the app's alerts the manager recommended a second key of the engine's GitHub App, kept in an environment of this repository, and wrote that each day's alerts follow from two things alone. It had set out what each way costs on the day it is built, and not what comes later. OD-51 says that the repository will be private again, and GitHub's free plan then ignores the environment. An alert that Nathan closes himself would have come back the next morning. And the 15 advisories on the list today are all in tools that only build or test, so each of their like would have brought him mail that never needs him.
+- **Caught by:** DM-158's report (CT7, CT9), which also found a form with no key.
+- **Effect:** none on a decision: nothing had gone to Nathan. The manager's recommendation changed.
+- **Correction:** "Carried to M13", in the Dev Manager's words.
+- **Prevention:** PF02-R46. An option is gone through each change that a recorded direction already announces, and through what Nathan can do to it himself.
+
+### AM21-26 — An open choice written as settled, and a watch as running (accuracy)
+
+- **What happened:** PF01's P09 said what M13 does in the words of way A, and that "before M13's brief Nathan chooses the way". It also said that SENTINEL-1 "looks at both once a day". The register and the manager workflow, of the same commit, say that he has still to choose, and that the Sentinel covers nothing until its registry says Active.
+- **Caught by:** DM-158's report (CT6).
+- **Effect:** none. Whoever read PF01 alone would have taken both as settled.
+- **Correction:** PF01, in the Dev Manager's words.
+- **Prevention:** PF02-R18, a repeat: a rule that awaits Nathan is not written as in force. Its check names what is not running yet, too.
+
+### AM21-25 — A sentence on open pull requests that stood for eleven days (currency)
+
+- **What happened:** in Notion, the "Main" bullet of Implementation Control ends with the open pull requests. That sentence named PR63's merge as the last one from 21 December 2026 on, while PR64 to PR82 were opened and merged.
+- **Caught by:** the manager, which read the whole bullet as it wrote PR83 into the page.
+- **Effect:** none known.
+- **Correction:** the sentence names PR83 and the time at which it was opened.
+- **Prevention:** PF02-R11's check. The comparison asks the "Main" bullet for the open pull request too.
 
 ### AM21-24 — A branch awaited by a name that nobody had fixed (accuracy)
 

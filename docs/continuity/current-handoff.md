@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; AC3-A is built, and its review's prompt and DM-158 are with Nathan)
+# Current handoff — App Manager 21 (1 January 2027; AC3-A is built; its review's prompt and two questions are with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 21** (`session_01Q789tytPgLyEadvxjUtFt3`; OD-126). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 20 created it (OD-126) and is finished: send it no message.
-- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CT.
+- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CU.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first.
 - **`main`** is at `e170b3e` (PR82: M12); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -20,13 +20,13 @@ This file only routes: the current item, what happens next and who waits on whom
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
 | App Manager 21 | The review of AC3-A, by Nathan | Its report on [its prompt](../ephemeral/2027-01-01-ac3-a-review-prompt.md) | Ask Nathan |
-| App Manager 21 | Dev Manager 11, by Nathan | Its answer to [DM-158](../ephemeral/2027-01-01-dm-158-sentinels-and-unified-alerts.md) | Ask Nathan; nothing of AC3 waits for it |
+| App Manager 21 | Nathan | His two answers on unified alerts (item 2 below) | Ask again, in plain words; nothing of AC3 waits |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
 1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 2, DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part,** built and integrated ([its record](../testing/evidence/2027-01-01-ac3-a-servers-part.md)). Next: its review, which also attacks; any correction; the Dev Manager's read (DM-159), with the brief's revision 3, which takes what the brand gave (the [carried items](../planning/carried-to-later-items.md), "Carried to AC3"); the merge. AC3-B begins with the mend of DM-152 (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
-2. **Unified alerts** (OD-128 to OD-130). After DM-158's answer Nathan gets one message: which way M13 takes, and the two rules that differ (the carried items, "Carried to M13"). **SENTINEL-1 covers nothing until its registry says Active.**
+2. **Unified alerts** (OD-128 to OD-130). DM-158 is answered and applied. With Nathan: which way M13 takes, and the two rules that differ (the carried items, "Carried to M13"). **SENTINEL-1 covers nothing until its registry says Active.**
 3. **Read the daily run** (`advisories.yml`, 05:37 UTC, first on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`. Each review of a route also attacks.
 4. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, and Nathan's memo, on private pages under Notion's rows of SV5, AC2 and M13.
 
@@ -35,4 +35,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs
 
 - **Open PR:** AC3-A's, from this branch, a draft.
-- **Remote branches, eight:** `main` (`e170b3e`); the manager branch; AC3-A's, `claude/gracious-edison-6lavyk`; `claude/dev-manager` (`19a041b`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Remote branches, eight:** `main` (`e170b3e`); the manager branch; AC3-A's, `claude/gracious-edison-6lavyk`; `claude/dev-manager` (`558e76e`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
