@@ -57,7 +57,8 @@ def outcome(value: object) -> PredicateOutcome:
 def parameters(selection: policy.Selection, viewer: UUID) -> dict[str, Any]:
     """The statements' parameters for one viewer under one selection. None is a key or is derived
     from one (D6; DM-61 K2): the tie-break is drawn inside the selection, and the order of
-    recommendations is worked out after it, in Python (``keys.order``)."""
+    recommendations and broader discovery's order for the day are worked out after it, in Python
+    (``keys.order``, ``keys.explore_order``)."""
     found: dict[str, Any] = {
         "viewer": viewer,
         "today": selection.today,

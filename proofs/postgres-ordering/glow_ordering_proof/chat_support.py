@@ -57,6 +57,16 @@ way there is, reciprocal likes through SV3's like (``interaction_cases._matched`
   store can be asked to do something while it discards (``ObservedTokenStore.during``): drop the
   caller's connection, refuse, wait, or stop the run (``Stopped``).
 
+- **AC3-A** (its brief's D2): the member's one list of matches and a matched person's page.
+  **What the two older lists' cases hold, the new list holds too:** ``conversations`` and
+  ``match_list``, which those cases read in some forty places, each also read the new list and
+  hold it against the older one (``hold_own_matches``), in order, state, count and time, with each
+  entry's version and time against its match's own row and its name against the other person's
+  own profile. So each cause, each way for a contact to end and each order that a case makes is
+  tried on the new list without a second copy of the case. ``surfaces`` gains both new reads. A
+  case that counts what one read sends calls that read by itself (``conversations_alone``,
+  ``own_matches_alone``).
+
 Rows written only in setup (a seeded population and its matches, a state no writer leaves) are test
 data, never an application writer, and each is named where a case writes it.
 """
@@ -82,7 +92,11 @@ CONVERSATIONS = "/api/v1/chat/conversations"
 HISTORY = "/api/v1/chat/history"
 READ_CURSOR = "/api/v1/chat/read-cursor"
 MATCHES = "/api/v1/matches"
-CHAT_ROUTES = (MESSAGES, CONVERSATIONS, HISTORY, READ_CURSOR)
+# AC3-A (its brief's D2): the member's one list of matches, each with its conversation.
+OWN_MATCHES = "/api/v1/chat/matches"
+CHAT_ROUTES = (MESSAGES, CONVERSATIONS, OWN_MATCHES, HISTORY, READ_CURSOR)
+# The lists' ceiling (``glow_domain.chat_reads.LIST_LIMIT``), the contract's ``maxItems``.
+LIST_BOUND = 200
 # SV4 B1 (D19): F12's three routes, and the header naming the requesting installation.
 NOTIFICATIONS = "/api/v1/notifications"
 DEVICE = "/api/v1/notifications/device"
@@ -705,8 +719,101 @@ class ChatContext:
         return int(self.profiles.data(reply, "match", "the match read")["version"])
 
     def match_list(self, member: Member) -> dict[str, Any]:
+        """SV3's match list, and beside it the member's one list of matches (AC3's D2), which
+        holds no match that this one lacks, and each at the version that this one gives it. The
+        older list also holds a match whose conversation the read rule hides, and cuts at 200 by
+        the match's own time, so the two are compared only below both bounds."""
         reply = self.profiles.call(member, "GET", MATCHES)
-        return self.profiles.data(reply, "match_list", "the match list")
+        older = self.profiles.data(reply, "match_list", "the match list")
+        own = self.own_matches(member)
+        if len(older["matches"]) < LIST_BOUND and len(own) < LIST_BOUND:
+            versions = {str(m["match_id"]): m["version"] for m in older["matches"]}
+            for entry in own:
+                expect(entry["match_id"] in versions, "the new list holds no match that this lacks")
+                expect(entry["version"] == versions[entry["match_id"]], "at the same version")
+        return older
+
+    # -- the member's one list of matches, and a matched person's page (AC3's D2) -------------
+
+    def own_matches_alone(self, member: Member) -> list[dict[str, Any]]:
+        """``GET chat/matches`` by itself: the entries, in the list's order."""
+        reply = self.profiles.call(member, "GET", OWN_MATCHES)
+        served = self.profiles.data(reply, "own_matches", "the list of matches")
+        found: list[dict[str, Any]] = served["matches"]
+        return found
+
+    def own_matches(self, member: Member) -> list[dict[str, Any]]:
+        """The member's one list of matches, each entry held against the rows that it names: the
+        match is the member's own, its version and its time are its row's, and the name is the
+        other person's own. Read from the disposable database, apart from the route's reading."""
+        from glow_persistence.models import Match, Profile
+
+        listed = self.own_matches_alone(member)
+        rows = {
+            str(row.id): row for row in Match.objects.filter(pk__in=[e["match_id"] for e in listed])
+        }
+        others = {}
+        for entry in listed:
+            row = rows.get(entry["match_id"])
+            expect(row is not None, "each entry names a match that exists")
+            assert row is not None
+            pair = (row.account_low_id, row.account_high_id)
+            expect(member.account_id in pair, "each entry is a match of the member's own")
+            others[entry["match_id"]] = pair[1] if pair[0] == member.account_id else pair[0]
+            expect(entry["version"] == int(row.version), "with the match's own version")
+            expect(entry["matched_at"] == instant(row.created_at), "and the match's own time")
+        names = dict(
+            Profile.objects.filter(account_id__in=set(others.values())).values_list(
+                "account_id", "display_name"
+            )
+        )
+        for entry in listed:
+            expect(
+                entry["display_name"] == names[others[entry["match_id"]]],
+                "each entry's name is the other person's own",
+            )
+        expect(len(listed) <= LIST_BOUND, "never more than 200")
+        expect(len({e["match_id"] for e in listed}) == len(listed), "each match once")
+        return listed
+
+    def hold_own_matches(self, member: Member, conversations: list[dict[str, Any]]) -> None:
+        """AC3's D2: what the older conversation list holds, the new list holds too. The same
+        matches in the same order, each with the same state, count and latest-message marker."""
+        own = self.own_matches(member)
+        expect(
+            [entry["match_id"] for entry in own] == [str(c["match_id"]) for c in conversations],
+            "the new list holds the conversation list's matches, in its order",
+        )
+        for entry, conversation in zip(own, conversations, strict=True):
+            for name in ("state", "unread_count", "latest"):
+                expect(entry[name] == conversation[name], f"with the same {name}")
+
+    def person_reply(self, member: Member, match_id: Any) -> Reply:
+        return self.profiles.call(member, "GET", f"{MATCHES}/{match_id}/person")
+
+    def person(self, member: Member, match_id: Any) -> dict[str, Any]:
+        """A matched person's page: the card of the other member, in one piece."""
+        reply = self.person_reply(member, match_id)
+        served = self.profiles.data(reply, "matched_person", "a matched person's page")
+        expect(served["match_id"] == str(match_id), "the page names its match, as asked")
+        found: dict[str, Any] = served["person"]
+        return found
+
+    def named(self, member: Member, name: str) -> None:
+        """The member's own name, changed through their own route, so that two matches of one
+        member have two names."""
+        current = self.profiles.get(member, "/api/v1/profile", "own_profile")
+        body = {
+            "operation": "profile",
+            "meta": self.profiles.meta(current["version"]),
+            "display_name": name,
+            "summary": current["summary"],
+        }
+        self.profiles.values.add(name)
+        saved = self.profiles.data(
+            self.profiles.command(member, "/api/v1/profile", body), "own_profile", "the name"
+        )
+        expect(saved["display_name"] == name, "the name is saved")
 
     # -- chat's routes (D8) --------------------------------------------------------------------
 
@@ -767,11 +874,19 @@ class ChatContext:
     def conversations_reply(self, member: Member) -> Reply:
         return self.profiles.call(member, "GET", CONVERSATIONS)
 
-    def conversations(self, member: Member) -> dict[str, dict[str, Any]]:
-        """The member's list, by match ID."""
+    def conversations_alone(self, member: Member) -> list[dict[str, Any]]:
+        """``GET chat/conversations`` by itself: the conversations, in the list's order."""
         reply = self.conversations_reply(member)
         listed = self.profiles.data(reply, "conversation_list", "the conversation list")
-        return {str(c["match_id"]): c for c in listed["conversations"]}
+        found: list[dict[str, Any]] = listed["conversations"]
+        return found
+
+    def conversations(self, member: Member) -> dict[str, dict[str, Any]]:
+        """The member's list, by match ID; and beside it the new list (AC3's D2), which holds the
+        same matches in the same order, each with the same state, count and marker."""
+        conversations = self.conversations_alone(member)
+        self.hold_own_matches(member, conversations)
+        return {str(c["match_id"]): c for c in conversations}
 
     def cursor_reply(self, member: Member, match_id: Any, submission_id: str) -> Reply:
         body = {
@@ -790,7 +905,9 @@ class ChatContext:
     def surfaces(self, member: Member, match_id: Any, submission_id: str) -> dict[str, Any]:
         """What chat's routes and the match routes serve ``member`` about the match, each as its
         status and code, or its served state: the send (with the version the match read gives),
-        the history page, the list entry, the read cursor, the match read and the match list."""
+        the history page, the list entry, the read cursor, the match read and the match list;
+        and, since AC3-A, the entry of the member's one list of matches and the matched person's
+        page."""
 
         def outcome(reply: Reply) -> tuple[int, str]:
             body = reply.body or {}
@@ -812,7 +929,19 @@ class ChatContext:
             "match_list": [m["match_id"] for m in self.match_list(member)["matches"]].count(
                 str(match_id)
             ),
+            "own_matches": [
+                e["state"] for e in self.own_matches(member) if e["match_id"] == str(match_id)
+            ],
+            "person": outcome(self.person_reply(member, match_id)),
         }
+
+
+def instant(moment: Any) -> str:
+    """A time as the contract's ``Instant``, read here apart from the app's own function: UTC,
+    whole seconds, a fraction dropped."""
+    from datetime import UTC
+
+    return str(moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
 
 def session_of(member: Member) -> UUID:

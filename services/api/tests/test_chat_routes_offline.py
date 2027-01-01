@@ -15,7 +15,11 @@
   string, another content type and another method, takes its session from the actor only, caches
   nothing, echoes no value and logs codes only; the reads' views refuse to run without the text
   reader's factory, before any read (D8, "The provider").
-- **The structure** (D8): the four routes and no other (no ``ChannelIntent`` route), each
+- **The member's one list of matches** (AC3-A; its brief's D2): ``OwnMatches`` from the list's own
+  read, each entry with its name, its version and its time, none of which has a default; a
+  read-only one that differs from an open one by its state alone; and the order that the
+  candidates' statement and the sort share.
+- **The structure** (D8): the five routes and no other (no ``ChannelIntent`` route), each
   ``non_atomic_requests``, each with SV1's authentication only; the list's candidates are read
   before its first lock, and each table is locked in one statement; no new module takes a
   writer's lock or imports ``glow_discovery``.
@@ -31,6 +35,7 @@ import sys
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -185,6 +190,92 @@ class ProjectionTests(unittest.TestCase):
         )
         self.assertTrue(valid("production", "ConversationList", listed))
         self.assertTrue(valid("production", "AppResponse", envelope(listed)))
+
+    def test_a_match_is_listed_with_its_name_its_version_and_its_time(self) -> None:
+        # AC3-A check 1's projection: ``OwnMatch``, open or read-only, with its count and marker
+        # kept either way, the other person by their name and nothing else.
+        when = datetime(2026, 12, 30, 9, 0, 1, 900, tzinfo=UTC)
+
+        def listed(**changed: Any) -> Any:
+            given: dict[str, Any] = {
+                "match_id": UUID(MATCH),
+                "unread": 2,
+                "latest": entry().latest,
+                "read_only": False,
+                "version": 3,
+                "matched_at": when,
+                "display_name": "Synthetic Member",
+            }
+            given.update(changed)
+            return SimpleNamespace(**given)
+
+        opened = contract.own_match(listed())
+        self.assertEqual(
+            opened,
+            {
+                "match_id": MATCH,
+                "version": 3,
+                # Whole seconds, a fraction dropped.
+                "matched_at": "2026-12-30T09:00:01Z",
+                "display_name": "Synthetic Member",
+                "state": "open",
+                "unread_count": 2,
+                "latest": {"submission_id": SUBMISSION, "at": "2026-11-22T09:30:00Z"},
+            },
+        )
+        self.assertTrue(valid("production", "OwnMatch", opened))
+        # A read-only one differs by its state alone: nothing of it tells a cause.
+        closed = contract.own_match(listed(read_only=True))
+        self.assertEqual({**closed, "state": "open"}, opened)
+        self.assertEqual(closed["state"], "read_only")
+        self.assertTrue(valid("production", "OwnMatch", closed))
+        new = contract.own_match(listed(unread=0, latest=None))
+        self.assertEqual((new["unread_count"], new["latest"]), (0, None))
+        self.assertTrue(valid("production", "OwnMatch", new))
+        served = contract.own_matches([listed(), listed(read_only=True, unread=0, latest=None)])
+        self.assertEqual(served["kind"], "own_matches")
+        self.assertEqual([m["state"] for m in served["matches"]], ["open", "read_only"])
+        self.assertTrue(valid("production", "OwnMatches", served))
+        self.assertTrue(valid("production", "AppResponse", envelope(served)))
+        self.assertTrue(valid("production", "OwnMatches", contract.own_matches([])))
+
+    def test_an_entry_without_a_name_a_version_a_time_or_a_mark_cannot_be_listed(self) -> None:
+        # No default stands for one: the projection refuses what the entry's own type refuses.
+        when = datetime(2026, 12, 30, 9, tzinfo=UTC)
+        whole = {
+            "match_id": UUID(MATCH),
+            "unread": 0,
+            "latest": None,
+            "read_only": False,
+            "version": 1,
+            "matched_at": when,
+            "display_name": "Synthetic Member",
+        }
+        self.assertTrue(contract.own_match(SimpleNamespace(**whole)))
+        for field in ("read_only", "version", "matched_at", "display_name"):
+            with self.subTest(missing=field):
+                without = {k: v for k, v in whole.items() if k != field}
+                with self.assertRaises(AttributeError):
+                    contract.own_match(SimpleNamespace(**without))
+        for field, values in {
+            "display_name": (None, "", "   ", "a" * 81, 7),
+            "version": (None, 0, -1, True, "1", 1.0),
+            "read_only": (None, 0, 1, "read_only"),
+            "unread": (-1,),
+            "matched_at": (datetime(2026, 12, 30, 9),),
+        }.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(ValueError):
+                        contract.own_match(SimpleNamespace(**{**whole, field: value}))
+        # At most 200, the contract's bound and the read's own.
+        many = [
+            SimpleNamespace(**{**whole, "match_id": UUID(int=n, version=4)}) for n in range(201)
+        ]
+        self.assertEqual(len(contract.own_matches(many[:200])["matches"]), 200)
+        with self.assertRaises(ValueError):
+            contract.own_matches(many)
+        self.assertEqual(contract.OWN_MATCHES_LIMIT, 200)
 
     def test_a_state_naming_a_cause_is_not_the_contract(self) -> None:
         summary = contract.conversation_summary(entry(), read_only=True)
@@ -499,8 +590,12 @@ class MappingCompletenessTests(unittest.TestCase):
                     contract.read_error("refused", reason, conversation=True),
                     ("not_found", False),
                 )
-                # The list refuses as a whole and names no conversation (DM-99's AK1).
-                self.assertEqual(contract.read_error("refused", reason), ("unauthenticated", False))
+                # The list refuses as a whole and names no conversation (DM-99's AK1), and says
+                # so aloud (A2-C1's F6).
+                self.assertEqual(
+                    contract.read_error("refused", reason, conversation=False),
+                    ("unauthenticated", False),
+                )
         for reason in (chat.SESSION_MISSING, "accountsession_missing"):
             with self.subTest(reason=reason):
                 self.assertEqual(contract.send_error("refused", reason), ("unauthenticated", False))
@@ -513,6 +608,34 @@ class MappingCompletenessTests(unittest.TestCase):
         self.assertEqual(
             contract.read_error("deadlock", "DeadlockDetected", conversation=True),
             ("state_conflict", True),
+        )
+
+    def test_each_caller_says_whether_it_speaks_of_one_conversation(self) -> None:
+        # AC3-A (A2-C1's F6): ``conversation`` has no default. With one, a new route of a
+        # conversation that left it out took the lists' answer, and told a session found ended
+        # in the locks (401) from a hidden conversation (404).
+        import inspect
+
+        parameter = inspect.signature(contract.read_error).parameters["conversation"]
+        self.assertIs(parameter.kind, inspect.Parameter.KEYWORD_ONLY)
+        self.assertIs(parameter.default, inspect.Parameter.empty)
+        with self.assertRaises(TypeError):
+            contract.read_error("refused", chat.SESSION_EXPIRED)  # type: ignore[call-arg]
+        # Every call in the slices that serve a read names it, with a constant.
+        said = []
+        discovery = API_ROOT / "glow_discovery"
+        for path in (*sorted(CHAT.glob("*.py")), *sorted(discovery.glob("*.py"))):
+            for node in ast.walk(parsed(path)):
+                if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("read_error"):
+                    given = {k.arg: ast.unparse(k.value) for k in node.keywords}
+                    said.append((path.name, given.get("conversation")))
+        self.assertGreaterEqual(len(said), 3)
+        for module, conversation in said:
+            with self.subTest(module=module):
+                self.assertIn(conversation, ("True", "False"))
+        # The two lists, then the history read and the read cursor.
+        self.assertEqual(
+            [c for m, c in said if m == "views.py"], ["False", "False", "True", "True"]
         )
 
     def test_a_reason_added_after_the_locks_is_found(self) -> None:
@@ -610,6 +733,7 @@ def answer(response, kind=None):
     return {
         "status": response.status_code,
         "cache": response.get("Cache-Control"),
+        "challenge": response.get("WWW-Authenticate"),
         "body": body,
         "code": body.get("code"),
         "retryable": body.get("retryable"),
@@ -796,6 +920,129 @@ with (
             answer(send(views.HistoryView, page)),
             answer(send(views.ReadCursorView, cursor)),
         ]
+
+# AC3-A (A2R-10): an entry that no read judged has no mark, and is never served ``open``.
+from glow_chat import route_reads
+def refusal(call):
+    try:
+        return call()
+    except Exception as error:
+        return [type(error).__name__, str(error)]
+unjudged = ConversationEntry(UUID(MATCH), 1, marker)
+cases["unjudged"] = {
+    "mark": refusal(lambda: route_reads.is_read_only(unjudged)),
+    "marked": refusal(lambda: route_reads.marked([ServedEntry(UUID(MATCH), 0, None, False),
+                                                  unjudged])),
+    "judged": [route_reads.is_read_only(ServedEntry(UUID(MATCH), 0, None, mark))
+               for mark in (True, False)],
+    "no_mark": refusal(lambda: ServedEntry(UUID(MATCH), 0, None)),
+    "not_a_mark": refusal(lambda: route_reads.is_read_only(
+        ServedEntry(UUID(MATCH), 0, None, None))),
+}
+with READER, mock.patch.object(views, "RouteConversationReads", Reads):
+    Reads.answers = {"list": ListResult("listed", conversations=(unjudged,)),
+                     "history": history, "cursor": CursorResult("moved", entry=unjudged)}
+    cases["unjudged"]["list"] = refusal(
+        lambda: answer(send(views.ConversationListView, None, method="get"))["status"])
+    cases["unjudged"]["cursor"] = refusal(
+        lambda: answer(send(views.ReadCursorView, cursor))["status"])
+
+# AC3-A (its brief's D2): the member's one list of matches, on the list's own read.
+from glow_chat.route_reads import ListedMatch
+when = datetime(2026, 12, 30, 9, 0, 1, 500, tzinfo=UTC)
+OTHER_MATCH = UUID(int=7, version=4)
+matches = ListResult("listed", conversations=(
+    ListedMatch(UUID(MATCH), 2, marker, True, 3, when, "Synthetic Member"),
+    ListedMatch(OTHER_MATCH, 0, None, False, 1, when, "Another Synthetic Member"),
+))
+def own(name, found):
+    cases[f"own_matches:{name}"] = found
+Reads.answers = {"list": matches, "history": history, "cursor": moved}
+with mock.patch.object(views, "RouteConversationReads", Reads):
+    before = [len(Reads.made), len(Reads.calls)]
+    own("no_reader", answer(send(views.OwnMatchesView, None, method="get")))
+    cases["own_matches_no_reader"] = [len(Reads.made), len(Reads.calls)] == before
+    with READER:
+        before = len(Reads.calls)
+        own("served", answer(send(views.OwnMatchesView, None, method="get")))
+        cases["own_matches_calls"] = Reads.calls[before:]
+        # The older list serves the same entries, through the same read.
+        own("older", answer(send(views.ConversationListView, None, method="get")))
+        own("body", answer(send(views.OwnMatchesView, json.dumps(page), method="get")))
+        own("query", answer(send(views.OwnMatchesView, None, method="get",
+                                 path="/x?match=" + MATCH)))
+        own("method", answer(send(views.OwnMatchesView, None)))
+        own("put", answer(send(views.OwnMatchesView, None, method="put")))
+        own("unsigned", answer(send(views.OwnMatchesView, None, method="get", signed=False)))
+        own("format", answer(send(views.OwnMatchesView, None, method="get",
+                                  path="/x?format=xml")))
+        own("format_unsigned", answer(send(views.OwnMatchesView, None, method="get",
+                                           path="/x?format=xml", signed=False)))
+        own("html", answer(send(views.OwnMatchesView, None, method="get",
+                                headers={"HTTP_ACCEPT": "text/html"})))
+        own("header", answer(send(views.OwnMatchesView, None, method="get",
+                                  headers={"HTTP_X_SESSION_TOKEN": OTHER_SESSION})))
+        for reason in ("session_changed", "session_not_valid", "session_expired",
+                       "session_epoch_stale", "session_missing", "accountsession_missing",
+                       "account_not_active", "setting_unresolved"):
+            Reads.answers = {**Reads.answers, "list": ListResult("refused", reason)}
+            own(f"refused:{reason}", answer(send(views.OwnMatchesView, None, method="get")))
+        for outcome, reason in (("error", "transaction_open"), ("error", "OperationalError"),
+                                ("deadlock", "DeadlockDetected")):
+            Reads.answers = {**Reads.answers, "list": ListResult(outcome, reason)}
+            own(f"failed:{reason}", answer(send(views.OwnMatchesView, None, method="get")))
+        # What the list did not make as a match is refused, never served with a default.
+        for name, entries in (("a served entry", listed.conversations),
+                              ("an unjudged entry", (unjudged,))):
+            Reads.answers = {**Reads.answers, "list": ListResult("listed", conversations=entries)}
+            cases[f"own_matches_not_listed:{name}"] = refusal(
+                lambda: answer(send(views.OwnMatchesView, None, method="get"))["status"])
+        Reads.answers = {"list": listed, "history": history, "cursor": moved}
+
+def made(**changed):
+    given = dict(match_id=UUID(MATCH), unread=0, latest=None, read_only=False, version=1,
+                 matched_at=when, display_name="Synthetic Member")
+    given.update(changed)
+    return ListedMatch(**given)
+day = lambda n: datetime(2026, 12, n, 12, tzinfo=UTC)
+ordered = [made(match_id=UUID(int=1, version=4), latest=LatestMarker(UUID(int=11), day(3))),
+           made(match_id=UUID(int=2, version=4), matched_at=day(4)),
+           made(match_id=UUID(int=3, version=4), latest=LatestMarker(UUID(int=13), day(1)),
+                matched_at=day(5)),
+           made(match_id=UUID(int=4, version=4), matched_at=day(2)),
+           made(match_id=UUID(int=5, version=4), matched_at=day(2)),
+           made(match_id=UUID(int=6, version=4), latest=LatestMarker(UUID(int=16), day(2)),
+                matched_at=day(1))]
+class Cursor:
+    def __init__(self):
+        self.sent = []
+    def execute(self, sql, params):
+        self.sent.append([sql, [str(value) for value in params[0]]])
+    def fetchall(self):
+        return [(UUID(int=21), "Synthetic Member"), (UUID(int=22), "Another Synthetic Member")]
+none, some = Cursor(), Cursor()
+cases["listed_match"] = {
+    "whole": [made().version, made().display_name, route_reads.is_read_only(made())],
+    "no name": [refusal(lambda n=n: made(display_name=n))
+                for n in (None, "", "   ", "a" * 81, 7, "a\x00b")],
+    "no version": [refusal(lambda v=v: made(version=v)) for v in (None, 0, -1, True, "1", 1.0)],
+    "no time": [refusal(lambda t=t: made(matched_at=t))
+                for t in (None, "2026-12-30T09:00:00Z", datetime(2026, 12, 30, 9))],
+    "left out": [refusal(lambda: ListedMatch(UUID(MATCH), 0, None, False)),
+                 refusal(lambda: ListedMatch(UUID(MATCH), 0, None, False, 1)),
+                 refusal(lambda: ListedMatch(UUID(MATCH), 0, None, False, 1, when))],
+    "listed": [refusal(lambda: route_reads.listed(list(listed.conversations))),
+               refusal(lambda: route_reads.listed([unjudged])),
+               refusal(lambda: route_reads.listed([made(read_only=None)])),
+               len(route_reads.listed(list(matches.conversations)))],
+    "order": [{UUID(int=n, version=4): n for n in range(1, 7)}[entry.match_id] for entry in
+              sorted(ordered, key=route_reads.activity, reverse=True)],
+    "names of nobody": [route_reads.RouteConversationReads.names(none, []), none.sent],
+    "names": [{str(k): v for k, v in route_reads.RouteConversationReads.names(
+                  some, [UUID(int=21), UUID(int=22)]).items()},
+              [[sql == route_reads.NAMES, ids] for sql, ids in some.sent]],
+    "statements": [route_reads.NAMES, route_reads.CANDIDATES, route_reads._LATEST],
+}
 
 # The match list (D9).
 entries = [discovery_contract.match_projection(str(uuid4()), 1, str(uuid4()), "active")]
@@ -1067,6 +1314,167 @@ class RouteTests(unittest.TestCase):
             [404, {"detail": "Not found."}, False],
         )
 
+    def test_the_list_of_matches_is_the_lists_own_read_with_who_each_is(self) -> None:
+        # AC3-A check 1, without a database: ``GET chat/matches`` answers ``OwnMatches`` from the
+        # conversation list's read, for the actor's session alone.
+        self.assert_served("own_matches:served", "own_matches")
+        body = self.case("own_matches:served")["body"]
+        assert isinstance(body, dict)
+        self.assertEqual(
+            body["data"]["matches"],
+            [
+                {
+                    "match_id": "2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901",
+                    "version": 3,
+                    "matched_at": "2026-12-30T09:00:01Z",
+                    "display_name": "Synthetic Member",
+                    "state": "read_only",
+                    "unread_count": 2,
+                    "latest": {
+                        "submission_id": "3c4d5e6f-7081-4293-a4b5-c6d7e8f90a1b",
+                        "at": "2026-11-22T09:30:00Z",
+                    },
+                },
+                {
+                    "match_id": "00000000-0000-4000-8000-000000000007",
+                    "version": 1,
+                    "matched_at": "2026-12-30T09:00:01Z",
+                    "display_name": "Another Synthetic Member",
+                    "state": "open",
+                    "unread_count": 0,
+                    "latest": None,
+                },
+            ],
+        )
+        self.assertEqual(self.cases["own_matches_calls"], [["list", self.seen["actor_session"]]])  # type: ignore[index]
+        # The older list serves the same entries, in the same order, with the same states.
+        self.assert_served("own_matches:older", "conversation_list")
+        older = self.case("own_matches:older")["body"]
+        assert isinstance(older, dict)
+        for match, conversation in zip(
+            body["data"]["matches"], older["data"]["conversations"], strict=True
+        ):
+            for ours, theirs in (
+                ("match_id",) * 2,
+                ("state",) * 2,
+                ("unread_count",) * 2,
+                ("latest",) * 2,
+            ):
+                self.assertEqual(match[ours], conversation[theirs])
+        # A header naming another session changes nothing, and the route's own negotiation
+        # reads neither Accept nor the format override.
+        self.assert_served("own_matches:header", "own_matches")
+        self.assert_served("own_matches:html", "own_matches")
+        self.assert_refused("own_matches:format", 400, "invalid_request")
+        self.assert_refused("own_matches:format_unsigned", 401, "unauthenticated")
+        for suffix in ("body", "query"):
+            self.assert_refused(f"own_matches:{suffix}", 400, "invalid_request")
+        for suffix in ("method", "put"):
+            self.assert_refused(f"own_matches:{suffix}", 405, "invalid_request")
+        self.assert_refused("own_matches:unsigned", 401, "unauthenticated")
+        # Without the text reader's factory it refuses to run, before any read, as the list does.
+        self.assert_refused("own_matches:no_reader", 503, "provider_unavailable")
+        self.assertTrue(self.cases["own_matches_no_reader"])  # type: ignore[index]
+
+    def test_the_list_of_matches_refuses_as_a_whole_and_names_no_conversation(self) -> None:
+        # As the conversation list (DM-99's AK1): a session found ended in the locks is the
+        # member's own, 401, with the challenge (A2R-11); nothing here is one conversation's.
+        for reason in (
+            "session_changed",
+            "session_not_valid",
+            "session_expired",
+            "session_epoch_stale",
+            "session_missing",
+            "accountsession_missing",
+        ):
+            with self.subTest(reason=reason):
+                self.assert_refused(f"own_matches:refused:{reason}", 401, "unauthenticated")
+                self.assertEqual(self.case(f"own_matches:refused:{reason}")["challenge"], "Bearer")
+        self.assert_refused("own_matches:refused:account_not_active", 404, "not_found")
+        self.assert_refused("own_matches:refused:setting_unresolved", 404, "not_found")
+        self.assert_refused("own_matches:failed:transaction_open", 409, "state_conflict")
+        self.assert_refused("own_matches:failed:OperationalError", 503, "provider_unavailable")
+        self.assertTrue(self.case("own_matches:failed:OperationalError")["retryable"])
+        self.assert_refused("own_matches:failed:DeadlockDetected", 409, "state_conflict")
+        self.assertTrue(self.case("own_matches:failed:DeadlockDetected")["retryable"])
+        # An entry that the list did not make as a match is never served with a default.
+        for name in ("a served entry", "an unjudged entry"):
+            with self.subTest(entry=name):
+                self.assertEqual(
+                    self.cases[f"own_matches_not_listed:{name}"],  # type: ignore[index]
+                    ["NotJudged", "entry_not_judged"],
+                )
+
+    def test_a_listed_match_cannot_be_made_without_its_name_version_or_time(self) -> None:
+        seen = self.cases["listed_match"]  # type: ignore[index]
+        self.assertEqual(seen["whole"], [1, "Synthetic Member", False])
+        for missing in ("no name", "no version", "no time"):
+            with self.subTest(missing=missing):
+                self.assertTrue(seen[missing])
+                for found in seen[missing]:
+                    self.assertEqual(found[0], "ValueError")
+        # None of the three has a default.
+        for found in seen["left out"]:
+            self.assertEqual(found[0], "TypeError")
+        refused = ["NotJudged", "entry_not_judged"]
+        self.assertEqual(seen["listed"], [refused, refused, refused, 2])
+
+    def test_the_sort_and_the_candidates_say_one_order(self) -> None:
+        # AC3-A (its brief's D2; DM-157, CS5): by the latest message or, where there is none, by
+        # the match's own time, then by the match's ID; newest first. So a match in which nobody
+        # has written stands where its own time puts it, and no longer after every conversation.
+        seen = self.cases["listed_match"]  # type: ignore[index]
+        # 2 is new, matched on the 4th; 1 last heard on the 3rd; 6 on the 2nd, as 5 and 4 were
+        # matched then, the higher ID first; 3 last heard on the 1st, though matched on the 5th.
+        self.assertEqual(seen["order"], [2, 1, 6, 5, 4, 3])
+        names, candidates, latest = seen["statements"]
+        self.assertIn(f"coalesce({latest}, m.created_at) AS active_at", candidates)
+        self.assertTrue(candidates.endswith(" ORDER BY active_at DESC, m.id DESC LIMIT %s"))
+        self.assertNotIn("NULLS LAST", candidates)
+        # Every name in one statement, whatever their number, and none where there is nobody.
+        self.assertEqual(
+            names,
+            "SELECT account_id, display_name FROM glow_persistence_profile"
+            " WHERE account_id = ANY(%s)",
+        )
+        self.assertEqual(seen["names of nobody"], [{}, []])
+        found, sent = seen["names"]
+        self.assertEqual(len(found), 2)
+        self.assertEqual(len(sent), 1)
+        self.assertTrue(sent[0][0])
+
+    def test_an_entry_no_read_judged_is_refused_and_never_served_open(self) -> None:
+        # AC3-A check 6 (A2's exact-head review, A2R-10): ``is_read_only`` answered "no" for an
+        # entry that was never looked at, so such an entry was served ``open``. It raises for
+        # one; an entry cannot be made without its mark; and neither route serves one.
+        seen = self.cases["unjudged"]  # type: ignore[index]
+        refused = ["NotJudged", "entry_not_judged"]
+        self.assertEqual(seen["mark"], refused)
+        self.assertEqual(seen["marked"], refused)
+        self.assertEqual(seen["not_a_mark"], refused)
+        self.assertEqual(seen["judged"], [True, False])
+        self.assertEqual(seen["no_mark"][0], "TypeError")
+        self.assertEqual(seen["list"], refused)
+        self.assertEqual(seen["cursor"], refused)
+
+    def test_every_401_carries_the_challenge_and_nothing_else_does(self) -> None:
+        # AC3-A (A2's exact-head review, A2R-11): a 401 found inside a read, a session missing
+        # or, on the list, ended in the locks, carried no ``WWW-Authenticate``. Every 401 of
+        # these routes names the scheme now, as the door's does, and no other answer does.
+        answers: list[tuple[str, dict[str, object]]] = []
+        for name, found in self.cases.items():  # type: ignore[attr-defined]
+            for one in found if isinstance(found, list) else [found]:
+                if isinstance(one, dict) and "status" in one and "challenge" in one:
+                    answers.append((name, one))
+        inside = [name for name, one in answers if one["status"] == 401 and ":unsigned" not in name]
+        # The three session reasons on the list, and the two missing forms on all three reads.
+        self.assertGreaterEqual(len(inside), 3 + 2 * 3)
+        self.assertIn("reads:session_expired", inside)
+        self.assertIn("reads:accountsession_missing", inside)
+        for name, one in answers:
+            with self.subTest(case=name, status=one["status"]):
+                self.assertEqual(one["challenge"], "Bearer" if one["status"] == 401 else None)
+
     def test_the_routes_log_codes_only(self) -> None:
         self.assertFalse(self.seen["record_echo"])
         chat_records = [
@@ -1100,6 +1508,7 @@ print(json.dumps({"routes": [
 
 class StructureTests(unittest.TestCase):
     def test_the_four_routes_and_no_other(self) -> None:
+        # Five since AC3-A (its brief's D2): the member's one list of matches.
         seen = last_json(under_discovery_settings(URLS))
         self.assertEqual(
             seen["routes"],
@@ -1113,6 +1522,7 @@ class StructureTests(unittest.TestCase):
                     True,
                     True,
                 ],
+                ["api/v1/chat/matches", "OwnMatchesView", ["get"], ["default"], True, True],
                 ["api/v1/chat/history", "HistoryView", ["post"], ["default"], True, True],
                 ["api/v1/chat/read-cursor", "ReadCursorView", ["post"], ["default"], True, True],
             ],
@@ -1209,9 +1619,9 @@ class StructureTests(unittest.TestCase):
         self.assertLess(max(lines["_lock_many"]), min(lines["_lock_shared"]))
         self.assertLess(max(lines["_lock_shared"]), min(lines["_history"]))
         self.assertNotRegex(candidates.upper(), r"\bFOR\s+(UPDATE|SHARE|NO|KEY)\b")
-        self.assertTrue(
-            candidates.endswith("ORDER BY latest_at DESC NULLS LAST, m.id DESC LIMIT %s")
-        )
+        # AC3-A (its brief's D2): ranked as the list is ordered, a match without a message by
+        # its own time and no longer after every other.
+        self.assertTrue(candidates.endswith("ORDER BY active_at DESC, m.id DESC LIMIT %s"))
         self.assertEqual(seen["bound"], 200)
         many = next(
             n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_lock_many"
@@ -1221,6 +1631,82 @@ class StructureTests(unittest.TestCase):
         tail = sql[0].values[-1]
         assert isinstance(tail, ast.Constant)
         self.assertEqual(tail.value, " WHERE id = ANY(%s) ORDER BY id FOR SHARE")
+
+    def test_the_list_adds_one_statement_for_all_names_and_none_for_a_match(self) -> None:
+        # AC3-A check 8's rule, without a database: the names come in one statement after the
+        # loop, and the loop over the matches makes the calls it made before, and no other. The
+        # version and the time come with the statement that locks the matches.
+        tree = parsed(CHAT / "route_reads.py")
+        klass = next(
+            n
+            for n in tree.body
+            if isinstance(n, ast.ClassDef) and n.name == "RouteConversationReads"
+        )
+        listing = next(
+            n for n in klass.body if isinstance(n, ast.FunctionDef) and n.name == "_list"
+        )
+
+        def calls(node: ast.AST) -> list[str]:
+            return sorted(ast.unparse(n.func) for n in ast.walk(node) if isinstance(n, ast.Call))
+
+        loops = [n for n in listing.body if isinstance(n, ast.For)]
+        self.assertEqual(len(loops), 2)
+        judging, naming = loops
+        self.assertEqual(ast.unparse(judging.iter), "matches")
+        self.assertEqual(
+            calls(judging),
+            [
+                "ChatBinding.objects.filter",
+                "ChatBinding.objects.filter(match_id=match_id).values_list",
+                "ChatBinding.objects.filter(match_id=match_id).values_list('id', flat=True).first",
+                "_blocked",
+                "_causes",
+                "bool",
+                "locked_matches.get",
+                "readable",
+                "self._entry",
+                "served.append",
+                "str",
+            ],
+        )
+        # The second loop makes the entries, and asks the database nothing.
+        self.assertEqual(
+            calls(naming),
+            ["ListedMatch", "entries.append", "int", "named.get", "pf.text_ok", "str"],
+        )
+        names = [
+            n
+            for n in ast.walk(listing)
+            if isinstance(n, ast.Call) and ast.unparse(n.func) == "self.names"
+        ]
+        self.assertEqual(len(names), 1)
+        self.assertLess(judging.end_lineno or 0, names[0].lineno)
+        self.assertLess(names[0].lineno, naming.lineno)
+        # Nothing else in the class runs a statement of its own: the candidates' and the names'.
+        executing = [
+            ast.unparse(n)
+            for n in ast.walk(klass)
+            if isinstance(n, ast.Call) and ast.unparse(n.func) == "cursor.execute"
+        ]
+        self.assertEqual(
+            executing,
+            [
+                "cursor.execute(CANDIDATES, [*_JOIN_ARGS, me, me, me, LIST_BOUND])",
+                "cursor.execute(NAMES, [list(accounts)])",
+            ],
+        )
+        locked = [
+            ast.unparse(n.args[-1])
+            for n in ast.walk(listing)
+            if isinstance(n, ast.Call) and ast.unparse(n.func) == "_lock_many"
+        ]
+        self.assertEqual(
+            locked,
+            [
+                "('state', 'session_epoch')",
+                "('state', 'account_low_id', 'account_high_id', 'version', 'created_at')",
+            ],
+        )
 
     def test_the_views_log_a_constant_and_a_reason_only(self) -> None:
         tree = parsed(CHAT / "views.py")

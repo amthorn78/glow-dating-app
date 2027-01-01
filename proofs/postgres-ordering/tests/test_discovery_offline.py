@@ -769,7 +769,8 @@ class DiscoveryPlanTests(unittest.TestCase):
         # Re-pinned by SV4 A1: A1's 4, named below, after B-C1's.
         # Re-pinned by SV3-P: its 6, named below, after A1's.
         # Re-pinned by SV2-S: its 5, named below, after SV3-P's; and by its correction C2: one more.
-        self.assertEqual(discovery_cases.CASE_COUNT, 82)
+        # Re-pinned by AC3-A: its 9, named below, after SV2-S's.
+        self.assertEqual(discovery_cases.CASE_COUNT, 91)
         self.assertEqual(len(discovery_cases.plan()), discovery_cases.CASE_COUNT)
         # C2's two new cases (the exact-head review's F1 and F2).
         for case_id in ("pages.one_snapshot_statements", "distance.choice_no_longer_offered"):
@@ -778,7 +779,31 @@ class DiscoveryPlanTests(unittest.TestCase):
         self.assertEqual(discovery_cases.plan()[59:66], B_C1_CASES)
         self.assertEqual(discovery_cases.plan()[66:70], A1_CASES)
         self.assertEqual(discovery_cases.plan()[70:76], SV3P_CASES)
-        self.assertEqual(discovery_cases.plan()[76:], SV2S_CASES)
+        self.assertEqual(discovery_cases.plan()[76:82], SV2S_CASES)
+        self.assertEqual(discovery_cases.plan()[82:], AC3A_CASES)
+
+    def test_ac3as_own_cases_name_its_checks(self) -> None:
+        # AC3-A's own cases, as SV2-S's, each under its own prefix and naming its brief's
+        # acceptance checks as "AC3-A <n>": 3 (the bands), 4 (Recommended is short) and 5 (broader
+        # discovery keeps its order) have their part here; 7, that each fails once without what it
+        # is for, is every one's. Checks 1, 2 and 8 are the chat suite's, and 6 the API's tests'.
+        entries = {entry.case_id: entry for entry in discovery_cases.CASES}
+        named: set[str] = set()
+        for case_id in AC3A_CASES:
+            with self.subTest(case=case_id):
+                self.assertTrue(case_id.startswith("ac3a."))
+                checks = {check for check in entries[case_id].checks if check.startswith("AC3-A ")}
+                self.assertIn("AC3-A 7", checks)
+                self.assertGreater(len(checks), 1)
+                named |= checks
+                self.assertFalse(STAGE_CHECKS & set(entries[case_id].checks))
+        self.assertEqual(named, {f"AC3-A {number}" for number in (3, 4, 5, 7)})
+        # No other case of the suite takes the prefix or names a check of AC3-A's.
+        for case_id, entry in entries.items():
+            if case_id not in AC3A_CASES:
+                with self.subTest(other=case_id):
+                    self.assertFalse(case_id.startswith("ac3a."))
+                    self.assertFalse([c for c in entry.checks if c.startswith("AC3-A ")])
 
     def test_sv3ps_own_cases_name_its_checks(self) -> None:
         # SV3-P's own cases, by name, each naming at least one of its brief's acceptance checks as
@@ -813,6 +838,7 @@ class DiscoveryPlanTests(unittest.TestCase):
     def test_the_keyed_values_looked_for_cover_every_salt_of_the_keys(self) -> None:
         # SV3-P (its brief's D5; DM-122): a key ``glow_discovery.keys`` derives and no scan looks
         # for would let a statement or a log carry it unseen. So each of its salts is on the list.
+        # AC3-A (its brief's D2) adds the third: broader discovery's order for the day.
         tree = ast.parse((API_ROOT / "glow_discovery" / "keys.py").read_text(encoding="utf-8"))
         salts = {
             target.id: node.value.value
@@ -821,7 +847,8 @@ class DiscoveryPlanTests(unittest.TestCase):
             for target in node.targets
             if isinstance(target, ast.Name) and target.id.endswith("_SALT")
         }
-        self.assertEqual(set(salts), {"CURSOR_SALT", "ORDER_SALT"})
+        self.assertEqual(set(salts), {"CURSOR_SALT", "ORDER_SALT", "EXPLORE_SALT"})
+        self.assertEqual(len(set(salts.values())), 3)
         support = PROOF / "discovery_support.py"
         function = next(
             node
@@ -860,6 +887,8 @@ class DiscoveryPlanTests(unittest.TestCase):
                     "api/v1/interactions/<uuid:profile_id>",
                     # SV4 A2 (its brief's D9): the member's match list.
                     "api/v1/matches",
+                    # AC3-A (its brief's D2): a matched person's page.
+                    "api/v1/matches/<uuid:match_id>/person",
                 },
             },
         )
@@ -953,7 +982,20 @@ SV2S_CASES = (
     # Its correction C2 (DM-133).
     "sv2s.a_refused_move_leaves_two_main_answers_apart",
 )
-# The checks of SV3's stages, which A1's, SV3-P's and SV2-S's cases never carry.
+# AC3-A's cases (``ac3a_discovery_cases``), after SV2-S's: the seed and its reversal first, while
+# version 1 of the setting is the only one.
+AC3A_CASES = (
+    "ac3a.seed.recommended_and_its_reversal",
+    "ac3a.bands.ten_or_none_for_each_answer_of_the_port",
+    "ac3a.bands.asked_for_the_page_alone_and_after_its_transaction",
+    "ac3a.bands.a_port_that_raises_and_the_sample_outside_development",
+    "ac3a.bands.none_is_stored_and_none_is_logged",
+    "ac3a.recommended.twenty_of_sixty_and_the_rest_in_explore",
+    "ac3a.recommended.the_settings_limits_and_its_publication",
+    "ac3a.explore.keeps_its_order_through_ten_likes_and_passes",
+    "ac3a.explore.shares_no_key_with_recommended",
+)
+# The checks of SV3's stages, which A1's, SV3-P's, SV2-S's and AC3-A's cases never carry.
 STAGE_CHECKS = {str(n) for n in range(1, 16)} | {"B-C1"}
 
 

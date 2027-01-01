@@ -21,6 +21,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from typing import Any
 
 from tests.test_profiles_offline import last_json
 
@@ -74,6 +75,8 @@ class DiscoveryRouteTests(unittest.TestCase):
                 ["api/v1/discovery/interaction/undo", "UndoView", ["post"]],
                 ["api/v1/matches/unmatch", "UnmatchView", ["post"]],
                 ["api/v1/matches/<uuid:match_id>", "MatchView", ["get"]],
+                # AC3-A (its brief's D2): a matched person's page.
+                ["api/v1/matches/<uuid:match_id>/person", "MatchedPersonView", ["get"]],
                 # SV4 A2 (its brief's D9): the member's match list.
                 ["api/v1/matches", "MatchListView", ["get"]],
                 ["api/v1/blocks", "BlockView", ["post"]],
@@ -206,6 +209,8 @@ print(json.dumps({
             [
                 "consent.onboarding",
                 "discovery.priorities",
+                # AC3-A (its brief's D2): how many of the drawn people Recommended holds.
+                "discovery.recommended",
                 "discovery.resurfacing",
                 "profile.age_range",
                 "profile.location",
@@ -249,6 +254,51 @@ print(json.dumps(found))
         for as_set, as_read in seen:
             with self.subTest(ranking=as_set[0], zero_rule=as_set[1]):
                 self.assertEqual(as_read, as_set)
+
+    def test_the_size_of_recommended_is_read_as_it_is_set_and_is_in_the_version(self) -> None:
+        # AC3-A (its brief's D2): from the setting's content to what a batch keeps. The size stays
+        # in Python: the statement still draws the batch's 100, and no parameter carries it. Its
+        # version number is the third of the policy version's seven, so a publication makes every
+        # batch built before it stale.
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from datetime import date
+from types import SimpleNamespace
+from uuid import uuid4
+from glow_discovery import eligibility, policy
+from glow_domain import profile_settings as ps
+def settings(size, number=1):
+    found = {name: SimpleNamespace(number=1, policy_version=f"{name}.v1",
+                                   content=dict(ps.LAUNCH_DEFAULTS[name]))
+             for name in policy.SELECTION_SETTINGS}
+    found[ps.RECOMMENDED] = SimpleNamespace(number=number, policy_version="x",
+                                            content={"size": size})
+    return found
+read = {size: policy.selection(settings(size), date(2027, 1, 1)).recommended
+        for size in (5, 20, 100)}
+one = policy.selection(settings(20), date(2027, 1, 1))
+two = policy.selection(settings(20, number=2), date(2027, 1, 1))
+print(json.dumps({
+    "read": read,
+    "versions": [one.version, two.version],
+    "launch": policy.Selection.__dataclass_fields__["recommended"].default,
+    "parameters": sorted(eligibility.parameters(one, uuid4())),
+    "draw": policy.BATCH_LIMIT,
+    "range": list(ps.RECOMMENDED_SIZE),
+}))
+"""
+            )
+        )
+        self.assertEqual(seen["read"], {"5": 5, "20": 20, "100": 100})
+        self.assertEqual(seen["versions"], ["discovery.1.1.1.1.1.1.1", "discovery.1.1.2.1.1.1.1"])
+        self.assertEqual(seen["launch"], 20)
+        self.assertNotIn("recommended", seen["parameters"])
+        self.assertNotIn("size", seen["parameters"])
+        # The most it can be is what a batch draws.
+        self.assertEqual(seen["draw"], 100)
+        self.assertEqual(seen["range"], [5, 100])
 
     def test_a_fixture_provider_is_refused_outside_development_and_test(self) -> None:
         seen = last_json(
@@ -308,8 +358,9 @@ def row(number):
 
 VIEWER, DAY = UUID(int=99), date(2026, 12, 24)
 viewer = pages.Viewer(True, (1, 1, 1), ("resolved", "fixture:viewer", 1, 1))
-def selection(ranking=True, today=DAY):
-    return SimpleNamespace(version="discovery.1.1.1.1.1.1", ranking=ranking, today=today)
+def selection(ranking=True, today=DAY, recommended=100):
+    return SimpleNamespace(version="discovery.1.1.1.1.1.1.1", ranking=ranking, today=today,
+                           recommended=recommended)
 calls = []
 
 class Port:
@@ -387,6 +438,55 @@ found["others"] = {name: recommend(Said(bands), everyone, *given, **chosen)[1] !
         ("another number one, same fits", (wants(None, 10, "drive"),), {}),
         ("ranking off, same fits", (own,), {"ranking": False}),
         ("nothing set", ({},), {}))}
+# AC3-A (its brief's D2): Recommended keeps the first of the whole order, and judges everybody
+# who was drawn.
+class Mixed(Said):
+    # As Said, but pending or unavailable for the references named.
+    def __init__(self, given, **states):
+        super().__init__(given)
+        self.states = states
+    def evaluate_pair(self, request):
+        reference = request.candidate.engine_reference.value
+        for state, case in (("pending", FixtureCase.PENDING),
+                            ("unavailable", FixtureCase.UNAVAILABLE)):
+            if reference == self.states.get(state):
+                calls.append(1)
+                return FixtureCompatibilityResult(CompatibilityStatus(state), case,
+                                                  policy.PROVENANCE)
+        return super().evaluate_pair(request)
+
+own = wants(95)
+whole = recommend(Said(bands), everyone, own)[1]
+before = len(calls)
+cut = {"whole": len(whole)}
+cut["the first five of the whole order"] = recommend(
+    Said(bands), everyone, own, recommended=5) == ["ready", whole[:5]]
+cut["every pair is asked for"] = len(calls) - before
+cut["however they were drawn"] = recommend(
+    Said(bands), everyone[::-1], own, recommended=5)[1] == whole[:5]
+cut["each size"] = [len(recommend(Said(bands), everyone, own, recommended=size)[1])
+                    for size in (5, 11, 12, 20, 100)]
+# Someone whose fit puts them last: Cool where Glow is wanted. Pending or unavailable there still
+# makes the whole list so, though the first five would not hold them.
+last = f"fixture:{whole[-1]}"
+before = len(calls)
+cut["pending outside the five"] = recommend(
+    Mixed(bands, pending=last), everyone, own, recommended=5)
+cut["unavailable outside the five"] = recommend(
+    Mixed(bands, unavailable=last), everyone, own, recommended=5)
+cut["asked for both"] = len(calls) - before
+# Somebody drawn without a chart is pending, with no call, wherever they would have stood.
+chartless = [*everyone, {"account_id": UUID(int=13), "chart": (None, None, None, None),
+                         "tie_break": uuid4()}]
+before = len(calls)
+cut["no chart among the drawn"] = [recommend(Said(bands), chartless, own, recommended=5),
+                                   len(calls) - before]
+# An unsupported pair is left out before the cut, so the five are the first five who are ready.
+ready = [n for n in recommend(Said(some), everyone, own)[1]]
+cut["unsupported left out first"] = [
+    recommend(Said(some), everyone, own, recommended=5) == ["ready", ready[:5]],
+    4 in ready or 7 in ready]
+found["cut"] = cut
 print(json.dumps(found))
 """
 
@@ -417,6 +517,135 @@ class RankingTests(unittest.TestCase):
         for name, differs in seen["others"].items():
             with self.subTest(other=name):
                 self.assertTrue(differs)
+
+    def test_recommended_keeps_the_first_of_the_whole_order_and_judges_everyone_drawn(self) -> None:
+        # AC3-A check 4's rule, without a database: the cut comes after the sort. Every drawn
+        # pair is asked for, as before, and one that is pending or unavailable makes the list so
+        # even where the first five would not hold it.
+        cut = last_json(under_discovery_settings(RANKING))["cut"]
+        self.assertEqual(cut["whole"], 12)
+        self.assertTrue(cut["the first five of the whole order"])
+        self.assertEqual(cut["every pair is asked for"], 12)
+        self.assertTrue(cut["however they were drawn"])
+        self.assertEqual(cut["each size"], [5, 11, 12, 12, 12])
+        self.assertEqual(cut["pending outside the five"], ["pending", []])
+        self.assertEqual(cut["unavailable outside the five"], ["unavailable", []])
+        self.assertEqual(cut["asked for both"], 24)
+        self.assertEqual(cut["no chart among the drawn"], [["pending", []], 12])
+        self.assertEqual(cut["unsupported left out first"], [True, False])
+
+
+class ExploreOrderTests(unittest.TestCase):
+    """AC3-A (its brief's D2; DM-157, CS3): broader discovery's order for the day
+    (``keys.explore_order``), with a key of its own and nothing of the viewer's priorities."""
+
+    def test_the_place_is_a_mac_over_the_list_the_viewer_the_day_and_the_person(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import hashlib, hmac, inspect, json
+from datetime import date
+from uuid import uuid4
+from django.conf import settings
+from django.test import override_settings
+from glow_discovery import keys
+from glow_domain.priorities import CATEGORIES, Priority
+viewer, candidate, day = uuid4(), uuid4(), date(2027, 1, 1)
+def by_hand(salt, parts):
+    # A second reading of the rule: HMAC-SHA256 under sha256(salt + SECRET_KEY).
+    text = json.dumps(parts, separators=(",", ":"))
+    key = hashlib.sha256((salt + settings.SECRET_KEY).encode()).digest()
+    return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+place = keys.explore_order(viewer, day, candidate)
+mine = ["discovery", str(viewer), "2027-01-01", str(candidate)]
+own = {c: Priority(n, None, n == 9) for n, c in enumerate(CATEGORIES)}
+found = {
+    "by hand": place == by_hand("glow_discovery.discovery_order", mine),
+    "the salt": keys.EXPLORE_SALT,
+    "a salt of its own": len({keys.EXPLORE_SALT, keys.ORDER_SALT, keys.CURSOR_SALT}) == 3,
+    "no salt begins another": not any(
+        a != b and a.startswith(b)
+        for a in (keys.EXPLORE_SALT, keys.ORDER_SALT, keys.CURSOR_SALT)
+        for b in (keys.EXPLORE_SALT, keys.ORDER_SALT, keys.CURSOR_SALT)),
+    "not recommended's salt": place != by_hand(keys.ORDER_SALT, mine),
+    "the list is in it": place != by_hand(keys.EXPLORE_SALT, mine[1:]),
+    "the day is in it": place != by_hand(keys.EXPLORE_SALT, [mine[0], mine[1], mine[3]]),
+    "not recommended's order": [place != keys.order(viewer, day, ranking, held, candidate)
+                                for ranking in (True, False) for held in ({}, own)],
+    "another day": keys.explore_order(viewer, date(2027, 1, 2), candidate) != place,
+    "another viewer": keys.explore_order(uuid4(), day, candidate) != place,
+    "another person": keys.explore_order(viewer, day, uuid4()) != place,
+    "the same again": keys.explore_order(viewer, day, candidate) == place,
+    "what it takes": list(inspect.signature(keys.explore_order).parameters),
+}
+with override_settings(SECRET_KEY="another-key-of-the-tests-own-" + "x" * 40):
+    found["the key"] = keys.explore_order(viewer, day, candidate) != place
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(seen.pop("the salt"), "glow_discovery.discovery_order")
+        # Nothing of the viewer's priorities, and no switch of theirs.
+        self.assertEqual(seen.pop("what it takes"), ["viewer", "day", "candidate"])
+        self.assertEqual(seen.pop("not recommended's order"), [True] * 4)
+        for what, holds in seen.items():
+            with self.subTest(what=what):
+                self.assertTrue(holds)
+
+    def test_broader_discovery_is_put_in_that_order_after_the_draw_and_in_python(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from datetime import date
+from types import SimpleNamespace
+from uuid import UUID, uuid4
+from glow_discovery import eligibility, keys, pages, policy, predicates
+viewer, day = uuid4(), date(2027, 1, 1)
+rows = [{"account_id": UUID(int=n), "tie_break": uuid4()} for n in range(1, 41)]
+def explore(given, who=viewer, today=day):
+    return [row["account_id"].int
+            for row in pages._explore(who, given, SimpleNamespace(today=today))]
+first = explore(rows)
+expected = sorted(range(1, 41), key=lambda n: keys.explore_order(viewer, day, UUID(int=n)))
+# Ten of them liked or passed: the other thirty stand as they stood.
+left = [row for row in rows if row["account_id"].int not in first[:10]]
+selection = policy.Selection(
+    version="discovery.1.1.1.1.1.1.1", onboarding_consent="consent.onboarding.v1",
+    narrowable={}, both_ways=True, distance_miles={"anywhere": None}, today=day)
+print(json.dumps({
+    "keyed": first == expected,
+    "everyone": sorted(first) == list(range(1, 41)),
+    "however drawn": explore(rows[::-1]) == first,
+    "the others keep their order": explore(left) == first[10:],
+    "another day": explore(rows, today=date(2027, 1, 2)) != first,
+    "another viewer": explore(rows, who=uuid4()) != first,
+    "not the draw": first != list(range(1, 41)),
+    "in a statement": [name for name in ("SELECTION", "RECHECK", "PAIR", "VIEWER", "UNCONSUMED")
+                       if "explore" in getattr(predicates, name).lower()],
+    "a parameter": [name for name, value in eligibility.parameters(selection, viewer).items()
+                    if isinstance(value, (bytes, bytearray, memoryview)) or "order" in name],
+}))
+"""
+            )
+        )
+        self.assertEqual(seen.pop("in a statement"), [])
+        self.assertEqual(seen.pop("a parameter"), [])
+        for what, holds in seen.items():
+            with self.subTest(what=what):
+                self.assertTrue(holds)
+        # ``create`` gives broader discovery that order, and recommendations the fit's.
+        source = ast.unparse(modules()["pages.py"])
+        for line in (
+            "state, entries = ('ready' if rows else 'empty',"
+            " _explore(account_id, rows, selection))",
+            "keys.explore_order(viewer_id, selection.today, row['account_id'])",
+            # The cut is the last thing the fit's order does, and nothing cuts the draw.
+            "entries = [row for _, _, row in ranked][:selection.recommended]",
+            "values.update(exclude_batch=exclude, limit=policy.BATCH_LIMIT)",
+        ):
+            with self.subTest(line=line):
+                self.assertTrue(line in source)
 
 
 class OrderKeyTests(unittest.TestCase):
@@ -604,7 +833,7 @@ found["no_looking_for"] = contract.details({"gender": fields["gender"]}, "x")
 profile = str(uuid4())
 row = {"profile_id": profile, "display_name": "Synthetic Member", "age": 30,
        "bio": "A synthetic member.", "details": details}
-card = contract.card(row, ["delivery-0123456789abcdef0123456789abcdef"])
+card = contract.card(row, ["delivery-0123456789abcdef0123456789abcdef"], {"status": "pending"})
 page = contract.page(
     collection="recommendations", batch_id=str(uuid4()), version=1, state="ready",
     items=[card], next_cursor=None,
@@ -614,7 +843,8 @@ envelope = app_response(page, str(uuid4()))
 found["valid_page"] = valid("production", "AppResponse", envelope)
 found["page_keys"] = sorted(page)
 found["card_keys"] = sorted(card)
-found["profile_keys"] = sorted(card["profile"])
+found["card_is_a_person_card"] = valid("production", "PersonCard", card)
+found["page_kind"] = page["kind"]
 found["expires_at"] = page["expires_at"]
 empty = contract.page(collection="discovery", batch_id=str(uuid4()), version=1, state="empty",
                       items=[], next_cursor=None, expires_at=datetime(2026, 11, 11, tzinfo=UTC))
@@ -676,12 +906,16 @@ class ContractTests(unittest.TestCase):
                 "version",
             ],
         )
-        self.assertEqual(seen["card_keys"], ["details", "profile", "profile_id"])
+        # AC3-A (its brief's D2): the card in one piece, as ``PersonCard`` has it, and the page
+        # under its own kind.
+        self.assertEqual(seen["page_kind"], "person_card_page")
+        self.assertTrue(seen["card_is_a_person_card"])
         self.assertEqual(
-            seen["profile_keys"],
+            seen["card_keys"],
             [
                 "age",
                 "compatibility",
+                "details",
                 "display_name",
                 "media_delivery_refs",
                 "profile_id",
@@ -690,6 +924,340 @@ class ContractTests(unittest.TestCase):
         )
         # Whole seconds, a fraction dropped (never rounded up).
         self.assertEqual(seen["expires_at"], "2026-11-11T20:00:01Z")
+
+
+BANDS = """
+import json, sys
+sys.path.insert(0, "../../packages/contracts")
+from types import SimpleNamespace
+from unittest import mock
+from uuid import UUID, uuid4
+from glow_discovery import contract, pages, policy
+from glow_domain.compatibility import (
+    CompatibilityStatus, FixtureCase, FixtureCompatibilityResult, sample_bands)
+from glow_domain.identity import AccountId, ChartMapping, ChartMappingState, EngineChartReference
+from glow_domain.priorities import CATEGORIES, Band
+from glow_profiles.tx import Result
+from runtime import valid
+
+def result(case, bands=None):
+    status = {"explicitly-synthetic-ready": "ready", "pending-chart": "pending",
+              "engine-unavailable": "unavailable", "unsupported-contract": "unsupported"}[case]
+    return FixtureCompatibilityResult(CompatibilityStatus(status), FixtureCase(case),
+                                      policy.PROVENANCE, bands)
+
+ten = sample_bands("fixture:a", "fixture:b")
+found = {}
+ready = contract.compatibility(result("explicitly-synthetic-ready", ten))
+found["ready"] = ready
+found["ready valid"] = valid("production", "PairCompatibility", ready)
+found["names"] = list(ready["bands"]) == list(CATEGORIES)
+found["words"] = ready["bands"] == {c: b.name.lower() for c, b in ten}
+found["each word"] = sorted(contract.BAND_WORDS.values())
+found["others"] = {case: contract.compatibility(result(case))
+                   for case in ("pending-chart", "engine-unavailable", "unsupported-contract")}
+found["others valid"] = all(valid("production", "PairCompatibility", given)
+                            for given in found["others"].values())
+
+# The source is the result's own: another result's is passed on as it says, and the contract then
+# refuses it. So nothing in the route can call an answer the stand-in's.
+def duck(status, bands=None, source="fixture"):
+    return SimpleNamespace(status=CompatibilityStatus(status), bands=bands,
+                           provenance=SimpleNamespace(source=source))
+other = contract.compatibility(duck("ready", ten, source="another-source"))
+found["the source is the result's"] = other["source"]
+found["the contract refuses another"] = valid("production", "PairCompatibility", other)
+def refusal(call):
+    try:
+        call()
+    except Exception as error:
+        return type(error).__name__
+    return "no refusal"
+found["nine"] = refusal(lambda: contract.compatibility(duck("ready", ten[:9])))
+found["eleven"] = refusal(lambda: contract.compatibility(
+    duck("ready", ten + (("trust", Band.GLOW),))))
+found["none"] = refusal(lambda: contract.compatibility(duck("ready", None)))
+found["a number for a band"] = refusal(lambda: contract.compatibility(
+    duck("ready", tuple((c, 3) for c in CATEGORIES))))
+found["another name"] = refusal(lambda: contract.compatibility(
+    duck("ready", tuple(("passion" if c == "heat" else c, b) for c, b in ten))))
+# A result that is not ready says its state alone, whatever else it carries.
+found["pending with bands"] = contract.compatibility(duck("pending", ten))
+found["ready said alone"] = refusal(lambda: contract.pair_state(CompatibilityStatus.READY))
+
+# The step after the page's transaction.
+def mapping(number):
+    return ChartMapping(AccountId(str(UUID(int=number))), ChartMappingState.RESOLVED,
+                        EngineChartReference(f"fixture:{number}"), "1", "1")
+viewer = mapping(99)
+def row(number, **more):
+    return {"account_id": UUID(int=number), "chart": ("resolved", f"fixture:{number}", 1, 1),
+            "media_ids": [], "profile_id": str(UUID(int=1000 + number)),
+            "display_name": "Synthetic Member", "age": 30, "bio": "",
+            "details": {"looking_for": ["long-term"], "gender": None, "orientation": None,
+                        "relationship_status": None, "area_name": None}, **more}
+asked, read = [], []
+class Port:
+    def __init__(self, case="explicitly-synthetic-ready", error=None):
+        self.inner = policy.FixtureCompatibilityProvider("test", FixtureCase(case),
+                                                         policy.PROVENANCE)
+        self.error = error
+    def evaluate_pair(self, request):
+        asked.append([request.viewer.account_id.value, request.candidate.account_id.value,
+                      request.eligibility_policy_version])
+        if self.error is not None:
+            raise self.error
+        return self.inner.evaluate_pair(request)
+def under(port):
+    def give():
+        read.append(1)
+        return port
+    return mock.patch.object(policy, "compatibility_port", give)
+def bands(rows, port, who=viewer):
+    del asked[:], read[:]
+    with under(port):
+        given = pages.bands(rows, who, "discovery.1.1.1.1.1.1.1")
+    return [given, len(asked), len(read)]
+VERSION = "discovery.1.1.1.1.1.1.1"
+# The first page of recommendations: each row brings its answer, and nothing is asked or read.
+kept = [row(n, pair=Port().inner.evaluate_pair(pages.CompatibilityRequest(
+    viewer, mapping(n), VERSION))) for n in (1, 2, 3)]
+step = {}
+given, calls, reads = bands(kept, Port())
+step["kept"] = [[g["status"] for g in given], calls, reads]
+step["kept are the answers"] = given == [contract.compatibility(r["pair"]) for r in kept]
+# Every other page: these rows alone, each once.
+rows = [row(n) for n in (4, 5, 6, 7)]
+given, calls, reads = bands(rows, Port())
+step["asked"] = [[g["status"] for g in given], calls, reads]
+step["asked for"] = asked == [[str(UUID(int=99)), str(UUID(int=n)), VERSION] for n in (4, 5, 6, 7)]
+step["both ways the same"] = given[0]["bands"] == {c: b.name.lower() for c, b in
+                                                    sample_bands("fixture:99", "fixture:4")}
+step["valid"] = all(valid("production", "PairCompatibility", g) for g in given)
+# Each answer of the port, in its card's place.
+for case in ("pending-chart", "engine-unavailable", "unsupported-contract"):
+    given, calls, reads = bands(rows[:2], Port(case))
+    step[case] = [given, calls]
+# No port selected: every card says unavailable, and nothing is asked.
+step["no port"] = bands(rows[:2], None)
+# A missing chart, the person's or the viewer's own: pending, with no call for that pair.
+chartless = [rows[0], row(8, chart=(None, None, None, None)), rows[1]]
+given, calls, reads = bands(chartless, Port())
+step["a person without a chart"] = [[g["status"] for g in given], calls]
+given, calls, reads = bands(rows[:2], Port(), who=None)
+step["a viewer without a chart"] = [[g["status"] for g in given], calls]
+# A chart that is held and not resolved is the port's to answer: pending, by its call.
+given, calls, reads = bands([row(9, chart=("pending", None, 1, 1))], Port())
+step["an unresolved chart"] = [[g["status"] for g in given], calls]
+# A mixed page: the kept are not asked for again, the others once.
+given, calls, reads = bands([kept[0], rows[0], kept[1]], Port())
+step["mixed"] = [[g["status"] for g in given], calls, reads]
+found["step"] = step
+
+# The whole step, with a port that raises: provider_unavailable, by the exception's type alone.
+SECRET = "a-synthetic-message-that-must-not-leave"
+page = {"collection": "discovery", "batch_id": str(uuid4()), "version": 1, "state": "ready",
+        "next_cursor": None, "expires_at": __import__("datetime").datetime(
+            2027, 1, 1, 20, tzinfo=__import__("datetime").UTC)}
+def served(rows, port, who=viewer):
+    del asked[:], read[:]
+    with under(port):
+        return pages._with_photos_and_bands(Result("read", data={
+            "page": dict(page), "rows": rows, "viewer": who, "policy": VERSION}))
+raised = served(rows[:2], Port(error=RuntimeError(SECRET)))
+found["raised"] = [raised.outcome, raised.code, raised.reason, raised.data, raised.ok,
+                   SECRET in repr(raised)]
+found["raised after one call"] = len(asked)
+nine = served([row(1, pair=duck("ready", ten[:9]))], Port())
+found["nine from the port"] = [nine.outcome, nine.code, nine.reason, nine.data]
+good = served(rows[:2], Port())
+found["served"] = [good.outcome, good.data["kind"], len(good.data["items"]),
+                   valid("production", "PersonCardPage", good.data),
+                   [set(item) for item in good.data["items"]] == [
+                       {"profile_id", "display_name", "age", "summary", "media_delivery_refs",
+                        "details", "compatibility"}] * 2]
+# A refusal of the transaction passes through untouched, and nothing is asked.
+refused = Result("refused", "stale_version", "stale:batch")
+found["a refusal passes"] = [served.__name__ and pages._with_photos_and_bands(refused) is refused]
+print(json.dumps(found))
+"""
+
+
+class BandTests(unittest.TestCase):
+    """AC3-A (its brief's D3; DM-157, CS1): the pair's ten bands on a card, made up and named as
+    such; ten or none; the source read from the port's result; and the step that adds them after
+    the page's transaction."""
+
+    seen: dict[str, Any] = {}
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.seen = last_json(under_discovery_settings(BANDS))
+
+    def test_a_ready_pair_gives_its_ten_bands_by_name_and_its_source(self) -> None:
+        seen = self.seen
+        self.assertEqual(sorted(seen["ready"]), ["bands", "source", "status"])
+        self.assertEqual((seen["ready"]["status"], seen["ready"]["source"]), ("ready", "fixture"))
+        self.assertTrue(seen["ready valid"])
+        self.assertTrue(seen["names"])
+        self.assertTrue(seen["words"])
+        self.assertEqual(seen["each word"], ["cool", "glow", "open", "warm"])
+        # Any other answer gives its state alone.
+        self.assertEqual(
+            seen["others"],
+            {
+                "pending-chart": {"status": "pending"},
+                "engine-unavailable": {"status": "unavailable"},
+                "unsupported-contract": {"status": "unsupported"},
+            },
+        )
+        self.assertTrue(seen["others valid"])
+        self.assertEqual(seen["pending with bands"], {"status": "pending"})
+        self.assertEqual(seen["ready said alone"], "ValueError")
+
+    def test_the_source_is_read_from_the_result_and_never_written_here(self) -> None:
+        self.assertEqual(self.seen["the source is the result's"], "another-source")
+        self.assertFalse(self.seen["the contract refuses another"])
+        # No string in the module is the source's word: it comes with the result or not at all.
+        for name, tree in modules().items():
+            if name == "policy.py":
+                # The port's own provenance is made there, with the fixture adapter.
+                continue
+            words = [
+                node.value
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            ]
+            with self.subTest(module=name):
+                self.assertNotIn("fixture", words)
+        self.assertIn(
+            "'source': str(result.provenance.source)", ast.unparse(modules()["contract.py"])
+        )
+
+    def test_ten_or_none(self) -> None:
+        for given in ("nine", "eleven", "none", "another name"):
+            with self.subTest(given=given):
+                self.assertEqual(self.seen[given], "ValueError")
+        self.assertIn(self.seen["a number for a band"], ("ValueError", "KeyError"))
+        # From the port itself, after the transaction: refused as any error of the port's.
+        self.assertEqual(
+            self.seen["nine from the port"], ["error", "provider_unavailable", "ValueError", None]
+        )
+
+    def test_the_first_page_of_recommendations_asks_for_no_pair_again(self) -> None:
+        step = self.seen["step"]
+        # Three answers kept by the order: none asked for, and the port is not even read.
+        self.assertEqual(step["kept"], [["ready", "ready", "ready"], 0, 0])
+        self.assertTrue(step["kept are the answers"])
+        self.assertEqual(step["mixed"], [["ready", "ready", "ready"], 1, 1])
+
+    def test_every_other_page_asks_for_its_own_pairs_alone_each_once(self) -> None:
+        step = self.seen["step"]
+        self.assertEqual(step["asked"], [["ready"] * 4, 4, 1])
+        self.assertTrue(step["asked for"])
+        self.assertTrue(step["both ways the same"])
+        self.assertTrue(step["valid"])
+        for case, state in (
+            ("pending-chart", "pending"),
+            ("engine-unavailable", "unavailable"),
+            ("unsupported-contract", "unsupported"),
+        ):
+            with self.subTest(case=case):
+                # One that is not ready leaves its card in place, which says so.
+                self.assertEqual(step[case], [[{"status": state}] * 2, 2])
+        self.assertEqual(step["no port"], [[{"status": "unavailable"}] * 2, 0, 1])
+        self.assertEqual(step["a person without a chart"], [["ready", "pending", "ready"], 2])
+        self.assertEqual(step["a viewer without a chart"], [["pending", "pending"], 0])
+        self.assertEqual(step["an unresolved chart"], [["pending"], 1])
+        served = self.seen["served"]
+        self.assertEqual(served, ["read", "person_card_page", 2, True, True])
+        self.assertEqual(self.seen["a refusal passes"], [True])
+
+    def test_a_port_that_raises_is_provider_unavailable_by_its_type_alone(self) -> None:
+        outcome, code, reason, data, ok, leaked = self.seen["raised"]
+        self.assertEqual(
+            (outcome, code, reason, data, ok),
+            ("error", "provider_unavailable", "RuntimeError", None, False),
+        )
+        # The exception's message goes nowhere.
+        self.assertFalse(leaked)
+        self.assertEqual(self.seen["raised after one call"], 1)
+
+    def test_the_port_is_asked_in_one_place_and_under_a_lock_only_where_it_was(self) -> None:
+        tree = modules()["pages.py"]
+        functions = {
+            node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+        }
+
+        def calls(node: ast.AST) -> set[str]:
+            return {ast.unparse(n.func) for n in ast.walk(node) if isinstance(n, ast.Call)}
+
+        asking = sorted(
+            name for name, node in functions.items() if "port.evaluate_pair" in calls(node)
+        )
+        self.assertEqual(asking, ["_ask"])
+        users = sorted(name for name, node in functions.items() if "_ask" in calls(node))
+        self.assertEqual(users, ["_recommend", "bands"])
+        bodies = {}
+        for name in ("create", "continue_page"):
+            outer = functions[name]
+            body = next(item for item in outer.body if isinstance(item, ast.FunctionDef))
+            bodies[name] = calls(body)
+            # What each returns is the step after its transaction, over that transaction.
+            self.assertEqual(
+                ast.unparse(outer.body[-1]), "return _with_photos_and_bands(run(body, probe))"
+            )
+        # Under the viewer's lock the port is asked only by the order of recommendations, as it
+        # was before AC3-A; a page with a cursor asks nothing there.
+        for name, found in bodies.items():
+            with self.subTest(transaction=name):
+                for word in ("bands", "_ask", "photos", "policy.compatibility_port"):
+                    self.assertNotIn(word, found)
+        self.assertIn("_recommend", bodies["create"])
+        self.assertNotIn("_recommend", bodies["continue_page"])
+        # Nothing of a pair is written: a batch and its entries take the columns they took.
+        written = {
+            ast.unparse(node.func): sorted(k.arg or "" for k in node.keywords)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and ast.unparse(node.func)
+            in ("RecommendationEntry", "RecommendationBatch.objects.create")
+        }
+        self.assertEqual(
+            written,
+            {
+                "RecommendationBatch.objects.create": [
+                    "account_id",
+                    "blocks_version",
+                    "collection",
+                    "eligibility_version",
+                    "expires_at",
+                    "id",
+                    "limit",
+                    "policy_version",
+                    "preferences_version",
+                    "state",
+                ],
+                "RecommendationEntry": [
+                    "batch",
+                    "candidate_blocks_version",
+                    "candidate_eligibility_version",
+                    "candidate_id",
+                    "candidate_preferences_version",
+                    "position",
+                ],
+            },
+        )
+        # The recheck brings the charts, as the selection does.
+        seen = last_json(
+            under_discovery_settings(
+                "import json\nfrom glow_discovery import predicates as p\n"
+                "chart = p.CHART_COLUMNS.format(name='chart')\n"
+                "print(json.dumps({name: chart in getattr(p, name)"
+                " for name in ('SELECTION', 'RECHECK', 'VIEWER', 'PAIR')}))"
+            )
+        )
+        self.assertEqual(seen, {"SELECTION": True, "RECHECK": True, "VIEWER": True, "PAIR": False})
 
 
 class AgeCeilingTests(unittest.TestCase):

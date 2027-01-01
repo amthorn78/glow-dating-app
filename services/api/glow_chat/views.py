@@ -1,5 +1,6 @@
-"""Chat's routes (the SV4 brief's D8; F11), sealed until integration: no runtime URL configuration
-names them, and only the disposable-database proof's chat settings serve them.
+"""Chat's routes (the SV4 brief's D8; F11), sealed until integration: the served runtime's URL
+configuration names none of them. The disposable-database proof's chat settings serve them, and,
+since SV5, the composed server does, in development and test (``glow_server.urls``).
 
 Each takes its actor from SV1's ``GlowActorAuthentication`` only (an ``active`` account with a
 ``valid``, unexpired session at the current epoch; ``unauthenticated``, 401, otherwise), never from
@@ -13,13 +14,16 @@ field of the request, names the actor:
 - ``GET api/v1/chat/conversations``: ``ConversationList``, through ``list_conversations`` under
   D5, bounded before it locks (``glow_chat.route_reads``), each conversation ``open`` or
   ``read_only`` (D9);
+- ``GET api/v1/chat/matches`` (AC3's D2): ``OwnMatches``, the member's one list of matches, each
+  with its conversation: the same read as the list above, in the same transaction and under the
+  same locks, with each match's version and time and the other person's name;
 - ``POST api/v1/chat/history``: ``MessagePageRequest``, answering ``MessagePage``, through
   ``read_history`` under D5 (a body, as SV3's page route takes ``PageRequest``);
 - ``POST api/v1/chat/read-cursor``: ``ReadCursorIntent``, answering ``ConversationSummary``,
   through ``move_read_cursor``.
 
 On each ``POST`` route, a body that is not its DTO, any query string or another content type is
-``invalid_request`` (400); the ``GET`` route refuses a query string and a body (400); on every
+``invalid_request`` (400); each ``GET`` route refuses a query string and a body (400); on every
 route another method is ``invalid_request`` (405), as SV2's and SV3's routes answer. Every
 refusal is the contract's ``Error``, which names a code and never a value; a refusal is logged by
 its internal code only, and no text, value or identifier is logged. Nothing is cached
@@ -27,8 +31,9 @@ its internal code only, and no text, value or identifier is logged. Nothing is c
 
 **The provider** (D8). The history read needs a text reader. The reads' views take it from a
 factory named by the setting ``GLOW_CHAT_TEXT_READER`` (a dotted path to a callable that returns
-one), which only the proof's chat settings name, with the in-memory fixture; the served runtime
-names none. Without it, each read's view refuses to run (``provider_unavailable``, 503) before any
+one). The proof's chat settings name one, the in-memory fixture, and, since SV5, the composed
+server's table of adapters names its sample (``glow_server.adapters``); the served runtime names
+none. Without it, each read's view refuses to run (``provider_unavailable``, 503) before any
 read. The send needs none: it calls no provider.
 
 **Transactions** (D8; the P11 plan's R4). The reads refuse any transaction their caller holds, so
@@ -61,7 +66,7 @@ from rest_framework.views import APIView
 
 from glow_chat import contract
 from glow_chat.contact import OrmContactPersistence
-from glow_chat.route_reads import RouteConversationReads, is_read_only, marked
+from glow_chat.route_reads import RouteConversationReads, is_read_only, listed, marked
 from glow_domain import chat_projections as projections
 from glow_domain.chat import SendCommand
 from glow_domain.chat_reads import CursorError, TextReader
@@ -72,7 +77,8 @@ from glow_profiles.tx import INVALID_REQUEST, PROVIDER_UNAVAILABLE, STATUS, UNAU
 
 logger = logging.getLogger("glow_chat.views")
 
-# D8: the setting naming the history read's text reader; only the proof's chat settings set it.
+# D8: the setting naming the history read's text reader. The proof's chat settings and the composed
+# server's table of adapters set it; the served runtime does not.
 TEXT_READER_SETTING = "GLOW_CHAT_TEXT_READER"
 NO_TEXT_READER = "no_text_reader"
 STALE_VERSION = "stale_version"
@@ -171,12 +177,14 @@ class _ChatRoute(APIView):  # type: ignore[misc]
     @staticmethod
     def _refused(code: str, reason: str, *, retryable: bool = False) -> Response:
         logger.info("chat route refused: %s", reason)
-        return _no_store(
-            Response(
-                error(code, new_request_id(), retryable=retryable),
-                status=STATUS.get(code, 503),
-            )
+        response = Response(
+            error(code, new_request_id(), retryable=retryable), status=STATUS.get(code, 503)
         )
+        if code == UNAUTHENTICATED:
+            # A2R-11: a session that a read finds missing or, on a list, ended is a 401 too, and
+            # every 401 here names the scheme, as the door's does.
+            response["WWW-Authenticate"] = "Bearer"
+        return _no_store(response)
 
     def handle_exception(self, exc: Exception) -> Response:
         if isinstance(exc, NotAuthenticated | AuthenticationFailed):
@@ -235,9 +243,27 @@ class ConversationListView(_ChatRoute):
         self._no_body(request)
         result = reads().list_conversations(actor.session_id)
         if result.outcome != "listed":
-            code, retryable = contract.read_error(result.outcome, result.reason)
+            # The list refuses as a whole and names no conversation (DM-99's AK1).
+            code, retryable = contract.read_error(result.outcome, result.reason, conversation=False)
             return self._refused(code, result.reason, retryable=retryable)
         return self._served(contract.conversation_list(marked(result.conversations)))
+
+
+class OwnMatchesView(_ChatRoute):
+    """AC3's D2: the member's one list of matches, each with its conversation (``OwnMatches``).
+    It is the conversation list's own read, and refuses as that list does: as a whole, naming no
+    conversation."""
+
+    http_method_names = ["get"]
+
+    def get(self, request: Any) -> Response:
+        actor = self._actor(request)
+        self._no_body(request)
+        result = reads().list_conversations(actor.session_id)
+        if result.outcome != "listed":
+            code, retryable = contract.read_error(result.outcome, result.reason, conversation=False)
+            return self._refused(code, result.reason, retryable=retryable)
+        return self._served(contract.own_matches(listed(result.conversations)))
 
 
 class HistoryView(_ChatRoute):

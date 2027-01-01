@@ -757,7 +757,10 @@ class SV2StageATransitionTests(unittest.TestCase):
         # existing page's projection stay as they were.
         flow = {flow["id"]: flow for flow in FLOWS_JSON["flows"]}["F07"]
         self.assertEqual(flow["request_contracts"], ["PageRequest"])
-        self.assertEqual(flow["response_contracts"], ["CandidatePage", "CandidateCardPage"])
+        # AC3-A (its brief's D2): the page in one piece, PersonCardPage, joined after it.
+        self.assertEqual(
+            flow["response_contracts"], ["CandidatePage", "CandidateCardPage", "PersonCardPage"]
+        )
         self.assertEqual(flow["projection_roles"]["CandidatePage"], ["owner"])
         found = [(r["event"], r["from"], r["to"], r["role"]) for r in flow["transitions"]]
         self.assertEqual(
@@ -853,7 +856,9 @@ class SV2StageATransitionTests(unittest.TestCase):
         # and flags of F10's unmatch rows; no row is removed, since the mobile fixture adapter
         # looks up F10's rows while it runs. Extended by SV4 A2 (its brief's D9): F09's response
         # list and projection roles gain the match list's MatchList, projected to the participant;
-        # no transition of F09 changes.
+        # no transition of F09 changes. Extended by AC3-A (its brief's D2): F07 gains
+        # PersonCardPage, projected to the owner, and F09 gains OwnMatches and MatchedPerson,
+        # projected to the participant; no transition of either changes.
         flows = {flow["id"]: flow for flow in FLOWS_JSON["flows"]}
 
         def entries(flow_id):
@@ -900,8 +905,12 @@ class SV2StageATransitionTests(unittest.TestCase):
         unchanged = {
             "F07": (
                 ["PageRequest"],
-                ["CandidatePage", "CandidateCardPage"],
-                {"CandidatePage": ["owner"], "CandidateCardPage": ["owner"]},
+                ["CandidatePage", "CandidateCardPage", "PersonCardPage"],
+                {
+                    "CandidatePage": ["owner"],
+                    "CandidateCardPage": ["owner"],
+                    "PersonCardPage": ["owner"],
+                },
                 [
                     ("request", "none", "pending", "owner", False, (), False),
                     ("eligible_results", "pending", "ready", "system", True, ("A05",), False),
@@ -913,9 +922,15 @@ class SV2StageATransitionTests(unittest.TestCase):
             ),
             "F09": (
                 ["InteractionIntent", "OwnedObjectRequest"],
-                # SV4 A2 (its brief's D9): the match list, projected to the participant.
-                ["MatchProjection", "MatchList"],
-                {"MatchProjection": ["participant"], "MatchList": ["participant"]},
+                # SV4 A2 (its brief's D9): the match list, projected to the participant. AC3-A:
+                # the one list with names, and a matched person's page.
+                ["MatchProjection", "MatchList", "OwnMatches", "MatchedPerson"],
+                {
+                    "MatchProjection": ["participant"],
+                    "MatchList": ["participant"],
+                    "OwnMatches": ["participant"],
+                    "MatchedPerson": ["participant"],
+                },
                 [
                     ("reciprocal", "none", "active", "system", True, ("reciprocal_likes",), False),
                     ("restrict", "active", "restricted", "system", False, (), False),
@@ -1225,7 +1240,8 @@ class SV3PContractTests(unittest.TestCase):
         intents = self.definitions["AppIntent"]["oneOf"]
         answers = self.definitions["AppResponse"]["properties"]["data"]["oneOf"]
         self.assertEqual(intents[-1], {"$ref": "#/$defs/PrioritiesIntent"})
-        self.assertEqual(answers[-2], {"$ref": "#/$defs/OwnPriorities"})
+        # AC3-A's three answers joined after SV2-S's one.
+        self.assertEqual(answers[-5], {"$ref": "#/$defs/OwnPriorities"})
 
     def test_the_command_names_both_or_neither_and_all_ten_by_name(self):
         intent, ten = self.definitions["PrioritiesIntent"], self.definitions["CategoryPriorities"]
@@ -1303,7 +1319,8 @@ class SV2SContractTests(unittest.TestCase):
         self.assertEqual(self.f04["response_contracts"][-1], "OwnStartingPoint")
         self.assertEqual(self.f04["projection_roles"]["OwnStartingPoint"], ["owner"])
         answers = self.definitions["AppResponse"]["properties"]["data"]["oneOf"]
-        self.assertEqual(answers[-1], {"$ref": "#/$defs/OwnStartingPoint"})
+        # AC3-A's three answers joined after it.
+        self.assertEqual(answers[-4], {"$ref": "#/$defs/OwnStartingPoint"})
 
     def test_it_says_three_facts_and_a_version_and_no_more(self):
         read = self.definitions["OwnStartingPoint"]
@@ -1359,3 +1376,259 @@ class SV2SContractTests(unittest.TestCase):
         self.assertEqual(named, ["OwnStartingPoint"])
         intents = self.definitions["AppIntent"]["oneOf"]
         self.assertEqual(intents[-1], {"$ref": "#/$defs/PrioritiesIntent"})
+
+
+class AC3AContractTests(unittest.TestCase):
+    """AC3-A (its brief's D2 and D3; DM-157): the page of people with each person in one piece and
+    the pair's bands, ``PersonCardPage``; the member's one list of matches, ``OwnMatches``; and a
+    matched person's page, ``MatchedPerson``. Additions alone: no type that stood gains a field
+    or a value, no request contract is added and no transition changes."""
+
+    NEW = [
+        "CategoryBands",
+        "PairCompatibility",
+        "PersonCard",
+        "PersonCardPage",
+        "MatchedPerson",
+        "OwnMatch",
+        "OwnMatches",
+    ]
+    ANSWERS = ["PersonCardPage", "MatchedPerson", "OwnMatches"]
+    # Everything that stood before AC3-A, as ``standing`` reads it from ``main`` at e170b3e.
+    STOOD = "9f117a247d15e53ac6949e4e1072fec10fe6000002df50ebf8ed9e8ba8524cd6"
+    # Every flow's request contracts and transitions, from the same commit.
+    MOVES = "b67491ba20b630297176de47bdc011c794194b49fa3ed46aaceab09c214971a7"
+
+    def setUp(self):
+        path = ROOT / "production/gapp-api-v1.schema.json"
+        self.definitions = json.loads(path.read_text(encoding="utf-8"))["$defs"]
+        self.flows = {flow["id"]: flow for flow in FLOWS_JSON["flows"]}
+
+    @staticmethod
+    def digest(value):
+        import hashlib
+
+        text = json.dumps(value, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    def standing(self):
+        """The definitions that stood before AC3-A, without the three things that it may touch:
+        the two descriptions of SV2-S's review (N2), and what follows the union's 41 answers."""
+        kept = json.loads(json.dumps(self.definitions))
+        for name in self.NEW:
+            del kept[name]
+        for name in ("ProfileCatalog", "OwnStartingPoint"):
+            del kept[name]["description"]
+        union = kept["AppResponse"]["properties"]["data"]["oneOf"]
+        kept["AppResponse"]["properties"]["data"]["oneOf"] = union[:41]
+        return kept
+
+    def test_nothing_that_stood_gains_a_field_or_a_value(self):
+        self.assertEqual(list(self.definitions)[-7:], self.NEW)
+        self.assertEqual(len(self.definitions), 105 + 7)
+        self.assertEqual(self.digest(self.standing()), self.STOOD)
+        answers = self.definitions["AppResponse"]["properties"]["data"]["oneOf"]
+        self.assertEqual(len(answers), 44)
+        self.assertEqual(answers[-3:], [{"$ref": f"#/$defs/{name}"} for name in self.ANSWERS])
+        # The digest is one of the definitions themselves: a field added to one that stood
+        # changes it.
+        changed = self.standing()
+        changed["ConversationSummary"]["properties"]["display_name"] = {"type": "string"}
+        self.assertNotEqual(self.digest(changed), self.STOOD)
+        changed = self.standing()
+        changed["CompatibilityProjection"]["properties"]["status"]["enum"].append("ready")
+        self.assertNotEqual(self.digest(changed), self.STOOD)
+
+    def test_no_command_and_no_transition_is_added(self):
+        moves = [
+            [flow["id"], flow["request_contracts"], flow["transitions"]]
+            for flow in FLOWS_JSON["flows"]
+        ]
+        self.assertEqual(self.digest(moves), self.MOVES)
+        intents = self.definitions["AppIntent"]["oneOf"]
+        self.assertEqual(intents[-1], {"$ref": "#/$defs/PrioritiesIntent"})
+        for flow in FLOWS_JSON["flows"]:
+            with self.subTest(flow=flow["id"]):
+                for name in self.NEW:
+                    self.assertNotIn(name, flow["request_contracts"])
+
+    def test_each_answer_is_served_to_its_reader_alone_and_in_its_flows_alone(self):
+        where = {"PersonCardPage": ["F07"], "OwnMatches": ["F09", "F11"], "MatchedPerson": ["F09"]}
+        for name, flows in where.items():
+            with self.subTest(answer=name):
+                found = [
+                    flow_id
+                    for flow_id, flow in self.flows.items()
+                    if name in flow["response_contracts"]
+                ]
+                self.assertEqual(found, flows)
+        # Each joined its flow's list at the end.
+        self.assertEqual(self.flows["F07"]["response_contracts"][-1], "PersonCardPage")
+        self.assertEqual(
+            self.flows["F09"]["response_contracts"][-2:], ["OwnMatches", "MatchedPerson"]
+        )
+        self.assertEqual(self.flows["F11"]["response_contracts"][-1], "OwnMatches")
+        # The four without a ``kind`` are parts, and no flow's answer.
+        for name in ("CategoryBands", "PairCompatibility", "PersonCard", "OwnMatch"):
+            for flow in self.flows.values():
+                self.assertNotIn(name, flow["response_contracts"])
+        # The page is the viewer's own, as the card page before it.
+        self.assertEqual(self.flows["F07"]["projection_roles"]["PersonCardPage"], ["owner"])
+        self.assertEqual(read_projection("F07", "PersonCardPage", OWNER), "allowed")
+        for context in (
+            replace(OWNER, actor_id="other-viewer"),
+            replace(OWNER, session_state="revoked"),
+            PARTICIPANT,
+            STAFF,
+            SYSTEM,
+            Context(None, "provider", None),
+            Context(None, "public", None),
+        ):
+            with self.subTest(answer="PersonCardPage", context=context):
+                self.assertEqual(read_projection("F07", "PersonCardPage", context), "not_found")
+        # The list and a matched person's page are a participant's, with a valid session.
+        for flow_id, name in (
+            ("F09", "OwnMatches"),
+            ("F11", "OwnMatches"),
+            ("F09", "MatchedPerson"),
+        ):
+            self.assertEqual(self.flows[flow_id]["projection_roles"][name], ["participant"])
+            self.assertEqual(read_projection(flow_id, name, PARTICIPANT), "allowed")
+            for context in (
+                replace(PARTICIPANT, actor_id="carol"),
+                replace(PARTICIPANT, session_state="revoked"),
+                OWNER,
+                STAFF,
+                SYSTEM,
+                Context(None, "provider", None),
+                Context(None, "public", None),
+            ):
+                with self.subTest(flow=flow_id, answer=name, context=context):
+                    self.assertEqual(read_projection(flow_id, name, context), "not_found")
+
+    def test_a_pair_is_ready_with_its_source_and_all_ten_or_says_its_state_alone(self):
+        # The two shapes exclude each other by their status, so ``anyOf`` takes what ``oneOf``
+        # would; the proof's own schema check reads an ``anyOf`` of any kind, and a ``oneOf``
+        # only by ``kind`` (``proofs/postgres-ordering``'s ``schema_check``).
+        ready, other = self.definitions["PairCompatibility"]["anyOf"]
+        self.assertEqual(list(self.definitions["PairCompatibility"]), ["anyOf", "description"])
+        self.assertNotIn("ready", other["properties"]["status"]["enum"])
+        self.assertEqual(ready["required"], ["status", "source", "bands"])
+        self.assertEqual(list(ready["properties"]), ready["required"])
+        self.assertEqual(ready["properties"]["status"], {"const": "ready"})
+        # One source, until the integration adds its own (OD-104).
+        self.assertEqual(ready["properties"]["source"], {"const": "fixture"})
+        self.assertEqual(ready["properties"]["bands"], {"$ref": "#/$defs/CategoryBands"})
+        self.assertEqual(other["required"], ["status"])
+        self.assertEqual(list(other["properties"]), ["status"])
+        self.assertEqual(
+            other["properties"]["status"]["enum"], ["pending", "unavailable", "unsupported"]
+        )
+        self.assertFalse(ready["additionalProperties"])
+        self.assertFalse(other["additionalProperties"])
+        self.assertIn("provisional", self.definitions["PairCompatibility"]["description"])
+        self.assertIn("OD-104", self.definitions["PairCompatibility"]["description"])
+        bands = self.definitions["CategoryBands"]
+        categories = self.definitions["DiscoveryCategory"]["enum"]
+        self.assertEqual(len(categories), 10)
+        self.assertEqual(bands["required"], categories)
+        self.assertEqual(list(bands["properties"]), categories)
+        self.assertFalse(bands["additionalProperties"])
+        for category in categories:
+            with self.subTest(category=category):
+                band = bands["properties"][category]
+                self.assertEqual(band["type"], "string")
+                self.assertEqual(band["enum"], ["cool", "open", "warm", "glow"])
+        # The older projection has no ready state, as before.
+        self.assertNotIn(
+            "ready", self.definitions["CompatibilityProjection"]["properties"]["status"]["enum"]
+        )
+
+    def test_the_card_is_todays_in_one_piece_each_field_by_todays_rule(self):
+        card = self.definitions["PersonCard"]
+        profile = self.definitions["CandidateProfile"]["properties"]
+        older = self.definitions["CandidateCard"]["properties"]
+        self.assertEqual(
+            card["required"],
+            [
+                "profile_id",
+                "display_name",
+                "age",
+                "summary",
+                "media_delivery_refs",
+                "details",
+                "compatibility",
+            ],
+        )
+        self.assertEqual(list(card["properties"]), card["required"])
+        self.assertFalse(card["additionalProperties"])
+        self.assertNotIn("allOf", card)
+        for field in ("display_name", "age", "summary", "media_delivery_refs"):
+            with self.subTest(field=field):
+                self.assertEqual(card["properties"][field], profile[field])
+        self.assertEqual(card["properties"]["profile_id"], older["profile_id"])
+        self.assertEqual(card["properties"]["details"], older["details"])
+        self.assertEqual(
+            card["properties"]["compatibility"], {"$ref": "#/$defs/PairCompatibility"}
+        )
+        # The page is the older page's, but for its name, its cards and its words.
+        page = json.loads(json.dumps(self.definitions["PersonCardPage"]))
+        before = json.loads(json.dumps(self.definitions["CandidateCardPage"]))
+        self.assertEqual(page["properties"].pop("kind"), {"const": "person_card_page"})
+        self.assertEqual(before["properties"].pop("kind"), {"const": "candidate_card_page"})
+        self.assertEqual(
+            page["properties"]["items"].pop("items"), {"$ref": "#/$defs/PersonCard"}
+        )
+        self.assertEqual(
+            before["properties"]["items"].pop("items"), {"$ref": "#/$defs/CandidateCard"}
+        )
+        del page["description"], before["description"]
+        self.assertEqual(page, before)
+        person = self.definitions["MatchedPerson"]
+        self.assertEqual(person["required"], ["kind", "match_id", "person"])
+        self.assertEqual(list(person["properties"]), person["required"])
+        self.assertEqual(person["properties"]["kind"], {"const": "matched_person"})
+        self.assertEqual(person["properties"]["person"], {"$ref": "#/$defs/PersonCard"})
+        self.assertFalse(person["additionalProperties"])
+
+    def test_a_match_has_a_name_and_one_of_two_states_and_nothing_of_a_cause(self):
+        match = self.definitions["OwnMatch"]
+        summary = self.definitions["ConversationSummary"]["properties"]
+        self.assertEqual(
+            match["required"],
+            [
+                "match_id",
+                "version",
+                "matched_at",
+                "display_name",
+                "state",
+                "unread_count",
+                "latest",
+            ],
+        )
+        self.assertEqual(list(match["properties"]), match["required"])
+        self.assertFalse(match["additionalProperties"])
+        # A read-only one keeps its count and its marker: no rule takes them away, and there is
+        # no ``closed``.
+        self.assertNotIn("allOf", match)
+        self.assertEqual(match["properties"]["state"]["enum"], ["open", "read_only"])
+        self.assertEqual(
+            match["properties"]["display_name"],
+            self.definitions["CandidateProfile"]["properties"]["display_name"],
+        )
+        for field in ("match_id", "unread_count", "latest"):
+            with self.subTest(field=field):
+                self.assertEqual(match["properties"][field], summary[field])
+        self.assertEqual(match["properties"]["version"], {"$ref": "#/$defs/Version"})
+        self.assertEqual(match["properties"]["matched_at"], {"$ref": "#/$defs/Instant"})
+        listed = self.definitions["OwnMatches"]
+        self.assertEqual(listed["required"], ["kind", "matches"])
+        self.assertEqual(list(listed["properties"]), listed["required"])
+        self.assertEqual(listed["properties"]["kind"], {"const": "own_matches"})
+        self.assertEqual(listed["properties"]["matches"]["maxItems"], 200)
+        self.assertEqual(listed["properties"]["matches"]["items"], {"$ref": "#/$defs/OwnMatch"})
+        self.assertFalse(listed["additionalProperties"])
+        # Nothing in either names the other person but by their name.
+        for definition in (match, listed):
+            for word in ("profile_id", "account_id", "reason", "cause", "text"):
+                self.assertNotIn(word, definition["properties"])

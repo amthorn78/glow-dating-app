@@ -5,17 +5,26 @@ contract's pattern (at most 100 characters) and a limit of 1 to 50. A body that 
 ``invalid_request``, with nothing echoed. The checks are SV2's (``glow_profiles.contract``'s
 checkers), so the rules for numbers, strings and unknown fields are the same.
 
-**The response** is the new ``CandidateCardPage`` (D13 (a); DM-60 Q12), every existing DTO
-unchanged: ``CandidatePage``'s fields with ``kind: candidate_card_page`` and the collection, whose
-items are ``CandidateCard`` wrappers. Each card holds the existing ``CandidateProfile`` unchanged,
-its ``profile_id`` again at the card's top level (so the contract's unique-key rule over a page's
-``items``, in ``runtime.py`` and the app's ``validation.ts``, applies to cards unchanged), and the
-new ``CandidateDetails``: "looking for" always; gender, orientation and relationship status only
-while that field's ``shown`` flag is on, with the member's own words for gender and orientation
-(display only); and the area's name. A card never carries a "show me" set, a filter, an area ID, an
-internal point, a distance, a birth date, a count or a reason (D8). ``compatibility`` is ``pending``
-for every card: no ready compatibility projection is serializable in this baseline, and a synthetic
-ready result still projects ``pending`` (P05.2's rule).
+**The response** is ``PersonCardPage`` (AC3's D2 and D3; DM-157), every earlier DTO unchanged:
+``CandidateCardPage``'s fields and state rules with ``kind: person_card_page``, whose items are
+``PersonCard``: today's card in one piece. Each holds its ``profile_id`` at its top (so the
+contract's unique-key rule over a page's ``items``, in ``runtime.py`` and the app's
+``validation.ts``, applies unchanged), the name, the age, the words, the photos' delivery
+references, and ``CandidateDetails``: "looking for" always; gender, orientation and relationship
+status only while that field's ``shown`` flag is on, with the member's own words for gender and
+orientation (display only); and the area's name. A card never carries a "show me" set, a filter, an
+area ID, an internal point, a distance, a birth date, a count or a reason (D8).
+
+**``compatibility`` is the pair's own** (``compatibility``; AC3's D3): ``ready`` with the ten bands
+by name and the source that the port's result names, which this module reads from the result and
+never writes; or the result's state alone, ``pending``, ``unavailable`` or ``unsupported``. Ten or
+none: a ready result that has not exactly the ten is refused here, as the port's own type refuses
+it. Never a number, a fit or a reason. The bands are made up by the app's stand-in, in development
+and test alone, and the contract calls the ready state provisional until the integration (OD-104).
+
+**A matched person's page** (AC3's D2) is ``MatchedPerson``: the match's ID as asked, and the same
+``PersonCard`` of the other member, by the same constants and the same switches, with the pair's
+``compatibility``. It takes no request DTO, since the read takes its match in its path.
 
 **Stage B's requests** (D9, D11 and D12) are the existing closed ``InteractionIntent``,
 ``UnmatchIntent`` and ``BlockIntent``, and D13's new ``InteractionUndoIntent`` (an added DTO; no
@@ -52,6 +61,8 @@ from typing import Any
 
 from glow_discovery import policy
 from glow_domain import profile_fields as pf
+from glow_domain.compatibility import CompatibilityStatus
+from glow_domain.priorities import Band, ten_bands
 from glow_profiles.contract import (
     COMMAND_META,
     MAX_VERSION,
@@ -74,8 +85,14 @@ PAGE_REQUEST = closed(
         "limit": integer(1, policy.PAGE_MAX),
     }
 )
-CARD_PAGE = "candidate_card_page"
-PENDING = {"status": "pending"}
+CARD_PAGE = "person_card_page"
+# AC3's D3: the contract's word for each band. Never its number, which says how far apart two are.
+BAND_WORDS: dict[Band, str] = {
+    Band.COOL: "cool",
+    Band.OPEN: "open",
+    Band.WARM: "warm",
+    Band.GLOW: "glow",
+}
 
 
 def _reject_constant(name: str) -> Any:
@@ -189,20 +206,50 @@ def details(raw_fields: object, area_name: object) -> dict[str, Any] | None:
     }
 
 
-def card(row: Mapping[str, Any], refs: list[str]) -> dict[str, Any]:
-    profile_id = str(row["profile_id"])
+def pair_state(status: CompatibilityStatus) -> dict[str, Any]:
+    """``PairCompatibility`` for a pair that is not ready: its state alone. ``ready`` is never
+    said without its bands, so it is refused here."""
+    if status is CompatibilityStatus.READY:
+        raise ValueError("a ready pair is said with its bands and its source")
+    return {"status": status.value}
+
+
+def compatibility(result: Any) -> dict[str, Any]:
+    """``PairCompatibility`` from the port's result (AC3's D3). A ready one gives its ten bands by
+    name, with **the source that the result itself names** (its provenance's): nothing here writes
+    one, so an answer can never be called the stand-in's, or anybody else's, by this route's word.
+    Ten or none: ``ten_bands`` refuses anything else. Every other result gives its state alone,
+    whatever else it carries. Nothing of it is kept or logged."""
+    if result.status is not CompatibilityStatus.READY:
+        return pair_state(result.status)
     return {
-        "profile_id": profile_id,
-        "profile": {
-            "profile_id": profile_id,
-            "display_name": row["display_name"],
-            "age": int(row["age"]),
-            "summary": row["bio"],
-            "media_delivery_refs": list(refs),
-            "compatibility": dict(PENDING),
-        },
-        "details": row["details"],
+        "status": CompatibilityStatus.READY.value,
+        "source": str(result.provenance.source),
+        "bands": {category: BAND_WORDS[band] for category, band in ten_bands(result.bands or ())},
     }
+
+
+def card(row: Mapping[str, Any], refs: list[str], pair: Mapping[str, Any]) -> dict[str, Any]:
+    """``PersonCard``: the person in one piece, with the pair's ``PairCompatibility``."""
+    return {
+        "profile_id": str(row["profile_id"]),
+        "display_name": row["display_name"],
+        "age": int(row["age"]),
+        "summary": row["bio"],
+        "media_delivery_refs": list(refs),
+        "details": row["details"],
+        "compatibility": dict(pair),
+    }
+
+
+MATCHED_PERSON = "matched_person"
+
+
+def matched_person(match_id: str, person: Mapping[str, Any]) -> dict[str, Any]:
+    """``MatchedPerson`` (AC3's D2): the match's ID as asked, and the ``PersonCard`` that
+    discovery shows of the other member. Nothing of the match or its conversation, and nothing
+    that a refusal would have to hide."""
+    return {"kind": MATCHED_PERSON, "match_id": match_id, "person": dict(person)}
 
 
 def page(

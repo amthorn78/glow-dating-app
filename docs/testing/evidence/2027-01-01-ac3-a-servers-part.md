@@ -1,0 +1,203 @@
+# AC3-A: the server's part of the way from discovery to a conversation (evidence)
+
+- **What this is:** the record of AC3-A, the first of AC3's five sessions ([the brief](../../planning/ac3-discovery-to-conversation.md), revision 2, D2 to D4 and D18; DM-157). It built what the server gains: one list that says who each match is, a matched person's page, the ten bands of a pair on every card, a short Recommended and an Explore that keeps its order for the day. No new command, nothing deployed or served, no provider and no HDE called, every person made up.
+- **The prompt:** [`docs/ephemeral/2027-01-01-ac3-a-prompt.md`](../../ephemeral/2027-01-01-ac3-a-prompt.md), revision 1, at `95cd746af15f35c6e06cb56218f5d91c83509342` of `claude/practical-maxwell-nw906f`. `main` was `e170b3e4f45fb77de62a1459aa9a6d1d3a275062`, and still is at the push.
+- **The branch:** `claude/gracious-edison-6lavyk`, the name this session was given; the handoff expects `claude/ac3-a`, which does not exist. **Code head:** `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb`. The records commit that adds this file changes Markdown alone.
+- **Outcome:** all seven parts built; every check below green; the run of record on the code head passed, sixteen of sixteen jobs. Nothing stopped the work. What a reviewer may weigh differently is under "What the review must know".
+
+## The session
+
+- **Where:** Nathan's cloud environment `Glow App - No Stream` (its one variable name: `CLAUDE_CODE_AUTO_COMPACT_WINDOW`). Python 3.14.11, Node 24.19.0, npm 11.9.0, from the pinned toolchain.
+- **Names found, values never read:** none of `DATABASE_URL`, `HD_API_KEY`, `GEO_API_KEY`; none beginning `STREAM_`, `PG`, `R2_`, `CLOUDFLARE_`, `CF_` or `RAILWAY_`. Present (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`.
+- **How commands ran:** each repository command in an environment that began empty (`env -i`, with `PATH`, `HOME`, `LANG` and the command's own names); installs and the scans' downloads added the proxy and CA names.
+- **The start gate** passed line for line: the prompt's commit checked out, its three echoes, no evidence file, no diff.
+- **GitHub** was read with `gh api` (REST), the route this session has. No pull request, comment or review; nothing in Notion.
+
+## What was built, and why
+
+**Part 1. What waited in these files** (PF02-R30). `glow_chat.contract.read_error` takes `conversation` with no default, so each caller says whether it speaks of one conversation (A2-C1's F6). `route_reads.is_read_only` raises `NotJudged` for an entry that no read judged, `ServedEntry.read_only` has no default, and the two projections that always said `open` are gone from `glow_domain/chat_projections.py` (A2R-10). A 401 of chat's reads carries `WWW-Authenticate: Bearer` (A2R-11). The carried words are below.
+
+**Part 2. The contract.** Seven types, additions alone: `CategoryBands`, `PairCompatibility`, `PersonCard`, `PersonCardPage`, `MatchedPerson`, `OwnMatch`, `OwnMatches`. F07 gains `PersonCardPage`; F09 `OwnMatches` and `MatchedPerson`; F11 `OwnMatches`. The corpus gains 357 cases (1,534). A test holds, by digest, that every type, request and transition that stood on `main` is unchanged but for N2's two descriptions.
+
+**Part 3. Recommended and Explore** (D2). The setting `discovery.recommended`, `{"size": 20}`, 5 to 100, never a boolean; migration 0021 on 0018's pattern, its reversal looking twice; the seventh of the selection's settings, so in the batch's version. The cut comes after the sort. Explore's entries are put in a keyed order of the list's name, the viewer, the UTC day and the person, under a salt of its own (`keys.explore_order`).
+
+**Part 4. The bands** (D3). A ready pair gives its ten bands by name with the source that the port's result names; any other answer its state alone. The first page of Recommended reuses the answers that its order asked for. Every other page asks for its own pairs, at most 50, after its transaction, where the photos are read. A port that raises answers `provider_unavailable`. Nothing of a band is stored or logged.
+
+**Part 5. The list** (D2). `GET api/v1/chat/matches`, answering `OwnMatches`: chat's own `_list`, which the older list reads through too. The version and the time come with the match's locked row; all names in one statement under the account locks held. The candidates' statement and the sort rank a match with no message by its own time.
+
+**Part 6. A matched person's page** (D2). `GET api/v1/matches/<match_id>/person`, answering `MatchedPerson`, in `glow_discovery` (`person.py` for the read, `person_views.py` for the view). Chat's rule decides first (`route_reads.authorize_open`: the adapter's `_authorize`, then no cause at all); then the selection's settings, their pointers after `chat.history`'s; then one statement reads the person. Every refusal is the history read's.
+
+**Part 7. The proof, the guides and this record.** Nineteen new cases under `ac3a.`: nine in the discovery suite (91), nine in the chat suite (89), one in the composed suite (57).
+
+## The acceptance checks
+
+| Check | Shown by |
+|---|---|
+| 1. The list | Chat `ac3a.matches.names_states_and_order`, `.read_only_is_the_same_for_every_cause` (11 causes), `.an_ended_one_and_another_members_are_never_there`, `.a_new_one_beside_two_hundred_conversations`; `list.bounded_locks`; composed `ac3a.journey.the_one_list_and_the_other_persons_page`; API `test_chat_routes_offline.py` (ten new tests). And every earlier chat case that reads a list, since the helpers read the new one beside it |
+| 2. A matched person's page | Chat `ac3a.person.the_card_of_discovery_and_every_switch`, `.one_refusal_whatever_the_cause` (19 refusals, one body), `.nothing_of_the_person_before_the_rule`; `d4.block_and_unmatch_serve_the_same`, `wrong_member.every_route_not_found`; the composed case; API `test_matched_person_offline.py` (14 tests) |
+| 3. Bands | Discovery `ac3a.bands.*` (four cases); chat `ac3a.person.bands_for_each_answer_of_the_port`; API `BandTests` (seven) |
+| 4. Recommended | Discovery `ac3a.recommended.twenty_of_sixty_and_the_rest_in_explore`, `.the_settings_limits_and_its_publication`, `ac3a.seed.recommended_and_its_reversal`; `plans.population_and_bounds`; API `test_profile_settings.py`, `test_model_definitions.py` |
+| 5. Explore | Discovery `ac3a.explore.keeps_its_order_through_ten_likes_and_passes`, `.shares_no_key_with_recommended`; `pages.random_stable_order`; API `ExploreOrderTests` |
+| 6. `is_read_only` refuses | API `test_an_entry_no_read_judged_is_refused_and_never_served_open`, `test_no_projection_here_serves_a_conversation_without_its_mark` |
+| 7. Each fails once without its change | "Reversals", below: 35 of 35 caught |
+| 8. The list's cost | Chat `ac3a.matches.the_lists_cost_with_1_20_and_200`; "The list's cost", below |
+
+## My own search for what the change touches
+
+- **Every caller of what moved:** `read_error` (three callers, each now says `conversation`); `is_read_only` and `ServedEntry` (chat's contract and views); the two projections that went (tests alone called them); `contract.card` and `_with_photos` (the page, and one test that calls the step by name).
+- **Every reader of a setting in discovery:** `person.py` reads the selection through `pages._selection`, and the test that names such modules names it.
+- **Every SQL statement changed or added:** three, all in the accepted list below. A test of the API scans the proof for any mention of the pointers' table: the new cases find a pointer's lock by its parameter, and read the seed's state through the store, so none is added.
+- **Every route list:** the API's tests of the served routes, the proof's route lists for both suites, `match.no_route_creates_a_match`, the composed timeouts' case.
+
+## Earlier tests and cases changed
+
+**Beyond the prompt's table, each by its rule for such a one:**
+
+1. **Discovery `match.no_route_creates_a_match`** (`interaction_cases.py`): its exact set of routes under `api/v1/matches` gains `api/v1/matches/<uuid:match_id>/person`, the prompt's own route. Nothing else in it changed.
+2. **Chat `d4.block_and_unmatch_serve_the_same`:** its expected answers gain the two new reads (`own_matches: []`, `person: (404, not_found)`), since `surfaces()` gains both, as the prompt asks. No earlier value changed.
+3. **Two places in the proof's offline tests that are no assertion of a value:** `test_chat_offline._function` also looks in AC3-A's module, so that the test which holds that no case before the last three publishes a cause hidden reads the new cases too; and `test_the_suite_calls_the_server_over_http_and_never_djangos_test_client` gains AC3-A's composed module in its list.
+
+**By the table:** all of its rows, as it says. The three count pins are 91, 89 and 57, each with a test that names AC3-A's cases and their checks. **The chat suite's new cases stand after the two older lists' cases, not last,** because the suite's last three cases publish a cause hidden, which cannot be undone, and the new cases read read-only conversations; the test of that order is unchanged. **The composed suite's case stands after its two journeys,** because it waits for the worker's queue to empty, as the journey does, and the concurrency run leaves one.
+
+## The carried entries (PF02-R30)
+
+- **Taken:** A2-C1's F6 (`read_error`); A2R-10; A2R-11; N2 (two schema descriptions, one docstring of `glow_profiles/catalog.py`); ER-15 for `glow_chat/views.py` and `glow_discovery/conf.py`; N1 (`discovery_cases.py`'s count).
+- **Found taken already:** the docstring of `composed_cases.py` (SV2-L2's review): SV2-S wrote it right at `ed0c4bea`.
+- **Left, since their files did not change:** B2 (the discovery and chat scans pass a run that held and read nothing: `discovery_scan.py`, `chat_scan.py`) and A0's docstring of `discovery_scan.py`.
+- **Left, and a question for the manager:** F2, the reach of the completeness test in `test_chat_routes_offline.py`. The prompt gives it to AC3-A if it changes that test's reach, which it did not; the brief's table says "if it changes the file", and the file did change, for other tests. This session went by the prompt's words. The test still reads `read_shared`'s own raises and not `_setting`'s.
+
+## The list's cost, and the like's count
+
+Counted by the cases' own counter on this session's throwaway PostgreSQL 16.16, and on a copy of `main` by the same counter. **Statements between the list's first lock and its commit:**
+
+| Matches | `main` | AC3-A | Time here, AC3-A (and `main`) |
+|---|---|---|---|
+| 1 | 14 | 15 | 9 ms (13 to 17) |
+| 20 | 166 | 167 | 128 to 143 ms (181 to 186) |
+| 200 | 1,606 | 1,607 | 1,243 to 1,371 ms (2,014 to 2,024) |
+
+- **8 statements for each match,** with nobody having written and with a message in each alike, as on `main`; **one statement more in all,** for the names, whatever the number. The case pins both.
+- **The times are an upper bound of this setup,** not a capacity: they are taken inside the suite, whose row-lock recorder reads every statement, and the two columns come from different runs on a shared machine. They say that the list holds the account rows of everybody in it for about as long as 1,600 statements take. The run of record's numbers are in its log, in the case's detail line: on PostgreSQL 17.11 there, 15, 167 and 1,607 statements again, in 7 to 8 ms, 96 to 103 ms and 936 to 1,047 ms.
+- **A like,** its whole request: 35 statements on `main`, 37 now; one that makes a match 58, now 60; a pass 33, now 35. The two more are the seventh setting's pointer and its version, read under both accounts' rows (the brief's "14 where it was 12").
+
+## What the query plans show
+
+At 1,000 seeded members, compared with the same case on a copy of `main`, both on the local PostgreSQL 16:
+
+- **One node changed.** The broader selection reads `recommendationentry` by a sequential scan where `main` used its index: the recommendations batch that it leaves out now holds 20 entries, and the table 120 rows here. No other plan reads a table whole. Not shown here: that a planner with a large table takes the index again.
+- **The recheck,** which now also brings each entry's chart: the same nodes, 4.7 ms (4.3 on `main`). **The person's statement,** new: index scans alone, 0.18 ms.
+- **The selections:** 47.8 ms for recommendations (51.4) and 33.1 ms for broader (44.2).
+- **Statements in a request:** a first page of recommendations 107, where it was 225 (20 cards, not 50; two more for the setting); a first page of broader discovery 228, where it was 226.
+
+## The accepted list (`security/accepted.toml`)
+
+Three entries of Ruff's S608, each read by this session (`read_by = "Claude AC3-A"`), to be looked at again on 1 December 2027. Two replace entries that ended with their statements: the list's candidates (`route_reads.py`) and the recheck (`predicates.py`). One is new: the person's statement (`predicates.py`). In each, what is put into the text is a constant of the module, and every value of a member's is a driver parameter. `python3 scripts/security_scan.py static` exits 0.
+
+## Reversals
+
+Each in a copy of the tree, one at a time, with the API's offline tests and the case named run there. **35 of 35 were caught.** The failing line is the case's own, or the test's name.
+
+| Undone | What failed |
+|---|---|
+| The list: a match without a message last again, in the sort | `ac3a.matches.names_states_and_order`: "a match made after that message stands before it" |
+| The same, in the candidates | `ac3a.matches.a_new_one_beside_two_hundred_conversations`: "a new match is first, and the oldest gives way"; API `test_the_sort_and_the_candidates_say_one_order` |
+| A name for each match in a statement of its own | `ac3a.matches.the_lists_cost_with_1_20_and_200`: "new, 20: the names are one statement"; API `test_the_list_adds_one_statement_for_all_names_and_none_for_a_match` |
+| An entry made without a name | API: the harness's entry with no name is made, where it must be refused (`RouteTests` errors on it) |
+| A deleted person's match given (the other account's state not looked at) | `ac3a.matches.an_ended_one_and_another_members_are_never_there`: "deletion: the ended one is gone, the other stays"; with the match's state not looked at either: "unmatch: …" |
+| A read-only entry that differs by its cause | `ac3a.matches.read_only_is_the_same_for_every_cause`: "own_pause: the same entry, read-only: its name, its count and its marker kept" |
+| `is_read_only` answers no for an entry nobody judged | API: `RouteTests` and `MatchedPersonTests` error where the refusal is expected |
+| The page given in a read-only conversation | `ac3a.person.one_refusal_whatever_the_cause`: "own_pause: the page is refused: answers 404" |
+| A read-only conversation refused by another code | The same case and line; API `test_every_refusal_is_the_history_reads` |
+| An ended session answered as the list answers it | API `test_every_refusal_is_the_history_reads` (five subtests) |
+| The person read before the rule decides | `ac3a.person.nothing_of_the_person_before_the_rule`: "one statement reads the person"; API `test_a_refusal_of_the_rule_reads_nothing_else` |
+| One of their switches passed over | `ac3a.person.the_card_of_discovery_and_every_switch`: "gender: off, it is not on the page"; API `test_the_card_is_by_the_persons_own_switches` |
+| A held photo shown | The same case: "approved, deliverable photos only" |
+| Nine bands passed on | `ac3a.bands.ten_or_none_for_each_answer_of_the_port`: "the body is its DTO"; API `BandTests` |
+| A source written by the route | API `test_the_source_is_read_from_the_result_and_never_written_here` |
+| A band on a card that is not ready | `ac3a.bands.ten_or_none_…`: "the body is its DTO" |
+| The port asked under the page's lock | `ac3a.bands.asked_for_the_page_alone_and_after_its_transaction`; API `test_the_port_is_asked_in_one_place_and_under_a_lock_only_where_it_was` |
+| Asked for somebody who is not on the page | The same case: "broader's first page asks for its own three, once each, and for nobody else drawn" |
+| Asked twice for the first page of Recommended | The same case: "the order of recommendations asks for every pair that was drawn, once"; API `test_the_first_page_of_recommendations_asks_for_no_pair_again` |
+| A pair's answer stored (a snapshot row) | `ac3a.bands.none_is_stored_and_none_is_logged`: "serving them added rows to the batch and its entries alone" |
+| A pair's bands in a log | The same case: "the slice's own loggers wrote nothing for a served page" |
+| A port that raises answers 500 | `ac3a.bands.a_port_that_raises_and_the_sample_outside_development`: "a later page: answers 503" |
+| Recommended: the cut before the sort | `ac3a.recommended.twenty_of_sixty_…`: "the 20 that fit best, in the fit's order: the cut comes after the sort" |
+| The draw cut to 20 | The same case: "after asking for all 60, and not for 20" |
+| The size left out of the version | `ac3a.recommended.the_settings_limits_and_its_publication`: "recommendations: stale: answers 409" |
+| 4 and 101 published; `true` taken for a number | The same case: "outside its limits: refused by the limit's name; no number: by the schema"; API `test_profile_settings.py`, one test each |
+| Explore: the order of chance left | `ac3a.explore.keeps_its_order_…`: "broader discovery is in its own keyed order for the day" |
+| The viewer's priorities in its key | `ac3a.explore.shares_no_key_with_recommended`: "the keyed order of the day" |
+| Recommended's salt; the day left out | The same case: "each place is the MAC that the brief names"; API `ExploreOrderTests` |
+| Somebody of Recommended not left out; those drawn and not kept left out | `ac3a.recommended.twenty_of_sixty_…`: "broader discovery holds the other 40", each |
+| The seed's reversal without its second look | `ac3a.seed.recommended_and_its_reversal`: "the second look refuses it"; API `test_ac3a_the_seeds_reversal_looks_again_after_the_pointers_delete` |
+
+**Two cases were made stronger on the way.** `ac3a.bands.none_is_stored_and_none_is_logged` at first passed with no log record at all; it now hears one refused request as its control. The "stored" reversal at first failed by an error of its own row; it was written again as a valid row, and then failed at the case's own line.
+
+## Every check, on the code head
+
+- **The trusted classifier** from `main`, extracted outside the checkout, `python3 -I`, full SHAs, `--merge-base`: `"full": true` (`behavior-or-empty`). **The diff** from the prompt's commit: 62 files, all in owned paths.
+- **The API:** `manage.py check` and `makemigrations --check --dry-run` clean; `manage.py test tests` 1,176 (1,136 on `main`); `ruff check`, `ruff format --check` and `mypy` clean (154 files).
+- **The proof:** 541 offline tests (539); Ruff and mypy clean (96 files).
+- **The contract:** 72 Python tests (66); `npm run check` 1,534 (1,177); a second `npm run generate` changes nothing. **The app:** `npm run check` 2,413, as before.
+- **The scans:** `static` exits 0. `secrets` says 11 findings, each the accepted one, read before the push.
+
+## Local database runs (iteration, not evidence)
+
+A throwaway PostgreSQL under P06.DB's D4: the local binaries of **16.16**, since no Docker daemon runs here (CI has 17.11), on loopback, a non-superuser role, generated values in a directory of mode 700, migrations by the proof's own recipe, stopped and removed with those values once the run of record had passed. On the final tree, each suite whole: **discovery 91 of 91** (479 s), **chat 89 of 89** (547 s), **composed 57 of 57** (293 s), each with its row locks' check and its scans clean. The concurrency run passed both times it ran; no wait met its limit.
+
+## The run of record
+
+**[53179604865](https://github.com/amthorn78/glow-dating-app/actions/runs/53179604865)**, a push of `8d9df9e3`, 1 January 2027, first attempt: **success, sixteen of sixteen jobs,** and the gate prints "Application checks passed". No run came before it on this branch, and none was re-run or dispatched.
+
+| Job | Result | Time |
+|---|---|---|
+| Change scope | success | 0 min 06 s |
+| Secret search | success | 0 min 16 s |
+| Security scans | success | 0 min 15 s |
+| API checks | success | 2 min 55 s |
+| API artifact checks | success | 0 min 21 s |
+| API mobile smoke | success | 1 min 30 s |
+| Mobile checks | success | 10 min 41 s |
+| App journey checks | success | 8 min 43 s |
+| Stream proof checks | success | 1 min 24 s |
+| Database proof checks (ordering) | success | 6 min 05 s |
+| Database proof checks (identity) | success | 2 min 32 s |
+| Database proof checks (profile) | success | 4 min 50 s |
+| Database proof checks (discovery) | success | 7 min 37 s |
+| Database proof checks (chat) | success | 9 min 11 s |
+| Database proof checks (composed) | success | 5 min 48 s |
+| Foundation gate | success | 0 min 04 s |
+
+**The suites' counts,** from the jobs' logs: ordering 56 of 56 (reference), 108 of 108 (adapter) and 66 of 66 (reads), identity 55 of 55 and profile 121 of 121, each as in `main`'s own run (53147757788); **discovery 91 of 91** (337 s; 82 there), **chat 89 of 89** (428 s; 80 there, in 219 s) and **composed 57 of 57** (234 s; 56 there), its concurrency run with no deadlock and no wait at its limit. Each of AC3-A's 19 cases passed. **The chat suite takes about three and a half minutes longer:** the cases with 200 conversations and the list's cost make most of it.
+
+**The plans there** (PostgreSQL 17.11, from the job's results file) have the shapes of the local ones, the one sequential scan included: 38.8 ms and 37.4 ms for the two selections, 3.5 ms for a page's recheck, 0.25 ms for a pair and 0.09 ms for the person's statement. The statements in a request are the same as locally.
+
+## What the review must know
+
+**No way was found for anybody to learn of a person what they should not, or to tell one cause from another, through an answer.** Looked for, and what was found:
+
+- **A cause told by the list.** Each of the eleven causes leaves the entry that was there while it was open, with `read_only` for `open`: the version, the time, the name, the count and the marker do not move. Held by equality, and by one shape for all.
+- **A cause told by the page.** Nineteen refusals (eleven causes, an unmatch, a block, a deletion, the ender's own, a stranger's match, none, a pause) have one body, which is the history read's. A 503 for a raising port comes only after the rule has passed, so only a member of an open conversation can get it; a refused page asks for no pair (held).
+- **Something of the person read too early.** In a refused page no statement reads the person, no photo, no field, and no pointer but `chat.history`'s (held by the statements as sent, and in the source).
+- **A switch passed over.** The page is held, field for field, against what discovery shows the same person to somebody else, with each switch off and on.
+- **A band of a pair that is not the viewer's.** The port is asked with the request's own account and the person on the page, and for nobody else (held).
+- **Logs.** The person's route logs its internal reason, which differs by cause, as chat's views do. It is a code, never a value, and no member reads it.
+
+**What a reviewer may weigh differently:**
+
+1. **The page goes by chat's rule, not by discovery's.** A matched person is shown whatever either has since set in "show me", the age range or the priorities. Blocks and every cause are chat's rule's. That is D2 as written.
+2. **A match whose other member has no usable name is left out of both lists,** the older one too, since both read through one code. No writer of the app leaves a profile without a name, so no case reaches it through the routes. The other way would be a list that fails whole.
+3. **A page of a person whose card cannot be made** (no adult age state, an age outside 18 to 150, no name, no "looking for") answers the one refusal, as the prompt says. A visible profile has all of them, and no case here made one lack any through the routes; the offline test makes each lack.
+4. **`pending` and `unsupported` now reach a member,** on a card of Explore and on a matched person's page, where Recommended left such a pair out or was pending whole. `pending` says that one of the two has no chart.
+5. **`matched_at` is the match row's `created_at`,** the application's clock, and a message's time is the database's. The order compares them. On one host they agree.
+6. **`PairCompatibility` is an `anyOf`** of two closed shapes, not a `oneOf`: the proof's own schema check decides a `oneOf` only by `kind`, and that file is not AC3-A's. The two shapes share no value, so the same answers pass.
+7. **The view stands in `person_views.py`,** apart from the read: a test of the sample adapters takes a class with `get` outside a `*views` module for a stand-in of a port.
+
+## Limits and deviations
+
+- **The branch's name** is not `claude/ac3-a`.
+- **PostgreSQL 16.16 locally,** 17.11 in CI. The plans and times above are the local ones but where the run is named.
+- **The times of the list** are an upper bound of this setup, as said there.
+- **Not tried:** a writer holding a row against the person's page (it takes the locks of the history read, whose waits the earlier cases hold); the list with conversations of many messages each (one message each here).
+- **The page's own reasons are pinned by a list written by hand** (`test_every_refusal_is_the_history_reads`): the rule's reasons come from the history read's own table, but a reason added later to `person.py` alone fails nothing until it is listed. An unknown reason answers `not_found`, so it would fail closed.
+- **Nothing stopped the work.** No path beyond the owned ones, no new command, lock or order of locks, and no type that stood changed but for N2's two descriptions.

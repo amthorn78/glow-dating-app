@@ -240,6 +240,40 @@ export type OwnChangeLimit = {
   next_change_at: Instant | null;
 };
 /**
+ * A page of a recommendations or broader-discovery batch, as PersonCard items (AC3, D2 and D3): CandidateCardPage's fields and state rules, with each person in one piece and the pair's compatibility on each card. A card whose pair is not ready stays in its place and says so. Additive: CandidateCardPage is unchanged, and this discriminator joins AppResponse as earlier additions did.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "PersonCardPage".
+ */
+export type PersonCardPage = {
+  kind: 'person_card_page';
+  collection: 'recommendations' | 'discovery';
+  batch_id: string;
+  version: number;
+  state: 'pending' | 'ready' | 'empty' | 'stale' | 'unavailable';
+  /**
+   * @maxItems 50
+   */
+  items: PersonCard[];
+  next_cursor: string | null;
+  expires_at: Instant;
+};
+/**
+ * What Glow can say of one pair (AC3, D3; DM-157, CS1): ready, with the ten bands and the source that gave them, or one of pending, unavailable and unsupported, with nothing else. The only source is fixture: the bands are made up by the app's own stand-in, in development and test alone, and a ready answer that does not say so is refused. The ready state is provisional until the integration (OD-104): HDE decides whether members see bands at all, what a ready answer then holds and what marks it as out of date, and its source is added here then. CompatibilityProjection, which has no ready state, is unchanged.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "PairCompatibility".
+ */
+export type PairCompatibility =
+  | {
+      status: 'ready';
+      source: 'fixture';
+      bands: CategoryBands;
+    }
+  | {
+      status: 'pending' | 'unavailable' | 'unsupported';
+    };
+/**
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "MediaIntent".
  */
@@ -388,7 +422,10 @@ export interface AppResponse {
     | MatchList
     | OwnChangeLimits
     | OwnPriorities
-    | OwnStartingPoint;
+    | OwnStartingPoint
+    | PersonCardPage
+    | MatchedPerson
+    | OwnMatches;
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -721,7 +758,7 @@ export interface NearestArea {
   area_name: string;
 }
 /**
- * The member's current catalog, read-only (SV2, D2, D11): the lists, which may be narrowed, the defaults, the ways of locating and the distance choices (labels only), and the consent policies' current versions. policy_version is the catalog's version, which ProfileFieldIntent, PreferencesIntent and FiltersIntent carry. In PreferenceSelection.accepted_option_ids, a set that keeps all is exactly ["all"], which includes values the console adds later and "not stated"; a narrowed set lists live values only and never holds "all" or "not-stated". A "looking for" set that holds exactly the member's own answers, in any order, is always taken, with a retired one among them too (SV2-S, D4). looking_for_answers (SV2-S, D1) has the main answers to "looking for", in that list's order, each with the finer ones that can be given beside it alone, and with the number one and the ten priorities that a member who gives it first starts with; of both kinds, the live ones alone.
+ * The member's current catalog, read-only (SV2, D2, D11): the lists, which may be narrowed, the defaults, the ways of locating and the distance choices (labels only), and the consent policies' current versions. policy_version is the catalog's version, which ProfileFieldIntent, PreferencesIntent and FiltersIntent carry. In PreferenceSelection.accepted_option_ids, a set that keeps all is exactly ["all"], which includes values the console adds later and "not stated"; a narrowed set lists live values only, but for the exception below, and never holds "all" or "not-stated". A "looking for" set that holds exactly the member's own answers, in any order, is always taken, with a retired one among them too (SV2-S, D4). looking_for_answers (SV2-S, D1) has the main answers to "looking for", in that list's order, each with its own finer ones, and with the number one and the ten priorities that a member who gives it first starts with; of both kinds, the live ones alone. The list's pick limit says how many go together.
  *
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "ProfileCatalog".
@@ -949,7 +986,7 @@ export interface OwnPriorities {
   zero_rule: boolean;
 }
 /**
- * What is still as Glow set it when the member first said what they are looking for (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their "show me" sets, everyone included. looking_for_follows says whether the "looking for" set goes with their answers when they change: from Glow's own write, or from a save that made it exactly them, until they save another one. A set of their own can hold the same and stay, so a client goes by this and never compares. It is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority.
+ * What goes with the member's answers to "looking for", as Glow set it or as they had it go with them again (SV2-S, D3), for its owner alone. version is the preferences' own, as OwnPreferences has it. show_me_saved says whether the member ever saved their "show me" sets, everyone included. looking_for_follows says whether the "looking for" set goes with their answers when they change: from Glow's own write, or from a save that made it exactly them, until they save another one. A set of their own can hold the same and stay, so a client goes by this and never compares. It is false while there is no answer. priorities_from is the main answer whose starting priorities they still have, or null: they set their own, or have none. It carries no set, no answer but that one, and no priority.
  *
  * This interface was referenced by `AppResponse`'s JSON-Schema
  * via the `definition` "OwnStartingPoint".
@@ -960,6 +997,81 @@ export interface OwnStartingPoint {
   show_me_saved: boolean;
   looking_for_follows: boolean;
   priorities_from: string | null;
+}
+/**
+ * One person as another member may see them (AC3, D2): CandidateCard in one piece. Each field has the rule it has in CandidateProfile and CandidateCard: the name, the age of 18 to 150, words that may be empty, the approved photos' delivery references, and CandidateDetails, which shows gender, orientation and relationship status only while the person's own switch for that field is on. compatibility is the pair's own, as PairCompatibility has it. Never a "show me" set, a filter, an area ID, an internal point, a distance, a birth date, a priority, a count or a reason.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "PersonCard".
+ */
+export interface PersonCard {
+  profile_id: Identifier;
+  display_name: string;
+  age: number;
+  summary: '' | string;
+  /**
+   * @maxItems 20
+   */
+  media_delivery_refs: string[];
+  details: CandidateDetails;
+  compatibility: PairCompatibility;
+}
+/**
+ * A pair's band in each of the ten categories, keyed by name as CategoryPriorities is (AC3, D3; SV3-P, D2), so they have no order to get wrong: all ten or none, and a missing or unknown one is refused here. A band is one of four words, cool, open, warm or glow. Never a number, a score, a fit, a level or a reason.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "CategoryBands".
+ */
+export interface CategoryBands {
+  harmony: 'cool' | 'open' | 'warm' | 'glow';
+  heat: 'cool' | 'open' | 'warm' | 'glow';
+  communication: 'cool' | 'open' | 'warm' | 'glow';
+  alignment: 'cool' | 'open' | 'warm' | 'glow';
+  comfort: 'cool' | 'open' | 'warm' | 'glow';
+  consistency: 'cool' | 'open' | 'warm' | 'glow';
+  expansion: 'cool' | 'open' | 'warm' | 'glow';
+  creativity: 'cool' | 'open' | 'warm' | 'glow';
+  drive: 'cool' | 'open' | 'warm' | 'glow';
+  balance: 'cool' | 'open' | 'warm' | 'glow';
+}
+/**
+ * The other member of a match, as its participant may see them (AC3, D2): the match's ID as asked, and the same PersonCard that discovery shows, by the same switches. It is served only while the conversation is open. A read-only, hidden or ended one, another member's match and one that does not exist answer one refusal, whatever the cause.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "MatchedPerson".
+ */
+export interface MatchedPerson {
+  kind: 'matched_person';
+  match_id: string;
+  person: PersonCard;
+}
+/**
+ * The member's matches that they may still see, each with its conversation, from one read (AC3, D2): at most 200, newest first by the latest message, or by the match's own time where there is none, then by the match's ID. An ended match is not listed (an unmatch, or a block, which ends it as an unmatch does), nor one whose other member's account is being or has been deleted (a deletion works as an unmatch; OD-60, H), nor one that the read rule hides.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "OwnMatches".
+ */
+export interface OwnMatches {
+  kind: 'own_matches';
+  /**
+   * @maxItems 200
+   */
+  matches: OwnMatch[];
+}
+/**
+ * One match of the member's own list, with its conversation (AC3, D2): the match's ID and version, which is the expected_version a send or an unmatch carries, since when, the other person's name, Glow's state (open; or read_only, the one state for every cause the read rule serves read-only, SV4 D5 and D9), the count of their accepted messages after the member's own read cursor, and the latest-message marker, or null while nobody has written. No text of a message, no provider field, no profile or account ID of the other person, and no reason why a conversation is read-only. An ended match is never one: there is no closed state here.
+ *
+ * This interface was referenced by `AppResponse`'s JSON-Schema
+ * via the `definition` "OwnMatch".
+ */
+export interface OwnMatch {
+  match_id: string;
+  version: Version;
+  matched_at: Instant;
+  display_name: string;
+  state: 'open' | 'read_only';
+  unread_count: number;
+  latest: LatestMessageMarker | null;
 }
 /**
  * This interface was referenced by `AppResponse`'s JSON-Schema
@@ -1321,7 +1433,10 @@ export interface AppResponse1 {
     | MatchList
     | OwnChangeLimits
     | OwnPriorities
-    | OwnStartingPoint;
+    | OwnStartingPoint
+    | PersonCardPage
+    | MatchedPerson
+    | OwnMatches;
 }
 /**
  * Immutable minimal interaction-family receipt. This is the original logical outcome, not a current projection or permission. No actor, profile data, private response or contact capability is retained.

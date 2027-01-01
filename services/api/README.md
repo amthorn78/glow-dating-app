@@ -97,10 +97,36 @@ client, and moves the pin to the runtime scope.
 
 P06.2 Stage C1 adds the conversation reads: the port and its domain types
 (`glow_domain/chat_reads.py`), their projections into the production contracts
-(`glow_domain/chat_projections.py`) and the ORM reads (`glow_chat/reads.py`). Since SV4 A1
+(`glow_domain/chat_projections.py`; since AC3-A the list's and a conversation's projections
+are `glow_chat/contract.py`'s alone, which take each one's state from the read that judged
+it) and the ORM reads (`glow_chat/reads.py`). Since SV4 A1
 (its brief's D5; OD-60, H) they serve a conversation read-only for each cause
 `chat.history` marks `read_only` (every cause at launch) and hide it for an unmatch, a
 block, a deletion and each cause marked `hidden`, with one refusal for every hidden cause.
+
+AC3-A (the [AC3 brief](../../docs/planning/ac3-discovery-to-conversation.md), D2 to D4;
+DM-157) adds the server's part of the way from discovery to a conversation, sealed as the
+routes beside it are, with no new command and no table:
+
+- **`GET api/v1/chat/matches`** (`glow_chat`): the member's one list of matches, each with
+  the other person's name and the conversation's state, count and latest marker. It is
+  chat's own list, with all names in one statement; a new match is ranked by its own time.
+- **`GET api/v1/matches/<match_id>/person`** (`glow_discovery/person.py`,
+  `person_views.py`): the other member's card, once chat's read rule has found the
+  conversation open; otherwise the history read's one refusal, whatever the cause.
+- **The ten bands of a pair on every card,** from the compatibility port (`PersonCard`,
+  `PairCompatibility`). The sample port's are made up, and the card says `fixture`. No band
+  is stored or logged, and no fit is served.
+- **A short Recommended:** the setting `discovery.recommended` (migration 0021; 20 at
+  launch, 5 to 100) says how many of the people drawn it keeps; broader discovery holds the
+  others, in one keyed order for the day (`glow_discovery/keys.py`).
+- **What waited:** `glow_chat.contract.read_error` takes `conversation` with no default,
+  `route_reads.is_read_only` refuses an entry that no read judged, and a 401 of chat's
+  reads carries `WWW-Authenticate: Bearer`.
+
+See [production contracts](../../docs/architecture/production-contracts.md), "AC3-A on the
+server", and the [configuration guide](../../docs/operations/configuration.md),
+"Recommended's size".
 
 ## Sample adapters
 
