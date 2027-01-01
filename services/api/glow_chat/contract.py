@@ -197,16 +197,19 @@ def send_error(outcome: str, reason: str) -> tuple[str, bool]:
     return projections.error_for("refused", reason)
 
 
-def read_error(outcome: str, reason: str, *, conversation: bool = False) -> tuple[str, bool]:
+def read_error(outcome: str, reason: str, *, conversation: bool) -> tuple[str, bool]:
     """A refused read as the contract's ``Error`` code: ``chat_projections.error_for``, but for one
-    conversation's own reads (``conversation``: the history read and the read cursor, DM-99's
-    AK1), whose session's reasons ``reads._authorize`` raises once it holds its locks
-    (``session_changed``, ``session_not_valid``, ``session_expired``, ``session_epoch_stale``)
-    answer ``not_found``, the code a hidden conversation answers: the read rule checks the block
-    and the causes after the session, so ``unauthenticated`` there would tell a cause published
-    ``hidden`` from an ended contact. ``session_missing``, ``accountsession_missing``, SV1's door
-    and the conversation list, which refuses as a whole and names no conversation, keep
-    ``unauthenticated``."""
+    conversation's own reads (``conversation``: the history read, the read cursor and, since
+    AC3-A, a matched person's page; DM-99's AK1), whose session's reasons ``reads._authorize``
+    raises once it holds its locks (``session_changed``, ``session_not_valid``,
+    ``session_expired``, ``session_epoch_stale``) answer ``not_found``, the code a hidden
+    conversation answers: the read rule checks the block and the causes after the session, so
+    ``unauthenticated`` there would tell a cause published ``hidden`` from an ended contact.
+    ``session_missing``, ``accountsession_missing``, SV1's door and the two lists, which refuse as
+    a whole and name no conversation, keep ``unauthenticated``.
+
+    **Each caller says which it is** (A2-C1's F6): ``conversation`` has no default, so a new
+    route of one conversation cannot take the lists' answer by leaving it out."""
     if (
         conversation
         and outcome == "refused"

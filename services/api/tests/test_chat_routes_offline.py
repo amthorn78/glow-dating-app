@@ -499,8 +499,12 @@ class MappingCompletenessTests(unittest.TestCase):
                     contract.read_error("refused", reason, conversation=True),
                     ("not_found", False),
                 )
-                # The list refuses as a whole and names no conversation (DM-99's AK1).
-                self.assertEqual(contract.read_error("refused", reason), ("unauthenticated", False))
+                # The list refuses as a whole and names no conversation (DM-99's AK1), and says
+                # so aloud (A2-C1's F6).
+                self.assertEqual(
+                    contract.read_error("refused", reason, conversation=False),
+                    ("unauthenticated", False),
+                )
         for reason in (chat.SESSION_MISSING, "accountsession_missing"):
             with self.subTest(reason=reason):
                 self.assertEqual(contract.send_error("refused", reason), ("unauthenticated", False))
@@ -514,6 +518,31 @@ class MappingCompletenessTests(unittest.TestCase):
             contract.read_error("deadlock", "DeadlockDetected", conversation=True),
             ("state_conflict", True),
         )
+
+    def test_each_caller_says_whether_it_speaks_of_one_conversation(self) -> None:
+        # AC3-A (A2-C1's F6): ``conversation`` has no default. With one, a new route of a
+        # conversation that left it out took the lists' answer, and told a session found ended
+        # in the locks (401) from a hidden conversation (404).
+        import inspect
+
+        parameter = inspect.signature(contract.read_error).parameters["conversation"]
+        self.assertIs(parameter.kind, inspect.Parameter.KEYWORD_ONLY)
+        self.assertIs(parameter.default, inspect.Parameter.empty)
+        with self.assertRaises(TypeError):
+            contract.read_error("refused", chat.SESSION_EXPIRED)  # type: ignore[call-arg]
+        # Every call in the slices that serve a read names it, with a constant.
+        said = []
+        discovery = API_ROOT / "glow_discovery"
+        for path in (*sorted(CHAT.glob("*.py")), *sorted(discovery.glob("*.py"))):
+            for node in ast.walk(parsed(path)):
+                if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("read_error"):
+                    given = {k.arg: ast.unparse(k.value) for k in node.keywords}
+                    said.append((path.name, given.get("conversation")))
+        self.assertGreaterEqual(len(said), 3)
+        for module, conversation in said:
+            with self.subTest(module=module):
+                self.assertIn(conversation, ("True", "False"))
+        self.assertEqual([c for m, c in said if m == "views.py"], ["False", "True", "True"])
 
     def test_a_reason_added_after_the_locks_is_found(self) -> None:
         # The reading itself: a raise added after the first lock, in a copy of the send's source,
@@ -610,6 +639,7 @@ def answer(response, kind=None):
     return {
         "status": response.status_code,
         "cache": response.get("Cache-Control"),
+        "challenge": response.get("WWW-Authenticate"),
         "body": body,
         "code": body.get("code"),
         "retryable": body.get("retryable"),
@@ -796,6 +826,32 @@ with (
             answer(send(views.HistoryView, page)),
             answer(send(views.ReadCursorView, cursor)),
         ]
+
+# AC3-A (A2R-10): an entry that no read judged has no mark, and is never served ``open``.
+from glow_chat import route_reads
+def refusal(call):
+    try:
+        return call()
+    except Exception as error:
+        return [type(error).__name__, str(error)]
+unjudged = ConversationEntry(UUID(MATCH), 1, marker)
+cases["unjudged"] = {
+    "mark": refusal(lambda: route_reads.is_read_only(unjudged)),
+    "marked": refusal(lambda: route_reads.marked([ServedEntry(UUID(MATCH), 0, None, False),
+                                                  unjudged])),
+    "judged": [route_reads.is_read_only(ServedEntry(UUID(MATCH), 0, None, mark))
+               for mark in (True, False)],
+    "no_mark": refusal(lambda: ServedEntry(UUID(MATCH), 0, None)),
+    "not_a_mark": refusal(lambda: route_reads.is_read_only(
+        ServedEntry(UUID(MATCH), 0, None, None))),
+}
+with READER, mock.patch.object(views, "RouteConversationReads", Reads):
+    Reads.answers = {"list": ListResult("listed", conversations=(unjudged,)),
+                     "history": history, "cursor": CursorResult("moved", entry=unjudged)}
+    cases["unjudged"]["list"] = refusal(
+        lambda: answer(send(views.ConversationListView, None, method="get"))["status"])
+    cases["unjudged"]["cursor"] = refusal(
+        lambda: answer(send(views.ReadCursorView, cursor))["status"])
 
 # The match list (D9).
 entries = [discovery_contract.match_projection(str(uuid4()), 1, str(uuid4()), "active")]
@@ -1066,6 +1122,38 @@ class RouteTests(unittest.TestCase):
             self.cases["MatchView:format"],  # type: ignore[index]
             [404, {"detail": "Not found."}, False],
         )
+
+    def test_an_entry_no_read_judged_is_refused_and_never_served_open(self) -> None:
+        # AC3-A check 6 (A2's exact-head review, A2R-10): ``is_read_only`` answered "no" for an
+        # entry that was never looked at, so such an entry was served ``open``. It raises for
+        # one; an entry cannot be made without its mark; and neither route serves one.
+        seen = self.cases["unjudged"]  # type: ignore[index]
+        refused = ["NotJudged", "entry_not_judged"]
+        self.assertEqual(seen["mark"], refused)
+        self.assertEqual(seen["marked"], refused)
+        self.assertEqual(seen["not_a_mark"], refused)
+        self.assertEqual(seen["judged"], [True, False])
+        self.assertEqual(seen["no_mark"][0], "TypeError")
+        self.assertEqual(seen["list"], refused)
+        self.assertEqual(seen["cursor"], refused)
+
+    def test_every_401_carries_the_challenge_and_nothing_else_does(self) -> None:
+        # AC3-A (A2's exact-head review, A2R-11): a 401 found inside a read, a session missing
+        # or, on the list, ended in the locks, carried no ``WWW-Authenticate``. Every 401 of
+        # these routes names the scheme now, as the door's does, and no other answer does.
+        answers: list[tuple[str, dict[str, object]]] = []
+        for name, found in self.cases.items():  # type: ignore[attr-defined]
+            for one in found if isinstance(found, list) else [found]:
+                if isinstance(one, dict) and "status" in one and "challenge" in one:
+                    answers.append((name, one))
+        inside = [name for name, one in answers if one["status"] == 401 and ":unsigned" not in name]
+        # The three session reasons on the list, and the two missing forms on all three reads.
+        self.assertGreaterEqual(len(inside), 3 + 2 * 3)
+        self.assertIn("reads:session_expired", inside)
+        self.assertIn("reads:accountsession_missing", inside)
+        for name, one in answers:
+            with self.subTest(case=name, status=one["status"]):
+                self.assertEqual(one["challenge"], "Bearer" if one["status"] == 401 else None)
 
     def test_the_routes_log_codes_only(self) -> None:
         self.assertFalse(self.seen["record_echo"])

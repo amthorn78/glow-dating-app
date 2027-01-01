@@ -84,9 +84,10 @@ CANDIDATES = (
 
 @dataclass(frozen=True)
 class ServedEntry(ConversationEntry):
-    """A conversation the routes serve: the adapter's entry, and whether D5 serves it read-only."""
+    """A conversation the routes serve: the adapter's entry, and whether D5 serves it read-only.
+    The mark has no default (A2R-10): an entry is marked only by the read that judged it."""
 
-    read_only: bool = False
+    read_only: bool
 
 
 def _lock_many(
@@ -227,9 +228,21 @@ class RouteConversationReads(OrmConversationReads):
         return moved, ServedEntry(entry.match_id, entry.unread, entry.latest, read_only)
 
 
+class NotJudged(TypeError):
+    """An entry the read rule has not judged was asked for its mark (A2R-10). A programming
+    error, never a member's refusal: its message names no value."""
+
+    def __init__(self) -> None:
+        super().__init__("entry_not_judged")
+
+
 def is_read_only(entry: ConversationEntry) -> bool:
-    """Whether a served entry is read-only; an entry of the adapter's own is never marked."""
-    return isinstance(entry, ServedEntry) and entry.read_only
+    """Whether a served entry is read-only. An entry of the adapter's own, which no read here
+    judged, has no mark, and is refused (A2R-10): answering "no" for it would serve a read-only
+    conversation ``open``."""
+    if not isinstance(entry, ServedEntry) or not isinstance(entry.read_only, bool):
+        raise NotJudged()
+    return entry.read_only
 
 
 def marked(entries: Sequence[ConversationEntry]) -> list[tuple[ConversationEntry, bool]]:
