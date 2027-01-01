@@ -562,7 +562,8 @@ production catalog's paths map stays empty, and the sealed server routes are
   a card's `profile_id` stands at its top.
 - **`MatchedPerson`** (`kind: matched_person`): the match's ID as asked, and the `person`. It is served
   only while the conversation is open; every other state of the match or of that person answers one
-  refusal.
+  refusal. Where the person's photos, a chart of the two or the settings change while the page is made,
+  the answer is `state_conflict`, to be tried again (AC3-A's correction C1).
 - **`OwnMatch`:** `match_id`, `version`, `matched_at`, `display_name`, `state` (`open` or
   `read_only`), `unread_count` and `latest`. **It has no `closed`,** and no rule takes the count or
   the marker from a read-only one. It names the other person by their name alone: no profile or
@@ -576,7 +577,7 @@ production catalog's paths map stays empty, and the sealed server routes are
   digest taken from `main`, with every flow's request contracts and transitions. Four earlier tests
   change with the lists: F07's and F09's, and the place of `OwnPriorities` and `OwnStartingPoint`,
   which no longer end the union.
-- **The shared corpus** gains 357 cases (48 valid, 309 invalid): the bands with each of the ten
+- **The shared corpus** gains 363 cases (48 valid, 315 invalid): the bands with each of the ten
   missing, eleven, a band under another name, and a number, a score, a boolean or another word in a
   band's place; a ready pair without its source, with another source, without bands and with nine;
   each other state with bands or a source; `stale`, which is the older projection's; a card with
@@ -584,7 +585,8 @@ production catalog's paths map stays empty, and the sealed server routes are
   the page in each state with and without items, 50 and 51 cards, the older kind, the older cards,
   and the same person twice; a matched person with a state, a cause or a reason; a match with no
   name, an empty or blank one, `closed`, each cause as a state, each field missing and each private
-  field; a list of 200 and of 201, and with a `MatchProjection` or a `ConversationSummary` for an
+  field, and since AC3-A's correction C1 a read-only one with each of six fields that would tell a
+  cause; a list of 200 and of 201, and with a `MatchProjection` or a `ConversationSummary` for an
   entry; the three unions, with the four parts refused as answers by themselves; and eleven cases in
   which a type that stood still refuses what is new, through Python and the generated validators.
 - **Regeneration** rewrites `gapp-api-v1.ts`, `validators.js` and `validators.d.ts`; `gapp-dev-v1.ts`

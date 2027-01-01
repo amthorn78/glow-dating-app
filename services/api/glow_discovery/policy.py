@@ -26,8 +26,8 @@
   served runtime selects none; the app's boot refuses a fixture provider outside development and
   test (PF01 section 5), as the process's own ``GLOW_ENV`` says and no setting can
   (``glow_domain.sample_environment``; the SV5 brief's D4). Its ready results carry ten made-up
-  bands a pair (SV3-P's D6), from which ``pages`` works out the member's fit. No band or fit is
-  stored, served or logged.
+  bands a pair (SV3-P's D6), from which ``pages`` works out the member's fit. A card
+  serves its pair's bands (AC3-A), and no fit is served. No band or fit is stored or logged.
 """
 
 from __future__ import annotations

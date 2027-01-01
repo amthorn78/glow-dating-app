@@ -52,8 +52,9 @@ These are "starting points" in the code, never presets, which HDE's canon uses f
 
 How many people Recommended holds (AC3-A; its brief's D2; DM-157) is ``discovery.recommended``:
 ``{"size": 20}`` at launch, a whole number from 5 to 100. A batch of recommendations draws up to 100
-people and asks for each pair, as before; after the fit's order it keeps the first ``size``, and
-everybody else who fits stands in broader discovery. It is seeded by migration 0021 with the reason
+people and asks for each pair, as before; after the fit's order it keeps the first ``size``.
+Broader discovery draws for itself, up to 100 of everybody else who fits. It is seeded by
+migration 0021 with the reason
 ``DM-157``, and is not one of the catalog's settings; it is one of the selection's
 (``glow_discovery.policy``), so a publication makes every batch stale. Its upper limit is the draw's
 own 100, and its lower one keeps a list from being one person long.
