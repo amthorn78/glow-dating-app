@@ -13,10 +13,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "scripts/branch_cleanup.py"
-digest = "d7b298b569114a19e3d2c8fa68eeae0cf6e1a72906040b681bd68d25081d3aeb"
+digest = "4c30fa01f1e9e08363173a6e203c2c5fb45d53d487a75927804eed2cd02ce3ca"
 count = 4
 reason = "Cleanup uses urllib only for paginated reads of open PRs at the fixed GitHub API. Its opener refuses redirects, and authorization stays on the initial request."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -24,10 +24,10 @@ kind = "code"
 tool = "ruff"
 rule = "S603"
 file = "scripts/branch_cleanup.py"
-digest = "31d270f09c8a2af3329c3c017acce6d8459201c80898937078b46f69f3f157f6"
+digest = "d0f10113da1a664dc472f366a61e62681891beabd649e7fbf4967c0564af0dd6"
 count = 1
 reason = "Cleanup passes the Git subcommand and each ref as separate arguments. Only its remote operations receive the workflow token variable."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -46,10 +46,10 @@ kind = "code"
 tool = "ruff"
 rule = "PTH123"
 file = "scripts/branch_cleanup.py"
-digest = "2348f998744212575d85959674f9607ab26f67708a917157472832386337c904"
+digest = "f048db83517786ac469e9b19bc55b540ff964bac70033e0b95e64e241df5e5e3"
 count = 2
 reason = "The offline cleanup mode reads the caller's PR JSON, and the reporter appends a summary to the runner's step summary file. Neither path comes from a ref."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -57,10 +57,10 @@ kind = "code"
 tool = "ruff"
 rule = "S603"
 file = "scripts/change_scope.py"
-digest = "9cfef4198984419ca2a9b87f09bb15e3b08e89d33d3cf09ef86d14827ef2ab47"
+digest = "c7b705f6583431d7aa0003a1607b594b981ee79ce90ec51ef6adb47b9b8cd55d"
 count = 1
 reason = "The scope classifier passes validated commit IDs to Git in an argument vector with fixed comparison options."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -79,10 +79,10 @@ kind = "code"
 tool = "ruff"
 rule = "PTH123"
 file = "scripts/change_scope.py"
-digest = "2348f998744212575d85959674f9607ab26f67708a917157472832386337c904"
+digest = "e28bde816b1fd4a3a019a949832b97953c090b9530834b62fb85b49f1607e977"
 count = 1
 reason = "The classifier appends its Boolean decision to the runner-provided output file."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -90,10 +90,10 @@ kind = "code"
 tool = "ruff"
 rule = "S603"
 file = "scripts/container_smoke.py"
-digest = "31d270f09c8a2af3329c3c017acce6d8459201c80898937078b46f69f3f157f6"
+digest = "404cc9b44ba4ab0d90463395e13c18286f22fd0def287f505bcf85770d1378b8"
 count = 2
-reason = "Both image inspection and refusal checks use Docker argument vectors built by the smoke script. Container options are separate arguments."
-read_by = "Codex M12"
+reason = "Both calls start Docker with an argument vector that the smoke script builds, and no shell. One runs every command on the test image and its container, the other the starts that the image has to refuse. The only input is the script's own probe."
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -134,10 +134,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "scripts/security_scan.py"
-digest = "62fa5a5b0d3c318835a213e22a4b335c42515443d598741d0413e8c47f9ecf67"
+digest = "be09a1ff13ca83eacb4460a6355a48a834303f4c6f9737a6be16780d15dc6ad8"
 count = 1
-reason = "The scanner reads tracked inputs, a digest-addressed tool cache and its own temporary files. It serves no requests."
-read_by = "Codex M12"
+reason = "Each path is a constant of the scanner, a name from Git's list of tracked files, or a file of its own in the tool cache or its temporary folder. Some lines take the name alone. The one move puts a verified download under its digest. It serves no requests."
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -145,10 +145,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "scripts/security_scan.py"
-digest = "d7b298b569114a19e3d2c8fa68eeae0cf6e1a72906040b681bd68d25081d3aeb"
+digest = "75c03a0cdf01055ba3c6e317a964cd675514d222e0448e4dd3c2670cd9646c09"
 count = 2
 reason = "Only fixed release and PyPI URLs enter the scanner's downloader. The archive is verified before extraction."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -156,10 +156,10 @@ kind = "code"
 tool = "ruff"
 rule = "S603"
 file = "scripts/security_scan.py"
-digest = "31d270f09c8a2af3329c3c017acce6d8459201c80898937078b46f69f3f157f6"
+digest = "8547358f47c1ec83175b2e8befa1aa424ad5ac625e54308a55e529ff73b218c3"
 count = 1
 reason = "The scanner passes Git operations and verified tool paths directly as arguments. It never interprets a shell command."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -189,10 +189,10 @@ kind = "code"
 tool = "ruff"
 rule = "S606"
 file = "services/api/glow_api/runtime.py"
-digest = "2275b417a54237f20c59ad8752ab73b6a45df019ac0bb118f2b46607812b2140"
+digest = "eb96220e566e27b0018e472e9c8769d3a9ff0ed833fd052bf6b2a2f52d3affbf"
 count = 1
-reason = "The prepared runtime replaces itself with the Python interpreter running the fixed Gunicorn module and a validated argument list."
-read_by = "Codex M12"
+reason = "The prepared runtime replaces itself with the Python interpreter running the fixed Gunicorn module and a validated argument list. It hands on the environment that it was started with, once the configuration check has refused inherited connections by name, and fixes the settings module in it."
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -376,10 +376,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "services/api/glow_domain/chat_provider_stream.py"
-digest = "44c3f6f83c39094fec0db8b7f158d0a8fad3418e77f5f739b103e1ac73eee5d8"
+digest = "4aeebc648b6da6474b7a389f0a3f3cef0acdeeda051b903d88445587c3eb1aaa"
 count = 1
-reason = "The Stream adapter uses httpx to classify transport exceptions. This import selects no destination."
-read_by = "Codex M12"
+reason = "The Stream adapter imports httpx for one class of transport error, which three places tell apart from others. None of them makes a request or selects a destination."
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -387,10 +387,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "services/api/glow_domain/discovery_fixtures.py"
-digest = "62fa5a5b0d3c318835a213e22a4b335c42515443d598741d0413e8c47f9ecf67"
+digest = "752462215873cedb835b0c95e2014107e53fb4b62c1d6682259e9be47a9d6118"
 count = 1
 reason = "The discovery fixture loader resolves the checked-in discovery corpus relative to the module."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -420,10 +420,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "services/api/glow_domain/interactions.py"
-digest = "62fa5a5b0d3c318835a213e22a4b335c42515443d598741d0413e8c47f9ecf67"
+digest = "5f36bba421dd5d8a6f818a419359b416ce9ae659673356eb48712b6643537e57"
 count = 1
 reason = "The interaction sample loader resolves the fixed interaction contract fixture relative to its source file."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -475,10 +475,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "services/api/glow_persistence/migrations/0006_area_table.py"
-digest = "62fa5a5b0d3c318835a213e22a4b335c42515443d598741d0413e8c47f9ecf67"
+digest = "498de400123548ce0fb54a8c2d2d2993d00ecd449097be26fcdbfc786baa3b35"
 count = 1
 reason = "The migration reads its packaged area table from a fixed path and verifies the table digest."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -486,10 +486,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "services/api/glow_profiles/areas_source.py"
-digest = "62fa5a5b0d3c318835a213e22a4b335c42515443d598741d0413e8c47f9ecf67"
+digest = "aec6c206eedb522fa40f213e48bf3b9a162d4f8729d3ae0cbd7907c92b098f01"
 count = 1
-reason = "Only the offline area derivation and verification CLI take paths from their caller."
-read_by = "Codex M12"
+reason = "Only the offline area derivation and verification CLI take paths from their caller. The one constant names the committed table beside the module."
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -497,10 +497,10 @@ kind = "code"
 tool = "ruff"
 rule = "PTH123"
 file = "services/api/glow_profiles/areas_source.py"
-digest = "2348f998744212575d85959674f9607ab26f67708a917157472832386337c904"
+digest = "6a9bf2a368ba0cdf5efabbcf2a8709493a0fa331a4185370142ee2a69903c964"
 count = 1
 reason = "The derivation CLI opens its output in exclusive-create binary mode so an existing file cannot be overwritten."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -519,10 +519,10 @@ kind = "code"
 tool = "ruff"
 rule = "S606"
 file = "services/api/glow_server/runtime.py"
-digest = "2275b417a54237f20c59ad8752ab73b6a45df019ac0bb118f2b46607812b2140"
+digest = "eb96220e566e27b0018e472e9c8769d3a9ff0ed833fd052bf6b2a2f52d3affbf"
 count = 1
 reason = "The composed server replaces its process with the current interpreter and fixed server module using the filtered runtime environment."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -552,10 +552,10 @@ kind = "code"
 tool = "ruff"
 rule = "S606"
 file = "services/api/glow_server/worker_runtime.py"
-digest = "2275b417a54237f20c59ad8752ab73b6a45df019ac0bb118f2b46607812b2140"
+digest = "5ab2cb459b956c386ed81014aa322b9a21efb3ad2cecae1f5ba4ab2a5922ae81"
 count = 1
 reason = "The worker starts the current Python interpreter with the fixed Django worker command and the server's filtered environment."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]
@@ -563,10 +563,10 @@ kind = "code"
 tool = "ruff"
 rule = "TID251"
 file = "services/api/smoke.py"
-digest = "d7b298b569114a19e3d2c8fa68eeae0cf6e1a72906040b681bd68d25081d3aeb"
+digest = "6e64decfa604210994f65a42eff83fe06113a3bb02c38bd39c21e4669b7098c9"
 count = 3
 reason = "The smoke client uses a loopback server on a port selected by the OS. Its opener disables external proxies."
-read_by = "Codex M12"
+read_by = "Claude M12 C1"
 review = 2027-12-01
 
 [[accepted]]

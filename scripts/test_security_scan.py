@@ -1,11 +1,13 @@
 """Offline policy and adapter tests. Reports stand in for the external programs."""
 
+import collections
 from contextlib import chdir, redirect_stdout, redirect_stderr
 from datetime import date, timedelta
 import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -296,6 +298,120 @@ class AdapterTests(unittest.TestCase):
                 scan.check_code([entry], changed)
         with self.assertRaises(scan.ScanError):
             scan.check_code([], original)
+
+    def marked(self, source, text, rule="S603"):
+        """What the scanner makes of a file in which Ruff marks each place of a text."""
+        path = self.temp / "marked.py"
+        path.write_bytes(source.encode())
+        report = []
+        # Ruff counts a row at each line feed, and at no other sign.
+        for row, line in enumerate(source.split("\n"), 1):
+            mark = re.search(r"(?<![\w.])" + re.escape(text), line.split("#")[0])
+            if mark:
+                column = mark.start() + 1
+                end = {"row": row, "column": column + len(text)}
+                place = {"location": {"row": row, "column": column}, "end_location": end}
+                report.append({"filename": str(path), "code": rule} | place)
+        self.assertTrue(report)
+        files = subprocess.CompletedProcess([], 0, str(path).encode(), b"")
+        answer = self.answer(report, status=1)
+        with patch.object(scan.subprocess, "run", side_effect=[files, answer]):
+            return scan.ruff("ruff", [path.name])
+
+    def entries(self, findings):
+        return [
+            dict(kind="code", tool=key[0], rule=key[1], file=key[2], digest=key[3], count=count)
+            for key, count in collections.Counter(key for key, _ in findings).items()
+        ]
+
+    def check(self, entries, findings):
+        """Whether the run passes, and what it says."""
+        log = io.StringIO()
+        try:
+            with redirect_stdout(log):
+                scan.check_code(entries, findings)
+        except scan.ScanError:
+            return False, log.getvalue()
+        return True, log.getvalue()
+
+    NAMED = (
+        "import tool\n"
+        "try:\n"
+        "    with tool.run(one,\n"
+        "            env={}) as done:  # why\n"
+        "        other.tool.run(done)\n"
+        "except A, B:\n"  # Python 3.14 alone can parse this.
+        "    wait(f'{tool.run}')\n"
+    )
+
+    def test_a_name_alone_stands_for_its_whole_statements(self):
+        original = self.marked(self.NAMED, "tool.run")
+        entries = self.entries(original)
+        texts = [(3, "with tool.run(one,\n            env={}) as done:"), (7, "wait(f'{tool.run}')")]
+        for _, held in original:
+            self.assertEqual(held, texts)
+        for old, new in [
+            ("one,", "one, two,"),
+            ("env={}", "env=all"),
+            ("wait(f'{tool.run}')", "wait(f'{tool.run}', 2)"),
+        ]:
+            self.assertIn(old, self.NAMED)
+            changed = self.marked(self.NAMED.replace(old, new), "tool.run")
+            self.assertFalse(self.check(entries, changed)[0], new)
+        for passes in [
+            "# A comment.\n" + self.NAMED,
+            self.NAMED.replace("import tool\n", "import tool\n\n\ndef more(run):\n    return run\n\n\n"),
+            self.NAMED.replace("(done)", "(done, 2)"),
+            self.NAMED.replace("# why", "# another reason"),
+        ]:
+            self.assertEqual(self.check(entries, self.marked(passes, "tool.run")), (True, ""))
+
+    def test_a_listed_import_covers_no_other_use(self):
+        source = "from files import Path\nHERE = Path(__file__)\n"
+        mark = "Path"
+        report = self.marked(source, mark)[:1]  # Ruff marks the import alone.
+        entries = self.entries(report)
+        more = source + "def read(name):\n    return Path(name).read_text()\n"
+        self.assertTrue(self.check(entries, self.marked(source, mark)[:1])[0])
+        self.assertFalse(self.check(entries, self.marked(more, mark)[:1])[0])
+
+    def test_rows_end_at_line_feeds_alone(self):
+        old = "q = f'SELECT {a}'"
+        entries = self.entries(self.marked(old + "\n", old[4:], "S608"))
+        new = "q = f'SELECT {b}'"
+        for sign in "\f\v\x1c\x1d\x1e\x85\u2028\u2029":
+            above = f"# a{sign}b\n"
+            # With one row too many the script would read the old text, in the comment.
+            changed = self.marked(f"{above}#   {old[4:]}\n{new}\n", new[4:], "S608")
+            self.assertEqual(changed[0][1], [(3, new[4:])])
+            self.assertFalse(self.check(entries, changed)[0], repr(sign))
+            self.assertTrue(self.check(entries, self.marked(above + old, old[4:], "S608"))[0])
+
+    def test_a_run_that_ends_an_entry_says_what_comes_in_its_place(self):
+        entries = self.entries(self.marked(self.NAMED, "tool.run"))
+        changed = self.marked("# One more row.\n" + self.NAMED.replace("one,", "two,\f"), "tool.run")
+        passed, log = self.check(entries, changed)
+        self.assertFalse(passed)
+        self.assertEqual(
+            log.splitlines(),
+            [
+                f"Ended ruff S603 'marked.py' {entries[0]['digest']} count 2 now 0",
+                f"Unlisted ruff S603 'marked.py' digest {changed[0][0][3]} count 2",
+                "  4: with tool.run(two,\\x0c",
+                "  5:             env={}) as done:",
+                "  8: wait(f'{tool.run}')",
+            ],
+        )
+        # The same for a finding that is in no entry, for a count alone, and for one that is gone.
+        self.assertEqual(self.check([], changed)[1].splitlines(), log.splitlines()[1:])
+        (entry,) = self.entries(changed)
+        digest = entry["digest"]
+        passed, log = self.check([entry | {"count": 3}], changed)
+        self.assertFalse(passed)
+        self.assertIn(f"{digest} count 3 now 2\nUnlisted", log)
+        self.assertIn(f"{digest} count 2\n  4: with", log)
+        passed, log = self.check([entry], [])
+        self.assertEqual((passed, log), (False, f"Ended ruff S603 'marked.py' {digest} count 2 now 0\n"))
 
     def test_missing_files_and_silent_samples(self):
         answer = self.answer([])

@@ -17,6 +17,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import tokenize
 import tomllib
 import urllib.request
 import zipfile
@@ -236,23 +237,34 @@ def check_advisories(entries, today, current, previous=()):
 
 
 def check_code(entries, findings):
-    counts = collections.Counter(key for key, line in findings)
+    """Each finding is its key and the texts that its digest holds, with the row of each."""
+    counts = collections.Counter(key for key, _ in findings)
     for e in entries:
         if e["kind"] == "rule":
             keys = [key for key in counts if key[:2] == (e["tool"], e["rule"])]
             require(keys, f"unused rule acceptance {e['rule']}")
             for key in keys:
                 del counts[key]
+    ended = False
     for e in entries:
         if e["kind"] == "code":
             key = e["tool"], e["rule"], e["file"], e["digest"]
-            require(
-                counts.pop(key, 0) == e["count"], f"changed count or text at {e['file']} {e['rule']}"
-            )
-    for key, line in findings:
-        if key in counts:
-            print("Unlisted", key[0], key[1], repr(key[2]), "line", line)
-    require(not counts, "unlisted static findings")
+            if counts[key] == e["count"]:
+                del counts[key]
+            else:
+                print("Ended", *key[:2], repr(key[2]), key[3], "count", e["count"], "now", counts[key])
+                ended = True
+    # What is left comes in the place of an entry that ended, or is new. Say what to read and list.
+    held = {key: set() for key in counts}
+    for key, texts in findings:
+        if key in held:
+            held[key].update(texts)
+    for key, texts in held.items():
+        print("Unlisted", *key[:2], repr(key[2]), "digest", key[3], "count", counts[key])
+        for row, text in sorted(texts):
+            for number, line in enumerate(text.split("\n"), row):
+                print(f"  {number}:", "".join(c if c.isprintable() else ascii(c)[1:-1] for c in line))
+    require(not ended and not counts, "ended entries or unlisted static findings")
 
 
 # Snapshot locks by object ID. The untrusted tree supplies data, never scanner arguments or config.
@@ -424,6 +436,28 @@ def advisory_scan(directory, head, base, entries, today):
     check_advisories(entries, today, report["HEAD"], report.get("base", ()))
 
 
+def statements(source, name):
+    """Each whole statement in which the name stands, and of a block its head, with its row.
+
+    The tokenizer also reads code whose syntax is newer than the Python that runs this script.
+    """
+    want, found, line, rows = re.findall(r"\w+|\.", name), [], [], source.split("\n")
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type in (tokenize.NEWLINE, tokenize.ENDMARKER):
+            words = ["", *(t.string for t in line)]
+            if any(words[i] != "." and words[i + 1 :][: len(want)] == want for i in range(len(line))):
+                (first, left), (last, right) = line[0].start, line[-1].end
+                part = rows[first - 1 : last]
+                part[-1] = part[-1][:right]
+                part[0] = part[0][left:]
+                found.append((first, "\n".join(part)))
+            line = []
+        elif token.type not in (tokenize.NL, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT):
+            line.append(token)
+    require(found, "no statement with the marked name")
+    return found
+
+
 def ruff(binary, paths):
     require(paths, "no Python files")
     args = [
@@ -447,7 +481,9 @@ def ruff(binary, paths):
         rule = item["code"]
         require(rule and rule.startswith(("S", "TID", "PTH")), "unreadable Python")
         path = files[item["filename"]]
-        lines = Path(path).read_text().splitlines(keepends=True)
+        source = Path(path).read_text()
+        # Rows end at a line feed alone, as Ruff counts them. str.splitlines ends them at more signs.
+        lines = io.StringIO(source).readlines()
         first, last = item["location"], item["end_location"]
         # Ruff's rows and character columns are one-based. End is exclusive.
         span = lines[first["row"] - 1 : last["row"]]
@@ -455,7 +491,12 @@ def ruff(binary, paths):
         span[0] = span[0][first["column"] - 1 :]
         text = "".join(span)
         require(text, "empty diagnostic span")
-        findings.append((("ruff", rule, path, digest(text.encode())), first["row"]))
+        texts = [(first["row"], text)]
+        # A name alone says nothing of its arguments, so the digest holds the statements around it.
+        if re.fullmatch(r"[^\W\d]\w*(?:\.[^\W\d]\w*)*", text):
+            texts = statements(source, text)
+        key = "ruff", rule, path, digest("\0".join(text for _, text in texts).encode())
+        findings.append((key, texts))
     print(f"Ruff read {len(files)} files")
     return findings
 
@@ -484,6 +525,7 @@ def zizmor(binary, paths):
     for item in json.loads(result.stdout):
         require(not item["ignored"], "ignored workflow finding")
         spans = []
+        texts = []
         primary = None
         for location in item["locations"]:
             symbol = location["symbolic"]
@@ -494,11 +536,11 @@ def zizmor(binary, paths):
             text = Path(path).read_bytes()[offsets["start"] : offsets["end"]]
             require(text, "empty workflow span")
             spans.append(digest(text))
+            texts.append((spot["start_point"]["row"] + 1, text.decode()))
             if symbol["kind"] == "Primary":
-                primary = path, spot["start_point"]["row"] + 1
+                primary = path
         require(primary, "missing primary location")
-        path, line = primary
-        findings.append((("zizmor", item["ident"], path, digest("".join(spans).encode())), line))
+        findings.append((("zizmor", item["ident"], primary, digest("".join(spans).encode())), texts))
     print(f"zizmor read {len(paths)} files")
     return findings
 
