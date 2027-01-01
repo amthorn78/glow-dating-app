@@ -49,7 +49,7 @@ OSV IDs below are grouped by original package version, once across all affected 
 
 | Command | Inputs and decision |
 |---|---|
-| `secrets` | Gitleaks 8.30.1 reads full history reachable from HEAD, including remerge diffs and Markdown. Unexpected or missing fingerprints fail. CI emits only a count or an unavailable result. Every Gitleaks run used `--redact=100`. |
+| `secrets` | Gitleaks 8.30.1 reads the history reachable from HEAD, including remerge diffs and Markdown. Since C1 it does so twice: by its own rules, which skip whole paths (npm's locks, pictures, fonts, PDFs, and any path with `gitleaks.toml` in it), and by ours, which skip none. Before C1 both sets skipped those paths, so this row's "full history" did not hold. Unexpected or missing fingerprints fail. CI emits only a count or an unavailable result. Every Gitleaks run used `--redact=100`. |
 | `static` | Ruff 0.16.8 checks tracked Python under the API and scripts excluding their tests. zizmor 1.34.0 reads workflow YAML offline. Unlisted diagnostics, changed counts or missing files fail. |
 | `advisories --base <full SHA>` | A unique merge base is required. If a lock or the list changed, OSV-Scanner 2.8.1 checks every lock at both revisions. A new unlisted advisory fails by lock, package and intersecting IDs. An unrelated existing advisory does not block the change. With neither input changed the lookup is skipped. |
 | `daily` | Check every head lock for unlisted advisories and every entry for overdue review. The change comparison does not fail solely on an expired date. |
@@ -202,7 +202,7 @@ Counting only runs that created jobs lowers that estimate to 1,031 minutes. Trea
 | 1 · Four decisions | [Decision tests](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L42-L63) and [lock comparisons](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L217-L260) plus disposable copies. Listed history and code findings passed, unlisted ones failed. A new unlisted advisory failed, a carried one in another lock did not block a change, and daily rejected an unlisted advisory. |
 | 2 · Acceptance list | [Validation cases](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L57-L126) and [multiline matches](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L261-L299). An entry without a reason, a stale or duplicate match and 31 days where 30 applied failed. Another ID of the same advisory matched. Expiry passed on a change and failed daily. Both a later-line edit and a second copy of the accepted SQL failed in disposable files. |
 | 3 · Samples | [Coverage and silence cases](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L300-L321), [nested settings](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L353-L377) and the mobile test. Making any of the four scanner samples silent failed its command. Missing or excluded inputs failed coverage. The real tool trials below confirmed the configuration checks. |
-| 4 · History and output | [Output tests](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L322-L352) and disposable history trials. All 15 synthetic kinds matched in code and three document forms. Each result was checked for absence of the value, rule, commit and file. A harmless marker appeared once in a merge-only change and zero times on an unrelated branch. The public wrapper also handled failure and crash cases. No generated secret was committed. |
+| 4 · History and output | [Output tests](https://github.com/amthorn78/glow-dating-app/blob/51163450a14d63a0f47e75fb509b2ead59076b5a/scripts/test_security_scan.py#L322-L352) and disposable history trials. Since C1 all 15 synthetic kinds match in code and three document forms in the form that each really has, and one in a path that Gitleaks skips by itself. Before C1 they matched only as this session drew them: in a document a hexadecimal value or a UUID beside its name was not seen, and a password of 32 letters only most of the time. Each result was checked for absence of the value, rule, commit and file. A harmless marker appeared once in a merge-only change and zero times on an unrelated branch. The public wrapper also handled failure and crash cases. No generated secret was committed. |
 | 5 · Packages and suites | The Part 1 table, [14-job dependency run](https://github.com/amthorn78/glow-dating-app/actions/runs/53044752013), local totals and [16-job integrated run](https://github.com/amthorn78/glow-dating-app/actions/runs/53055694327) cover the locks, proofs, contracts, app, Expo and server. The integrated API result includes the manager’s test and the two skips described above. |
 | 6 · First run | The 67 decisions above reconcile with [the list](../../../security/accepted.toml). Both full runs passed with that list. |
 | 7 · Time and cost | The two code runs and the documentation push supply the measured durations. The December estimate is 1,035 additional minutes including the estimated daily job. |
@@ -295,3 +295,101 @@ They are carried to the next change to the scans ([the carried items](../../plan
 **The manager's trial of the corrections together** (F1 to F6, and zizmor's stricter setting), on a clone and not for use as it is. On its final state the four commands and the app's lint pass on Python 3.14 with nothing planted, and every gap of F1 to F6 rings when it is planted again, through the script or the workflow's own step; for F4 through the app's lint. 48 of the 49 tests of `scripts/` pass, and one of the scanner's needs the settings files in its folder. It is 158 lines by the count of the manager workflow's step 6, 54 of them in the list. Two more made-up values of the history then ring, and get an entry each. **On the runner's Python 3.12 its `static` stops** (the Dev Manager, DM-155, CQ1; AM21-06): it cut the files with Python's own parser, which cannot read 14 of the server's. **A second trial, in the forms of DM-155,** passes on 3.12, 3.13 and 3.14. Every gap of F1 to F6 rings on it through 3.12, or through the app's lint, and so do the two that DM-155 found: a changed query below a comment with a form feed or a U+2028, and a page of the app that is named like a test. It is 239 lines, 54 of them in the list. The API's 1,136 tests (with OD-127's in its new form), the database proof's 539 offline ones and the app's whole check pass on it. One of the scanner's own 17 tests has to change.
 
 **Two runs on `bbcec0b8`,** the commit that holds the review's prompt: [53061784042](https://github.com/amthorn78/glow-dating-app/actions/runs/53061784042) (event `pull_request`), sixteen of sixteen jobs; and 53061778099 (event `push`), documentation alone, three passed and thirteen skipped.
+
+## C1 (1 January 2027)
+
+The correction of the exact-head review's findings and of DM-155's, by a new implementation session, from [its prompt](../../ephemeral/2027-01-01-m12-c1-prompt.md), revision 1, at `b21ebe5d5dc5ad53d99dbca35ccc7e027a5b34cd`. Branch `claude/festive-turing-17o0nh`, the session's own. Code head `117225b519c05b947bee2b7d162bfbe03167486b`, six commits, one for each part.
+
+**Where it ran:** `Glow App - No Stream`, no name of HDE's, Stream's or a provider's present; AWS and GitHub token names were (OD-76). Python 3.14.11, Node 24.19.0, npm 11.9.0; the scanner also on Python 3.12.3 and 3.13.18. Commands ran in an environment that begins empty, but for the start gate's first Git commands, the pushes and the reads of GitHub, which ran in the session's own shell. GitHub was read with `gh api`.
+
+### The cases, at `51163450` and at the code head
+
+Each planted alone on a throwaway clone and committed there; the scanner run through Python 3.12, the app's rules by `eslint .`, the workflow's step by its own text with GitHub's variables. Those marked + are this session's own.
+
+| Row | Planted | Before | Now |
+|---|---|---|---|
+| 2 | The scanner's `subprocess.run`, the server's `os.execvpe` and the worker's handed the whole environment; the worker's given another program; `open` in `areas_source.py` with another name and mode; `httpx.get` and `Path(name).read_text()` beside their listed imports | 7 pass | 7 ring |
+| 2 | + One more argument in a use of each listed name: 18 uses, in all 19 entries but the scanner's `urllib.request`, whose call rang before by another rule | 18 pass | 18 ring |
+| 3 | A listed query changed below a comment with a form feed, with a U+2028, and + with a U+0085, and one with the old text | 3 pass | 3 ring |
+| 2, 3 | To pass: nothing planted; an unrelated function in a listed file; a comment above a listed call | Pass | Pass |
+| 3 | + To pass: a comment with a form feed above an unchanged listed query | Rang | Passes |
+| 1 | In the three forms of a document: R2's 64 hexadecimal characters; Railway's UUID | 2 pass | 2 ring |
+| 1 | The same with a database's 32 letters | Seen 130 to 158 times of 200 | Rings, 200 of 200 |
+| 1 | The same with Stream's 64 and a URL-safe token of 40: never open in this form | Ring | Ring |
+| 1 | A named value in the app's `package-lock.json`, an `.svg`, a `.pdf`, a path with `gitleaks.toml` in its name, and `security/gitleaks.toml` | 5 pass | 5 ring |
+| 1 | A named value in `security/gitleaks-own.toml`, which did not exist before | Rings | Rings |
+| 1 | An address with a password and no user's name; a name in bold; `apiKey`; `PASSWD`; + such an address in an `.svg`; + a value that a later commit takes out | 6 pass | 6 ring |
+| 1 | To pass: the history as it is; an address whose password is the word itself | Passes; rang | Both pass |
+| 4 | `eval` in `lib/`, `App.tsx`, a script, a `.js` at the root, `src/x.spec.ts`, `src/x.test.helper.ts`, `rendered/`, `journey/`, `src/app/x.test.tsx`, + `src/x.test.ts` and + a settings file; an address without encryption in `src/app/x.test.tsx`, + `src/app/z.spec.ts` and + `lib/` | 14 pass | 14 ring |
+| 4 | To pass: the app's 265 files; such an address in `src/x.test.ts` and in the Playwright settings | Pass | Pass |
+| 5 | An action of ours with an unpinned one inside, used as `$/.github/actions/…`, + and as `action.yaml` in another folder; `write-all` for a workflow of one job, + and with the ending `.yaml` | 4 pass | 4 ring |
+| 5 | + To pass: a pinned action of ours in a sound workflow | Passes | Passes |
+| 6 | The server's old locks, then a second push of other code, on a branch | Passes | Rings |
+| 6 | The same on `main`, where the first push rings | Passes | Passes, as meant |
+| 6 | The same as a pull request; as the first push of a new branch | Ring | Ring |
+| 6 | To pass, +: a second push with nothing old; a branch whose `main` has the old locks itself | Pass | Pass |
+
+In a CI log each of the secret cases showed a count and nothing else. **The samples ran 200 times, and none missed.**
+
+### The 19 entries with a new digest
+
+The digests are the same, byte for byte, on 3.12, 3.13 and 3.14. Each reason was held against every line that its digest now holds. Fourteen stand as they were: `branch_cleanup.py` (3), `change_scope.py` (2), the scanner's `urllib.request` and `subprocess.run`, `discovery_fixtures.py`, `interactions.py`, `0006_area_table.py`, the `open` of `areas_source.py`, the server's and the worker's `os.execvpe`, and `smoke.py`. Five are written anew:
+
+- **`container_smoke.py`, `subprocess.run`:** it named the image's inspection and the refusals; the first call also starts, probes, stops and removes the container.
+- **The scanner's `Path`:** it said "reads", and one line moves a download into the cache. It also covers C1's new lines.
+- **`glow_api/runtime.py`, `os.execvpe`:** it was silent on the environment, which that entrypoint hands on whole, after inherited connections are refused by name.
+- **`chat_provider_stream.py`, `httpx`:** it spoke of the import alone; three lines that catch a transport error are held now.
+- **`areas_source.py`, `Path`:** one line is a constant and takes no path from a caller.
+
+The entries for code stay 53. With the two secrets, in `test_redaction.py` and `test_notifications_routes_offline.py`, the list has 69. Both values are plainly made up. The history gives eleven findings and no other.
+
+### The breaks of the scanner (row 7)
+
+40 breaks, each on a copy and through 3.12: every one of the prompt's list, and some more. All are caught.
+
+| Break | The test that fails |
+|---|---|
+| Gitleaks without `--ignore-gitleaks-allow`, `--redact=100` or the history's options | `test_the_command_of_the_search_for_secrets` |
+| Gitleaks without its settings in either run; a run left out; the settings not copied | The same, and `test_the_search_runs_by_each_settings_file_from_a_copy` |
+| Gitleaks without its error check; with no commit read | `test_a_search_that_did_not_read_everything_fails_in_either_run` |
+| A shallow history; Gitleaks's samples not run | `test_the_search_refuses_a_shallow_history_and_runs_its_samples_first` |
+| The samples not run: Ruff, OSV-Scanner; zizmor | `test_missing_files_and_silent_samples`; `test_silent_workflow_sample` |
+| zizmor without `--offline`, `--no-config`, `--no-ignores` or its stricter setting; an ignored finding | `test_the_workflow_check_runs_offline_and_strictly` |
+| OSV-Scanner without `--no-ignore` or `--config` | `test_the_command_of_the_search_for_advisories` |
+| A link, on disk or in Git | `test_a_link_or_a_missing_file_is_refused` |
+| The server, `scripts/`, either ending of a workflow or an action of ours not selected | `test_which_files_are_selected_and_which_are_not` |
+| Rows by `splitlines` | `test_rows_end_at_line_feeds_alone` |
+
+**Reversals of Parts 1 to 4,** 19 more, each correction taken back by itself on a clone: all fail. The scanner's own tests catch each of our three rules, the address without a user's name, the name in bold, the three new names, the samples' forms and the push compared with `main`. The app's test catches the files outside `src/`, names like a test's, `src/app`, and the one form that is left out. `static` catches the old digests and each of the three mends, and `secrets` each new entry and the exception for the word `password`.
+
+### Checks
+
+- **Nothing planted:** `secrets`, `static`, `daily` and `advisories --base baa30bb2…` pass on 3.12, 3.13 (with an empty tool cache) and 3.14. The trusted classifier from `main` gives `"full": true`; the twelve paths are owned ones.
+- **Suites,** from hash-locked installs: `scripts/` 65 (the scanner's 33, on 3.12 and 3.13 too); the API's 1,136, with `ruff check`, `ruff format --check` and `mypy`; the database proof's 539 offline ones; the app's `npm run check` with 2,413 unit tests, and `check:expo`. The proof was first run without `GLOW_ENV=test` and three tests stopped; by CI's own command all pass.
+- **`test_answer_time.py`:** these answers come within a limit. Ten runs on the locked versions passed; the slowest answer that counted took 0.0005 s.
+- **Size,** outside Markdown and tests: 267 lines added and 168 removed, 435, where the manager's copy had 239. 102 of them are the list's. The rest of the difference is mostly moved text: the search's body inside a loop over both settings files, and the app's three forms named once for two uses.
+- **The run of record:** [53082039154](https://github.com/amthorn78/glow-dating-app/actions/runs/53082039154) (event `push`, first attempt, on the code head): sixteen of sixteen jobs, "Application checks passed". Secret search took 12 seconds and says eleven findings; Security scans took 18 and read 185 Python files, three workflows and 21 locks. **It shows the correction of F3 on GitHub itself:** the step was given the push before, `c42ba0f1`, from which no lock differs, and compared with `main` all the same. The only run before it, 53080806106 on `c42ba0f1`, passed too.
+
+### What this session decided by itself
+
+- What a run says: a line `Ended` with the old digest and both counts, then `Unlisted` with the new one and its lines. A sign that does not print, such as a form feed, is shown by its code.
+- Both of a database's samples have a password of 32 letters. The one in a skipped path is R2's, in an npm lock.
+- Three more tests than asked: our rules held by Python against names and addresses that no sample has; each tool's whole command held, and not single arguments; and the workflow step's text run for four kinds of event.
+- The Playwright settings are named by their two file names, without a pattern.
+- On `main` a push without one before it is still compared with `main` itself, as today.
+- Names: the job "Published advisories", the group `daily-advisories`; `read_by` is "Claude M12 C1", and with "Dev Manager 11" for the two secrets.
+- In `test_answer_time.py` all three answers have to be refusals, and the quickest one counts.
+
+**Earlier tests changed:** `test_missing_files_and_silent_samples`, which now gets the settings files. No assertion of it or of any other changed, but for `test_answer_time.py`'s own form.
+
+**What the sections above say that no longer holds:** 67 entries, and their numbers from 60 on; nine values in the history; 17 tests of the scanner; the app's rules as files under `src/` alone; zizmor given the workflows alone; and the local action as an open point.
+
+### Found, and not built
+
+- **An import under another name.** Ruff marks `httpx as h` or `Path as P` whole, which is no name alone, so an entry for it would hold the import and none of its uses. No entry is like that today. Whoever lists one has to know it.
+- **A t-string** (Python 3.14): 3.12's tokenizer sees no name inside it, so such a statement is not held there. None stands in the code.
+- **A run prints the text that Ruff marks** (D3, D7), for `S105` and its like the very value beside a name such as `password`. Today all are labels, or a public placeholder. A real password in the server's code would then stand in the log of Security scans as well as in the code.
+
+**Two slips, neither in public.** The first form of Part 2's commit held two addresses in a test that our new rule rings at; the search before the push found them, and the commit was mended before it was pushed. And while reading the two made-up values, this session's own terminal showed the one of `test_redaction.py`, since a mask did not cover its dots.
+
+**Limits:** the run of record is of a push; the pull request's, the daily run and its new group have not run. Nothing was run on the old versions of the packages, which the manager does for `test_answer_time.py`. The contracts' suites, the chat proof, the database suites, the rendered tests and the journey ran on GitHub alone. **Open question:** whether the last point under "Found" is wanted once there are real values to leak.
