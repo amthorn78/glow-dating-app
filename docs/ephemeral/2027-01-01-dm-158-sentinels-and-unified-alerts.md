@@ -24,7 +24,7 @@
 1. **An alert of the app's with the engine's label would not survive.** The manager ran the engine's own functions on made-up data, with no network. The engine's next run closes such an alert, since the engine ships no such package. If its form differs, that run turns red. With another label, or another sender, the engine leaves it alone.
 2. **The two projects decide in different places.** In the engine Nathan decides in the issue. In the app a session mends a flaw or puts it on a list with a reason, a day and a reader. SENTINEL-1's contract, which he agreed to, says so of both.
 3. **Nobody had decided Python 3.14.11's three known flaws for the app.** M12 does not look at Python. Question 6 has them.
-4. **One file has to wait.** AC3-A's start gate compares `docs/operations`, and `claude/ac3-a` does not exist yet. So the CI policy's words are below, in question 7, and not in the policy.
+4. **AC3-A is being built meanwhile.** Its branch, `claude/gracious-edison-6lavyk`, came at 18:19 UTC on 1 January 2027. So its start gate holds `docs/operations` back no longer, and the CI policy has its words (question 7). Nothing here touches a file of AC3-A's.
 
 ## 2. The questions
 
@@ -71,13 +71,13 @@ Three known flaws, CVE-2026-147483, CVE-2026-19552 and CVE-2026-159501: 6.9, 0 a
 
 ### Question 7 — The words for the CI policy
 
-They go in with AC3-A's pull request, or before it once that branch exists. Under "Security scans", after the point on the daily run:
+They stand in [the policy](../operations/ci-and-branch-policy.md), "Security scans". A point of its own, after the one on the daily run:
 
-> - **SENTINEL-1, "Known flaws in Glow",** reads that run too, once a day, with the list, the Python of the server image and a count of its own ([its contract](https://app.notion.com/p/4484590a05eb81d18c5fcbbb516affcf); the manager workflow, "Sentinels"). It reports to Nathan. It counts only while its registry says Active, and it takes the place of none of the manager's looks.
+> - **SENTINEL-1, "Known flaws in Glow",** reads that run too, once a day, with the list, the Python of the server image and a count of its own ([its contract](https://app.notion.com/p/4484590a05eb81d18c5fcbbb516affcf); the [manager workflow](../planning/manager-workflow.md), "Sentinels"). It reports to Nathan. It counts only while its registry says Active, and it takes the place of none of the manager's looks.
 
-And in the point on what the searches do not see, after "what stands in no lock, such as Python, Node and the images":
+And a clause in the point on what the searches do not see, after "what stands in no lock, such as Python, Node and the images":
 
-> (P09.1 takes them; the three known flaws of Python 3.14.11 are decided in the carried items, "Carried to P09")
+> (P09.1 takes them; the three known flaws of Python 3.14.11 are decided in the [carried items](../planning/carried-to-later-items.md), "Carried to P09")
 
 ### Question 8 — What was left to read since DM-157
 

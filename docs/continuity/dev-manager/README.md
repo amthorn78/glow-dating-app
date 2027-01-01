@@ -196,7 +196,7 @@ Conditions that wait on a later event. The manager keeps this table current, and
 | Condition | Waits on | State |
 |---|---|---|
 | What DM-158 holds beside its own subject: the manager's own words in AC3's brief, revision 2; the two answers that its next revision takes from the brand (the carried items, "Carried to AC3"); PF02's places of AM21-17 (R30, R26), AM21-18 (R14), AM21-19 (R14, R51), AM21-20 (R30) and AM21-21 (R26), with the words that R26, R30 and the checks of R14, R26 and R30 gain | DM-158 | Sent in DM-158 |
-| DM-158, question 7: the CI policy's words on SENTINEL-1 and on Python go in | `claude/ac3-a` exists (AC3-A's start gate compares `docs/operations`); with AC3-A's pull request at the latest | Open |
+| DM-158, question 7: the CI policy's words on SENTINEL-1 and on Python go in | AC3-A's branch, since its start gate compares `docs/operations` | **Done** on 1 January 2027, for DM-158's read: the branch is `claude/gracious-edison-6lavyk` |
 | OD-129: the way of M13, and the two rules, go to Nathan in one message, with both managers' views | DM-158's answer | Open |
 | What the next consultation holds: the brief's next revision, which takes in the brand's answer | AC3-A's read before its merge (D-07) | Open |
 | CS1, CS3: with the pictures of AC3-C Nathan is told that the bands are made up, and that Recommended holds 20 | AC3-C's pictures (BM12) | Open |

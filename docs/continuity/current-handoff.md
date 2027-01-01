@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; AC3-A's prompt and DM-158 are with Nathan)
+# Current handoff — App Manager 21 (1 January 2027; AC3-A is being built; DM-158 is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,13 +19,13 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | AC3-A's session, by Nathan | Its report on [its prompt](../ephemeral/2027-01-01-ac3-a-prompt.md) | Look whether `claude/ac3-a` exists, and ask Nathan |
+| App Manager 21 | AC3-A's session, by Nathan | Its report on [its prompt](../ephemeral/2027-01-01-ac3-a-prompt.md) | Read its branch, and ask Nathan |
 | App Manager 21 | Dev Manager 11, by Nathan | Its answer to [DM-158](../ephemeral/2027-01-01-dm-158-sentinels-and-unified-alerts.md) | Ask Nathan; nothing of AC3 waits for it |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 2, DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part.** What AC3-C and AC3-D take from the brand (glow-docs `f16cf50`) is in the [carried items](../planning/carried-to-later-items.md), "Carried to AC3". **Once `claude/ac3-a` exists** the brief takes it, and the CI policy its words on SENTINEL-1: until then AC3-A's start gate compares both. **With AC3-A's pull request:** ADR 0005 (D18), and the corrections that "Owned paths" names. AC3-B begins with the mend of DM-152 (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 2, DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part.** What AC3-C and AC3-D take from the brand (glow-docs `f16cf50`) is in the [carried items](../planning/carried-to-later-items.md), "Carried to AC3": the brief's next revision takes it, after AC3-A's report. **With AC3-A's pull request:** ADR 0005 (D18), and the corrections that "Owned paths" names. AC3-B begins with the mend of DM-152 (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Unified alerts** (OD-128 to OD-130). After DM-158's answer Nathan gets one message: which way M13 takes, and the two rules that differ (the carried items, "Carried to M13"). **SENTINEL-1 covers nothing until its registry says Active.**
 3. **Read the daily run** (`advisories.yml`, 05:37 UTC, first on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`. Each review of a route also attacks.
 4. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, and Nathan's memo, on private pages under Notion's rows of SV5, AC2 and M13.
@@ -35,4 +35,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs
 
 - **Open PRs:** none. The next one opens from this branch, a draft.
-- **Remote branches, seven:** `main` (`e170b3e`); the manager branch; `claude/dev-manager` (`19a041b`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Remote branches, eight:** `main` (`e170b3e`); the manager branch; AC3-A's, `claude/gracious-edison-6lavyk`; `claude/dev-manager` (`19a041b`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
