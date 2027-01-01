@@ -483,7 +483,8 @@ def ruff(binary, paths):
         require(rule and rule.startswith(("S", "TID", "PTH")), "unreadable Python")
         path = files[item["filename"]]
         source = Path(path).read_text()
-        # Rows end at a line feed alone, as Ruff counts them. str.splitlines ends them at more signs.
+        # Rows end at a line feed alone. Ruff ends one at a lone carriage return too, which read_text
+        # has made a line feed by then, so the two agree. str.splitlines ends them at more signs.
         lines = io.StringIO(source).readlines()
         first, last = item["location"], item["end_location"]
         # Ruff's rows and character columns are one-based. End is exclusive.
