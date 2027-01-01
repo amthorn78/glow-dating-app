@@ -1,7 +1,8 @@
 """Answers to a request that Glow cannot serve come within a limit of processor time.
 
 Each place answers before anybody has signed in. One plain request goes first in each process and
-is not measured, since a process's first request is slow by itself.
+is not measured, since a process's first request is slow by itself. Each place is then asked three
+times and its quickest answer counts, since a process is busy with itself now and then.
 """
 
 import time
@@ -11,7 +12,8 @@ from django.test import Client
 
 from tests.server_support import SecretsDirectory, good_environ, last_json, under_server_settings
 
-LIMIT_SECONDS = 0.1
+LIMIT_SECONDS = 0.02
+TIMES = 3
 FIELDS = 28
 FIELD_BYTES = 4094
 PREFIX = 'text/x;q="'
@@ -37,29 +39,33 @@ def ask(method, path, **headers):
     return status, time.process_time() - started
 
 ask(*PLACES[0])
-print(json.dumps([ask(method, path, HTTP_ACCEPT=ACCEPT) for method, path in PLACES]))
+print(json.dumps([
+    [ask(method, path, HTTP_ACCEPT=ACCEPT) for _ in range(TIMES)] for method, path in PLACES
+]))
 """
 
 
 class AnswerTimeTests(unittest.TestCase):
-    def check(self, place: str, status: int, seconds: float) -> None:
+    def check(self, place: str, answers: list[tuple[int, float]]) -> None:
         with self.subTest(place=place):
-            self.assertEqual(status, 406)
-            self.assertLess(seconds, LIMIT_SECONDS)
+            self.assertEqual([status for status, _ in answers], [406] * TIMES)
+            self.assertLess(min(seconds for _, seconds in answers), LIMIT_SECONDS)
 
     def test_the_composed_server_answers_within_the_limit(self) -> None:
         directory = SecretsDirectory()
         self.addCleanup(directory.close)
-        code = f"PLACES = {PLACES!r}\nACCEPT = {ACCEPT!r}\n" + MEASURE
-        answers = last_json(under_server_settings(code, good_environ(directory)))
-        self.assertEqual(len(answers), len(PLACES))
-        for (method, path), (status, seconds) in zip(PLACES, answers, strict=True):
-            self.check(f"{method} {path}", status, seconds)
+        code = f"PLACES = {PLACES!r}\nACCEPT = {ACCEPT!r}\nTIMES = {TIMES}\n" + MEASURE
+        places = last_json(under_server_settings(code, good_environ(directory)))
+        self.assertEqual(len(places), len(PLACES))
+        for (method, path), answers in zip(PLACES, places, strict=True):
+            self.check(f"{method} {path}", answers)
 
     def test_readiness_answers_within_the_limit(self) -> None:
         client = Client()
         client.get("/health/ready")
-        started = time.process_time()
-        status = client.get("/health/ready", HTTP_ACCEPT=ACCEPT).status_code
-        seconds = time.process_time() - started
-        self.check("GET /health/ready", status, seconds)
+        answers = []
+        for _ in range(TIMES):
+            started = time.process_time()
+            status = client.get("/health/ready", HTTP_ACCEPT=ACCEPT).status_code
+            answers.append((status, time.process_time() - started))
+        self.check("GET /health/ready", answers)
