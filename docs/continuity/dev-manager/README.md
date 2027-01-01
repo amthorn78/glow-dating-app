@@ -895,8 +895,10 @@ App Manager 21 read Dev Manager 11's report (`8d6c832`, a read of `14feaaf`) and
 **For the read before the merge,** beside DM-154's list, of which the action of our own, the ten `assert`s and PF02's AM20-32 to AM21-01 are done:
 
 - **C1's whole difference,** after its review; the list, whole, with its 19 new digests and two new entries.
-- **The brief's revision 5,** where it goes beyond the ten pairs: D1 (the workflows' row), D2 (when a search runs, and what a push is compared with), D3 (what a run prints, and the rows), D9 (eleven findings), the checks 4 and 10, and "Correction C1".
-- **PF02:** AM21-06 into R20, AM21-07 into R16 and AM21-08 into R54, repeats.
+- **An addition to C1,** the manager's decision by the workflow's step 6 (a), with no consultation first, since it applies D7's words (DM-153, CO7) and the brief's check 4: a run of `static` names the rule, the file, the rows, the digest and the count, and prints no text of the code. CQ1 asks for "the lines that it holds"; they are named by their rows. C1 had built the text in, at the prompt's word (AM21-10), and a password in the server's code then stood in the log (the record, "Manager verification of C1").
+- **What an entry for some imports and for a decorator does not hold** is carried and written down, by step 6 (b) (OD-75, D-07): no entry has such a form (the record, "Limits that stay"; the carried items). It lies in what CQ1 opened, so the Dev Manager may want it otherwise.
+- **The brief's revision 5,** where it goes beyond the ten pairs: D1 (the workflows' row), D2 (when a search runs, and what a push is compared with), D3 (what a run prints, and the rows), D9 (eleven findings), the checks 4 and 10, and "Correction C1". **And its revision 6:** D3, D7 and check 4 on the rows, check 10, and the addition.
+- **PF02:** AM21-06 into R20, AM21-07 into R16, AM21-08 into R54, AM21-09 into R51 and AM21-10 into R59, repeats.
 
 ### DM-154 (App Manager 21, 31 December 2026)
 

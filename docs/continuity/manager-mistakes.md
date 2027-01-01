@@ -462,8 +462,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-06 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that the scanner's four commands pass on the manager's trial, and recommended its form. It had been run on Python 3.14 alone. The scan job runs on the runner's 3.12, where the trial's `static` stops: Python's own parser cannot read 14 of the server's files there. Breaks PF02-R20 | DM-155's report (CQ1) |
 | AM21-07 | 1 Jan 2027 | accuracy | DM-155 proposed a rule for addresses, and wrote an example of one into its own text. By that rule the example rings, so every run from the correction's first one on would have been red. The manager had not run the proposed rules over the commit that holds the proposal. Breaks PF02-R16 | DM-155's report (CQ2) |
 | AM21-08 | 1 Jan 2027 | accuracy | M12's record and DM-155 said that `permissions: write-all` for a whole workflow does not ring at zizmor's default setting. That is so for a workflow of one job, the only kind that the manager had tried. With two jobs it rings. Breaks PF02-R54 | DM-155's report (CQ3) |
+| AM21-09 | 1 Jan 2027 | accuracy | M12's brief (check 10) and C1's prompt said that each case of C1's rows 1 to 6 passes unseen at `51163450`. Three kinds of secret were seen there, two of them nearly always and one in half of the draws and more, and one of the files named did not exist there. The manager's own counts had shown it. Breaks PF02-R51 | C1's session, by its prompt's rule to see each case pass first |
+| AM21-10 | 1 Jan 2027 | accuracy | C1's prompt told the session to print the text of each marked line, since "nothing of it is hidden" in a public repository. The brief's D7 says rule, file and line, and its check 4 that no secret is printed. Built so, a run prints a password that stands in the server's code. Breaks PF02-R59 | C1's session, as its open question |
 
 ## App Manager 21
+
+### AM21-10 — A prompt that asked for more than the brief allows (accuracy)
+
+- **What happened:** DM-155 asks that a run which ends an entry also says the lines that it holds. C1's prompt made of it "each statement or text that the digest holds, with its row", and gave a reason of its own: "It is code of ours in a public repository, so nothing of it is hidden." It did not quote D7, whose sentence speaks of this very output: a finding in the code is printed "with its rule, file and line". Ruff's rules for passwords mark the value itself.
+- **Caught by:** C1's session, which built what the prompt asked and then put the question.
+- **Effect:** none yet: today each such text is a label or a public placeholder. At C1's head a made-up password in the server's code stands in the log (four of four, tried by the manager). One round more with that session.
+- **Correction:** an addition to C1: a run names rows, and prints no text (the brief, revision 6, D3, D7 and check 4).
+- **Prevention:** PF02-R59 as it stands: a prompt that has a rule of the brief built quotes the rule's own sentence. Here two decisions spoke of the same output, and the prompt quoted one.
+
+### AM21-09 — "Each passes unseen", against the manager's own counts (accuracy)
+
+- **What happened:** the brief's check 10 said that each case of C1's rows 1 to 6 passes unseen at the reviewed head, and C1's prompt listed the cases under that sentence. In a document 32 letters were seen in half of the draws and more, Stream's 64 characters and a URL-safe token of 40 nearly always. `security/gitleaks-own.toml` did not exist there. The record's own line on F1 gives such a count, and so does DM-155's table.
+- **Caught by:** C1's session. Its prompt told it to see each case pass before mending it, so it found at once which did not.
+- **Effect:** none on the code: each case rings at C1's head.
+- **Correction:** check 10 points to the record, whose table says how each case was.
+- **Prevention:** PF02-R51 as it stands: "each" and "every" only after each was traced; here a look at the counts already made.
 
 ### AM21-08 — One case tried, and every case claimed (accuracy)
 

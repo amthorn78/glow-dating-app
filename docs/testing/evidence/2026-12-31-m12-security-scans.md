@@ -286,6 +286,7 @@ As the correction C1 leaves them (the brief, revision 5; [DM-155](../../continui
 - **Workflows:** `pip install <name>`, `npx <name>` and a script piped into a shell ring at no setting of zizmor. Nobody checks that an action's commit is its release's.
 - **Advisories:** a lock under another name, such as `constraints.txt`, is not seen. A second copy of a listed package passes, and so does a lock entry from another host.
 - **The scans run on the runner image's own Python.**
+- **An entry holds the uses of an import only where Ruff marks a name alone,** as at `import httpx` or `from pathlib import Path`. For `import httpx as h`, `from httpx import get`, `from httpx import *` or `from pathlib import Path as P` it marks the import, and a later use passes unseen. At `from pathlib import *` it marks nothing at all; the server's ordinary lint refuses a star import where no `noqa` silences it, and `scripts/` has no such lint. **An entry for a decorator** holds its line, and not the function below it, so the mark can move to another one. **Inside a t-string** Python 3.12 sees no name. No entry has such a form. At C1's head none of the 185 files has such an import of a watched module, a listed name in a decorator, or a t-string. C1's session found the first and the last of these.
 - **What a listed text is built from elsewhere,** such as a fragment handed to a listed SQL text, and what is done later with what a listed call gave back, such as a `Path` that is kept in a variable, is read in review alone.
 
 They are carried to the next change to the scans ([the carried items](../../planning/carried-to-later-items.md)).
@@ -393,3 +394,33 @@ The entries for code stay 53. With the two secrets, in `test_redaction.py` and `
 **Two slips, neither in public.** The first form of Part 2's commit held two addresses in a test that our new rule rings at; the search before the push found them, and the commit was mended before it was pushed. And while reading the two made-up values, this session's own terminal showed the one of `test_redaction.py`, since a mask did not cover its dots.
 
 **Limits:** the run of record is of a push; the pull request's, the daily run and its new group have not run. Nothing was run on the old versions of the packages, which the manager does for `test_answer_time.py`. The contracts' suites, the chat proof, the database suites, the rendered tests and the journey ran on GitHub alone. **Open question:** whether the last point under "Found" is wanted once there are real values to leak.
+
+## Manager verification of C1
+
+App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C1's code head `117225b519c05b947bee2b7d162bfbe03167486b`. The branch is merged by fast-forward. Between its code head and its last commit this record alone changes.
+
+**C1 holds. One thing is added to it:** a run may not print the text of the code (below).
+
+**Read whole:** the difference from `b21ebe5d`; the scanner with its new tests; the three settings files, of which `gitleaks-own.toml` is the Dev Manager's byte for byte; each of the 19 reasons against every line that its digest now holds; and C1's own section above. All twelve paths outside Markdown are owned ones.
+
+**Run here,** on throwaway clones and in an environment that begins empty:
+
+| What | Result |
+|---|---|
+| `secrets` and `static` on Python 3.12, 3.13 and 3.14; `daily` and `advisories` on 3.12; nothing planted | Pass: 11 findings, 185 Python files, 3 workflows, 21 locks |
+| The 65 tests of `scripts/` on 3.14, and the scanner's 33 on 3.12 | Pass |
+| 39 cases through the script on 3.12, each planted alone: the review's, DM-155's and the manager's own | 34 ring. Five have to pass, and do |
+| The workflow's own step, as the first push of a branch, a later one, a push to `main` and a pull request, with the old locks planted | Rings, rings, passes as meant, rings |
+| `eval` in eleven files of the app and an unencrypted address in four | 14 ring; the address in a test under `src/` passes, as meant |
+| 36 breaks of the scanner, twelve of them in no list of C1's or of its prompt | Each is caught |
+| The test of OD-127, the committed file (D8) | It holds |
+
+**The runs,** job by job: [53082039154](https://github.com/amthorn78/glow-dating-app/actions/runs/53082039154) on the code head (event `push`, first attempt), sixteen of sixteen, "Application checks passed"; its step was given `c42ba0f1`, and compared with `main` all the same: the log names ten locks of the base and eleven of the head. And 53083259122 on the last commit, documentation alone: three passed, thirteen skipped.
+
+**What a run prints** (C1's open question). Neither the value nor any other text, whatever the rule, in CI and outside it. The brief says so already: a finding in the code is printed "with its rule, file and line" (D7), and "no secret is printed" (check 4). It was the prompt that asked for the text (AM21-10). Tried at C1's head: four made-up passwords of twelve small letters in the server's code, as a default, as an argument, in a variable, and inside a statement of a listed name. `static` printed all four, and `secrets` saw none. Leaving out the password rules alone would have kept the fourth. C1's session takes the text out, as an addition to C1.
+
+**Wider than C1 says: an import under another form.** C1 names `httpx as h` and `Path as P`. The ordinary `from httpx import get` is the same: an entry for it holds no later use. And an entry for a decorator does not hold the function below it. Both stand in "Limits that stay" above, and are carried: this is the reach of a tool, and no entry has such a form (OD-75, D-07).
+
+**How the cases were before C1.** The brief and the prompt said that each passed unseen at `51163450`. That was too much (AM21-09). Of 200 draws each in a document, 107 to 153 passwords of 32 letters were seen there, 199 of Stream's form and all of the URL-safe one. C1's table above has it right.
+
+**Not checked by the manager, and C1's own word:** the 200 runs of the samples; the 18 changed uses with one more argument; the 19 reversals; the local suites of the API, the proofs and the app, for which CI's run stands; and the digests' sameness on 3.13 and 3.14 beyond `static` passing there.

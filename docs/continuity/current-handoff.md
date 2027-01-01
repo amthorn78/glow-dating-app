@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; M12's correction C1 with Nathan)
+# Current handoff — App Manager 21 (1 January 2027; an addition to M12's C1 with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | M12 C1's session, by Nathan | The report of [its prompt](../ephemeral/2027-01-01-m12-c1-prompt.md) | Ask Nathan |
+| App Manager 21 | M12 C1's session, by Nathan | The addition to C1 ([the brief](../planning/m12-security-scans.md), "Correction C1") | Ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 5; DM-153 to DM-155). All of it is on this branch. Its exact-head review asks for changes, nothing blocking ([the record](../testing/evidence/2026-12-31-m12-security-scans.md)). **Now: the correction C1,** one session, in `Glow App - No Stream`. Then: verify it, and run `test_answer_time.py` on the old versions again (D8; the private page); PR82's run; a new exact-head review on DM-155's terms (CQ5); the Dev Manager's read (its lists: the review log, DM-154 and DM-155); the merge; the first daily run on `main`. **Until the merge, before each push,** run the new rules too ([DM-155's report](dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md), section 10; AM21-07). What is private: the page under M12's row in Notion (D7).
+1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 6; DM-153 to DM-155). All of it is on this branch, the correction C1 too: built, verified and integrated ([the record](../testing/evidence/2026-12-31-m12-security-scans.md), "Manager verification of C1"). **Now: an addition to C1,** by its session: a run names rows, and prints no text of the code. Then: verify it; PR82's run; a new exact-head review on DM-155's terms (CQ5); the Dev Manager's read (its lists: the review log, DM-154 and DM-155); the merge; the first daily run on `main`. **If `test_answer_time.py` changes,** run it on the old versions again (D8). What is private: the page under M12's row in Notion (D7).
 2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5, AC2 and M12 rows in Notion.
@@ -33,5 +33,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs
 
-- **Open PRs:** [82](https://github.com/amthorn78/glow-dating-app/pull/82), M12, from this branch, a draft. **Code head:** `5116345`.
-- **Remote branches, eight:** `main` (`baa30bb`); the manager branch; `claude/m12` (`4e3aba4`, merged into the manager branch); `claude/dev-manager` (`8d6c832`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Open PRs:** [82](https://github.com/amthorn78/glow-dating-app/pull/82), M12, from this branch, a draft. **Code head:** `117225b`.
+- **Remote branches, nine:** `main` (`baa30bb`); the manager branch; `claude/m12` (`4e3aba4`) and `claude/festive-turing-17o0nh` (C1, `c940f5f`), both merged into it; `claude/dev-manager` (`8d6c832`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
