@@ -595,7 +595,7 @@ def planted_values():
         return "".join(secrets.choice(alphabet) for _ in range(size))
 
     def unrepeated(size, alphabet=text):
-        # For the kinds that the 4.2 line for randomness decides: with no sign twice they clear it.
+        # For the kinds that a line for randomness decides: with no sign twice they clear it.
         return "".join(secrets.SystemRandom().sample(alphabet, size))
 
     yield (
@@ -612,7 +612,8 @@ def planted_values():
     yield "HD_API_KEY", drawn(48)
     yield "STRIPE_SECRET", "sk_" + "live_" + drawn(24)
     yield "GITHUB_TOKEN", "gh" + "p_" + drawn(36)
-    yield "AWS_ACCESS_KEY_ID", "AK" + "IA" + drawn(16, string.ascii_uppercase + "234567")
+    # Gitleaks's own rule for this kind has a line for randomness too.
+    yield "AWS_ACCESS_KEY_ID", "AK" + "IA" + unrepeated(16, string.ascii_uppercase + "234567")
     yield "ANTHROPIC_API_KEY", "sk-" + "ant-api03-" + drawn(93) + "AA"
     yield "MEMBER_TOKEN", "ey" + "J" + drawn(24) + ".ey" + "J" + drawn(32) + "." + drawn(48)
     marker = " PRIVATE" + " KEY-----"
@@ -669,18 +670,18 @@ def secret_samples(binary, directory):
     folder = directory / "samples"
     folder.mkdir()
     templates = (SAMPLES / "secret.sample").read_text().splitlines()
-    require(len(templates) == 4, "missing sample template")
+    require(len(templates) == 6, "missing sample template")
     values = dict(planted_values())
     for number, (label, value) in enumerate(values.items()):
         for form, template in enumerate(templates):
-            file = folder / f"case-{number}-{form}.{'md' if form else 'py'}"
+            file = folder / f"case-{number}-{form}.{'py' if form < 3 else 'md'}"
             file.write_text(template.format(name=label, value=value))
     # Gitleaks's own settings skip npm's locks. Our rules have to read them.
     label = "R2_SECRET_ACCESS_KEY"
     (folder / "package-lock.json").write_text(templates[0].format(name=label, value=values[label]))
     expected = {file.name for file in folder.iterdir()}
     seen = {Path(item["File"]).name for item in gitleaks(binary, directory, folder, False)}
-    require(len(expected) == 61 and seen == expected, "secret sample missed")
+    require(len(expected) == 91 and seen == expected, "secret sample missed")
 
 
 def in_ci():

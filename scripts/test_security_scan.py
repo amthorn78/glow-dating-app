@@ -586,6 +586,39 @@ class AdapterTests(unittest.TestCase):
             first, last = values["DJANGO_SECRET_KEY"].split("!@#$%^&*()-+=")
             self.assertEqual((len(set(first)), len(set(last))), (23, 22))
 
+    def test_no_draw_of_amazons_sample_can_miss(self):
+        # Gitleaks's own rule for it has a line for randomness too, at 3.
+        for _ in range(50):
+            value = dict(scan.planted_values())["AWS_ACCESS_KEY_ID"]
+            self.assertRegex(value, r"\AAKIA[A-Z2-7]{16}\Z")
+            self.assertEqual(len(set(value[4:])), 16)
+
+    def test_the_samples_stand_in_three_ways_of_code_and_three_of_a_document(self):
+        shutil.copytree(ROOT / "security", "security")
+        forms = collections.defaultdict(list)
+
+        def tool(args, **_):
+            files = list(Path(args[-1]).iterdir())
+            for path in files:
+                forms[path.name].append(path.read_text())
+            return self.answer([{"File": str(path)} for path in files], status=3)
+
+        with patch.object(scan.subprocess, "run", side_effect=tool):
+            scan.secret_samples("gitleaks", self.temp)
+        self.assertEqual(len(forms), 91)
+        value = forms["case-1-0.py"][0].split('"')[1]
+        name = "POSTGRES_PASSWORD"
+        expected = {
+            "case-1-0.py": f'{name} = "{value}"',
+            "case-1-1.py": f'{name}: Final = "{value}"',
+            "case-1-2.py": f'os.environ["{name}"] = "{value}"',
+            "case-1-3.md": f"{name}: {value}",
+            "case-1-4.md": f"- `{name}` = `{value}`",
+            "case-1-5.md": f"| {name} | {value} |",
+        }
+        for file, text in expected.items():
+            self.assertTrue(forms[file] == [text, text], file)
+
     def test_the_samples_stand_in_each_form_and_in_a_skipped_path(self):
         shutil.copytree(ROOT / "security", "security")
         hide = None
@@ -596,7 +629,9 @@ class AdapterTests(unittest.TestCase):
             return self.answer(report, status=3)
 
         with patch.object(scan.subprocess, "run", side_effect=tool):
-            for hide in (None, "case-0-0.py", "case-14-3.md", "package-lock.json"):
+            # One of a plain name, of a typed constant, of os.environ and of a document.
+            shown = ("case-0-0.py", "case-3-1.py", "case-6-2.py", "case-14-3.md", "package-lock.json")
+            for hide in (None, *shown):
                 with tempfile.TemporaryDirectory() as folder:
                     if hide is None:
                         scan.secret_samples("gitleaks", Path(folder))
