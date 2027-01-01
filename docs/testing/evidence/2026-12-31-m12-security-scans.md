@@ -282,7 +282,7 @@ App Manager 21 tried each on throwaway clones of the code head, with values draw
 As the corrections C1 and C2 leave them (the brief, revision 8; [DM-155](../../continuity/dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md) and [DM-156](../../continuity/dev-manager/reviews/2027-01-01-dm-156-m12-c1-review.md)).
 
 - **Forms of a secret that nothing sees:** a value without its name, or split over two lines; one beside a name that the brief's D9 does not list, such as `PWD` or one that ends in `KEY` alone; `Authorization: Bearer`; a value under 32 characters in a document; text that is compressed or in UTF-16; a file's, a branch's or a tag's name; a commit's message, and the text of a pull request; and, in a path that Gitleaks skips by itself, a key that has a form of its own but stands without its name.
-- **More of the same,** found by C1's review (C1R-3), by the Dev Manager (DM-156, CR1) and by C2's session: a value on another row than its name, as `name:` and `value:` stand, or where Ruff's formatter puts a long one in the server's code; one more than 20 characters behind its name, such as `NAME: str = Field(default="…")`; 40 hexadecimal characters with words before them, which look like a commit; one or two in a thousand of the URL-safe tokens; a value with a sign that none of the eight kinds has that go by their name alone, such as the `/` of base64, unless it stands right behind `=`, `:` or `|`, or 32 signs stand unbroken in it; in a path that Gitleaks skips by itself, an AWS key or a private key with its name beside it, and a key whose file later gets an ordinary name; what a merge of three branches or more itself brings; and an address with a placeholder for its host, or with none.
+- **More of the same,** found by C1's review (C1R-3), by the Dev Manager (DM-156, CR1) and by C2's session: a value on another row than its name, as `name:` and `value:` stand, or where Ruff's formatter puts a long one in the server's code; one more than 20 characters behind its name, such as `NAME: str = Field(default="…")`; 40 hexadecimal characters with words before them, which look like a commit; one or two in a thousand of the URL-safe tokens; a value with a `/` in it, such as base64, unless it stands right behind `=`, `:` or `|`, or 32 signs stand unbroken in it; one in front of its name, as in `printf %s … | gh secret set NAME`; one whose signs are escaped, as `printf %q` or Markdown writes them, in part; a real password inside a placeholder's brackets in an address, such as `<…>` or `${…}`; in a path that Gitleaks skips by itself, an AWS key or a private key with its name beside it, and a key whose file later gets an ordinary name; what a merge of three branches or more itself brings; and an address with a placeholder for its host, or with none.
 - **Code that no tool is given:** the shell and Node scripts of `scripts/`, the `Dockerfile`, Python without its ending, a notebook, and a test's module that server code would import. None of these is in the image that P03 builds.
 - **Workflows:** `pip install <name>`, `npx <name>` and a script piped into a shell ring at no setting of zizmor. Nobody checks that an action's commit is its release's.
 - **Advisories:** a lock under another name, such as `constraints.txt`, is not seen. A second copy of a listed package passes, and so does a lock entry from another host.
@@ -553,7 +553,7 @@ The scanner has 49 now, and `scripts/` 81. Each new one failed on the code or on
 
 **What the sections above say that no longer holds:** three rules of ours, 61 files of samples in four forms, the scanner's 34 tests and the 66 of `scripts/`; and, in "Limits that stay", a dash, brackets or "is now" before a value, and escaped JSON.
 
-**Found, and not built: a value with `/` in it, such as base64.** The new third rule takes the signs that the fifteen kinds have, and `/` and `.` are not among them. Of 300 drawn values of 32 bytes in base64, as a password's, 187 to 203 were seen as a typed constant, in `os.environ`, as bytes and behind a dash; all 300 in `NAME = "…"` and `NAME: …`. At `6ffb1882` none was seen in those four ways, so nothing got worse. It matters if a database's password is ever made that way.
+**Found, and not built: a value with `/` in it, such as base64.** The new third rule takes the signs of the eight kinds that go by their name alone, and `/` and `.` are not among them. Of 300 drawn values of 32 bytes in base64, as a password's, 187 to 203 were seen as a typed constant, in `os.environ`, as bytes and behind a dash; all 300 in `NAME = "…"` and `NAME: …`. At `6ffb1882` none was seen in those four ways, so nothing got worse. It matters if a database's password is ever made that way.
 
 **Limits:** the run of record is of a push; the pull request's has not run on this head. No suite but that of `scripts/` was run here; CI's run stands for the others.
 
@@ -585,3 +585,38 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C2's code head `f5
 **Codex** reviewed `7180453a` on 1 January 2027, 12:11:49 UTC, and had two findings. Both were known, and C2 mends both: a named secret in a typed constant (C1R-1), and the sample that chance can miss (DM-156, CR2).
 
 **Not checked by the manager, and C2's own word:** its 2,000 lines through the stand-in and the tool, where the manager ran 118, three times; its 60 runs of the six tests; and its 31 breaks.
+
+## Delta review of C2
+
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. **It is not the session that reviewed C1, which CR8 names.** It built nothing of M12, of C1 or of C2 either, and it did each of the three things that CR8 asks for. It read the code head `f5e9c046b5966776329d0494374ab26b62424330` at `b284a36e`, by [its prompt](../../ephemeral/2027-01-01-m12-c2-review-prompt.md), revision 1, in a fresh cloud container with no name of HDE's, Stream's or a provider's. It used no sub-reviewer, and its model refused nothing.
+
+**Verdict: approve with nits. Nothing has to be mended before the merge.**
+
+**No value that may be a real secret was found,** no defect on `main` that this change leaves, and nothing that a stranger could use. It did not read or run `services/api/tests/test_answer_time.py`, which C2 does not touch.
+
+### What it confirmed
+
+- **The rules and the samples** are section 6's, byte for byte.
+- **The eight kinds in 100 ways of its own,** 25 draws of each kind in each way: every value is seen in 87 ways, where at `6ffb1882` it was 24; some in 4, where it was 27; none in 9, where it was 49. Of the nine, four put the value in front of its name (C2R-1), and five put it more than 20 characters behind. The line of 4.4 missed 21 of 20,000 URL-safe tokens of 40 signs. Of 32 signs, which none of the kinds has, it misses about 7 in 100.
+- **What a run prints:** of 25 ways in which the search ends or fails the workflow's step printed one line each time, and no made-up value came out of it. Outside CI the reasons hold the script's own words alone, and at most the path of a tool's settings file.
+- **Rings for nothing:** the history gives the same eleven. 251 lines of Glow's documents that name a secret and a short SHA were given a full one, and none rings. Of 73 ordinary lines that it wrote to provoke the rules 35 ring, where it was 13: most of the new ones are long names, digests, UUIDs and page IDs close behind a secret's name.
+- **Nothing was opened** but what the prompt names, over about 120,000 random lines.
+- **The tests:** 86 of its 110 breaks are caught, and every one that C2's prompt names, each by a test that names it. It found no new test that passes with the thing that it names broken.
+- **The claims** of both sections above hold, but for C2R-4. **The re-runs pass.** In both hosted runs, 53138462791 and 53142504646, sixteen of sixteen jobs succeeded.
+
+### Findings, and the manager's check of each
+
+App Manager 21 tried each on clones of the code head, with values drawn at random and never printed. Each holds. All four are nits, and none is in a correction class.
+
+| Finding | What it is | The manager's own check | Where it goes |
+|---|---|---|---|
+| **C2R-1** | Three ways past the search stand in no list of limits: a value in front of its name; one whose signs are escaped; and a real password inside a placeholder's brackets in an address, which rang before C2. So D9 and check 4 say more than the rules do | In front of the name: none of 240. Escaped: 53 of 150 of Django's key behind `=`, and none of Railway's behind a colon in Markdown. In brackets: none of 80, where at `6ffb1882` it was all | The brief, D9 and check 4, and the limits above; carried |
+| **C2R-2** | New false alarms: "Secret search's head is `<SHA>`", "Secret search" in quotation marks before one, and a pinned action whose name ends in `token` | All ring, and did not before. No workflow of Glow's uses such an action | Carried |
+| **C2R-3** | Tests: the fourth rule can be taken out whole with the scanner's 49 tests green; so can the line that names a new finding in a local run; and `continue-on-error` on the search step is caught by none | Each so: the 81 tests stay green, and for the third the gate's test does too. Without the fourth rule the real run fails, since three entries of the list then end | Carried |
+| **C2R-4** | Words: C2's section speaks of the signs of fifteen kinds, where eight are meant; and D7 says that a local run tells why it could not search, which with no network it does not | Read: so | Mended, above and in D7 |
+
+**Base64: right to carry,** by its judgement. Two forms that it tried: with `/` in the third rule the history rings at six more places, each of which would need an entry. A rule of its own, for letters, digits, `+` and `/` with the line at 4.4, rings at none there and at one in Glow's other files; it sees all values of 32 bytes and 88 in 100 of 24. The second is for the Dev Manager at the next change. **Its advice:** the secrets that Glow makes itself, such as the database role's password, are made as hexadecimal or URL-safe values. Then no rule is needed.
+
+**The run on `b284a36e`,** the commit that holds the review's prompt: [53142504646](https://github.com/amthorn78/glow-dating-app/actions/runs/53142504646) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed"; Secret search took 13 seconds and says eleven findings. **Codex** completed its code review of that commit on 1 January 2027, 13:07:04 UTC: "Didn't find any major issues".
+
+**Not read or run by the review:** the suites of the API, the app, the proofs and the contracts, as its prompt allows; C1's 42 breaks and C2's 31, one by one; and the record's count for React Native's package. Of the hosted runs it read four jobs' logs each, and the others by their conclusions.
