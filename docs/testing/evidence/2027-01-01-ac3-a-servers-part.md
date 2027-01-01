@@ -310,3 +310,85 @@ All 1,176 offline tests pass as they are, so none holds the second look yet; Ruf
 - **The read before the merge is done.** After C1 nothing comes back to the Dev Manager before it, but for the three cases that CU9 names.
 
 **The manager tried that form too,** on a clone and with the offline tests' stand-ins. Each of 14 changes was made once while the bands were asked for, and once while the photos were read. Both moments come out alike: a block or an unmatch, a pause, a hidden cause, a session that ends and an age no longer accepted give `not_found`; another name, a switch turned off and a birthday stand on the page as they are now; either chart corrected, a photo removed, approved or moved, and other settings give `state_conflict`. At the code head each of them still gives the first look's page. The page looks twice and asks the port once. All 1,176 offline tests of the API pass as they are, and with the words of four files it is 41 lines by step 6's count.
+
+## C1 (1 January 2027)
+
+The correction that the exact-head review and [DM-159](../../continuity/dev-manager/reviews/2027-01-01-dm-159-ac3-a-second-look-and-pre-merge.md) ask for, by [its prompt](../../ephemeral/2027-01-01-ac3-a-c1-prompt.md), revision 1, at `bb77c785aa95c62a20bf92cba01a6eaa302d225e`. A new session did it, and not the one that built AC3-A.
+
+- **Branch:** `claude/zen-mccarthy-ll67cj`, the name this session was given. **Code head:** `07af124fc3e29f1d629d1c5fe618c93560df18ca`, five commits after the prompt's. The records commit changes this file alone.
+- **Where:** `Glow App - No Stream`. Python 3.14.11, Node 24.19.0, npm 11.9.0. None of the names of the prompt's two checks was there. Present, values never read (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. Each command of the repository ran in an environment that began empty. GitHub was read by `gh api`.
+- **Size:** 55 lines added and removed outside tests and Markdown, of at most 60: `person.py` 29 and 8, `person_views.py` 5 and 4, `policy.py` 2 and 2, `profile_settings.py` 3 and 2. No statement of SQL, lock, order of locks, command, path or type is new.
+
+### What the page does now
+
+The first look, the bands, the photos, the whole look once more in a transaction of its own, the answer. What is shown is the second look's. **Both moments come out alike:**
+
+| What is committed while the bands are asked for, or while the photos are read | The answer |
+|---|---|
+| A cause, an unmatch, a block, a deletion, the reader's session or account ended, an age no longer accepted, a birth date corrected with no chart for it yet | `not_found` (404), with the history read's body; its own reason in the log |
+| Another name, a switch, own words, a withdrawn consent to the private answers | The page, as the rows say it then |
+| Either chart, the settings' version, the IDs of the person's photos or their order | `state_conflict` (409), to be tried again; `card_changed` in the log for all of them |
+| Nothing | The page |
+
+The port is asked once. One that raises is `provider_unavailable` (503) as before, with no second look.
+
+### Each finding, and what holds it
+
+Each test or case failed once on its break, in a copy, one at a time: 39 breaks, all caught.
+
+| What | Held by | The breaks |
+|---|---|---|
+| 1, the second look (CU1 to CU4) | API `test_matched_person_offline.py`, four new tests: 30 changes in each of the two moments, and CU1's order in the source | No second look; the first look's row; nothing compared; each of the four left out; the photos' order; the photos read after it; a second look after a port that raises, or none where the bands are not ready; another reason; not to be tried again |
+| 1, on the database (CU5) | Chat `ac3a.person.an_end_while_the_bands_are_asked_for_refuses` (19 ends), `.what_is_shown_is_the_second_looks`, `.what_no_longer_fits_is_to_be_tried_again`, `.a_change_while_the_photos_are_read`, `.the_route_when_something_changed_meanwhile` | CU5's four, each by every case that it touches: "own_pause: refused, with nothing of the person (given)"; "another name: the whole card, as it is now"; "the other person's chart: to be tried again (given)"; "a pause while a photo is read". Also a second look after a port that raises, and the pair asked for twice |
+| 6 | `ac3a.person.nothing_of_the_person_before_the_rule`: two looks, and a statement known by the tables and columns that it reads | A statement that takes both names before the rule, in every page and in refused ones alone; one between the looks |
+| 4 | `routes.refuse_what_is_not_their_dto` | The older list without its `no-store` |
+| 5 | `d5.each_cause_hidden`, `reads.session_ended_in_locks_answers_as_hidden`, `list.block_session_and_own_account_checks` | A hidden cause told on the page; 401 for a session ended in the page's locks; the new list answering as one conversation; the reader's own account not looked at |
+| 7, 11 | API `test_chat_routes_offline.py`, two new tests through both lists' routes | The sort taken out; a sort by the time alone; a made-up name |
+| 8 | Discovery `ac3a.explore.holds_recommendeds_people_once_that_list_has_ended`: run out, a like, a pass, a changed name, changed filters | `_fresh` left out of `_current_recommendations`; the versions not compared in it |
+| 10 | The two cases that the prompt names | A header more on the page's read-only refusal; one on the list for the member's own pause |
+| 13 | Six corpus cases; the page's two classes; two of the three empty assertions hold what they say, and the third is gone | A contract whose read-only match may carry more; another authenticator; no permission class; a page that changes the viewer's profile; a later page that fails before it asks |
+| 2, 3, 12 | The words of four files and four guides | Words |
+
+### What this session decided by itself
+
+1. **`read` keeps its own `TransactionProbe`,** which observes both looks. No case needs `ReadProbe`, so `chat_reads.py` is unchanged.
+2. **The reader's chart is compared as the port was given it** (`ChartMapping`), the person's as its four columns.
+3. **The pause is the change that commits while the hold port waits.** `delivery_reference` holds the person's account row meanwhile, so their own block would wait for the photo. Their block, name and photo are changed between two photos, where no lock is held.
+4. **The route's block is still under way when the second look begins,** and is seen to be waited for: a harder order than one that has committed.
+5. **The route's chart is corrected by `seed_chart` alone;** the other cases go through the member's routes.
+6. **Of `Expires` the name alone is compared,** as of the date: Django sets it to the moment of the answer.
+7. **"No card" went:** the contract's `Error` is closed, and the case holds each reply to it already.
+8. **One sentence each in `packages/contracts/README.md` and `services/api/README.md`** says that the page looks twice.
+
+### Earlier tests changed
+
+Those that the prompt names, and no other: the cases and assertions of Parts 2 and 3, and the pins in `test_chat_offline.py` (94) and `test_discovery_offline.py` (92). In `test_the_source_takes_the_rule_first_and_the_person_last` and `test_the_route_logs_codes_only_and_runs_in_no_callers_transaction` assertions were added and none changed.
+
+### The checks, on the code head
+
+- **The trusted classifier** from `main`: `"full": true`. **The diff** from the prompt's commit: 20 files, all owned paths.
+- **The API:** 1,182 tests (1,176); `check`, `makemigrations --check`, Ruff and mypy clean. **The proof:** 541 offline tests; Ruff and mypy clean. **The contract:** 72 in Python; `npm run check` 1,540; `npm run generate` changes nothing. **The scans:** `static` passes; `secrets` 11 findings, all accepted, before each push.
+- **A local database** under P06.DB's D4 (iteration, not evidence): PostgreSQL 16.16 from the local binaries, loopback, generated values, all removed afterwards. Whole: discovery 92 of 92 and composed 57 of 57 on `69da6462`, which has all of the code but for two docstrings and the case mended since; chat 94 of 94 on the code head; each with its row locks' check and its scans clean.
+- **One of the new cases failed by chance, and was mended.** In the first whole run of the chat suite `an_end_while…` could not match one of its pairs: two members match through Recommended, which holds 20, and the case left 30 people visible. Measured in three runs, one of which failed so. Each turn now begins with the earlier pairs out of sight; three runs then had 2 people visible at most.
+
+### The runs
+
+**The run of record: [53213299220](https://github.com/amthorn78/glow-dating-app/actions/runs/53213299220),** a push of `07af124f`, 1 January 2027, first attempt: **success, sixteen of sixteen jobs, "Application checks passed".** Chat 94 of 94 (612 s; 89 before), discovery 92 of 92 (415 s; 91 before), ordering 56, 108 and 66, identity 55, profile 121 and composed 57, each as before; 1,182, 541 and 72 tests in Python, 1,540 and 2,413 in Node. The chat job took 12 min 36 s of its 30.
+
+**The run before it: [53212152959](https://github.com/amthorn78/glow-dating-app/actions/runs/53212152959),** a push of `248ac471`, first attempt: sixteen of sixteen too, **but with the case that could fail by chance,** which passed there. None was re-run or dispatched.
+
+### What the review must know
+
+**Ways looked for of still getting a page that one should not:**
+
+- **A revocation under way, not yet committed,** when the second look begins: waited for, then refused (the route's case).
+- **Both looks passed and something in between:** a pause that began and ended between them gives the page, which is right at that moment. A chart's and a setting's version only rise, and no writer makes a restricted photo approved again. Photos put in another order and back again fit again.
+- **A session that runs out by time alone** while the port is asked: refused (tried by hand).
+- **A hold put on a photo after it was read:** the page still names the photo, as CU2 says. Tried by hand: `delivery_reference` then gives nothing for it.
+- **What the 409 tells:** the rule decides first in the second look too, so only somebody whose conversation is open gets it. It is one body for all four things, either member's.
+- **After the second look's commit:** what is committed then is not seen, as in the history read.
+- **The lists still have the gap** (CU6).
+
+**Found, and not built:** while the hold port is asked, `delivery_reference` holds the photo's owner's account row `FOR SHARE`, so a slow hold port would delay that person's own block, pause or deletion. Today it is a stand-in. It is older than AC3-A, and it concerns every page with photos. The P11 plan's entry on the compatibility port does not name it.
+
+**Limits:** 17.11 in CI and 16.16 locally. A wait at either port was made by a stand-in. The reader's pause is the one change tried while the hold port itself waits. Nothing stopped the work.
