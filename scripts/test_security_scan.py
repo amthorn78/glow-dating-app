@@ -17,7 +17,7 @@ import tempfile
 import textwrap
 import tomllib
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import security_scan as scan
 
@@ -909,6 +909,49 @@ class AdapterTests(unittest.TestCase):
                 status = scan.main(["secrets"])
             self.assertEqual(status, result)
             self.assertRegex(log.getvalue(), r"\ASecret findings: (0|1|unavailable)\n\Z")
+
+    def search(self, ci, entries=(), **changes):
+        """What a run of the search for secrets says, and how it ends."""
+        log = io.StringIO()
+        stand_ins = dict(
+            inventory=lambda ref: {},
+            read_list=lambda today: list(entries),
+            git=lambda *args: "false",
+            tool=lambda name, directory: name,
+            secret_samples=lambda binary, directory: None,
+            gitleaks=lambda *args: [],
+        )
+        with (
+            patch.dict(os.environ, {"CI": "true"} if ci else {"HOME": "/"}, clear=True),
+            patch.multiple(scan, **stand_ins | changes),
+            redirect_stdout(log),
+            redirect_stderr(log),
+        ):
+            status = scan.main(["secrets"])
+        return status, log.getvalue().splitlines()
+
+    def test_a_search_that_fails_says_why_outside_ci_alone(self):
+        last = "Secret findings: unavailable"
+        shallow = dict(git=lambda *args: "true")
+        self.assertEqual(self.search(False, **shallow), (1, ["Scan failed: shallow history", last]))
+        self.assertEqual(self.search(True, **shallow), (1, [last]))
+
+    def test_any_other_error_says_nothing_of_itself(self):
+        value = secrets.token_hex(16)
+        for error in (OSError, ValueError, UnicodeError, KeyError):
+            for ci in (False, True):
+                said = self.search(ci, gitleaks=Mock(side_effect=error(f"line with {value}")))
+                # Without the output in the message: a test that fails prints no value either.
+                self.assertTrue(said == (1, ["Secret findings: unavailable"]), (error, ci))
+
+    def test_an_entry_that_matches_nothing_is_named_outside_ci_alone(self):
+        found, gone = "commit:file:rule:1", "commit:file:rule:2"
+        entries = [{"kind": "secret", "fingerprint": name} for name in (found, gone)]
+        report = dict(gitleaks=lambda *args: [{"Fingerprint": found}])
+        last = "Secret findings: 1"
+        self.assertEqual(self.search(False, entries, **report), (1, [f"Ended {gone!r}", last]))
+        self.assertEqual(self.search(True, entries, **report), (1, [last]))
+        self.assertEqual(self.search(False, entries[:1], **report), (0, [last]))
 
     @unittest.skipUnless(shutil.which("ruff"), "also exercised in CI with the API lock installed")
     def test_nested_settings_cannot_change_locked_ruff_results(self):

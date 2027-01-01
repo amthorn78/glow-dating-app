@@ -698,6 +698,8 @@ def secret_scan(directory, entries):
     if not in_ci():
         for name in sorted(actual - listed):
             print("Unlisted", repr(name))
+        for name in sorted(listed - actual):
+            print("Ended", repr(name))
     print(f"Secret findings: {len(findings)}")
     return int(actual != listed)
 
@@ -733,6 +735,9 @@ def main(argv=None):
     except Exception as exc:
         # Tool diagnostics can include the matching line. Never forward them, even on a crash.
         if args.command == "secrets":
+            # In CI this one line alone. Outside it also why, in the script's own words.
+            if not in_ci() and isinstance(exc, ScanError):
+                print("Scan failed:", exc)
             print("Secret findings: unavailable")
         else:
             print("Scan failed:", exc if isinstance(exc, ScanError) else type(exc).__name__)
