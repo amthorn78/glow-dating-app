@@ -1,7 +1,7 @@
 # ADR 0005: How people are ordered, and where a band comes from
 
 Date: 2027-01-01
-Status: Written by App Manager 21 with AC3-A ([AC3's brief](../planning/ac3-discovery-to-conversation.md), D18), for the Dev Manager's read before AC3-A merges. It decides nothing new. It brings together what Nathan decided (OD-87, OD-102, OD-104, OD-115) and what the Dev Manager settled (DM-61, DM-122, DM-123, DM-157).
+Status: Accepted. Written by App Manager 21 with AC3-A ([AC3's brief](../planning/ac3-discovery-to-conversation.md), D18), and approved by the Dev Manager (DM-159). It decides nothing new. It brings together what Nathan decided (OD-87, OD-102, OD-104, OD-115) and what the Dev Manager settled (DM-61, DM-122, DM-123, DM-157).
 Work items: AC3-A, and before it SV3 and SV3-P. P05 owed this record (the [M09 record](../testing/evidence/2026-11-18-m09-project-status-review.md), H-04).
 
 ## Context
@@ -51,7 +51,7 @@ The ten bands are made up until HDE's own arrive with the integration (OD-104).
 ## Limits
 
 - **With more than 100 people left for a member, the best for them can be outside the draw,** and each new list draws others, so its best 20 change too (the [P11 plan](../testing/p11-deferred-acceptance.md), "Recommendations from a random 100").
-- **With 20 people or fewer, Explore is empty while Recommended's list is good.** It then says that everybody who fits is in Recommended. Once that list has run out, or a like or a pass has used it up, Explore alone would hold them all. So the app reads Recommended first ([AC3's brief](../planning/ac3-discovery-to-conversation.md), D6).
+- **With 20 people or fewer, Explore is empty while Recommended's list is good.** It then says that everybody who fits is in Recommended. Once that list has run out, or a like, a pass or a save of the member's own has made it old, Explore alone would hold them all. So the app reads Recommended first ([AC3's brief](../planning/ac3-discovery-to-conversation.md), D6).
 - **The bands' cut holds only while HDE keeps its mix.** If HDE changes it, staff switch the ranking off at once, and the code follows.
 - **What the law calls such a list** is for counsel (the carried items, "Carried to P09", on UST-37 and UST-38).
 

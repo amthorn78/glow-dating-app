@@ -487,8 +487,63 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-30 | 1 Jan 2027 | accuracy | ADR 0005 said two things that the code does not: that distance holds each way, where it goes by the looking member alone; and that Explore is empty for whoever has 20 people or fewer, which holds only while Recommended's list is good. The second stood in AC3's brief too (D2), against its own D6. Breaks PF02-R51 | AC3-A's exact-head review (finding 2) |
 | AM21-31 | 1 Jan 2027 | accuracy | The manager wrote into AC3-A's record that no earlier rule had become weaker. One check had: a helper asks a second route now, and the check after it reads that route's header. The manager had read the changed assertions and helpers, and not each earlier call of a changed helper. Breaks PF02-R54, whose check gains a few words | AC3-A's exact-head review (finding 4) |
 | AM21-32 | 1 Jan 2027 | completeness | AC3's brief and AC3-A's prompt put the port's call after the page's transaction, and did not say that the page looks again after it. The history read does, for the same reason. So a person's card could leave after a block, for as long as the port takes. Breaks PF02-R14, which gains a sentence | AC3-A's exact-head review (finding 1) |
+| AM21-33 | 1 Jan 2027 | process | DM-159 asked for one answer "on the private page alone". The Dev Manager's charter says that it does not edit Notion. Breaks PF02-R21, a repeat | App Manager 21, while it wrote the relay message, which says so |
+| AM21-34 | 1 Jan 2027 | completeness | DM-159 recommended a second look "after the port has answered", and did not say where the photos stand. They are read in transactions of their own, each of which asks the hold port, so one wait would have stayed behind the look. The rule that names just this had gone into PF02 in the same batch (AM21-32). Breaks PF02-R14, whose new sentence gains its second half, in the Dev Manager's words | DM-159's report (CU1) |
+| AM21-35 | 1 Jan 2027 | accuracy | AC3's brief (D6) had the app read a list again after a save of the member's own "that changes whom they see". In the code nearly every such save makes both lists old, a changed name too. By the brief the next like would have been refused once, and Recommended's people would have stood in both lists. Breaks PF02-R14, a repeat | DM-159's report (CU11) |
+| AM21-36 | 1 Jan 2027 | accuracy | The comparison that PF02-R11 gained after AM21-25 asks Notion's "Main" bullet for the open pull request. It reads a bullet up to its first "Before it", and the sentence on open pull requests stands behind that. So it could never find one. The manager had written the command and not run it. Breaks PF02-R20, a repeat; R11's comparison has the Dev Manager's words | DM-159's report (CU15) |
+| AM21-37 | 1 Jan 2027 | accuracy | Three sentences said more than their source, or not enough. The CI policy had the private alert name a flaw in a tool, for which no alert comes. Three guides had Explore hold "everybody else who was drawn", where it draws for itself; the manager had passed them in its verification, and had mended the other half of that very sentence. The P11 plan had the match take its time from the database's clock "before that", and did not say before what. Breaks PF02-R51 and PF02-R54, repeats | DM-159's report (CU13, CU14, CU16) |
+| AM21-38 | 1 Jan 2027 | completeness | Three states of AC3's screens had no words in revision 3 of its brief: a person's card in the list after a press without an answer (D7); a finer answer that stands alone in the set, which "at least one kind stays chosen" would have refused (D8); and the button where several things are missing (D13). Breaks PF02-R26, a repeat | DM-159's report (CU10) |
+| AM21-39 | 1 Jan 2027 | execution | Merging the report on DM-159, App Manager 21 passed the merge message to `git merge -F -` from a here-document, which git does not read ("could not read file '-'"), so nothing was merged. Caught by git's error; run again with the message in a file (`808de52`); no effect. The third time, after AM12-27 and AM16-09: the first batch after PR83's merge puts it into the manager workflow, step 5 | git, at the command |
 
 ## App Manager 21
+
+### AM21-38 — Three states without words (completeness)
+
+- **What happened:** revision 3 of AC3's brief says what each control does, by the brand's rules. For three states it did not. Whoever goes back to the list after a press that had no answer: what does that person's card say? Somebody whose "looking for" set holds one finer answer and no kind: the sheet would have refused to save as soon as it opened. And somebody who lacks several things: one button cannot lead to all of them.
+- **Caught by:** DM-159's report (CU10).
+- **Effect:** none. No prompt had taken them.
+- **Correction:** the brief, in the Dev Manager's words.
+- **Prevention:** PF02-R26's check, a repeat. It stands: it asks for each state that a control can stand in, and the manager had gone through the states that the brand draws, and not through those that the server allows.
+
+### AM21-37 — Three sentences that said more than their source, or not enough (accuracy)
+
+- **What happened:** for OD-131 the manager wrote into the CI policy that the private alert names a flaw once M13's alerts work. An alert comes only for what is served or shipped ("Carried to M13"), so for a flaw in a tool nothing would have been named there. AC3-A's guides say that Explore holds "everybody else who was drawn". It draws for itself, up to 100 of everybody else who fits. The manager had read those sentences for its verification. After the review's finding 2 it mended their second half, and did not look at the first. And a line of the P11 plan said "before that" of a moment that no word names.
+- **Caught by:** DM-159's report (CU13, CU14, CU16).
+- **Effect:** none. The two lists differ only for whoever has more than 100 people.
+- **Correction:** the CI policy, the P11 plan and the three guides, in the Dev Manager's words; one docstring in C1.
+- **Prevention:** PF02-R51 and PF02-R54, repeats. A sentence that is found false in one half is read whole against the code.
+
+### AM21-36 — A comparison that could not find what it asks for (accuracy)
+
+- **What happened:** after AM21-25 the manager added "the open pull request" to the "Main" part of PF02-R11's comparison. The command cuts a bullet at its first "Before it", and the sentence on open pull requests comes long after that. The manager's own script of each sync reads that bullet whole, so nobody noticed.
+- **Caught by:** DM-159's report (CU15). Dev Manager 11 ran the command as it is written.
+- **Effect:** none on the page, which named PR83 in "Branches" too. Whoever had run the command would have been told that the page was stale.
+- **Correction:** the comparison asks the "Branches" bullet, whose first words name the pull request. The manager ran both forms on the page as it stood: the old one prints STALE, the new one does not.
+- **Prevention:** PF02-R20, a repeat. A command that a rule prescribes is run as it is written, before it goes in.
+
+### AM21-35 — A rule on saves that the code does not bear out (accuracy)
+
+- **What happened:** AC3's brief (D6) listed when the app reads a list again, and named among the reasons "a save of the member's own that changes whom they see". The manager had read that a list goes by the versions of the member's account, and not which saves step them. A name, a few words and a field's switch do so too.
+- **Caught by:** DM-159's report (CU11). It had passed the Dev Manager's first read (DM-157), as the report says.
+- **Effect:** none. AC3-B builds it.
+- **Correction:** D6 and AC3-B's check 3, in the Dev Manager's words. The manager then read every writer of a version, and found two saves that step none; they go to AC3-B's prompt ("Carried to AC3").
+- **Prevention:** PF02-R14, a repeat. Its text asks for "the writers that compare its version", and the writers that step it belong to them.
+
+### AM21-34 — A second look with one wait left behind it (completeness)
+
+- **What happened:** for the gap that AC3-A's review found, the manager recommended in DM-159 that the whole look runs again "after the port has answered". Its trial read the photos after that look, as the code did before. Each photo is read in a transaction of its own that asks the hold port, which is a call to somebody outside once P11 has one. So a block in that moment would still have given the page.
+- **Caught by:** DM-159's report (CU1), which tried both orders.
+- **Effect:** none: a proposal, whose place in the question said that it was open.
+- **Correction:** the second look is the last step (the brief, D2; C1's prompt).
+- **Prevention:** PF02-R14. Its sentence on a wait outside a transaction now ends: "and waits for nothing more once that last look is taken".
+
+### AM21-33 — An answer asked for in a place where the Dev Manager does not write (process)
+
+- **What happened:** the last section of DM-159 asked for question 5's answer "on the private page alone where it says more than the public text may". That page is in Notion, and the charter says that the Dev Manager does not edit Notion. DM-156 had it right: in the message to Nathan.
+- **Caught by:** the manager, which held the relay message against the charter.
+- **Effect:** none. The relay message said how to answer.
+- **Correction:** the relay message. The manager writes the answer onto the page.
+- **Prevention:** PF02-R21, a repeat: a text is read as its receiver will read it, before the push.
 
 ### AM21-32 — A wait outside the transaction, and no second look (completeness)
 

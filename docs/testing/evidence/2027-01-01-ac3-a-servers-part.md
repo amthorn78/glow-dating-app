@@ -233,7 +233,7 @@ By a new session, which Nathan started on 1 January 2027 and whose report he rel
 
 **Verdict: approve with nits.** By its own word nothing in the code has to be mended before the merge. By the workflow's rule (step 6 (a)) finding 1 falls in a class that its prompt names, so a small correction, **C1,** comes first.
 
-**Kept out of this record for now:** three points that are on `main` already and that AC3-A does not mend, and a note for a later adapter. Each of the three needs a cause that staff have published as hidden, or a deletion. No stranger can use one, and nothing is served. They stand on a private page under AC3's row in Notion, for the Dev Manager's read (DM-159).
+**Beside these findings:** three points that are on `main` already and that AC3-A does not mend, and a note for a later adapter. Each of the three needs a cause that staff have published as hidden, or a deletion. No stranger can use one, and nothing is served. Since DM-159 each has its home: the [P11 plan](../p11-deferred-acceptance.md), "Before a match's state is served to a member", and the [carried items](../../planning/carried-to-later-items.md), "Carried to P07", "the review's limits", A2R-12 and the photo store's adapter. What the review measured, and how, stays on the private page under AC3's row in Notion.
 
 ### What it confirmed
 
@@ -299,3 +299,14 @@ On a clone of the manager branch, and not for use as it is. **The whole look at 
 | A chart corrected | The page, with the old bands | `state_conflict`, to be tried again |
 
 All 1,176 offline tests pass as they are, so none holds the second look yet; Ruff and mypy pass. With the words that go with it the trial is 57 lines by step 6's count, so a delta review reads it. No database was used.
+
+### What DM-159 settles
+
+[Dev Manager 11's report](../../continuity/dev-manager/reviews/2027-01-01-dm-159-ac3-a-second-look-and-pre-merge.md) (`60f01e9`, a read of `17c4ec4`, 1 January 2027):
+
+- **The page's form is another one than the trial's** (CU1, CU2): the first look, the bands, the photos, the second look, the answer. In the trial the photos still came last, and each of them waits for the hold port (AM21-34). Both charts, the settings' version and the photos' IDs are compared, and where one differs the answer is `state_conflict`.
+- **The lists wait for the integration,** as a condition before HDE's adapter is wired (CU6, CU7; the P11 plan).
+- **C1 takes** findings 4 to 8, 10 and 11 and three of 13, with the words of the files that it changes. Finding 9 stays out (CU8).
+- **The read before the merge is done.** After C1 nothing comes back to the Dev Manager before it, but for the three cases that CU9 names.
+
+**The manager tried that form too,** on a clone and with the offline tests' stand-ins. Each of 14 changes was made once while the bands were asked for, and once while the photos were read. Both moments come out alike: a block or an unmatch, a pause, a hidden cause, a session that ends and an age no longer accepted give `not_found`; another name, a switch turned off and a birthday stand on the page as they are now; either chart corrected, a photo removed, approved or moved, and other settings give `state_conflict`. At the code head each of them still gives the first look's page. The page looks twice and asks the port once. All 1,176 offline tests of the API pass as they are, and with the words of four files it is 41 lines by step 6's count.

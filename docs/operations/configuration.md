@@ -634,7 +634,8 @@ stale. A like and a pass read it with the selection's other settings, under both
 - **The cut comes after the sort.** A batch draws 100 eligible people at most, asks the
   compatibility port for each pair and keeps the first `size` in the order of the fit. So a smaller
   size asks for no fewer pairs.
-- **Everybody else who was drawn stands in broader discovery.** For whoever has `size` people or
+- **Broader discovery draws for itself:** up to 100 of everybody else who fits, whether they were
+  drawn for Recommended or not. For whoever has `size` people or
   fewer it is empty while that batch is good: everybody who fits them is recommended.
 - **A size of 100** is the draw itself: Recommended then holds everybody drawn, as before AC3-A.
 - The draw's 100, the page's 50 and the order's key are code, and no setting is taken for them.
