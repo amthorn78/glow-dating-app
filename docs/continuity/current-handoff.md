@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; M12 on PR82, its review next)
+# Current handoff — App Manager 21 (1 January 2027; M12's review asks for a correction; DM-155 out)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,18 +13,18 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.27): stage 1: M12 (OD-121), AC3, then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis (once authorized) and M09-R may run beside a code item (D-06).
 - **Done:** P00 to P05 (fixtures), M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2.
-- **Owner directions:** OD-01 to OD-127. **Review log:** DM-01 to DM-154. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
+- **Owner directions:** OD-01 to OD-127. **Review log:** DM-01 to DM-155. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
 
 ## Waiting checkpoint (1 January 2027)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | M12's review, by Nathan | The report of [its prompt](../ephemeral/2027-01-01-m12-review-prompt.md) | Ask Nathan |
+| App Manager 21 | Dev Manager 11, by Nathan | Its report on [DM-155](../ephemeral/2027-01-01-dm-155-m12-review-correction.md) | Ask Nathan whether to go on without it |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). All of it is on this branch: `claude/m12` merged, its workflow patch applied unchanged, the regression test that Nathan had the manager write (OD-127), and CO10's words. PR82's run 53055694327 passed, sixteen of sixteen, and that test fails on the old versions as D8 asks. [Its record](../testing/evidence/2026-12-31-m12-security-scans.md) is in. **Now:** the exact-head review, by somebody new, that also attacks; a correction if it asks for one; the Dev Manager's read (its list: the review log, DM-154); the merge; then the first daily run on `main`. What is private stands on the page under M12's row in Notion (D7).
+1. **M12, security scans in CI** ([the brief](../planning/m12-security-scans.md), rev 4; DM-153, DM-154). All of it is on this branch, with the regression test that Nathan had the manager write (OD-127) and CO10's words. Run 53055694327 passed, sixteen of sixteen. **The exact-head review asks for changes, nothing blocking** ([the record](../testing/evidence/2026-12-31-m12-security-scans.md), "Exact-head review of M12"). **Now:** DM-155. Then the brief's revision 5 and one correction session, in `Glow App - No Stream` (it changes the workflow); its review; the Dev Manager's read (its list: the review log, DM-154, and DM-155, section 3); the merge; then the first daily run on `main`. What is private stands on the page under M12's row in Notion (D7).
 2. **AC3's brief** after it. It takes the mend of DM-152 (CN3), first, and the points on the app's pages in the carried items. **AC2 is done** ([AC2-C's record](../testing/evidence/2026-12-29-ac2-c-own-page.md), its receipt); the brand has new lines to give words to. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5, AC2 and M12 rows in Notion.

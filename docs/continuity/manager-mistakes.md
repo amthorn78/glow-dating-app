@@ -455,8 +455,35 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-32 | 31 Dec 2026 | completeness | M12's prompt said that its sweep had read every test that reads the workflow. It had not named the database proof's test of the gate, which holds the gate's list of jobs, and M12 adds two. That test reads the workflow through a helper of another module, and does not name the file. Breaks PF02-R25 | M12's session, which stopped as told |
 | AM20-33 | 31 Dec 2026 | process | M12's prompt let the session run in Nathan's Codex environment, and M12 changes the workflow. Nobody had asked whether that environment's sign-in may push a workflow file. DM-41 had named that risk on 8 November 2026. GitHub refused the push. Breaks PF02-R20 | M12's session |
 | AM21-01 | 31 Dec 2026 | accuracy | DM-154, and the message to Nathan with it, said that M12's session waited for the answer. It had gone on with Parts 2 to 5 by his word. The manager had taken its state from the handover, which it had just found wrong on the same session. Breaks PF02-R44 | M12's report, relayed by Nathan |
+| AM21-02 | 1 Jan 2027 | accuracy | PR82's description called the four packages that stay on the security list "the app's build tools". Two of them, css-what and domutils, come with `react-native-svg`, a package of the app itself, as M12's brief says (D8). Breaks PF02-R51 | M12's exact-head review (F8) |
+| AM21-03 | 1 Jan 2027 | accuracy | The manager put DM-153's words for the CI policy into the pull request without holding each against the code. Two say more than the code does: that every push is searched, and that the script alone runs every search. PF02-R17 gains a sentence | M12's exact-head review (F8) |
+| AM21-04 | 1 Jan 2027 | accuracy | M12's review prompt names three kinds of private finding at its end, and its seventh focus speaks of "your two private kinds". A third kind had been added, and the older count left. Breaks PF02-R51 | The manager, after the prompt had been given |
 
 ## App Manager 21
+
+### AM21-04 — A count left as it was when the list grew (accuracy)
+
+- **What happened:** the review prompt's last part lists three kinds of finding that go to the manager alone. Its seventh focus, written before the third was added, says "the first of your two private kinds".
+- **Caught by:** the manager, reading the prompt again after Nathan had it.
+- **Effect:** none seen. The review gave each kind its own place.
+- **Correction:** none in the prompt, which is used up and is pruned with M12.
+- **Prevention:** PF02-R51 as it stands, with the manager workflow's "Claims: a checklist": after an edit each count in the text is held against what it counts.
+
+### AM21-03 — The Dev Manager's words, not held against the code (accuracy)
+
+- **What happened:** DM-153 gave the words of the CI policy's "Security scans" before any code existed (CO10). The manager put them in with M12's pull request, and held its own additions against the code, but not those. They say that the secret search runs "on every push", when a push starts a run on the push filter's branches alone; and that `scripts/security_scan.py` runs every search "and it alone decides", when the app's rules run in ESLint.
+- **Caught by:** M12's exact-head review (F8).
+- **Effect:** a governing file on an open pull request said too much. Nothing was merged on it.
+- **Correction:** DM-155 proposes the words.
+- **Prevention:** PF02-R17 gains a sentence: words that a report gives for a governing file are held against the code, the workflow and the settings that they speak of before they go in, whoever wrote them.
+
+### AM21-02 — Two packages called build tools (accuracy)
+
+- **What happened:** the description of pull request 82 said that every package with an advisory is raised "but for four of the app's build tools". The brief's D8, which the manager had read, says that `react-native-svg` asks for two of them. That is a package of the app.
+- **Caught by:** M12's exact-head review (F8).
+- **Effect:** none on a decision. None of the four is in a bundle, and the list gives each its true reason.
+- **Correction:** the description says "four of the app's packages, none of which is in a bundle".
+- **Prevention:** PF02-R51 as it stands: a source's qualifiers in its own words.
 
 ### AM21-01 — A session's state, taken from the record (accuracy)
 

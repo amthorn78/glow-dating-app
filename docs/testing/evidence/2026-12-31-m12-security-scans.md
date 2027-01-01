@@ -241,3 +241,55 @@ App Manager 21, 31 December 2026 and 1 January 2027, in `Glow App - No Stream`. 
 - **The sums of the monthly estimate** and the count of 53 code entries with 63 places.
 
 **What was not:** the reasons of the list's 53 code entries against their places; the 27 planted cases; the 260 runs behind the browser's limits and December's counts of runs, which are the session's; whether the four packages that stay are in a bundle, which is the Dev Manager's (DM-153); and any of the local suites again. The exact-head review reads the entries, one by one.
+
+## Exact-head review of M12
+
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `51163450` at `bbcec0b8`, by [its prompt](../../ephemeral/2027-01-01-m12-review-prompt.md), revision 1. It used no sub-reviewer, and its model refused nothing.
+
+**Verdict: changes requested. Nothing is blocking.** Merged as it is, M12 would add protection that `main` lacks. But something bad can still get past it unseen in five ways that fall in the correction classes (F1 to F5), and its own tests do not hold what it hands to the tools (F7). So a correction comes before the merge.
+
+**No value that may be a real secret was found,** also under wider settings over the whole history, and no defect on `main` that this change leaves. What the report says of `services/api/tests/test_answer_time.py` stands on the private page under M12's row in Notion, as its prompt asks.
+
+### What it confirmed
+
+- **The gate** fails with either new job failed, skipped, cancelled or missing, on both kinds of change.
+- **Nothing gets out.** Each outcome of the secret search that it ran through the step's own text shows a count or "unavailable", and no value, place or error: found, not found, a stale entry, a wrong sum, no network, broken settings and a shallow history among them.
+- **All 67 entries are true at the head,** each place opened. The nine values in the history are made up. None of the four packages that stay on the list is in the Android, iOS or web bundle.
+- **The locks moved exactly as the brief's D8 says,** and the 18 changed entries of npm's and the 19 of Python's are what their registries serve.
+- **The re-runs pass:** the four commands on Python 3.12, 3.13 and 3.14; 49 tests of `scripts/`; the API's 1,136; the proofs' 539 and 648; the app's 2,410 with `check:expo`; the contracts' 1,177 and 66. More than twelve of this record's reversals ended as recorded.
+- **The hosted runs** are as this record says. Codex's two answers on the pull request are refusals for its usage limits (OD-100).
+
+### Findings, and the manager's check of each
+
+App Manager 21 tried each on throwaway clones of the code head, with values drawn at random and never printed. Each holds.
+
+| Finding | What it is | The manager's own check | Where it goes |
+|---|---|---|---|
+| **F1** | A secret beside its name is not seen in a document when it is hexadecimal or a UUID, as R2's and Railway's are. Such text cannot reach the rule's line for randomness. The scanner's own samples are drawn so that they always do | Of 200 drawn values each, none was seen in any of the three document forms. Of 200 passwords of 32 letters, 152 were seen in code and 115 in a table | The correction; DM-155, question 2 |
+| **F2** | Gitleaks brings its own list of skipped paths, and our rules inherit it: npm's locks, pictures, fonts, PDFs, and any path with `gitleaks.toml` in it | Five places tried through the script: all pass with the count at nine. **One thing more:** Gitleaks never reads the settings file that it is given, so the correction hands it a copy | The correction; DM-155, question 2 |
+| **F3** | A push is compared with the push before it. The one that brings an old package fails, and the next one says "no advisory lookup required" and passes | The same on a clone. Compared with `main`, the second fails too | The correction |
+| **F4** | The app's security rules reach `src/` alone, and skip any name with `.test.` or `.spec.` in it | `eval` passes in six such files. Today all bundled code is under `src/` | The correction |
+| **F5** | An action of our own is never given to zizmor, and written as `$/.github/actions/…` its use rings nowhere | The same. Given the file, zizmor finds both planted faults | The correction |
+| **F6** | For 19 of Ruff's 51 entries the tool marks a name alone, such as `subprocess.run`. The entry then goes on covering that call with any other argument | Five changed uses tried: none rings. 19 of 51 counted by script | DM-155, question 1: the form is the Dev Manager's (DM-153, CO8) |
+| **F7** | 30 of 73 deliberate breaks of the scanner leave its 17 tests green, most of them in the arguments handed to the tools | 17 of the breaks repeated, all unseen | The correction, in tests |
+| **F8** | Sentences stronger than the code: in the CI policy, in the brief (D1, D2, D3 and check 4), in this record (the `secrets` row and check 4), a comment in `services/api/requirements.in`, and the pull request's description | Read against the code: each is so | The policy's by DM-155, question 4; the pull request's is mended; the others with the correction |
+| **F9** | Smaller limits, below | An address without a user name passes, and so does `permissions: write-all` for a whole workflow | DM-155, questions 2 and 3; the rest is carried |
+
+**Its answers to the manager's two questions:** a local action is a hole to close now, by giving every `action.yml` and `action.yaml` to zizmor; and the digest of a workflow finding is right for the two entries there are, since the places that it covers are the step itself.
+
+### Limits that stay, written down
+
+- **Forms of a secret that nothing sees:** a value without its name, or split over two lines; a name in bold, or one that the brief's D9 does not list, such as `apiKey` or `PASSWD`; `Authorization: Bearer`; a value under 32 characters in a document; text that is compressed or in UTF-16; a file's, a branch's or a tag's name, and a message.
+- **Code that no tool is given:** the shell and Node scripts of `scripts/`, the `Dockerfile`, Python without its ending, a notebook, and a test's module that server code would import. None of these is in the image that P03 builds.
+- **Workflows:** a package installed by name and a script piped into a shell ring at no setting of zizmor. Nobody checks that an action's commit is its release's.
+- **Advisories:** a lock under another name, such as `constraints.txt`, is not seen. A second copy of a listed package passes, and so does a lock entry from another host.
+- **The scans run on the runner image's own Python.**
+- **What a listed text is built from elsewhere,** such as a fragment handed to a listed SQL text, is read in review alone.
+
+They are carried to the next change to the scans ([the carried items](../../planning/carried-to-later-items.md)).
+
+**Not read or run by the review:** the governing Markdown as rules; the database suites, the rendered tests and the journey, for which CI's runs stand; the 27 planted cases and the 260 runs behind the browser's limits, of which it checked the one that the limits rest on; `npm audit`; and a cancelled run with the new jobs, since none exists yet.
+
+**The manager's trial of the corrections together,** on a clone and not for use as it is: every gap above that the correction takes closes, the four commands, the scanner's 17 tests and the app's lint pass, and it is 146 lines by the count of the manager workflow's step 6, 54 of them in the list. Two more made-up values of the history then ring, and get an entry each.
+
+**Two runs on `bbcec0b8`,** the commit that holds the review's prompt: [53061784042](https://github.com/amthorn78/glow-dating-app/actions/runs/53061784042) (event `pull_request`), sixteen of sixteen jobs; and 53061778099 (event `push`), documentation alone, three passed and thirteen skipped.

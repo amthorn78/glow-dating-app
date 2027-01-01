@@ -565,6 +565,15 @@ PF01 1.27 has the four parts and their rules (P09, "Security testing"). M12, the
   - **Tools that attack by themselves** (Strix, for one) are free to use, but the model behind them is paid for by use. The brief says whether one adds anything to the two sessions.
 - **A professional's test, for later:** vendors' own pages name US$18,000 to US$25,000 for both phone apps, and from about US$3,000 to US$5,000 for a server's routes alone. They are no quotes, and not independent.
 
+## Carried to the next change to the security scans (M12's exact-head review, 1 January 2027)
+
+None of these is a way past the scans that M12's brief names; they are the reach of free tools (D-07), and each is a limit in [M12's record](../testing/evidence/2026-12-31-m12-security-scans.md), "Limits that stay, written down". What [DM-155](../ephemeral/2027-01-01-dm-155-m12-review-correction.md) moves into M12's correction leaves this list.
+
+- **Secrets:** a value without its name, or split over two lines; a name in bold, in an arrow or a sentence, or one that the brief's D9 does not list (`apiKey`, `secretKey`, `PASSWD`, `PWD`, a name that ends in `KEY` alone); `Authorization: Bearer`; under 32 characters in a document; compressed or UTF-16 text; the name of a file, a branch or a tag, and a message. The number of commits read is printed, and held to nothing.
+- **Static analysis:** the shell and Node scripts of `scripts/`, the `Dockerfile`, Python without its ending, a notebook, and a test's module that server code would import, are given to no tool. In a workflow `pip install <name>`, `npx <name>` and a script piped into a shell ring nowhere, and nobody checks that an action's commit is its release's.
+- **Advisories:** a lock under another name (`constraints.txt`, `requirements/base.txt`, `pylock.dev.toml`); a second copy or a new dependent of a listed package; a lock entry from another host; and "shipped" or "neither", which is the entry's own word.
+- **The runner image's own Python** runs the scans, and no lock names it (with the images, for P09.1).
+
 ## Carried to P09 (security, native quality and release preparation)
 
 - **From M12's brief** (DM-153, CO9), **for P09.1,** with PF01's "dependency update policy": what stands in no lock, which no scan of M12 looks at: Python, Node and npm themselves, the server's base image and the database's. The brief says who looks at them, how often, and how soon a security release is taken.
