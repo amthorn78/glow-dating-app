@@ -448,7 +448,7 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual([item.get("extend") for item in settings], [{"useDefault": True}, None])
         self.assertEqual({rule["id"] for rule in settings[0]["rules"]}, {"generic-api-key"})
 
-    def test_our_rules_see_a_secret_by_its_name_or_in_an_address(self):
+    def our_rules(self):
         """Python stands in for Gitleaks here. The samples run through the tool itself."""
         rules = tomllib.loads((ROOT / "security/gitleaks-own.toml").read_text())["rules"]
 
@@ -466,6 +466,10 @@ class AdapterTests(unittest.TestCase):
                         return True
             return False
 
+        return rings
+
+    def test_our_rules_see_a_secret_by_its_name_or_in_an_address(self):
+        rings = self.our_rules()
         values = dict(scan.planted_values())
         token = values["STREAM_API_SECRET"]
         password = values["POSTGRES_PASSWORD"]
@@ -489,6 +493,78 @@ class AdapterTests(unittest.TestCase):
             self.assertFalse(rings(f"{start}:" + password + "@db.example.com"))
         self.assertFalse(rings("token: " + "a" * 40))
         self.assertFalse(rings("The password is as long as you like, and the token stands elsewhere."))
+
+    # The kinds that no rule knows by a form of their own.
+    BY_NAME = (
+        "POSTGRES_PASSWORD",
+        "STREAM_API_SECRET",
+        "RAILWAY_TOKEN",
+        "R2_SECRET_ACCESS_KEY",
+        "CLOUDFLARE_API_TOKEN",
+        "EXPO_TOKEN",
+        "HD_API_KEY",
+        "DJANGO_SECRET_KEY",
+    )
+
+    def test_our_rules_see_a_named_secret_however_it_is_written(self):
+        rings = self.our_rules()
+        values = dict(scan.planted_values())
+        for name in self.BY_NAME:
+            for way in (
+                '{}: str = "{}"',
+                '{}: Final = "{}"',
+                '{}: Final[str] = "{}"',
+                'os.environ["{}"] = "{}"',
+                'os.getenv("{}", "{}")',
+                '{} = SecretStr("{}")',
+                '{} = ("{}")',
+                '{} = ["{}"]',
+                '{} = b"{}"',
+                "const key = process.env.{} ?? '{}';",
+                "const {}: string = '{}';",
+                '"\\"{}\\": \\"{}\\""',
+                "- {} - {}",
+                "- `{}` \N{EM DASH} `{}`",
+                "{} is now {}",
+            ):
+                self.assertTrue(rings(way.format(name, values[name])), (name, way))
+
+    def test_our_rules_know_the_names_of_a_secret(self):
+        rings = self.our_rules()
+        values = dict(scan.planted_values())
+        for name in ("secretKey", "secret-key", "secretAccessKey", "secret key", "API key"):
+            for label in ("STREAM_API_SECRET", "EXPO_TOKEN"):
+                self.assertTrue(rings(f"{name} is now {values[label]}"), (name, label))
+
+    def test_our_rules_reach_twenty_characters_behind_a_name(self):
+        rings = self.our_rules()
+        values = dict(scan.planted_values())
+        for name in self.BY_NAME:
+            self.assertTrue(rings(name + "." * 20 + values[name]), name)
+            self.assertFalse(rings(name + "." * 21 + values[name]), name)
+
+    def test_our_rules_tell_a_commit_from_a_secret(self):
+        rings = self.our_rules()
+        sha = secrets.token_hex(20)
+        for before, after in [
+            ("Secret search passed at ", "."),
+            ("Secret search passed at `", "`"),
+            ("| Secret search | `", "` |"),
+            ("| Secret search | ", " |"),
+            ("Password reset: commit ", ""),
+        ]:
+            self.assertFalse(rings(before + sha + after), before)
+        for before, after in [("token ", ""), ("--token ", ""), ('TOKEN: str = "', '"')]:
+            self.assertTrue(rings(before + sha + after), before)
+
+    def test_our_rules_pass_a_placeholder_in_an_address(self):
+        rings = self.our_rules()
+        password = dict(scan.planted_values())["POSTGRES_PASSWORD"]
+        for start, host in (("redis://", "cache.sample.org"), ("postgresql://app", "10.0.0.1:5432/app")):
+            for word in ("<password>", "***", "${DB_PASSWORD}", "$DB_PASSWORD", "{{password}}"):
+                self.assertFalse(rings(f"{start}:" + word + f"@{host}"), word)
+            for sign in ("", "<", "$"):
+                self.assertTrue(rings(f"{start}:" + sign + password + f"@{host}"), sign)
 
     def test_each_planted_kind_has_its_real_form(self):
         forms = {
