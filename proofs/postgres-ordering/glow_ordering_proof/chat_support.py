@@ -735,9 +735,12 @@ class ChatContext:
 
     # -- the member's one list of matches, and a matched person's page (AC3's D2) -------------
 
+    def own_matches_reply(self, member: Member) -> Reply:
+        return self.profiles.call(member, "GET", OWN_MATCHES)
+
     def own_matches_alone(self, member: Member) -> list[dict[str, Any]]:
         """``GET chat/matches`` by itself: the entries, in the list's order."""
-        reply = self.profiles.call(member, "GET", OWN_MATCHES)
+        reply = self.own_matches_reply(member)
         served = self.profiles.data(reply, "own_matches", "the list of matches")
         found: list[dict[str, Any]] = served["matches"]
         return found

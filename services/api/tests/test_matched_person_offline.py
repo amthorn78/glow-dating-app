@@ -62,13 +62,14 @@ from unittest import mock
 from uuid import UUID, uuid4
 sys.path.insert(0, "../../packages/contracts")
 from django.test import override_settings
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.test import APIRequestFactory, force_authenticate
 from glow_chat import contract as chat_contract
 from glow_chat.contact import _Refused
 from glow_discovery import contract, pages, person, person_views, policy, predicates
 from glow_domain import profile_settings as ps
 from glow_domain.compatibility import FixtureCase
-from glow_identity.authentication import Actor
+from glow_identity.authentication import Actor, GlowActorAuthentication
 from glow_profiles.tx import Refused as SettingRefused
 from runtime import valid
 
@@ -427,6 +428,9 @@ cases["route"] = route
 cases["structure"] = {
     "non_atomic": sorted(getattr(callback, "_non_atomic_requests", [])),
     "methods": person_views.MatchedPersonView.http_method_names,
+    "signed in by": person_views.MatchedPersonView.authentication_classes
+    == [GlowActorAuthentication],
+    "and nobody else": person_views.MatchedPersonView.permission_classes == [IsAuthenticated],
     "records": records,
     "record_echo": any(value in line for _, line in records for value in VALUES),
 }
@@ -748,6 +752,10 @@ class MatchedPersonTests(unittest.TestCase):
         structure = self.seen["structure"]
         self.assertEqual(structure["non_atomic"], ["default"])
         self.assertEqual(structure["methods"], ["get"])
+        # C1 (AC3-A's review, finding 13), as chat's routes hold it: SV1's authentication alone,
+        # and nobody who is not signed in.
+        self.assertTrue(structure["signed in by"])
+        self.assertTrue(structure["and nobody else"])
         self.assertFalse(structure["record_echo"])
         lines = [
             line for name, line in structure["records"] if name == "glow_discovery.person_views"

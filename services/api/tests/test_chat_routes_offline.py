@@ -17,8 +17,9 @@
   reader's factory, before any read (D8, "The provider").
 - **The member's one list of matches** (AC3-A; its brief's D2): ``OwnMatches`` from the list's own
   read, each entry with its name, its version and its time, none of which has a default; a
-  read-only one that differs from an open one by its state alone; and the order that the
-  candidates' statement and the sort share.
+  read-only one that differs from an open one by its state alone; the order that the candidates'
+  statement and the sort share; and, since its correction C1, the sort itself, and a match without
+  a usable name, which is in neither list.
 - **The structure** (D8): the five routes and no other (no ``ChannelIntent`` route), each
   ``non_atomic_requests``, each with SV1's authentication only; the list's candidates are read
   before its first lock, and each table is locked in one statement; no new module takes a
@@ -1044,6 +1045,66 @@ cases["listed_match"] = {
     "statements": [route_reads.NAMES, route_reads.CANDIDATES, route_reads._LATEST],
 }
 
+# The list's own work (AC3-A C1; its review's findings 7 and 11), through both of its routes: the
+# same six matches, whose candidates come in another order than the right one, and two of one time
+# the wrong way round. What the rows and the rule would say stands here as given.
+import contextlib
+from glow_chat import reads as chat_reads
+ME = UUID(int=100)
+by_id = {entry.match_id: entry for entry in ordered}
+def other_of(number):
+    return UUID(int=200 + number)
+class Rows:
+    def __init__(self, first):
+        self.objects, self.found = self, first
+    def filter(self, **given):
+        return self
+    def values_list(self, *names, flat=False):
+        return self
+    def first(self):
+        return self.found
+# Both lists' answers, as the numbers of their matches in order.
+def read_lists(candidates, names):
+    given = [(UUID(int=n, version=4), ME, other_of(n)) for n in candidates]
+    def lock_many(cursor, table, ids, columns):
+        if table == route_reads._ACCOUNTS:
+            return {account: ("active", 1) for account in ids}
+        return {match: ("active", ME, next(o for m, _, o in given if m == match),
+                        by_id[match].version, by_id[match].matched_at) for match in ids}
+    def entry_of(cursor, match_id, actor_id, binding_id):
+        found = by_id[match_id]
+        return ConversationEntry(match_id, found.unread, found.latest)
+    replaced = {"AccountSession": Rows(ME), "ChatBinding": Rows(None), "_lock_many": lock_many,
+                "_lock_shared": lambda *given: (ME, "valid", 1, day(31)),
+                "_history": lambda cursor: {}, "_clock": lambda cursor: day(30),
+                "_blocked": lambda one, two: False, "_causes": lambda *given: frozenset()}
+    numbers = {str(UUID(int=n, version=4)): n for n in range(1, 7)}
+    own = route_reads.RouteConversationReads
+    with contextlib.ExitStack() as patched:
+        for name, stand_in in replaced.items():
+            patched.enter_context(mock.patch.object(route_reads, name, stand_in))
+        patched.enter_context(mock.patch.object(
+            chat_reads, "_run", lambda body, probe: (body(None, probe), "ok", "", None)))
+        for name, stand_in in (("candidates", lambda cursor, me: given), ("_entry", entry_of),
+                               ("names", lambda cursor, accounts: names)):
+            patched.enter_context(mock.patch.object(own, name, staticmethod(stand_in)))
+        patched.enter_context(READER)
+        found = []
+        for view, listed_as in ((views.OwnMatchesView, "matches"),
+                                (views.ConversationListView, "conversations")):
+            served = answer(send(view, None, method="get"))
+            found.append([served["valid"], [numbers[one["match_id"]]
+                                            for one in served["body"]["data"][listed_as]]])
+        return found
+named = {other_of(n): f"Synthetic Member {n}" for n in range(1, 7)}
+WRONG = [3, 4, 5, 6, 1, 2]
+cases["the lists' own sort"] = [read_lists(order, named) for order in (WRONG, [2, 1, 4, 5, 6, 3])]
+cases["a match without a usable name"] = {
+    what: read_lists(WRONG, {**named, other_of(5): name})
+    for what, name in (("none", None), ("empty", ""), ("blank", " \t "), ("too long", "a" * 81))}
+cases["a match without a usable name"]["no profile"] = read_lists(
+    WRONG, {account: name for account, name in named.items() if account != other_of(5)})
+
 # The match list (D9).
 entries = [discovery_contract.match_projection(str(uuid4()), 1, str(uuid4()), "active")]
 listing = Result("read", data=discovery_contract.match_list(entries))
@@ -1442,6 +1503,24 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(len(found), 2)
         self.assertEqual(len(sent), 1)
         self.assertTrue(sent[0][0])
+
+    def test_both_lists_are_sorted_whatever_order_their_candidates_come_in(self) -> None:
+        # AC3-A C1 (its review's finding 7): the list's own sort, which judges the locked rows. The
+        # candidates' order is the bound's, read with no lock, and may be another one by then.
+        # 6, 5 and 4 are of one time: the higher ID first.
+        right = [True, [2, 1, 6, 5, 4, 3]]
+        seen = self.cases["the lists' own sort"]  # type: ignore[index]
+        self.assertEqual(seen, [[right, right], [right, right]])
+
+    def test_a_match_whose_other_member_has_no_usable_name_is_in_neither_list(self) -> None:
+        # AC3-A C1 (its review's finding 11): no default stands for a name, so the match is left
+        # out, of the older list too, and the others keep their places.
+        seen = self.cases["a match without a usable name"]  # type: ignore[index]
+        self.assertEqual(set(seen), {"none", "empty", "blank", "too long", "no profile"})
+        left = [True, [2, 1, 6, 4, 3]]
+        for what, found in seen.items():
+            with self.subTest(name=what):
+                self.assertEqual(found, [left, left])
 
     def test_an_entry_no_read_judged_is_refused_and_never_served_open(self) -> None:
         # AC3-A check 6 (A2's exact-head review, A2R-10): ``is_read_only`` answered "no" for an

@@ -45,6 +45,7 @@ from unittest import mock
 from uuid import UUID, uuid4
 
 from glow_ordering_proof.chat_cases import (
+    _all_but_the_date,
     _block,
     _cause_writers,
     _chat,
@@ -364,8 +365,9 @@ def read_only_the_same(ctx: ChatContext) -> str:
     """For each cause that makes a conversation read-only: the entry is the one that was there
     while it was open, with its name, its unread count and the time of its latest message, and
     with ``read_only`` for ``open``. **Nothing else changes, so no cause can be told from another:**
-    with what belongs to the match taken out, every cause leaves the same entry."""
-    shapes, done = set(), []
+    with what belongs to the match taken out, every cause leaves the same entry. The list's own
+    headers are the same too, all but the date."""
+    shapes, headers, done = set(), set(), []
     for name, apply in _cause_writers(ctx):
         reader, other, match = _pair(ctx)
         label = _a_name(ctx, other)
@@ -378,6 +380,7 @@ def read_only_the_same(ctx: ChatContext) -> str:
         )
         apply(reader, other)
         after = _entry(ctx, reader, match)
+        headers.add(_all_but_the_date(_last_headers(ctx)))
         expect(
             after == {**before, "state": "read_only"},
             f"{name}: the same entry, read-only: its name, its count and its marker kept",
@@ -386,6 +389,7 @@ def read_only_the_same(ctx: ChatContext) -> str:
         shapes.add(json.dumps(shape, sort_keys=True))
         done.append(name)
     expect(len(shapes) == 1, "one entry for every cause: none tells its cause")
+    expect(len(headers) == 1, "and the list's headers are the same for every cause")
     return f"{len(done)} causes: each leaves the entry that was there, read-only, and the same one"
 
 
@@ -630,9 +634,11 @@ def one_refusal(ctx: ChatContext) -> str:
     """The page is given only while the conversation is open. For each cause that makes it
     read-only, after an unmatch, a block and a deletion, for a stranger's match and for one that
     does not exist, **it answers one refusal:** the same body in every case, which is the history
-    read's in code, status and ``retryable``. A cause that ends gives the page back."""
+    read's in code, status and ``retryable``, and the same headers, all but the date. A cause that
+    ends gives the page back."""
     discovery = ctx.discovery
     bodies: dict[str, str] = {}
+    headers: set[tuple[str, ...]] = set()
 
     def given(member: Member, other: Member, match: Any, what: str) -> None:
         with discovery.counting_port():
@@ -645,6 +651,7 @@ def one_refusal(ctx: ChatContext) -> str:
         _refused(ctx, reply, 404, "not_found", f"{what}: the page is refused")
         expect(calls[0] == 0, f"{what}: and no pair is asked for")
         bodies[what] = _error_body(reply)
+        headers.add(_all_but_the_date(_last_headers(ctx)))
 
     for name, apply in _cause_writers(ctx):
         reader, other, match = _pair(ctx)
@@ -667,6 +674,7 @@ def one_refusal(ctx: ChatContext) -> str:
     _visibility(ctx, other, "resume")
     given(reader, other, match, "the pause ended")
     expect(len(set(bodies.values())) == 1, "one refusal, whatever the cause or the ending")
+    expect(len(headers) == 1, "with the same headers, whatever the cause or the ending")
     history = ctx.history_reply(stranger, match.id)
     _refused(ctx, history, 404, "not_found", "the history read of a stranger's match")
     again = ctx.person_reply(stranger, match.id)
@@ -1220,9 +1228,11 @@ def the_route_when_something_changed(ctx: ChatContext) -> str:
     expect(block.ok() and page.error is None, "the block commits, and the page is answered")
     _refused(ctx, page.result, 404, "not_found", "a block under way at the second look")
     expect(len(seen) == 1, "with the port asked once")
+    headers = _all_but_the_date(_last_headers(ctx))
     first = ctx.person_reply(reader, match.id)
     _refused(ctx, first, 404, "not_found", "the page asked for afterwards")
     expect(_error_body(first) == _error_body(page.result), "and it is the same refusal")
+    expect(_all_but_the_date(_last_headers(ctx)) == headers, "with the same headers")
 
     reader, other, match = _pair(ctx)
     route = partial(ctx.person_reply, reader, match.id)

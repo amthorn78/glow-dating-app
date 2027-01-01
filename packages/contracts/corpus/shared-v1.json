@@ -50643,6 +50643,122 @@
       "valid": false
     },
     {
+      "name": "private-reason-OwnMatch-read-only",
+      "scope": "production",
+      "definition": "OwnMatch",
+      "value": {
+        "match_id": "44444444-4444-4444-8444-444444444444",
+        "version": 1,
+        "matched_at": "2026-12-30T09:00:00Z",
+        "display_name": "Synthetic Member",
+        "state": "read_only",
+        "unread_count": 2,
+        "latest": {
+          "submission_id": "55555555-5555-4555-8555-555555555555",
+          "at": "2026-12-31T12:00:00Z"
+        },
+        "reason": "synthetic"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-cause-OwnMatch-read-only",
+      "scope": "production",
+      "definition": "OwnMatch",
+      "value": {
+        "match_id": "44444444-4444-4444-8444-444444444444",
+        "version": 1,
+        "matched_at": "2026-12-30T09:00:00Z",
+        "display_name": "Synthetic Member",
+        "state": "read_only",
+        "unread_count": 2,
+        "latest": {
+          "submission_id": "55555555-5555-4555-8555-555555555555",
+          "at": "2026-12-31T12:00:00Z"
+        },
+        "cause": "other_pause"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-causes-OwnMatch-read-only",
+      "scope": "production",
+      "definition": "OwnMatch",
+      "value": {
+        "match_id": "44444444-4444-4444-8444-444444444444",
+        "version": 1,
+        "matched_at": "2026-12-30T09:00:00Z",
+        "display_name": "Synthetic Member",
+        "state": "read_only",
+        "unread_count": 2,
+        "latest": {
+          "submission_id": "55555555-5555-4555-8555-555555555555",
+          "at": "2026-12-31T12:00:00Z"
+        },
+        "causes": [
+          "other_pause"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "private-read_only_since-OwnMatch-read-only",
+      "scope": "production",
+      "definition": "OwnMatch",
+      "value": {
+        "match_id": "44444444-4444-4444-8444-444444444444",
+        "version": 1,
+        "matched_at": "2026-12-30T09:00:00Z",
+        "display_name": "Synthetic Member",
+        "state": "read_only",
+        "unread_count": 2,
+        "latest": {
+          "submission_id": "55555555-5555-4555-8555-555555555555",
+          "at": "2026-12-31T12:00:00Z"
+        },
+        "read_only_since": "2026-12-31T12:00:00Z"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-blocked_by-OwnMatch-read-only",
+      "scope": "production",
+      "definition": "OwnMatch",
+      "value": {
+        "match_id": "44444444-4444-4444-8444-444444444444",
+        "version": 1,
+        "matched_at": "2026-12-30T09:00:00Z",
+        "display_name": "Synthetic Member",
+        "state": "read_only",
+        "unread_count": 2,
+        "latest": {
+          "submission_id": "55555555-5555-4555-8555-555555555555",
+          "at": "2026-12-31T12:00:00Z"
+        },
+        "blocked_by": "other"
+      },
+      "valid": false
+    },
+    {
+      "name": "private-paused-OwnMatch-read-only",
+      "scope": "production",
+      "definition": "OwnMatch",
+      "value": {
+        "match_id": "44444444-4444-4444-8444-444444444444",
+        "version": 1,
+        "matched_at": "2026-12-30T09:00:00Z",
+        "display_name": "Synthetic Member",
+        "state": "read_only",
+        "unread_count": 2,
+        "latest": {
+          "submission_id": "55555555-5555-4555-8555-555555555555",
+          "at": "2026-12-31T12:00:00Z"
+        },
+        "paused": true
+      },
+      "valid": false
+    },
+    {
       "name": "private-text-OwnMatch",
       "scope": "production",
       "definition": "OwnMatch",

@@ -15,6 +15,8 @@ one's: each fails once without what it is for (the record lists the reversals).
   makes open lists stale.
 - **Broader discovery keeps its order for the day** (check 5): through ten likes and passes the
   others keep their places; and that order shares no key with the one of recommendations.
+- **Broader discovery leaves Recommended's people out only while that list is good** (check 4; its
+  correction C1; DM-159): after each way in which the list ends they stand there again.
 
 The populations of 45 and 60 are written directly in setup (``seed_population``), as the plans'
 is; nobody of them signs in. No case waits. No detail line holds a member's value.
@@ -57,6 +59,7 @@ from glow_ordering_proof.profile_support import (
     CATEGORIES,
     CREATIVE,
     FRIENDSHIP,
+    PROFILE,
     ROMANCE,
     WORK,
     Set,
@@ -398,12 +401,20 @@ def bands_asked_once_and_after(ctx: DiscoveryContext) -> str:
     Every other page, a later one of recommendations and each one of broader discovery, asks for
     the people on it alone, once each, with no transaction open: so no lock waits for a provider
     that did not wait for one before."""
-    from glow_persistence.models import Profile
+    from glow_persistence.models import AppAccount, Profile
 
     viewer = ctx.visible()
     members = [ctx.visible() for _ in range(7)]
     accounts = {ctx.profile_id(m): str(m.account_id) for m in members}
     everyone = sorted(accounts.values())
+
+    def own_rows() -> list[dict[str, Any]]:
+        return [
+            AppAccount.objects.filter(pk=viewer.account_id).values().get(),
+            Profile.objects.filter(account_id=viewer.account_id).values().get(),
+        ]
+
+    held = own_rows()
 
     def asked(seen: list[dict[str, Any]], since: int) -> list[dict[str, Any]]:
         return seen[since:]
@@ -450,8 +461,7 @@ def bands_asked_once_and_after(ctx: DiscoveryContext) -> str:
             {call["viewer"] for call in seen} == {str(viewer.account_id)},
             "every pair is the viewer's own with one person",
         )
-    held = Profile.objects.filter(account_id=viewer.account_id).count()
-    expect(held == 1, "the viewer is as they were")
+    expect(own_rows() == held, "four pages changed nothing of the viewer's account or profile")
     return (
         f"the first page of recommendations: {len(everyone)} pairs asked under the lock and none"
         f" again; three other pages: their own three each, with no transaction open"
@@ -464,8 +474,9 @@ def bands_asked_once_and_after(ctx: DiscoveryContext) -> str:
 def bands_port_raises(ctx: DiscoveryContext) -> str:
     """A port that raises, inside the transaction of a first page of recommendations and after
     the transaction of every other page, answers ``provider_unavailable`` (503, retryable) with
-    the contract's ``Error`` and no card; the log holds the exception's type alone. And outside
-    development and test the sample adapter refuses to be made, so a page serves no band there."""
+    the contract's closed ``Error``, which has no place for a card; the log holds the exception's
+    type alone. And outside development and test the sample adapter refuses to be made, so a page
+    serves no band there."""
     viewer = ctx.visible()
     members = [ctx.visible() for _ in range(4)]
     message = f"a-synthetic-failure-{uuid4().hex}"
@@ -479,7 +490,6 @@ def bands_port_raises(ctx: DiscoveryContext) -> str:
     def refused(reply: Any, what: str) -> None:
         ctx.profiles.refused(reply, 503, "provider_unavailable", what)
         expect((reply.body or {}).get("retryable") is True, f"{what}: retryable")
-        expect(set(reply.body or {}) == set(_stale_shape(reply)) | {"request_id"}, "no card")
 
     with ctx.counting_port():
         ready = ctx.page(viewer, "discovery", None, 2)
@@ -496,7 +506,8 @@ def bands_port_raises(ctx: DiscoveryContext) -> str:
             mark = len(seen)
             refused(ctx.page_reply(viewer, "discovery", cursor, 2), "a later page")
             refused(ctx.page_reply(viewer, "discovery", None, 2), "broader's first page")
-            expect(not any(call["inside"] for call in seen[mark:]), "those after a transaction")
+            expect(len(seen) == mark + 2, "each of those two asked for a pair, once")
+            expect(not any(call["inside"] for call in seen[mark:]), "and after its transaction")
         lines = [line for name, line in records if name == "glow_discovery.views"]
         expect(
             lines == ["discovery route refused: RuntimeError"] * 3,
@@ -823,6 +834,74 @@ def explore_keeps_its_order(ctx: DiscoveryContext) -> str:
     return (
         f"{decided.count('like')} likes and {decided.count('pass')} passes in broader discovery:"
         f" 25 people down to {len(order)}, each new list in the order of the one before"
+    )
+
+
+@case(
+    "ac3a.explore.holds_recommendeds_people_once_that_list_has_ended", "AC3-A 4", "AC3-A 7", "CU8"
+)
+def explore_holds_them_again(ctx: DiscoveryContext) -> str:
+    """Broader discovery leaves Recommended's people out, **but only while that list is good**
+    (AC3's D6; DM-159, CU11). With fewer people than Recommended holds it is empty while it is;
+    and after each way in which the list ends they stand there again: it has run out, a like from
+    it, a pass from it, and a save of the member's own, a changed name and a set of theirs. Each
+    time a new list of Recommended empties broader discovery again."""
+    from django.db.models import F
+    from glow_persistence.models import RecommendationBatch
+
+    viewer = ctx.visible()
+    members = [ctx.visible() for _ in range(5)]
+    everybody = {ctx.profile_id(member) for member in members}
+    decided: set[str] = set()
+
+    def run_out(page: dict[str, Any]) -> None:
+        # HARNESS WRITE: the list's time is over, as half an hour later.
+        batch = RecommendationBatch.objects.filter(pk=page["batch_id"])
+        expect(batch.update(expires_at=F("created_at")) == 1, "the list has run out")
+
+    def decide(action: str) -> Any:
+        def act(page: dict[str, Any]) -> None:
+            chosen = page["items"][0]["profile_id"]
+            _decide(ctx, viewer, chosen, action, page)
+            decided.add(chosen)
+
+        return act
+
+    def rename(page: dict[str, Any]) -> None:
+        own = ctx.profiles.get(viewer, PROFILE, "own_profile")
+        body = {
+            "operation": "profile",
+            "meta": ctx.profiles.meta(own["version"]),
+            "display_name": "Another Synthetic Name",
+            "summary": own["summary"],
+        }
+        reply = ctx.profiles.command(viewer, PROFILE, body)
+        saved = ctx.profiles.data(reply, "own_profile", "the name")
+        expect(saved["display_name"] == "Another Synthetic Name", "the name is saved")
+
+    def another_set(page: dict[str, Any]) -> None:
+        ctx.set_filters(viewer, minimum=19)
+
+    ways = {
+        "it has run out": run_out,
+        "a like": decide("like"),
+        "a pass": decide("pass"),
+        "a changed name": rename,
+        "changed filters": another_set,
+    }
+    with ctx.counting_port():
+        expect(ctx.sees(viewer, "discovery") == everybody, "no list yet: everybody is in broader")
+        for what, end in ways.items():
+            page = ctx.page(viewer)
+            left = everybody - decided
+            expect(set(ctx.ids(page)) == left, f"before {what}: everybody is recommended")
+            expect(ctx.sees(viewer, "discovery") == set(), f"before {what}: and broader is empty")
+            end(page)
+            left = everybody - decided
+            expect(ctx.sees(viewer, "discovery") == left, f"after {what}: they stand there again")
+    expect(len(decided) == 2, "but for the two who were decided on")
+    return (
+        f"{len(ways)} ways in which Recommended ends: each time its people stand in broader again"
     )
 
 

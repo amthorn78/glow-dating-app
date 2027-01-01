@@ -769,8 +769,8 @@ class DiscoveryPlanTests(unittest.TestCase):
         # Re-pinned by SV4 A1: A1's 4, named below, after B-C1's.
         # Re-pinned by SV3-P: its 6, named below, after A1's.
         # Re-pinned by SV2-S: its 5, named below, after SV3-P's; and by its correction C2: one more.
-        # Re-pinned by AC3-A: its 9, named below, after SV2-S's.
-        self.assertEqual(discovery_cases.CASE_COUNT, 91)
+        # Re-pinned by AC3-A: its 9, named below, after SV2-S's; and by its correction C1: one more.
+        self.assertEqual(discovery_cases.CASE_COUNT, 92)
         self.assertEqual(len(discovery_cases.plan()), discovery_cases.CASE_COUNT)
         # C2's two new cases (the exact-head review's F1 and F2).
         for case_id in ("pages.one_snapshot_statements", "distance.choice_no_longer_offered"):
@@ -993,6 +993,8 @@ AC3A_CASES = (
     "ac3a.recommended.twenty_of_sixty_and_the_rest_in_explore",
     "ac3a.recommended.the_settings_limits_and_its_publication",
     "ac3a.explore.keeps_its_order_through_ten_likes_and_passes",
+    # Its correction C1 (DM-159, CU8).
+    "ac3a.explore.holds_recommendeds_people_once_that_list_has_ended",
     "ac3a.explore.shares_no_key_with_recommended",
 )
 # The checks of SV3's stages, which A1's, SV3-P's, SV2-S's and AC3-A's cases never carry.

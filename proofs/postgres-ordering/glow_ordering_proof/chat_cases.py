@@ -123,6 +123,16 @@ def _last_headers(ctx: ChatContext) -> str:
     return str(ctx.profiles.headers[-1])
 
 
+def _all_but_the_date(headers: str) -> tuple[str, ...]:
+    """An answer's headers, each with its value, for comparing two answers. Of ``Date``, and of
+    ``Expires``, which Django sets to the moment of the answer, the name alone is kept."""
+    kept = []
+    for line in headers.splitlines():
+        name = line.partition(":")[0]
+        kept.append(name if name.lower() in ("date", "expires") else line)
+    return tuple(sorted(kept))
+
+
 def _pair(ctx: ChatContext) -> tuple[Member, Member, Any]:
     first, second = ctx.visible(), ctx.visible()
     return first, second, ctx.matched(first, second)
@@ -338,7 +348,9 @@ def routes_refuse(ctx: ChatContext) -> str:
                 _refused(ctx, call(method, path, {}), 405, "invalid_request", f"{what}: {method}")
                 expect("Cache-Control: no-store" in _last_headers(ctx), f"{what}: no-store")
         count += 1
-    ctx.conversations(one)
+    # By itself: ``conversations`` reads the new list after it, and the last answer's headers would
+    # be that one's.
+    ctx.conversations_alone(one)
     expect("Cache-Control: no-store" in _last_headers(ctx), "a served list is not cached")
     ctx.own_matches_alone(one)
     expect("Cache-Control: no-store" in _last_headers(ctx), "nor the one list of matches")
@@ -1304,7 +1316,9 @@ def list_checks(ctx: ChatContext) -> str:
     own account before the session's state, expiry and epoch (``route_reads.py``), so a real
     suspension or deletion that commits after the request has passed SV1's door, and before the
     list's account lock is granted, reaches it too, and the list answers ``not_found`` (404)
-    (A2-C1's delta review, F1; DM-100)."""
+    (A2-C1's delta review, F1; DM-100). **AC3-A's one list of matches refuses as the older list
+    does,** the 401 with its challenge, and a matched person's page whose reader's account is no
+    longer ``active`` is refused ``not_found`` too."""
     from glow_persistence.models import Block
 
     one, two, match = _pair(ctx)
@@ -1315,20 +1329,34 @@ def list_checks(ctx: ChatContext) -> str:
     Block.objects.create(actor_id=two.account_id, target_id=one.account_id, state="active")
     for member in (one, two):
         expect(str(match.id) not in ctx.conversations(member), "a block is listed to neither")
-    three, four, other = _pair(ctx)
-    expect(str(other.id) in ctx.conversations(three), "listed before the session ends")
-    ended = _ended_in_locks(ctx, three, partial(ctx.conversations_reply, three), "the list")
-    _refused(ctx, ended, 401, "unauthenticated", "a list whose session ended in its locks")
-    five, six, third = _pair(ctx)
-    expect(str(third.id) in ctx.conversations(five), "listed before the account changes")
+    for what, route in (
+        ("the list", ctx.conversations_reply),
+        ("the list of matches", ctx.own_matches_reply),
+    ):
+        three, four, other = _pair(ctx)
+        expect(str(other.id) in ctx.conversations(three), f"{what}: listed before the end")
+        ended = _ended_in_locks(ctx, three, partial(route, three), what)
+        _refused(ctx, ended, 401, "unauthenticated", f"{what}: its session ended in its locks")
+        expect("WWW-Authenticate: Bearer" in _last_headers(ctx), f"{what}: with the challenge")
+        five, six, third = _pair(ctx)
+        expect(str(third.id) in ctx.conversations(five), f"{what}: listed before the change")
+        reply, changed = _while_held(
+            partial(_account_suspended_as_test_data, five.account_id),
+            partial(route, five),
+            f"{what}: its own account",
+        )
+        expect(changed == 1, "the account row changed (test data)")
+        _refused(ctx, reply, 404, "not_found", f"{what}: its account not active in its locks")
+    seven, eight, fourth = _pair(ctx)
+    expect(ctx.person(seven, fourth.id)["profile_id"], "the page is given before the change")
     reply, changed = _while_held(
-        partial(_account_suspended_as_test_data, five.account_id),
-        partial(ctx.conversations_reply, five),
-        "the list's own account",
+        partial(_account_suspended_as_test_data, seven.account_id),
+        partial(ctx.person_reply, seven, fourth.id),
+        "the page's own account",
     )
     expect(changed == 1, "the account row changed (test data)")
-    _refused(ctx, reply, 404, "not_found", "a list whose account is not active in its locks")
-    return "a block not listed; an ended session and an inactive own account refused, each waited"
+    _refused(ctx, reply, 404, "not_found", "a page whose reader's account is not active")
+    return "a block not listed; an ended session and an inactive own account refused on both lists"
 
 
 # AC3-A: its cases register here, after the cases of the two older lists and before every case
@@ -5122,9 +5150,9 @@ def ar13(ctx: ChatContext) -> str:
 @case("d5.each_cause_hidden", "D5", "D9", "OD-60 H")
 def each_cause_hidden(ctx: ChatContext) -> str:
     """With each cause published ``hidden`` in ``chat.history`` (in turn, each staying hidden),
-    every conversation with that cause is hidden on every read: the history and the cursor are
-    ``not_found`` and the list leaves it out, with one code for every cause; a conversation with no
-    cause is still served ``open``."""
+    every conversation with that cause is hidden on every read: the history, the cursor and the
+    matched person's page (AC3-A) are ``not_found`` and the list leaves it out, with one code for
+    every cause; a conversation with no cause is still served ``open``, and its page is given."""
     from glow_domain import profile_settings as ps
 
     key = {
@@ -5153,12 +5181,16 @@ def each_cause_hidden(ctx: ChatContext) -> str:
         _refused(ctx, history, 404, "not_found", f"{name}: the history is hidden")
         _refused(ctx, cursor, 404, "not_found", f"{name}: the cursor is hidden")
         expect(str(match.id) not in ctx.conversations(reader), f"{name}: not listed")
+        person = ctx.person_reply(reader, match.id)
+        _refused(ctx, person, 404, "not_found", f"{name}: the person's page is hidden")
         bodies.add(_error_body(history))
         bodies.add(_error_body(cursor))
+        bodies.add(_error_body(person))
     expect(len(bodies) == 1, "one code for every hidden cause")
     one, two, match = _pair(ctx)
     ctx.sent(two, match.id)
     expect(ctx.conversations(one)[str(match.id)]["state"] == "open", "no cause: served open")
+    expect(ctx.person(one, match.id)["profile_id"], "and the other person's page is given")
     return f"{len(key)} causes hidden by the setting, one code; no cause still open"
 
 
@@ -5167,8 +5199,9 @@ def each_cause_hidden(ctx: ChatContext) -> str:
 
 @case("reads.session_ended_in_locks_answers_as_hidden", "D8", "D5", "AK1", "AK2")
 def reads_session_ended(ctx: ChatContext) -> str:
-    """The history read and the read cursor, each with a valid session and with a session ended
-    once they hold their locks, answer the same under a cause published ``hidden`` (the other's
+    """The history read, the read cursor and, since AC3-A, the matched person's page, each with a
+    valid session and with a session ended once they hold their locks, answer the same
+    under a cause published ``hidden`` (the other's
     pause) as under an unmatch: ``not_found``, one body (DM-99's AK1). The read rule checks the
     match before the session and the causes after it, so the session's refusal must not be
     ``unauthenticated`` there. It runs last, after ``d5.each_cause_hidden``, which the pinned plan
@@ -5183,7 +5216,7 @@ def reads_session_ended(ctx: ChatContext) -> str:
         _publish_history(ctx, other_pause="hidden")
     bodies: set[str] = set()
     checked = 0
-    for route in ("history", "cursor"):
+    for route in ("history", "cursor", "person"):
         for cause in ("the other's pause, hidden", "an unmatch"):
             reader, other, match = _pair(ctx)
             theirs = ctx.sent(other, match.id)
@@ -5191,11 +5224,12 @@ def reads_session_ended(ctx: ChatContext) -> str:
                 _unmatch(ctx, other, match)
             else:
                 _visibility(ctx, other, "pause")
-            call: Callable[[], Reply] = (
-                partial(ctx.history_reply, reader, match.id)
-                if route == "history"
-                else partial(ctx.cursor_reply, reader, match.id, theirs)
-            )
+            routes: dict[str, Callable[[], Reply]] = {
+                "history": partial(ctx.history_reply, reader, match.id),
+                "cursor": partial(ctx.cursor_reply, reader, match.id, theirs),
+                "person": partial(ctx.person_reply, reader, match.id),
+            }
+            call = routes[route]
             what = f"{route}, {cause}"
             for name, reply in (
                 ("a valid session", call()),
@@ -5206,7 +5240,7 @@ def reads_session_ended(ctx: ChatContext) -> str:
                 checked += 1
             expect(str(match.id) not in ctx.conversations(other), f"{what}: not listed")
     expect(len(bodies) == 1, f"one body for both causes and both sessions ({len(bodies)})")
-    return f"{checked} reads (history and cursor): hidden and unmatched answer alike, ended too"
+    return f"{checked} reads (history, cursor, person): hidden and unmatched alike, ended too"
 
 
 # -- the run ------------------------------------------------------------------------------------
