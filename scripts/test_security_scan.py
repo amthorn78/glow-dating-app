@@ -77,7 +77,7 @@ class Decisions(unittest.TestCase):
             dict(scope="served"),
             dict(lock=API),
             dict(review=TODAY + timedelta(days=91)),
-            dict(typo=True),
+            dict(typo="A text, as every other field has."),
         ):
             with self.assertRaises(scan.ScanError):
                 scan.validate([decision(**changes)], TODAY)
@@ -181,14 +181,21 @@ class AdapterTests(unittest.TestCase):
             self.assertEqual(fetch.call_count, 2)
 
     def test_offline_or_partial_osv(self):
+        package = {"name": "library", "ecosystem": "PyPI", "version": "1.0"}
+
+        def good(args):
+            path = str(args[args.index("--lockfile") + 1])
+            return {"results": [{"source": {"path": path}, "packages": [{"package": package}]}]}
+
+        # The last two are good answers, but for a warning and for the exit code.
         for response in [
-            self.answer({"results": []}),
-            self.answer({}, b"error"),
-            self.answer({}, status=127),
+            lambda args, **_: self.answer({"results": []}),
+            lambda args, **_: self.answer(good(args), b"error"),
+            lambda args, **_: self.answer(good(args), status=127),
         ]:
             with (
                 tempfile.TemporaryDirectory() as d,
-                patch.object(scan.subprocess, "run", return_value=response) as tool,
+                patch.object(scan.subprocess, "run", side_effect=response) as tool,
             ):
                 with self.assertRaises(scan.ScanError):
                     scan.osv("scanner", Path(d), {"HEAD": {API: b"library==1.0"}})
@@ -696,6 +703,77 @@ class AdapterTests(unittest.TestCase):
             result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True, text=True)
             expected = f"-I scripts/security_scan.py advisories --base {expected}\n"
             self.assertEqual((result.stdout, result.returncode), (expected, 0), (event, ref))
+
+    def test_the_step_of_the_search_shows_one_line_and_fails_with_the_scanner(self):
+        """Its own text, with a stand-in for python3 that says and ends as told."""
+        text = (ROOT / ".github/workflows/foundation.yml").read_text()
+        job = text.split("    name: Secret search\n")[1].split("\n\n")[0]
+        script = textwrap.dedent(job.split("        run: |\n")[1])
+        (self.temp / "python3").write_text(
+            '#!/bin/sh\n[ "$*" = "-I scripts/security_scan.py secrets" ] || exit 9\n'
+            'printf "%s" "$SAYS"\necho "an error with a line of a file" >&2\nexit "$ENDS"\n'
+        )
+        (self.temp / "python3").chmod(0o700)
+        unavailable = "Secret findings: unavailable"
+        for says, ends, line, status in [
+            ("Secret findings: 11\n", 0, "Secret findings: 11", 0),
+            ("Secret findings: 12\n", 1, "Secret findings: 12", 1),
+            ("Secret findings: unavailable\n", 1, unavailable, 1),
+            ("", 1, unavailable, 1),
+            ("", 0, unavailable, 1),
+            ("a line of a file\nSecret findings: 11\n", 0, unavailable, 1),
+            ("Secret findings: 11\na line of a file\n", 1, unavailable, 1),
+        ]:
+            env = {"PATH": f"{self.temp}:{os.environ['PATH']}", "SAYS": says, "ENDS": str(ends)}
+            result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True, text=True)
+            self.assertEqual((result.stdout, result.stderr), (line + "\n", ""), (says, ends))
+            self.assertEqual(result.returncode, status, (says, ends))
+
+    def test_each_command_refuses_a_tools_own_settings_file(self):
+        for command in (["secrets"], ["static"], ["daily"], ["advisories", "--base", "a" * 40]):
+            for name, status in (("a/.gitleaksignore", 1), ("a/other.toml", 0)):
+                log = io.StringIO()
+                with (
+                    patch.dict(os.environ, {"HOME": "/"}, clear=True),
+                    patch.object(scan, "inventory", return_value={name: ("100644", "oid")}),
+                    patch.object(scan, "read_list", return_value=[]),
+                    patch.object(scan, "secret_scan", return_value=0),
+                    patch.object(scan, "static_scan"),
+                    patch.object(scan, "advisory_scan"),
+                    redirect_stdout(log),
+                ):
+                    self.assertEqual(scan.main(command), status, (command, name))
+                self.assertEqual("unexpected tool file" in log.getvalue(), bool(status), command)
+
+    def test_more_than_one_merge_base_is_refused(self):
+        head = {"requirements.lock": ("100644", "oid")}
+        for bases in ("", "one\ntwo\n"):
+            with (
+                patch.object(scan, "git", return_value=bases),
+                patch.object(scan, "inventory", return_value=head),
+            ):
+                with self.assertRaisesRegex(scan.ScanError, "unique merge base"):
+                    scan.comparison("a" * 40, head)
+
+    def test_a_tools_exit_code_is_read(self):
+        for status, exits in ((1, (0,)), (2, (0, 1)), (-9, (0, 3))):
+            answer = subprocess.CompletedProcess([], status, b"[]", b"")
+            with patch.object(scan.subprocess, "run", return_value=answer):
+                with self.assertRaisesRegex(scan.ScanError, "tool failed"):
+                    scan.run("tool", exits=exits)
+                self.assertIs(scan.run("tool", exits=(status,)), answer)
+
+    def test_an_error_of_ruffs_is_read_in_either_run(self):
+        path = self.temp / "a.py"
+        path.write_text("pass\n")
+        for first, second, error in [
+            (b"", b"warning", "reported an error"),
+            (b"warning", b"", "file list incomplete"),
+        ]:
+            listed = subprocess.CompletedProcess([], 0, str(path).encode(), first)
+            with patch.object(scan.subprocess, "run", side_effect=[listed, self.answer([], second)]):
+                with self.assertRaisesRegex(scan.ScanError, error):
+                    scan.ruff("ruff", [path.name])
 
     def workflow(self, ignored=False, log=None, jobs="{}"):
         """What the scanner makes of one zizmor finding, and the command that it starts."""
