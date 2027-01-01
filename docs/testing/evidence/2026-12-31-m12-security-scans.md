@@ -244,7 +244,7 @@ App Manager 21, 31 December 2026 and 1 January 2027, in `Glow App - No Stream`. 
 
 ## Exact-head review of M12
 
-By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `51163450` at `bbcec0b8`, by [its prompt](../../ephemeral/2027-01-01-m12-review-prompt.md), revision 1. It used no sub-reviewer, and its model refused nothing.
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `51163450` at `bbcec0b8`, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/e170b3e4f45fb77de62a1459aa9a6d1d3a275062/docs/ephemeral/2027-01-01-m12-review-prompt.md), revision 1. It used no sub-reviewer, and its model refused nothing.
 
 **Verdict: changes requested. Nothing is blocking.** Merged as it is, M12 would add protection that `main` lacks. But something bad can still get past it unseen in five ways that fall in the correction classes (F1 to F5), and its own tests do not hold what it hands to the tools (F7). So a correction comes before the merge.
 
@@ -300,7 +300,7 @@ They are carried to the next change to the scans ([the carried items](../../plan
 
 ## C1 (1 January 2027)
 
-The correction of the exact-head review's findings and of DM-155's, by a new implementation session, from [its prompt](../../ephemeral/2027-01-01-m12-c1-prompt.md), revision 1, at `b21ebe5d5dc5ad53d99dbca35ccc7e027a5b34cd`. Branch `claude/festive-turing-17o0nh`, the session's own. Code head `117225b519c05b947bee2b7d162bfbe03167486b`, six commits, one for each part.
+The correction of the exact-head review's findings and of DM-155's, by a new implementation session, from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/e170b3e4f45fb77de62a1459aa9a6d1d3a275062/docs/ephemeral/2027-01-01-m12-c1-prompt.md), revision 1, at `b21ebe5d5dc5ad53d99dbca35ccc7e027a5b34cd`. Branch `claude/festive-turing-17o0nh`, the session's own. Code head `117225b519c05b947bee2b7d162bfbe03167486b`, six commits, one for each part.
 
 **Where it ran:** `Glow App - No Stream`, no name of HDE's, Stream's or a provider's present; AWS and GitHub token names were (OD-76). Python 3.14.11, Node 24.19.0, npm 11.9.0; the scanner also on Python 3.12.3 and 3.13.18. Commands ran in an environment that begins empty, but for the start gate's first Git commands, the pushes and the reads of GitHub, which ran in the session's own shell. GitHub was read with `gh api`.
 
@@ -449,7 +449,7 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C1's code head `11
 
 ## Exact-head review of C1
 
-By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `6ffb1882605be1ed38e3e8a6949929d588e927a7` at `abfad6cd`, by [its prompt](../../ephemeral/2027-01-01-m12-c1-review-prompt.md), revision 1, on DM-155's terms (CQ5). It used no sub-reviewer, and its model refused nothing.
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `6ffb1882605be1ed38e3e8a6949929d588e927a7` at `abfad6cd`, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/e170b3e4f45fb77de62a1459aa9a6d1d3a275062/docs/ephemeral/2027-01-01-m12-c1-review-prompt.md), revision 1, on DM-155's terms (CQ5). It used no sub-reviewer, and its model refused nothing.
 
 **Verdict: changes requested. Nothing is blocking.** One finding falls in a correction class (C1R-1), and the review recommends to mend it before the merge. Merged as it is, M12 would still be better than what `main` has.
 
@@ -506,7 +506,7 @@ App Manager 21 tried each on throwaway clones of the code head, with values draw
 
 ## C2 (1 January 2027)
 
-The small correction of what C1's exact-head review and DM-156 found, by C1's session, from [its prompt](../../ephemeral/2027-01-01-m12-c2-prompt.md), revision 1, at `7180453a11122684141f8012915615d059606f06`. Branch `claude/festive-turing-17o0nh`. Code head `f5e9c046b5966776329d0494374ab26b62424330`, five commits, one for each part.
+The small correction of what C1's exact-head review and DM-156 found, by C1's session, from [its prompt](https://github.com/amthorn78/glow-dating-app/blob/e170b3e4f45fb77de62a1459aa9a6d1d3a275062/docs/ephemeral/2027-01-01-m12-c2-prompt.md), revision 1, at `7180453a11122684141f8012915615d059606f06`. Branch `claude/festive-turing-17o0nh`. Code head `f5e9c046b5966776329d0494374ab26b62424330`, five commits, one for each part.
 
 **Where it ran:** `Glow App - No Stream`, no name of HDE's, Stream's or a provider's present; AWS and GitHub token names were (OD-76). Python 3.12.3, 3.13.18 and 3.14.11. Commands ran in an environment that begins empty, but for the fetches, the pushes and the reads of GitHub (`gh api`).
 
@@ -588,7 +588,7 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C2's code head `f5
 
 ## Delta review of C2
 
-By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. **It is not the session that reviewed C1, which CR8 names.** It built nothing of M12, of C1 or of C2 either, and it did each of the three things that CR8 asks for. It read the code head `f5e9c046b5966776329d0494374ab26b62424330` at `b284a36e`, by [its prompt](../../ephemeral/2027-01-01-m12-c2-review-prompt.md), revision 1, in a fresh cloud container with no name of HDE's, Stream's or a provider's. It used no sub-reviewer, and its model refused nothing.
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. **It is not the session that reviewed C1, which CR8 names.** It built nothing of M12, of C1 or of C2 either, and it did each of the three things that CR8 asks for. It read the code head `f5e9c046b5966776329d0494374ab26b62424330` at `b284a36e`, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/e170b3e4f45fb77de62a1459aa9a6d1d3a275062/docs/ephemeral/2027-01-01-m12-c2-review-prompt.md), revision 1, in a fresh cloud container with no name of HDE's, Stream's or a provider's. It used no sub-reviewer, and its model refused nothing.
 
 **Verdict: approve with nits. Nothing has to be mended before the merge.**
 
@@ -620,3 +620,40 @@ App Manager 21 tried each on clones of the code head, with values drawn at rando
 **The run on `b284a36e`,** the commit that holds the review's prompt: [53142504646](https://github.com/amthorn78/glow-dating-app/actions/runs/53142504646) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed"; Secret search took 13 seconds and says eleven findings. **Codex** completed its code review of that commit on 1 January 2027, 13:07:04 UTC: "Didn't find any major issues".
 
 **Not read or run by the review:** the suites of the API, the app, the proofs and the contracts, as its prompt allows; C1's 42 breaks and C2's 31, one by one; and the record's count for React Native's package. Of the hosted runs it read four jobs' logs each, and the others by their conclusions.
+
+## The advisory that reaches Glow's own code
+
+Kept out of this public repository until the merge (DM-153's message; the brief's D7), and written down after it. Nothing of Glow's is served to anybody, so nobody was affected.
+
+- **What it is:** CVE-2026-114138 in djangorestframework, with CVE-2026-84429 in Django. A long `Accept` header makes the framework's own choice of an answer's form expensive. 28 of the server's 36 views that are built on the framework leave that choice to it, and it is made before sign-in is checked; chat's views, the notifications' and `MatchListView` do not. The health checks of `glow_api`, an app of its own, leave it too.
+- **What it cost** (App Manager 20, 31 December 2026; processor time, on copies): the server lets through 32 header fields of 4,096 bytes. One such field took about 0.018 s on the old versions. 28 of them took about 0.5 s, and under 0.001 s on the raised ones.
+- **What does not reach Glow,** by the Dev Manager's read (DM-153): CVE-2026-132092, since no query takes an alias or a JSON key from data, and none uses a range; CVE-2026-114136, since Glow reads the body itself (tried, and refused); and the others, whose parts Glow does not use. `certifi` is in the development locks alone.
+- **The test** (OD-127): `services/api/tests/test_answer_time.py` sends 28 `Accept` fields of 4,094 bytes to five places. Each has to answer with a 406, and the quickest of three answers has to take under 0.02 s of processor time.
+
+| Django and djangorestframework | The manager | C1's review | The Dev Manager |
+|---|---|---|---|
+| 5.2.17 and 3.18.1, as before M12 | All five places fail, 0.26 s | Fail, 0.33 s | Fail, 0.31 to 0.48 s |
+| 5.2.20 and 3.18.1 | All five fail, 0.065 s | Fail, 0.094 to 0.097 s | Fail, 0.077 to 0.078 s |
+| 5.2.17 and 3.18.2 | Passes | Passes | Passes, 0.0006 s at most |
+| 5.2.20 and 3.18.2, as now | Passes | Passes | Passes, 0.0006 s at most |
+
+- **It holds djangorestframework's fix, and not Django's** (DM-155): with Django's alone gone, no answer is slow.
+- **Its first form did not hold that by itself.** At `51163450` the limit was 0.1 s, and the file passed with djangorestframework's fix alone gone, at 0.062 to 0.088 s (M12's exact-head review; AM21-16). C1 changed it.
+- **Carried:** all three requests to a place send the same header, so a fix that only remembers a header would pass. After any change of the file its runs on the old versions are due again (D8).
+
+## The merge of PR82: M12 is done (1 January 2027)
+
+- **PR82** merged into `main` at `e170b3e` on 1 January 2027, 13:52:14 UTC, with the expected head `6d8081e` pinned. `main`'s tree equals that head's, whose non-Markdown paths equal the code head `f5e9c04`.
+- **Its terms held** (DM-156, CR8; the manager workflow, step 7):
+  - **the reviews:** the full ones of M12 and of C1, and the delta one of C2, which approves with nits. Each by somebody who built none of what it read;
+  - **PR run** 53146225560 on `6d8081e`, first attempt: sixteen of sixteen jobs, "Application checks passed" (13:48:40 UTC);
+  - **Codex** read `6d8081e` once the draft was marked ready: its code review is complete, with no findings (13:51:20 UTC);
+  - **its two threads** are answered and resolved;
+  - **the governing Markdown** is what the Dev Manager read at `261d4d0`, with its message's words for one sentence of the CI policy, and PF02's places of AM21-13 and AM21-14, repeats, which are on the next consultation's list;
+  - **the list:** 69 entries, each with who read it, read whole by the Dev Manager (DM-156, CR4).
+- **`main`'s push run** 53147757788 on `e170b3e`, first attempt: success, sixteen of sixteen jobs (14:02:24 UTC). Secret search says eleven findings.
+- **The branch cleanup** (run 53147757516) deleted exactly the two merged session branches: `claude/m12` (`4e3aba4`) and `claude/festive-turing-17o0nh` (`1ddd467`). It kept `main`, the manager branch, `claude/dev-manager` and the two frozen ones by its list, and two others as unmerged.
+- **Pruned,** their links pinned at `e170b3e`: M12's prompt and its workflow patch, the prompts of C1 and C2 and of the three reviews, and the consultations DM-153 to DM-156.
+- **What M12 leaves,** in [the carried items](../../planning/carried-to-later-items.md), "Carried to the next change to the security scans": what the searches do not see, tests, and a rule for base64. What stands in no lock goes to P09.1. **From now on** each review of a route also attacks, and whoever pushes searches first.
+- **The first daily run** (`advisories.yml`, 05:37 UTC) is due on 2 January 2027. The manager reads its date, coverage and result, and then at each start and before each prompt.
+- **Next:** AC3's brief.

@@ -454,6 +454,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-31 | 31 Dec 2026 | accuracy | The handover said that Part 1 of M12 was not pushed, and listed seven remote branches, in the handoff, M12's brief and Notion. `claude/m12` had stood on the remote at `229d4b4` for about 13 minutes by the handover commit, and its Foundation run had passed. Breaks PF02-R05 | App Manager 21, at its start, by listing the remote |
 | AM20-32 | 31 Dec 2026 | completeness | M12's prompt said that its sweep had read every test that reads the workflow. It had not named the database proof's test of the gate, which holds the gate's list of jobs, and M12 adds two. That test reads the workflow through a helper of another module, and does not name the file. Breaks PF02-R25 | M12's session, which stopped as told |
 | AM20-33 | 31 Dec 2026 | process | M12's prompt let the session run in Nathan's Codex environment, and M12 changes the workflow. Nobody had asked whether that environment's sign-in may push a workflow file. DM-41 had named that risk on 8 November 2026. GitHub refused the push. Breaks PF02-R20 | M12's session |
+| AM20-34 | 31 Dec 2026 | process | Two public files said more of a point that had to stay private until M12's merge than its private page allows: M12's brief and this log's entry AM20-30 named, at `ceb658e8`, the kind of request and that the fault is one of time; and the handoff linked the private page. Two places more have hinted at the point since `053a411c`. Breaks PF02-R17 | App Manager 21, at its start; recorded after the merge |
 | AM21-01 | 31 Dec 2026 | accuracy | DM-154, and the message to Nathan with it, said that M12's session waited for the answer. It had gone on with Parts 2 to 5 by his word. The manager had taken its state from the handover, which it had just found wrong on the same session. Breaks PF02-R44 | M12's report, relayed by Nathan |
 | AM21-02 | 1 Jan 2027 | accuracy | PR82's description called the four packages that stay on the security list "the app's build tools". Two of them, css-what and domutils, come with `react-native-svg`, a package of the app itself, as M12's brief says (D8). Breaks PF02-R51 | M12's exact-head review (F8) |
 | AM21-03 | 1 Jan 2027 | accuracy | The manager put DM-153's words for the CI policy into the pull request without holding each against the code. Two say more than the code does: that every push is searched, and that the script alone runs every search. PF02-R17 gains a sentence | M12's exact-head review (F8) |
@@ -468,8 +469,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-12 | 1 Jan 2027 | accuracy | The manager verified C1, and wrote in M12's record and to Nathan that it holds. Of "in code", where the brief says that each kind of secret rings, it had tried one way of writing, `NAME = "…"`. A typed constant, which is Glow's own style, passes unseen, and so do more. Breaks PF02-R54 | C1's exact-head review (C1R-1) |
 | AM21-13 | 1 Jan 2027 | accuracy | C1's prompt asked for 200 runs of the scanner's samples, "none may" miss, as the proof that chance cannot miss one, and the manager ran its own trial 300 times and wrote that none missed. Such a count does not show a miss rarer than about one in a hundred. One kind is missed in one run of 5,121: the prompt had it drawn as it comes, and Gitleaks's own rule for it has a line for randomness. Breaks PF02-R56 | DM-156's report (CR2) |
 | AM21-14 | 1 Jan 2027 | accuracy | The manager told Nathan, and wrote into the text of pull request 82, that with C2 a secret is seen however it is written, up to 20 characters behind its name. The Dev Manager's sentence speaks of the kinds of secret that Glow has. A value with `/` in it, such as base64, still passes in some ways of writing. Breaks PF02-R51 | C2's session, which tried base64 |
+| AM21-15 | 31 Dec 2026 | process | The manager reworded AM20-34's two files at `e2f7eaa6`, and left the private page's address in the handoff. Breaks PF02-R17 | DM-154's message; recorded after the merge |
+| AM21-16 | 31 Dec 2026 | completeness | The manager wrote M12's regression test with a limit of 0.1 s, and tried it with both packages old and with both raised. It had not tried each alone: with djangorestframework's fix alone gone the test passed. So it did not hold the one fix that it is for. Breaks PF02-R16 | M12's exact-head review; recorded after the merge |
 
 ## App Manager 21
+
+### AM21-16 — A test that passed with its fix gone (completeness)
+
+- **What happened:** the advisory that reaches Glow's own code is mended by djangorestframework 3.18.2 (M12's record, "The advisory that reaches Glow's own code"). Django 5.2.20, raised beside it, makes the same request quicker as well. The manager's test failed with both old, at 0.26 s, and passed with both raised. With djangorestframework alone old it took 0.062 to 0.088 s, under the limit of 0.1 s.
+- **Caught by:** M12's exact-head review, which built the two mixed pairs.
+- **Effect:** none on the packages, which were raised. Until C1 the test would not have noticed that fix going away.
+- **Correction:** C1: the quickest of three answers counts, and the limit is 0.02 s. The manager, C1's review and the Dev Manager then ran the file on all four pairs.
+- **Prevention:** PF02-R16 as it stands: a proposed check is confirmed by a reversal of what it covers. Where two things move together, each is taken back alone.
+
+### AM21-15 — The private page's address, left in the handoff (process)
+
+- **What happened:** DM-153's message asked that the specifics of one advisory stay out of the public repository until the merge. App Manager 20 kept them on a private page, and linked it in the handoff at `ceb658e8`. App Manager 21 reworded two files that said too much (AM20-34), and did not take the link out.
+- **Caught by:** Dev Manager 11 (DM-154). It opened the address once without a sign-in, and got an empty page.
+- **Effect:** none known. The address says nothing by itself.
+- **Correction:** taken out with DM-154's answer.
+- **Prevention:** PF02-R17 as it stands: each requirement of a report's message is carried, and the disposition says where. "Private until the merge" holds the page's address too.
 
 ### AM21-14 — "A secret", where the source says which kinds (accuracy)
 
@@ -584,6 +603,14 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **Prevention:** PF02-R44 as it stands: a session's state comes from Nathan's words or its pushed branch. Where the manager has neither, it says so.
 
 ## App Manager 20
+
+### AM20-34 — More in public than the private page allows (process)
+
+- **What happened:** the advisory that reaches Glow's own code had to stay private until the merge (DM-153's message; M12's brief, D7). At the handover, `ceb658e8`, M12's brief and the log's AM20-30 named the kind of request and that the fault is one of time, and the handoff linked the private page. Two places have hinted at it since `053a411c`: the last sentence of "What happened" in AM20-29, and "route by route" at the end of DM-153's disposition. C1's review found more, which only join up with the record's table of packages: the brief's D8 and "Sessions", DM-154's report, and this log.
+- **Caught by:** App Manager 21, at its start; C1's exact-head review.
+- **Effect:** none known. The advisories are public, and nothing of Glow's is served.
+- **Correction:** the two files were reworded at `e2f7eaa6`. The others were left as they were, since a change would have pointed at them. This entry waited for the merge for the same reason.
+- **Prevention:** PF02-R17 as it stands: a requirement that a report's message names is carried into each text that touches its subject, and a public text is held against it before the push.
 
 ### AM20-33 — An environment that may not push what the prompt asks for (process)
 
