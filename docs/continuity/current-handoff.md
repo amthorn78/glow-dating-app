@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (1 January 2027; AC3's brief is with the Dev Manager, DM-157)
+# Current handoff — App Manager 21 (1 January 2027; AC3-A's prompt is with Nathan)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -7,7 +7,7 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Now
 
 - **Manager: App Manager 21** (`session_01Q789tytPgLyEadvxjUtFt3`; OD-126). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 20 created it (OD-126) and is finished: send it no message.
-- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CS.
+- **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CT.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first (OD-32).
 - **`main`** is at `e170b3e` (PR82: M12); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
@@ -19,12 +19,12 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | Dev Manager 11, by Nathan | The answer to [DM-157](../ephemeral/2027-01-01-dm-157-ac3-brief.md) | Ask Nathan whether to go on without it |
+| App Manager 21 | AC3-A's session, by Nathan | Its report on [its prompt](../ephemeral/2027-01-01-ac3-a-prompt.md) | Look whether `claude/ac3-a` exists, and ask Nathan |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 1: five sessions, AC3-A to AC3-E). **Now: DM-157.** Then the brief's revision 2; AC3-A's prompt, the server's part; and beside it the brand's fourth request (D16; D-06). AC3-B begins with the mend of DM-152 (CN3). **AC2 is done** ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 2, approved in DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part.** Beside it the brand's fourth request (D16; D-06), not written yet. **With AC3-A's pull request:** ADR 0005 (D18), and the manager's corrections that "Owned paths" names. AC3-B begins with the mend of DM-152 (CN3). **AC2 is done** ([its record](../testing/evidence/2026-12-29-ac2-c-own-page.md)). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
    - **M11** (why commands wait for locks) comes before the next item that adds a server command (DM-134).
 2. **M12 is done** ([its record](../testing/evidence/2026-12-31-m12-security-scans.md); PR82). **Read the daily run** (`advisories.yml`, 05:37 UTC, first on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`. Each review of a route also attacks.
 3. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Kept out of the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, on private pages under the SV5 and AC2 rows in Notion.
@@ -34,4 +34,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs
 
 - **Open PRs:** none. The next one opens from this branch, a draft.
-- **Remote branches, seven:** `main` (`e170b3e`); the manager branch; `claude/dev-manager` (`d4cd8d6`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Remote branches, seven:** `main` (`e170b3e`); the manager branch; `claude/dev-manager` (`19a041b`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

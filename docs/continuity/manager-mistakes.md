@@ -471,8 +471,41 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-14 | 1 Jan 2027 | accuracy | The manager told Nathan, and wrote into the text of pull request 82, that with C2 a secret is seen however it is written, up to 20 characters behind its name. The Dev Manager's sentence speaks of the kinds of secret that Glow has. A value with `/` in it, such as base64, still passes in some ways of writing. Breaks PF02-R51 | C2's session, which tried base64 |
 | AM21-15 | 31 Dec 2026 | process | The manager reworded AM20-34's two files at `e2f7eaa6`, and left the private page's address in the handoff. Breaks PF02-R17 | DM-154's message; recorded after the merge |
 | AM21-16 | 31 Dec 2026 | completeness | The manager wrote M12's regression test with a limit of 0.1 s, and tried it with both packages old and with both raised. It had not tried each alone: with djangorestframework's fix alone gone the test passed. So it did not hold the one fix that it is for. Breaks PF02-R16 | M12's exact-head review; recorded after the merge |
+| AM21-17 | 1 Jan 2027 | completeness | AC3's brief, in its first revision, left out seven entries that wait for the next change to a file of AC3-A's. PF02-R30's check, a search by each owned file's name, finds them, and had not been run. The same brief gave most of D14, and a restricted member's way to their matches, to no session and to no check. Breaks PF02-R30; PF02-R26 gains a sentence | DM-157's report (CS6, CS14) |
+| AM21-18 | 1 Jan 2027 | process | The brief's D3 sent made-up bands to the app with "no word on who made them". PF01 §5 and SV3-P's D6 say that such bands are marked as made up. The brief did not say that it turned a reviewed rule round. Breaks PF02-R14 | DM-157's report (CS1) |
+| AM21-19 | 1 Jan 2027 | accuracy | Six sentences of the same brief were contradicted by the code or by another sentence of its own. So one said that "nobody sees a change" where a list changes what it says and whom it holds. Breaks PF02-R14 and R51 | DM-157's report (CS4, CS5, CS7 to CS9, CS13) |
 
 ## App Manager 21
+
+### AM21-19 — Six sentences that the code or the brief itself contradicts (accuracy)
+
+- **What happened:** the brief's first revision said, each time without a hedge:
+  - Recommended is read first, "so the two stay apart" (D6). The server leaves out of Explore only whoever stands in a Recommended that is still good, and the next person moves up after a like;
+  - a read-only conversation gives "the name alone" (D2). The contract gives its unread count and its time too;
+  - after a half-saved sheet "nobody sees a change" (D8). The row on the lists goes by the set, and so do the people in them;
+  - the dot stands for a match that this run has not shown, and an old match gives none after a restart (D10). Both cannot hold;
+  - the chat's store stays as it is (D11), beside "what is typed in each" conversation (D4). The store holds one draft;
+  - completion "is read again" (D13), with no end if the two answers go on differing.
+- **Caught by:** Dev Manager 11, by reading the code that each sentence speaks of (DM-157).
+- **Effect:** none yet, since nothing was built from it. Nathan had carried the brief to the Dev Manager with them.
+- **Correction:** the Dev Manager's pairs, in revision 2.
+- **Prevention:** PF02-R14 and R51 as they stand: a sentence with "nobody", "alone" or "the same" is traced through the code that decides it, and held against every other sentence of the brief that names the same thing. The manager had read all six places, and had written each sentence from the side of the one page that it describes.
+
+### AM21-18 — A reviewed rule turned round without a word (process)
+
+- **What happened:** D3 proposed that the app's own stand-in gives the ten bands, and that the contract carries "no word on who made them". PF01 §5 says that such labels "are marked as fixtures in development/test contexts". SV3-P's D6, which the manager cited in the same decision for something else, keeps it so. The brief named neither rule.
+- **Caught by:** Dev Manager 11 (DM-157, CS1).
+- **Effect:** none built. As proposed, Nathan would have seen made-up bands on the product's main screen with nothing to say so.
+- **Correction:** a ready answer names its source, and each place with a band says in one line that they are made up (the brief, D3, checks 3 of AC3-A and of AC3-C).
+- **Prevention:** PF02-R14 says already that a design which changes a reviewed rule says so. Its check asked for the files and lines of mechanisms, and not for rules. Now it asks for both.
+
+### AM21-17 — What waited for these files, and a decision that no session builds (completeness)
+
+- **What happened:** the brief's table of carried entries took the section "Carried to AC3" and what the design's own words found. It did not take what waits elsewhere for "the next change to" a file that AC3-A changes. One of those counts: unless a route says that it is about one conversation, a refused read tells an ended session from a hidden conversation, and AC3-A adds such a route (A2-C1's F6). Apart from that, the third tab's rows, the first photo, the help's page and a restricted member's way to their matches stood in decisions, and in no session's description and no check.
+- **Caught by:** Dev Manager 11 (DM-157, CS6, CS14).
+- **Effect:** none built. AC3-A's prompt would have gone out without the first, and nobody would have built the second.
+- **Correction:** revision 2 has both. The manager then ran the search by every owned file's name, and found one entry more.
+- **Prevention:** PF02-R30's check is that search, and nothing in the brief showed whether it had been run. The table now ends with the search and its number of hits. PF02-R26 gains a sentence: each part of a decision stands with the session that builds it and with the check that shows it.
 
 ### AM21-16 — A test that passed with its fix gone (completeness)
 
