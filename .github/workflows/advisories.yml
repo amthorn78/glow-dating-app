@@ -7,8 +7,14 @@ on:
 permissions:
   contents: read
 
+# A running search is never cancelled.
+concurrency:
+  group: daily-advisories
+  cancel-in-progress: false
+
 jobs:
   advisories:
+    name: Published advisories
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

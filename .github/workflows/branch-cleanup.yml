@@ -30,8 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: read
+      contents: write # to delete a merged branch
+      pull-requests: read # to keep each branch that an open pull request names
     steps:
       # The full history and every branch head, for the ancestry checks.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

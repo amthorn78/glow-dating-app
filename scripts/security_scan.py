@@ -509,6 +509,9 @@ def zizmor(binary, paths):
         "--offline",
         "--no-config",
         "--no-ignores",
+        # Only this setting reports a whole workflow's write-all where there is a single job.
+        "--persona",
+        "pedantic",
         "--no-progress",
         "--no-exit-codes",
         "--format",
@@ -567,7 +570,12 @@ def static_scan(directory, head, entries):
         and not p.startswith("services/api/tests/")
         and not (p.startswith("scripts/test_") and p.count("/") == 1)
     ]
-    yaml = [p for p in head if p.startswith(".github/workflows/") and p.endswith((".yml", ".yaml"))]
+    yaml = [
+        p
+        for p in head
+        if (p.startswith(".github/workflows/") and p.endswith((".yml", ".yaml")))
+        or Path(p).name in {"action.yml", "action.yaml"}
+    ]
     for path in python + yaml:
         require(
             head[path][0] in {"100644", "100755"}

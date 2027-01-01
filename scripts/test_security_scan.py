@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import textwrap
 import tomllib
 import unittest
 from unittest.mock import patch
@@ -527,6 +528,87 @@ class AdapterTests(unittest.TestCase):
                         continue
                     with self.assertRaisesRegex(scan.ScanError, "sample missed"):
                         scan.secret_samples("gitleaks", Path(folder))
+
+    def selected(self, names):
+        """Which files go to Ruff and to zizmor, of those that Git knows."""
+        head = {}
+        for name in names:
+            path = self.temp / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("text")
+            head[name] = ("100644", "oid")
+        hits = [(("ruff", code, "", ""), []) for code in ("S307", "TID251", "PTH123")]
+        with (
+            patch.object(scan, "tool", return_value="tool"),
+            patch.object(scan, "ruff", side_effect=[hits, []]) as lint,
+            patch.object(
+                scan, "zizmor", side_effect=[[(("zizmor", "unpinned-uses", "", ""), [])], []]
+            ) as workflows,
+        ):
+            scan.static_scan(self.temp, head, [])
+        return [call.call_args.args[1] for call in (lint, workflows)]
+
+    def test_which_files_are_selected_and_which_are_not(self):
+        python = ["services/api/a.py", "services/api/b/c.pyi", "scripts/a.py", "scripts/b/test_c.py"]
+        yaml = [
+            ".github/workflows/a.yml",
+            ".github/workflows/b.yaml",
+            ".github/actions/ours/action.yml",
+            "action.yaml",
+            "tools/deep/action.yml",
+        ]
+        others = ["services/api/tests/test_a.py", "scripts/test_a.py", "proofs/a.py", "a.py"]
+        others += ["services/api/a.yml", "tools/reaction.yml", "tools/action.yml.md"]
+        self.assertEqual(self.selected(python + yaml + others), [python, yaml])
+
+    def test_the_workflow_compares_a_push_with_main_or_the_push_before(self):
+        text = (ROOT / ".github/workflows/foundation.yml").read_text()
+        step = text.split("      - name: Compare locks with the merge base\n")[1].split("\n\n")[0]
+        base = "github.event.pull_request.base.sha || github.event.before"
+        self.assertIn("          COMPARE_BASE: ${{ " + base + " }}\n", step)
+        script = textwrap.dedent(step.split("        run: |\n")[1])
+        scan.git("init", "-q")
+        identity = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+        scan.git(*identity, "commit", "-q", "--allow-empty", "-m", "main")
+        main = scan.git("rev-parse", "HEAD").strip()
+        scan.git("update-ref", "refs/remotes/origin/main", main)
+        (self.temp / "python3").write_text('#!/bin/sh\necho "$@"\n')
+        (self.temp / "python3").chmod(0o700)
+        before = "b" * 40
+        for event, ref, given, expected in [
+            ("push", "refs/heads/claude/work", before, main),
+            ("push", "refs/heads/claude/work", "0" * 40, main),
+            ("push", "refs/heads/main", before, before),
+            ("pull_request", "refs/pull/1/merge", before, before),
+        ]:
+            env = {"PATH": f"{self.temp}:{os.environ['PATH']}", "COMPARE_BASE": given}
+            env |= {"GITHUB_EVENT_NAME": event, "GITHUB_REF": ref}
+            result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True, text=True)
+            expected = f"-I scripts/security_scan.py advisories --base {expected}\n"
+            self.assertEqual((result.stdout, result.returncode), (expected, 0), (event, ref))
+
+    def workflow(self, ignored=False, log=None):
+        """What the scanner makes of one zizmor finding, and the command that it starts."""
+        path = self.temp / "flow.yml"
+        path.write_text("on: push\njobs: {}\n")
+        span = {"offset_span": {"start": 9, "end": 17}, "start_point": {"row": 1}}
+        place = {"key": {"Local": {"verbatim_path": path.name}}, "kind": "Primary"}
+        report = [
+            {
+                "ident": "rule",
+                "ignored": ignored,
+                "locations": [{"symbolic": place, "concrete": {"location": span}}],
+            }
+        ]
+        answer = self.answer(report, log or b"INFO audit: completed flow.yml\n")
+        with patch.object(scan.subprocess, "run", return_value=answer) as process:
+            found = scan.zizmor("zizmor", [path.name])
+        return found, process.call_args.args[0]
+
+    def test_the_workflow_check_runs_offline_and_strictly(self):
+        ((key, texts),), args = self.workflow()
+        self.assertEqual((key[:3], texts), (("zizmor", "rule", "flow.yml"), [(2, "jobs: {}")]))
+        self.assertEqual(args[args.index("--persona") + 1], "pedantic")
 
     def test_missing_files_and_silent_samples(self):
         shutil.copytree(ROOT / "security", "security")
