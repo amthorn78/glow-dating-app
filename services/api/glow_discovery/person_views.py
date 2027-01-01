@@ -3,8 +3,8 @@
 ``GET api/v1/matches/<match_id>/person`` answers ``MatchedPerson`` in the ``AppResponse``
 envelope, through ``person.read``. It takes its actor from SV1's ``GlowActorAuthentication`` only
 (an ``active`` account with a ``valid``, unexpired session at the current epoch;
-``unauthenticated``, 401, otherwise), never from a header or the path, and hands that actor's
-session to the read, whose rule is chat's.
+``unauthenticated``, 401, otherwise), so from the access token, which stands in a header, and from
+no other header and not the path. It hands that actor's session to the read, whose rule is chat's.
 
 A query string or a body is ``invalid_request`` (400), and another method ``invalid_request``
 (405). The answer is JSON whatever ``Accept`` or a ``format`` override says, as chat's routes
@@ -12,8 +12,9 @@ answer (A2R-4). **Every refusal of the read is the history read's,** in code, st
 ``retryable``: a stranger's match, an ended one, a hidden or a read-only one, one that does not
 exist and a person with no card answer ``not_found`` (404) with one body, and a session missing
 at its read ``unauthenticated`` (401) with its challenge. A compatibility port that raises is
-``provider_unavailable`` (503, retryable). Every refusal is the contract's ``Error``, which names
-a code and never a value; a refusal is logged by its internal code only. Nothing is cached
+``provider_unavailable`` (503, retryable). A page whose charts, settings or photos changed while it
+was made is ``state_conflict`` (409, retryable). Every refusal is the contract's ``Error``, which
+names a code and never a value; a refusal is logged by its internal code only. Nothing is cached
 (``Cache-Control: no-store``).
 
 The read is one of chat's own transactions and refuses any that its caller holds, so this view is

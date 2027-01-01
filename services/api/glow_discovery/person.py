@@ -5,7 +5,11 @@ discovery shows, of the other member of one of the reader's own matches. This mo
 ``read`` takes the reader's session and a match's ID, and answers ``MatchedPerson``. The session,
 which chat's read rule is handed, names the reader: nothing else does.
 
-**Chat's read rule decides, before anything of the person is read** (``read``). The read is one
+**The page looks twice** (``read``; DM-159): the first look, the bands, the photos, the second
+look, the answer. Each look is the whole of what the next three paragraphs say.
+
+**Chat's read rule decides, before anything that the card shows is read.** The rule itself reads
+the person's account, the state of their profile and their consent. Each look is one
 of chat's own transactions (``glow_chat.reads._run``), so it refuses a caller's transaction as
 every conversation read does, and its view is ``non_atomic_requests``. Inside it,
 ``glow_chat.route_reads.authorize_open`` runs D5's rule as the history read runs it: the match,
@@ -27,12 +31,15 @@ that is logged is internal, and names no value.
 ``contract.card``): the card's columns and no other, each field by the rule it has on a page, so
 every switch that the person has turned off holds here as it does there. It asks none of D3 to
 D5's predicates: a match that stands is not judged again by what each of the two would now be
-shown (SV3-P's D3).
+shown (SV3-P's D3). The statement brings ADULT and both charts beside the card's columns.
 
-**Photos and bands come after the transaction** (``pages.photos``, ``pages.bands``), as on a
-page: a photo that is held, restricted or removed gives no reference, and the pair's bands are
-asked for under no lock. A port that raises there is ``provider_unavailable``, by the exception's
-type alone.
+**The bands and then the photos come between the looks** (``pages.bands``, ``pages.photos``), as on
+a page: a photo that is held, restricted or removed gives no reference, and the pair's bands are
+asked for under no lock. **Nothing is asked for after the second look, and what is shown is its.**
+
+**Two answers are not the history read's.** A port that raises is ``provider_unavailable``, by the
+exception's type alone, with no second look. And where a chart of the two, the settings or the
+person's photos are others in the second look, it is ``state_conflict`` (``CARD_CHANGED``).
 
 Nothing here logs or returns a birth date, a coordinate, an area ID, a distance, a "show me" set,
 a filter, a priority, a fit, a count or a reason. Nothing of a band is stored or logged.
@@ -53,11 +60,13 @@ from glow_discovery.eligibility import parameters
 from glow_domain import profile_fields as pf
 from glow_domain import profile_settings as ps
 from glow_domain.chat import TransactionProbe, TransactionTrace
+from glow_profiles.tx import STATE_CONFLICT, Tx
 from glow_profiles.tx import Refused as SettingRefused
-from glow_profiles.tx import Tx
 
 # The internal reason of a person whose card cannot be made. Served as every other refusal here.
 PERSON_UNAVAILABLE = "person_unavailable"
+# What was asked for no longer fits the second look. It says neither what changed nor whose.
+CARD_CHANGED = "card_changed"
 # ``Profile.display_name``'s and ``Profile.bio``'s bounds, which are the contract's.
 NAME_LIMIT = 80
 SUMMARY_LIMIT = 500
@@ -137,5 +146,17 @@ def read(session_id: UUID, match_id: UUID, *, probe: TransactionProbe | None = N
     except Exception as failure:  # noqa: BLE001 - answered by its type, as a page answers one
         failed = pages.failed(failure, trace)
         return Answer(code=failed.code, retryable=True, reason=failed.reason, trace=trace)
-    card = contract.card(row, pages.photos(row), pair)
+    photos = pages.photos(row)
+    # DM-159: the whole look once more, as the last step. ``probe`` observes this one too.
+    again, outcome, reason, trace = _run(
+        lambda cursor, held: _select(cursor, held, session_id, match_id), probe
+    )
+    if again is None:
+        code, retryable = chat_contract.read_error(_failed(outcome), reason, conversation=True)
+        return Answer(code=code, retryable=retryable, reason=reason, trace=trace)
+    if any(again[name] != selected[name] for name in ("viewer", "policy")) or any(
+        again["row"][name] != row[name] for name in ("chart", "media_ids")
+    ):
+        return Answer(code=STATE_CONFLICT, retryable=True, reason=CARD_CHANGED, trace=trace)
+    card = contract.card(again["row"], photos, pair)
     return Answer(data=contract.matched_person(str(match_id), card), trace=trace)

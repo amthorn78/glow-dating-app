@@ -8,6 +8,9 @@ acceptance check 2).
   answers, in code and ``retryable``, and every ``not_found`` has one body on the route.
 - **The card is discovery's own:** by the person's own switches, with the pair's bands and the
   photos after the transaction, and a port that raises answered by its type alone.
+- **It looks twice** (C1; DM-159): whatever changes while the bands are asked for or the photos are
+  read is refused, shown as it is now, or ``state_conflict`` where what was asked for no longer
+  fits; with two looks, and the port asked once.
 - **The route:** its actor from SV1's authentication only, its session handed to the rule, ``GET``
   alone, no query string and no body, JSON whatever ``Accept`` says, nothing cached, codes only in
   its log lines, and never inside a caller's transaction.
@@ -45,8 +48,14 @@ REASONS = sorted(
     }
 )
 
+# The page's own answer that is none of the history read's (C1; DM-159, CU2), beside the port's: the
+# one internal reason where what was asked for between the looks no longer fits the second, and what
+# the route answers then.
+CHANGED = "card_changed"
+CHANGED_SERVED = (409, "state_conflict", True)
+
 PERSON = r"""
-import json, logging, sys
+import dataclasses, json, logging, sys
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from unittest import mock
@@ -275,6 +284,82 @@ for outcome, reason in (("deadlock", "DeadlockDetected"), ("error", "Operational
         [found.code, found.retryable],
         list(chat_contract.read_error(outcome, reason, conversation=True))]
 
+# -- the two looks (C1; DM-159) -----------------------------------------------------------------
+# Everything that a look reads, as it stands now: a change is made to it at one of the two moments.
+PHOTOS = [UUID(int=11), UUID(int=12)]
+def twice(moment, change, *, port="explicitly-synthetic-ready", error=None):
+    now = {"rule": None, "row": {"media_ids": list(PHOTOS)}, "selection": selection}
+    steps = []
+    def rule(*given):
+        steps.append("look")
+        if now["rule"] is not None:
+            raise _Refused(now["rule"])
+        return READER, OTHER
+    def at(name):
+        steps.append(name)
+        if moment == name:
+            change(now)
+    class Changing(Port):
+        def evaluate_pair(self, request):
+            answer = super().evaluate_pair(request)
+            at("bands")
+            return answer
+    def run(body, probe):
+        try:
+            return body(Cursor(row(**now["row"]), []), probe), "ok", "", None
+        except _Refused as refused:
+            return None, "refused", refused.reason, None
+    def photos(given):
+        refs = ["delivery-%032x" % photo.int for photo in given["media_ids"]]
+        at("photos")
+        return refs
+    given = None if port is None else Changing(port, error)
+    del asked[:]
+    with mock.patch.object(person, "_run", run), \
+            mock.patch.object(person, "authorize_open", rule), \
+            mock.patch.object(person.pages, "_selection", lambda tx: now["selection"]), \
+            mock.patch.object(policy, "compatibility_port", lambda: given), \
+            mock.patch.object(person.pages, "photos", photos):
+        found = person.read(SESSION, MATCH)
+    return {"data": found.data, "code": found.code, "retryable": found.retryable,
+            "reason": found.reason, "steps": steps, "asked": len(asked)}
+
+def sets(**changed):
+    return lambda now: now["row"].update(changed)
+def refuses(reason):
+    return lambda now: now.update(rule=reason)
+off = {**FIELDS, "orientation": {**FIELDS["orientation"], "shown": False}}
+CHANGES = {
+    **{f"refused:{reason}": refuses(reason) for reason in REASONS
+       if reason != person.PERSON_UNAVAILABLE},
+    "not shown:adult": sets(adult=False), "not shown:age": sets(age=151),
+    "nothing": lambda now: None,
+    "shown:name": sets(display_name="Another Synthetic Name"),
+    "shown:words": sets(bio="Other synthetic words."),
+    "shown:switch": sets(fields=off),
+    "changed:the reader's chart": sets(own_version=2, own_birth=2),
+    "changed:the reader's chart is gone": sets(own_state=None, own_version=None),
+    "changed:the person's chart": sets(chart_reference="fixture:3", chart_version=2),
+    "changed:the person's birth details": sets(chart_birth=2),
+    "changed:the settings": lambda now: now.update(
+        selection=dataclasses.replace(selection, version="discovery.2.1.1.1.1.1.1")),
+    "changed:a photo is gone": sets(media_ids=PHOTOS[:1]),
+    "changed:a photo more": sets(media_ids=[*PHOTOS, UUID(int=13)]),
+    "changed:the photos' order": sets(media_ids=PHOTOS[::-1]),
+}
+cases["twice"] = {moment: {name: twice(moment, change) for name, change in CHANGES.items()}
+                  for moment in ("bands", "photos")}
+# The second look follows whatever the bands are, and not a port that raises.
+cases["twice without bands"] = {
+    str(port): [twice("photos", change, port=port) for change in
+                (refuses("blocked"), sets(chart_version=2), lambda now: None)]
+    for port in ("pending-chart", "engine-unavailable", "unsupported-contract", None)}
+cases["twice and raised"] = twice("photos", refuses("blocked"), error=RuntimeError(SECRET))
+cases["changed reason"] = person.CARD_CHANGED
+conflict = cases["twice"]["bands"]["changed:the settings"]
+conflict = person.Answer(**{name: conflict[name] for name in
+                            ("data", "code", "retryable", "reason")})
+
 # -- the route ---------------------------------------------------------------------------------
 actor = Actor(uuid4(), 1, "active", uuid4(), "valid")
 OTHER_SESSION = "5e6f7081-92a3-4b4c-8d6e-7f8091a2b3c4"
@@ -331,6 +416,7 @@ with mock.patch.object(person, "read", fake_read):
                                 reason="OperationalError"),
         "port": person.Answer(code="provider_unavailable", retryable=True, reason="RuntimeError"),
         "no code": person.Answer(reason="unknown"),
+        "changed": conflict,
     }.items():
         answers["now"] = answer
         route[name] = send()
@@ -496,6 +582,90 @@ class MatchedPersonTests(unittest.TestCase):
             self.seen["failures"]["OperationalError"][0], ["provider_unavailable", True]
         )
 
+    # -- the two looks (C1; DM-159, CU1 to CU4) -----------------------------------------------
+
+    def after(self, kind: str) -> list[tuple[str, dict[str, Any]]]:
+        """The answers after each change of one kind, at both moments, each after CU1's order
+        whatever changed: the second look is the last step, and the port is asked once."""
+        found = [
+            (name, answer)
+            for answers in self.seen["twice"].values()
+            for name, answer in answers.items()
+            if name.startswith(kind)
+        ]
+        self.assertGreaterEqual(len(found), 2)
+        for name, answer in found:
+            with self.subTest(change=name):
+                self.assertEqual(answer["steps"], ["look", "bands", "photos", "look"])
+                self.assertEqual(answer["asked"], 1)
+        return found
+
+    def test_what_refuses_meanwhile_refuses_as_the_first_look_does(self) -> None:
+        refusals = self.seen["refusals"]
+        for name, answer in self.after("refused:"):
+            with self.subTest(change=name):
+                reason = name.partition(":")[2]
+                self.assertIsNone(answer["data"])
+                self.assertEqual([answer["code"], answer["retryable"]], refusals[reason][2])
+                self.assertEqual(answer["reason"], reason)
+        # An age that is no longer accepted: the person has no card any more.
+        for name, answer in self.after("not shown:"):
+            with self.subTest(change=name):
+                self.assertIsNone(answer["data"])
+                self.assertEqual(
+                    (answer["code"], answer["retryable"], answer["reason"]),
+                    ("not_found", False, "person_unavailable"),
+                )
+
+    def test_what_is_shown_is_the_second_looks(self) -> None:
+        before = self.seen["twice"]["bands"]["nothing"]["data"]["person"]
+        self.assertEqual(before["compatibility"]["status"], "ready")
+        self.assertEqual(before["media_delivery_refs"], [f"delivery-{n:032x}" for n in (11, 12)])
+        self.assertIsNotNone(before["details"]["orientation"])
+        for name, answer in self.after("nothing"):
+            with self.subTest(change=name):
+                self.assertEqual(answer["data"]["person"], before)
+        now: dict[str, dict[str, Any]] = {
+            "shown:name": {**before, "display_name": "Another Synthetic Name"},
+            "shown:words": {**before, "summary": "Other synthetic words."},
+            "shown:switch": {**before, "details": {**before["details"], "orientation": None}},
+        }
+        for name, answer in self.after("shown:"):
+            with self.subTest(change=name):
+                self.assertIsNotNone(answer["data"])
+                self.assertEqual(answer["data"]["person"], now[name])
+
+    def test_what_was_asked_for_has_to_fit_the_second_look(self) -> None:
+        # CU2's four: either chart, the settings' version, and the photos' IDs in their order.
+        # One answer for all of them, which says neither what changed nor whose.
+        for name, answer in self.after("changed:"):
+            with self.subTest(change=name):
+                self.assertEqual(
+                    (answer["data"], answer["code"], answer["retryable"], answer["reason"]),
+                    (None, "state_conflict", True, CHANGED),
+                )
+        self.assertEqual(self.seen["changed reason"], CHANGED)
+        self.assertNotIn(CHANGED, REASONS)
+        found = self.served("changed")
+        self.assertEqual((found["status"], found["code"], found["retryable"]), CHANGED_SERVED)
+        self.assertEqual((found["valid"], found["echo"]), (True, False))
+        self.assertEqual((found["cache"], found["challenge"]), ("no-store", None))
+
+    def test_the_second_look_follows_whatever_the_bands_are_but_a_port_that_raises(self) -> None:
+        for port, (refused, changed, given) in self.seen["twice without bands"].items():
+            with self.subTest(port=port):
+                self.assertEqual((refused["data"], refused["code"]), (None, "not_found"))
+                self.assertEqual((changed["data"], changed["reason"]), (None, CHANGED))
+                self.assertNotEqual(given["data"]["person"]["compatibility"]["status"], "ready")
+                for answer in (refused, changed, given):
+                    self.assertEqual(answer["steps"].count("look"), 2)
+                    self.assertEqual(answer["steps"][-2:], ["photos", "look"])
+        raised = self.seen["twice and raised"]
+        self.assertEqual(
+            (raised["code"], raised["reason"], raised["steps"]),
+            ("provider_unavailable", "RuntimeError", ["look"]),
+        )
+
     # -- the route ----------------------------------------------------------------------------
 
     def served(self, name: str) -> dict[str, Any]:
@@ -615,6 +785,16 @@ class MatchedPersonTests(unittest.TestCase):
         # Neither the photos nor the port inside the transaction.
         for word in ("pages.photos", "pages.bands", "policy.compatibility_port"):
             self.assertNotIn(word, called)
+        # C1 (DM-159, CU1): the look, the bands, the photos, the whole look again, and then
+        # nothing that is asked for outside.
+        calls = [n for n in ast.walk(functions["read"]) if isinstance(n, ast.Call)]
+        calls.sort(key=lambda call: (call.lineno, call.col_offset))
+        outside = ("_run", "pages.", "media.", "policy.")
+        steps = [ast.unparse(call.func) for call in calls]
+        self.assertEqual(
+            [name for name in steps if name.startswith(outside) and name != "pages.failed"],
+            ["_run", "pages.bands", "pages.photos", "_run"],
+        )
         # Only the two internal reasons of its own, each a constant that names no value.
         raised = sorted(
             ast.unparse(n.args[0])
