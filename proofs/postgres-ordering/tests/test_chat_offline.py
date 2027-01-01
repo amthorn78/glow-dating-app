@@ -686,7 +686,8 @@ PLAN = (
     "list.bounded_locks",
     "send.one_answer_for_every_version_and_session",
     "list.block_session_and_own_account_checks",
-    # AC3-A: its 9, after the cases of the two older lists and before every later case.
+    # AC3-A: its 9, and its correction C1's 5 (DM-159), after the cases of the two older lists and
+    # before every later case.
     "ac3a.matches.names_states_and_order",
     "ac3a.matches.read_only_is_the_same_for_every_cause",
     "ac3a.matches.an_ended_one_and_another_members_are_never_there",
@@ -696,6 +697,11 @@ PLAN = (
     "ac3a.person.one_refusal_whatever_the_cause",
     "ac3a.person.nothing_of_the_person_before_the_rule",
     "ac3a.person.bands_for_each_answer_of_the_port",
+    "ac3a.person.an_end_while_the_bands_are_asked_for_refuses",
+    "ac3a.person.what_is_shown_is_the_second_looks",
+    "ac3a.person.what_no_longer_fits_is_to_be_tried_again",
+    "ac3a.person.a_change_while_the_photos_are_read",
+    "ac3a.person.the_route_when_something_changed_meanwhile",
     # SV4 B2-C1 (DM-105): B2's post-merge review's F1 to F4 and the inert re-judgement, just before
     # B2's cases.
     "sv5c1.a_dropped_ledger_read_still_runs_discards",
@@ -777,8 +783,9 @@ PLAN = (
 
 class ChatPlanTests(unittest.TestCase):
     def test_the_case_count_is_pinned(self) -> None:
-        # Re-pinned by AC3-A: its 9, named in the plan after the cases of the two older lists.
-        self.assertEqual(chat_cases.CASE_COUNT, 89)
+        # Re-pinned by AC3-A: its 9, named in the plan after the cases of the two older lists; and
+        # by its correction C1: 5 more, after those 9.
+        self.assertEqual(chat_cases.CASE_COUNT, 94)
         self.assertEqual(len(chat_cases.CASES), chat_cases.CASE_COUNT)
         self.assertEqual(chat_cases.plan(), PLAN)
 
@@ -791,8 +798,8 @@ class ChatPlanTests(unittest.TestCase):
         # (``test_the_cases_that_publish_hidden_run_last`` holds that none of them publishes one).
         ids = chat_cases.plan()
         own = [index for index, case_id in enumerate(ids) if case_id.startswith("ac3a.")]
-        self.assertEqual(len(own), 9)
-        self.assertEqual(own, list(range(own[0], own[0] + 9)))
+        self.assertEqual(len(own), 14)
+        self.assertEqual(own, list(range(own[0], own[0] + 14)))
         self.assertEqual(ids[own[0] - 1], "list.block_session_and_own_account_checks")
         self.assertEqual(ids[own[-1] + 1], "sv5c1.a_dropped_ledger_read_still_runs_discards")
         named: set[str] = set()

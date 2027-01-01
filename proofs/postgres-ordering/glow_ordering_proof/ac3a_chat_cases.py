@@ -16,6 +16,10 @@ AC3-A's checks as "AC3-A <n>", and check 7 is every one's: each fails once witho
 - **A matched person's page** (check 2): discovery's own card, by every switch, while the
   conversation is open; one refusal otherwise, whatever the cause or the ending, for a stranger's
   match and for none; and nothing of the person read before chat's rule has decided.
+- **The page looks twice** (its correction C1; DM-159): the page held at the compatibility port, or
+  while the photos are read, and the change committed from another connection. What ends the page
+  refuses it, what the person shows is as it is then, and where a chart, a photo or a setting is
+  another one the answer is to be tried again.
 - **A match's bands** (check 3): ten or none for each answer of the port, asked once and after the
   transaction; nothing stored and nothing logged.
 
@@ -29,10 +33,13 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import secrets
 import statistics
 import time
+from collections.abc import Callable
 from datetime import timedelta
+from functools import partial
 from typing import Any
 from unittest import mock
 from uuid import UUID, uuid4
@@ -42,17 +49,23 @@ from glow_ordering_proof.chat_cases import (
     _cause_writers,
     _chat,
     _error_body,
+    _last_headers,
     _ok,
     _pair,
     _refused,
     _unmatch,
     _visibility,
+    _waiting_on,
     case,
 )
 from glow_ordering_proof.chat_support import (
+    HOLD_SECONDS,
     LIST_BOUND,
     LOCKING,
+    REACH_SECONDS,
     ChatContext,
+    Hold,
+    Signal,
     lock_statements,
     route_reads,
     session_of,
@@ -218,6 +231,49 @@ def _rows_everywhere() -> dict[str, int]:
         model._meta.db_table: model.objects.count()
         for model in apps.get_app_config("glow_persistence").get_models()
     }
+
+
+# What chat's read rule itself reads of the two members, and the door before it: their accounts,
+# the match, the session, the blocks and the consents, and of a profile whose it is and its state.
+# Every other table that says something of somebody, and every other column of a profile, is the
+# person's own.
+RULE_TABLES = {
+    "appaccount",
+    "match",
+    "accountsession",
+    "block",
+    "consentdecision",
+}
+RULE_COLUMNS = {"account_id", "state"}
+
+
+def _person_tables(sql: str) -> set[str]:
+    """The tables of somebody's own that a statement names and chat's read rule does not read. A
+    table whose rows refer to no other row, as a setting's and the list of areas do, says nothing
+    of anybody by itself. A profile counts where the statement names a column of it beside the
+    rule's two, or all of them."""
+    from django.apps import apps
+    from glow_persistence.models import Profile
+
+    somebodys = {
+        model._meta.db_table.removeprefix("glow_persistence_")
+        for model in apps.get_app_config("glow_persistence").get_models()
+        if any(field.is_relation for field in model._meta.concrete_fields)
+    }
+    tables = somebodys & set(re.findall(r"glow_persistence_(\w+)", sql)) - RULE_TABLES
+    others = {field.column for field in Profile._meta.concrete_fields} - RULE_COLUMNS
+    if "profile" in tables and not (others & set(re.findall(r"\w+", sql)) or "*" in sql):
+        tables.discard("profile")
+    return tables
+
+
+def _reads_the_person(sql: str) -> bool:
+    return bool(_person_tables(sql))
+
+
+def _looks(sent: Any) -> list[int]:
+    """The places of the statements that read a whole person: a profile, and more than that."""
+    return [i for i, sql in enumerate(sent.order) if _person_tables(sql) > {"profile"}]
 
 
 def _enders(ctx: ChatContext) -> list[tuple[str, Any, bool]]:
@@ -625,25 +681,26 @@ def one_refusal(ctx: ChatContext) -> str:
 
 @case("ac3a.person.nothing_of_the_person_before_the_rule", "AC3-A 2", "AC3-A 7", "D19")
 def nothing_before_the_rule(ctx: ChatContext) -> str:
-    """Chat's read rule decides first, under its own locks: in a page that is given, the accounts,
-    the match and the session are locked, and ``chat.history``'s pointer and then the selection's
-    in name order, before the one statement that reads the person; the photos are read after it.
-    **In a page that is refused, nothing of the person is read at all:** no statement for the
-    person, no pointer of the selection and no photo, for a cause, an ending and a stranger."""
+    """Chat's read rule decides first, under its own locks, in each of the page's two looks (C1;
+    DM-159): the accounts, the match and the session are locked, and ``chat.history``'s pointer and
+    then the selection's in name order, before the one statement that reads the person. The port is
+    asked and the photos are read between the two looks, and nothing after the second. **In a page
+    that is refused, nothing of the person is read at all,** for a cause, an ending and a stranger.
+    A statement that reads the person is known by what it reads (``_reads_the_person``), whatever
+    its parameters are called."""
     from glow_discovery import policy
     from glow_domain import profile_settings as ps
 
     discovery = ctx.discovery
     reader, other, match = _pair(ctx)
+    asked: list[int] = []
 
     def sent_by(member: Member, match_id: Any, status: int) -> Any:
-        with discovery.counting_port(), lock_statements() as sent:
-            reply = ctx.person_reply(member, match_id)
+        with lock_statements() as sent:
+            with discovery.watching_port(during=lambda: asked.append(len(sent.order))):
+                reply = ctx.person_reply(member, match_id)
         expect(reply.status == status, f"the page answers {status}")
         return sent
-
-    def at(sent: Any, word: str) -> list[int]:
-        return [i for i, sql in enumerate(sent.order) if word in sql]
 
     def pointers(sent: Any) -> list[tuple[int, str]]:
         """Each lock of a setting's pointer, with its place among the statements: the locking
@@ -658,35 +715,53 @@ def nothing_before_the_rule(ctx: ChatContext) -> str:
         ]
 
     sent = sent_by(reader, match.id, 200)
-    person = at(sent, "%(person)s")
-    expect(len(person) == 1, "one statement reads the person")
+    about = [i for i, sql in enumerate(sent.order) if _reads_the_person(sql)]
+    looks = _looks(sent)
+    expect(len(looks) == 2, "two looks, and in each one statement reads the person")
+    photos = [i for i in about if i not in looks]
+    expect(
+        bool(photos) and all(looks[0] < i < looks[1] for i in photos),
+        "what else is read of the person is read between the two",
+    )
+    expect(
+        all(_person_tables(sent.order[i]) == {"mediaasset"} for i in photos),
+        "and it is the photos alone",
+    )
+    expect(
+        len(asked) == 1 and looks[0] < asked[0] <= photos[0],
+        "the port is asked once, after the first look and before the photos",
+    )
     locks = [i for i, sql in enumerate(sent.order) if "FOR SHARE" in sql.upper()]
-    for table in (
-        "glow_persistence_appaccount",
-        "glow_persistence_match",
-        "glow_persistence_accountsession",
-    ):
-        held = [i for i in locks if table in sent.order[i]]
-        expect(bool(held) and min(held) < person[0], f"{table}: locked before the person is read")
     held_pointers = pointers(sent)
+    for what, since, person in (("first", -1, looks[0]), ("second", photos[-1], looks[1])):
+        for table in (
+            "glow_persistence_appaccount",
+            "glow_persistence_match",
+            "glow_persistence_accountsession",
+        ):
+            expect(
+                any(since < i < person and table in sent.order[i] for i in locks),
+                f"the {what} look: {table} is locked before the person is read",
+            )
+        expect(
+            [name for place, name in held_pointers if since < place < person]
+            == [ps.HISTORY, *sorted(policy.SELECTION_SETTINGS)],
+            f"the {what} look: the pointers before the person, chat.history first, then the"
+            " selection's in name order",
+        )
     expect(
-        [name for _, name in held_pointers] == [ps.HISTORY, *sorted(policy.SELECTION_SETTINGS)],
-        "the pointers: chat.history first, then the selection's, in name order",
+        len(held_pointers) == 2 * (1 + len(policy.SELECTION_SETTINGS)),
+        "and no pointer is taken anywhere else",
     )
-    expect(
-        max(place for place, _ in held_pointers) < person[0],
-        "and every pointer is held before the person is read",
-    )
-    photos = at(sent, "glow_persistence_mediaasset")
-    expect(any(i > person[0] for i in photos), "the photos' references are read after it")
     checked = 0
 
     def nothing(member: Member, match_id: Any, what: str) -> None:
         nonlocal checked
         sent = sent_by(member, match_id, 404)
-        expect(at(sent, "%(person)s") == [], f"{what}: no statement reads the person")
-        expect(at(sent, "glow_persistence_mediaasset") == [], f"{what}: nor a photo")
-        expect(at(sent, "glow_persistence_profilefieldchoice") == [], f"{what}: nor a field")
+        expect(
+            not any(_reads_the_person(sql) for sql in sent.order),
+            f"{what}: no statement reads anything of the person: no name, no photo, no field",
+        )
         expect(
             not {name for _, name in pointers(sent)} - {ps.HISTORY},
             f"{what}: and no pointer of the selection",
@@ -700,9 +775,11 @@ def nothing_before_the_rule(ctx: ChatContext) -> str:
     _visibility(ctx, other, "resume")
     _unmatch(ctx, other, match)
     nothing(reader, match.id, "an ended match")
+    expect(len(asked) == 1, "and no refused page asks the port")
     return (
-        f"given: the rule's locks and {1 + len(policy.SELECTION_SETTINGS)} pointers in order,"
-        f" then the person, then the photos; refused {checked} ways: nothing of the person read"
+        f"given: two looks, in each the rule's locks and {1 + len(policy.SELECTION_SETTINGS)}"
+        f" pointers in order, then the person, and the bands and the photos between them; refused"
+        f" {checked} ways: nothing of the person read"
     )
 
 
@@ -803,3 +880,365 @@ def a_matchs_bands(ctx: ChatContext) -> str:
         f"a match's bands on {len(ANSWERS)} answers of the port, each asked once after the"
         f" transaction; no port, no chart and a raising port; no row written and no band logged"
     )
+
+
+# -- the page looks twice (C1; DM-159, CU1 to CU5) ----------------------------------------------
+
+
+def _meanwhile(
+    ctx: ChatContext, page: Callable[[], Any], change: Callable[[], Any], what: str, at: str
+) -> Any:
+    """``page`` asked for on a thread of its own and held between its two looks, until ``change``
+    has committed from this one's connection; then let go. ``at`` says where it is held: while the
+    ``bands`` are asked for, in the port's stand-in; while a ``photo`` is read, in the hold port's;
+    or ``between photos``, before the transaction of the second. The pair is asked for once, for
+    these two and under no lock."""
+    from glow_profiles import media
+
+    from glow_ordering_proof.discovery_cases import _Worker
+    from glow_ordering_proof.profile_support import WaitingHold, test_ports
+
+    gate, selected = Signal(), [0]
+    hold = WaitingHold(gate) if at == "photo" else None
+
+    def ports() -> Any:
+        selected[0] += 1
+        if at == "between photos" and selected[0] == 2:
+            gate()
+        return test_ports(hold=hold)
+
+    with ctx.discovery.watching_port(during=gate if at == "bands" else None) as seen:
+        with mock.patch.object(media, "media_ports", media.media_ports if at == "bands" else ports):
+            worker = _Worker(page).start()
+            try:
+                expect(gate.reached.wait(REACH_SECONDS), f"{what}: the page is held at the {at}")
+                change()
+                expect(not worker.ended(), f"{what}: and still is once the change has committed")
+            finally:
+                gate.free()
+                expect(worker.done(HOLD_SECONDS + 30), f"{what}: the page ended")
+    expect(worker.error is None, f"{what}: the page did not raise ({worker.error})")
+    expect(len(seen) == 1 and not seen[0]["inside"], f"{what}: the port is asked once, no lock")
+    return worker.result
+
+
+def _page_read(member: Member, match: Any) -> Callable[[], Any]:
+    """The page's own read, as its route calls it, for a thread of its own (``ar13``'s way): the
+    changes go through the routes meanwhile."""
+    from glow_discovery import person
+
+    return partial(person.read, session_of(member), UUID(str(match.id)))
+
+
+def _card_now(ctx: ChatContext, reader: Member, other: Member) -> dict[str, Any]:
+    """The other person's whole card for the reader, as the rows say now (``expected_card``)."""
+    from glow_ordering_proof.discovery_support import expected_card, expected_pair
+
+    return expected_card(other.account_id, expected_pair(reader.account_id, other.account_id))
+
+
+def _corrected(ctx: ChatContext, member: Member) -> None:
+    """The member's chart corrected: another birth time through their own route, the chart there
+    again (``seed_chart``), and the edit that completes the profile once more."""
+    from glow_persistence.models import AccountAgeState
+
+    from glow_ordering_proof.profile_support import seed_chart
+
+    born = AccountAgeState.objects.get(account_id=member.account_id).birth_date.isoformat()
+    saved = ctx.profiles.birth_input(member, born, local_time="05:06:07")
+    ctx.profiles.data(saved, "birth_input", "the corrected birth time")
+    seed_chart(member.account_id)
+    done = ctx.profiles.data(ctx.profiles.profile(member), "own_profile", "the completing edit")
+    expect(done["visibility"] == "visible", "with the new chart there, the profile shows again")
+
+
+@case("ac3a.person.an_end_while_the_bands_are_asked_for_refuses", "AC3-A 2", "AC3-A 7", "CU5")
+def an_end_while_the_bands_are_asked_for(ctx: ChatContext) -> str:
+    """The page is held at the compatibility port, after its first look, and something that ends it
+    commits from another connection: each cause, an unmatch, a block and a deletion, the reader's
+    session, signed out or expired, their own account, suspended or deleted, and the other person's
+    birth date corrected with no chart for it yet, which makes them incomplete. **The second look
+    refuses each as a first one would:** ``not_found``, with the reason of a page that is asked for
+    afterwards, and nothing of the person."""
+    from glow_discovery import person
+
+    def session(end: str) -> Callable[[Member, Member, Any], None]:
+        return lambda one, two, match: _ok(getattr(_chat(), end)(session_of(one)))
+
+    def account(end: str) -> Callable[[Member, Member, Any], None]:
+        return lambda one, two, match: _ok(getattr(_chat(), end)(one.account_id))
+
+    def date_alone(one: Member, two: Member, match: Any) -> None:
+        corrected = ctx.profiles.birth_input(two, ctx.profiles.adult_date(31))
+        ctx.profiles.data(corrected, "birth_input", "the corrected date")
+
+    ends: list[tuple[str, Callable[[Member, Member, Any], None]]] = [
+        *(
+            (name, lambda one, two, match, apply=apply: apply(one, two))
+            for name, apply in _cause_writers(ctx)
+        ),
+        *((name, end) for name, end, _ in _enders(ctx)),
+        ("the session signed out", session("sign_out")),
+        ("the session expired", session("expire_session")),
+        ("the reader's account suspended", account("suspend")),
+        ("the reader's account deleted", account("delete")),
+        ("a corrected date with no chart yet", date_alone),
+    ]
+    for name, end in ends:
+        one, two, match = _pair(ctx)
+        session_id = session_of(one)
+        found = _meanwhile(
+            ctx, _page_read(one, match), partial(end, one, two, match), name, "bands"
+        )
+        expect(
+            (found.data, found.code, found.retryable) == (None, "not_found", False),
+            f"{name}: refused, with nothing of the person ({found.code or 'given'})",
+        )
+        after = person.read(session_id, UUID(str(match.id)))
+        expect(
+            (after.code, after.reason) == (found.code, found.reason),
+            f"{name}: as a page that is asked for afterwards is refused ({found.reason})",
+        )
+    return f"{len(ends)} ends while the port was asked: each refused by the second look, one answer"
+
+
+@case("ac3a.person.what_is_shown_is_the_second_looks", "AC3-A 2", "AC3-A 7", "CU5")
+def what_is_shown_is_the_second_looks(ctx: ChatContext) -> str:
+    """The page is held at the compatibility port, and the other person changes what they show:
+    another name, each switch, their own words, and their consent to the private answers withdrawn.
+    **The page gives the whole card as their rows say it then,** and nothing of what was there at
+    the first look; with nothing changed, the card that was there."""
+    from glow_ordering_proof.profile_support import ORIENTATION_VALUES, RELATIONSHIP_VALUE
+
+    discovery = ctx.discovery
+    ctx.profiles.ensure_test_lists()
+    reader, other, match = _pair(ctx)
+    discovery.accept_sensitive(other)
+    gender, orientation, words = ["non-binary"], [ORIENTATION_VALUES[0]], "Synthetic own words"
+    discovery.set_field(other, "gender", gender, own_words=words, shown=True)
+    discovery.set_field(other, "orientation", orientation, shown=True)
+    discovery.set_field(other, "relationship_status", [RELATIONSHIP_VALUE], shown=True)
+
+    def withdrawn() -> None:
+        reply = ctx.profiles.sensitive(other, "withdrawn")
+        ctx.profiles.data(reply, "sensitive_consent", "the withdrawal")
+
+    def field(name: str, values: list[str], **more: Any) -> Callable[[], None]:
+        return partial(discovery.set_field, other, name, values, **more)
+
+    def details(name: str) -> Callable[[dict[str, Any]], Any]:
+        return lambda card: card["details"][name]
+
+    # Each change, what it takes from the card or puts there, and what that is afterwards.
+    changes: list[tuple[str, Callable[[], Any], Callable[[dict[str, Any]], Any], Any]] = [
+        ("nothing", lambda: None, lambda card: None, None),
+        (
+            "another name",
+            partial(ctx.named, other, "Another Synthetic Name"),
+            lambda card: card["display_name"],
+            "Another Synthetic Name",
+        ),
+        (
+            "the own words taken back",
+            field("gender", gender, shown=True),
+            lambda card: card["details"]["gender"]["own_words"],
+            None,
+        ),
+        ("gender off", field("gender", gender, shown=False), details("gender"), None),
+        (
+            "relationship status off",
+            field("relationship_status", [RELATIONSHIP_VALUE], shown=False),
+            details("relationship_status"),
+            None,
+        ),
+        ("the private consent withdrawn", withdrawn, details("orientation"), None),
+    ]
+    for what, change, shown, now in changes:
+        before = _card_now(ctx, reader, other)
+        expect(what == "nothing" or shown(before) != now, f"{what}: the card had it before")
+        found = _meanwhile(ctx, _page_read(reader, match), change, what, "bands")
+        expect(found.data is not None, f"{what}: the page is given ({found.code})")
+        card = found.data["person"]
+        expect(card == _card_now(ctx, reader, other), f"{what}: the whole card, as it is now")
+        expect(shown(card) == now, f"{what}: and nothing of what it was")
+    discovery.accept_sensitive(other)
+    discovery.set_field(other, "orientation", orientation, shown=True)
+    found = _meanwhile(
+        ctx,
+        _page_read(reader, match),
+        field("orientation", orientation, shown=False),
+        "orientation off",
+        "bands",
+    )
+    expect(
+        found.data is not None and found.data["person"]["details"]["orientation"] is None,
+        "orientation off: it is not on the page",
+    )
+    return f"{len(changes)} changes and one switch more while the port was asked: the card as it is"
+
+
+@case("ac3a.person.what_no_longer_fits_is_to_be_tried_again", "AC3-A 2", "AC3-A 7", "CU2", "CU5")
+def what_no_longer_fits(ctx: ChatContext) -> str:
+    """The page is held at the compatibility port, and what the bands and the photos were asked for
+    by changes: either chart corrected, a photo restricted by staff, one removed by the person, and
+    a setting of the selection published. **The answer is ``state_conflict``, to be tried again,
+    with one reason for all of them,** and the next page is given as everything stands then, with
+    the new pair's bands."""
+    from glow_domain import profile_settings as ps
+    from glow_profiles import staff
+
+    discovery = ctx.discovery
+    reader, other, match = _pair(ctx)
+    restricted, removed = (ctx.profiles.approved_photo(other) for _ in range(2))
+
+    def restrict() -> None:
+        _ok(
+            staff.restrict_media(
+                UUID(restricted),
+                staff_subject="staff:chat-proof",
+                reason="AC3-A-proof",
+                request_id=uuid4(),
+            )
+        )
+
+    def remove() -> None:
+        intent = ctx.profiles.media_intent(other, "remove", asset_id=removed)
+        reply = ctx.profiles.command(other, "/api/v1/media", intent)
+        ctx.profiles.data(reply, "media", "the photo removed")
+
+    size = discovery.current(ps.RECOMMENDED)
+    changes: list[tuple[str, Callable[[], Any], str]] = [
+        ("the other person's chart", partial(_corrected, ctx, other), "compatibility"),
+        ("the reader's chart", partial(_corrected, ctx, reader), "compatibility"),
+        ("a photo restricted", restrict, "media_delivery_refs"),
+        ("a photo removed", remove, "media_delivery_refs"),
+        (
+            "a setting published",
+            partial(discovery.publish, ps.RECOMMENDED, {"size": size["size"] + 1}),
+            "",
+        ),
+    ]
+    reasons = set()
+    try:
+        for what, change, moved in changes:
+            before = _card_now(ctx, reader, other)
+            found = _meanwhile(ctx, _page_read(reader, match), change, what, "bands")
+            expect(
+                (found.data, found.code, found.retryable) == (None, "state_conflict", True),
+                f"{what}: to be tried again ({found.code or 'given'})",
+            )
+            reasons.add(found.reason)
+            now = _card_now(ctx, reader, other)
+            expect(not moved or now[moved] != before[moved], f"{what}: the card is another one")
+            with discovery.counting_port() as calls:
+                card = ctx.person(reader, match.id)
+            expect(card == now, f"{what}: the next page is given, as everything stands now")
+            expect(calls[0] == 1, f"{what}: with the pair asked for anew")
+    finally:
+        discovery.publish(ps.RECOMMENDED, size)
+    expect(reasons == {"card_changed"}, "one reason, which says neither what changed nor whose")
+    return f"{len(changes)} changes while the port was asked: to be tried again, and then given"
+
+
+@case("ac3a.person.a_change_while_the_photos_are_read", "AC3-A 2", "AC3-A 7", "CU1", "CU5")
+def a_change_while_the_photos_are_read(ctx: ChatContext) -> str:
+    """The photos are read before the second look too, so what changes meanwhile is seen. Held in
+    the hold port, whose read holds the other person's account row, the reader's own pause commits;
+    held between the other person's two photos, where no lock is held, their block, their name and
+    their photo's removal do. A pause and a block refuse, the name is shown as it is, and a photo
+    removed after it was read is to be tried again."""
+
+    def given_two_photos() -> tuple[Member, Member, Any, str]:
+        reader, other, match = _pair(ctx)
+        return reader, other, match, ctx.profiles.approved_photo(other)
+
+    reader, other, match, _ = given_two_photos()
+    pause = partial(_visibility, ctx, reader, "pause")
+    found = _meanwhile(ctx, _page_read(reader, match), pause, "a pause", "photo")
+    expect((found.data, found.code) == (None, "not_found"), "a pause while a photo is read")
+    reader, other, match, photo = given_two_photos()
+    renamed = partial(_a_name, ctx, other)
+    found = _meanwhile(ctx, _page_read(reader, match), renamed, "a name", "between photos")
+    expect(found.data is not None, f"another name: the page is given ({found.code})")
+    card = found.data["person"]
+    expect(card == _card_now(ctx, reader, other), "with the name as it is now")
+    expect(len(card["media_delivery_refs"]) == 2, "and both photos")
+
+    def remove() -> None:
+        # The photo that was read first: its reference is in the page's hands already.
+        from glow_persistence.models import MediaAsset
+
+        own = MediaAsset.objects.filter(account_id=other.account_id, state="approved")
+        first = str(own.order_by("position").values_list("id", flat=True)[0])
+        expect(first != photo, "the first photo is the one that was there before")
+        intent = ctx.profiles.media_intent(other, "remove", asset_id=first)
+        reply = ctx.profiles.command(other, "/api/v1/media", intent)
+        ctx.profiles.data(reply, "media", "the photo removed")
+
+    found = _meanwhile(ctx, _page_read(reader, match), remove, "a photo", "between photos")
+    expect(
+        (found.data, found.code, found.retryable) == (None, "state_conflict", True),
+        f"a photo removed after it was read ({found.code or 'given'})",
+    )
+    reader, other, match, _ = given_two_photos()
+    block = partial(_block, ctx, other, reader)
+    found = _meanwhile(ctx, _page_read(reader, match), block, "a block", "between photos")
+    expect((found.data, found.code) == (None, "not_found"), "a block between two photos")
+    return "a pause, a name, a photo removed and a block while the photos were read: each is seen"
+
+
+@case("ac3a.person.the_route_when_something_changed_meanwhile", "AC3-A 2", "AC3-A 7", "CU3", "CU5")
+def the_route_when_something_changed(ctx: ChatContext) -> str:
+    """What a member gets through the page's own route, held at the port, with the change made by a
+    writer on another connection. **A block that is not yet committed when the second look begins is
+    waited for,** and then refuses: 404, with the body and the headers of a page refused at its
+    first look. A corrected chart: 409, ``state_conflict``, to be tried again, and the same request
+    made again is given. A port that raises is 503 as before, asked once, with no second look."""
+    from glow_ordering_proof.discovery_cases import _Worker
+    from glow_ordering_proof.profile_support import seed_chart
+
+    discovery = ctx.discovery
+    reader, other, match = _pair(ctx)
+    held = Hold("before_commit")
+    gate = Signal()
+    with discovery.watching_port(during=gate) as seen:
+        page = _Worker(partial(ctx.person_reply, reader, match.id))
+        block = _Worker(partial(_chat().block, other.account_id, reader.account_id, probe=held))
+        waiting = None
+        try:
+            page.start()
+            expect(gate.reached.wait(REACH_SECONDS), "the page is held at the port")
+            block.start()
+            expect(held.reached["before_commit"].wait(REACH_SECONDS), "the block holds its rows")
+            gate.free()
+            waiting = _waiting_on(held.wait_pid(), page.ended)
+        finally:
+            gate.free()
+            held.free()
+            expect(page.done(HOLD_SECONDS + 30) and block.done(HOLD_SECONDS + 30), "both ended")
+    expect(waiting is not None, "the second look waits on the block that is under way")
+    expect(block.ok() and page.error is None, "the block commits, and the page is answered")
+    _refused(ctx, page.result, 404, "not_found", "a block under way at the second look")
+    expect(len(seen) == 1, "with the port asked once")
+    first = ctx.person_reply(reader, match.id)
+    _refused(ctx, first, 404, "not_found", "the page asked for afterwards")
+    expect(_error_body(first) == _error_body(page.result), "and it is the same refusal")
+
+    reader, other, match = _pair(ctx)
+    route = partial(ctx.person_reply, reader, match.id)
+    # HARNESS WRITE: another chart for the other person, as one that came meanwhile.
+    chart = partial(seed_chart, other.account_id)
+    changed = _meanwhile(ctx, route, chart, "a corrected chart", "bands")
+    _refused(ctx, changed, 409, "state_conflict", "a chart corrected meanwhile")
+    expect((changed.body or {}).get("retryable") is True, "to be tried again")
+    expect("Cache-Control: no-store" in _last_headers(ctx), "and not cached")
+    with discovery.counting_port():
+        expect(ctx.person(reader, match.id) == _card_now(ctx, reader, other), "then it is given")
+
+    with discovery.watching_port(error=RuntimeError("synthetic")) as seen:
+        with lock_statements() as sent:
+            raised = route()
+    _refused(ctx, raised, 503, "provider_unavailable", "a port that raises")
+    expect(len(seen) == 1, "asked once")
+    expect(len(_looks(sent)) == 1, "and there is no second look after it")
+    return "a block under way: 404, after a wait; a chart: 409, then given; a raising port: 503"

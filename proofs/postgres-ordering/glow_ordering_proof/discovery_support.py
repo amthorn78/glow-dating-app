@@ -19,7 +19,8 @@ identity verification SV2's suite writes in setup. Then:
   population (Q13), written directly with every row completion requires;
 - **Counters:** statements per page request (``count_statements``, through the connection's execute
   wrapper, which logs nothing) and compatibility port calls (``counting_port``); since AC3-A also
-  for whom each call asked, and whether a transaction was open then (``watching_port``);
+  for whom each call asked, and whether a transaction was open then (``watching_port``), and since
+  its correction C1 with something that happens during a call, such as a wait;
 - **The card** (AC3-A; AC3's D2 and D3): each page's cards are checked to be in one piece, a ready
   pair with its source and all ten bands and any other with its state alone (``check_page``); and
   what a card must hold is read from the person's own rows, with the sample's own bands for the
@@ -420,12 +421,17 @@ class DiscoveryContext:
     @staticmethod
     @contextmanager
     def watching_port(
-        case: str | None = "explicitly-synthetic-ready", *, error: BaseException | None = None
+        case: str | None = "explicitly-synthetic-ready",
+        *,
+        error: BaseException | None = None,
+        during: Callable[[], None] | None = None,
     ) -> Iterator[list[dict[str, Any]]]:
         """AC3's D3: the compatibility port the pages use, recording each call: for whom it was
         asked, and whether a transaction was open on this thread's connection then (so a call
         made under the page's locks is told from one made after them). ``error`` makes every call
-        raise it, after it is recorded. Nothing recorded is logged or kept."""
+        raise it, after it is recorded. ``during`` (AC3-A C1) is called in each call once it is
+        recorded, on the thread that asks, so a page can be held there. Nothing recorded is logged
+        or kept."""
         from unittest import mock
 
         from django.db import connection
@@ -447,6 +453,8 @@ class DiscoveryContext:
                         "candidate": str(request.candidate.account_id.value),
                     }
                 )
+                if during is not None:
+                    during()
                 if error is not None:
                     raise error
                 return self.inner.evaluate_pair(request)

@@ -78,7 +78,7 @@ class Case:
 CASES: list[Case] = []
 # The suite's case count, pinned: a case lost or added without this changing fails the run before
 # any case runs, and the offline tests.
-CASE_COUNT = 89
+CASE_COUNT = 94
 
 
 def case(
