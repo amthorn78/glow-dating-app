@@ -195,7 +195,7 @@ Conditions that wait on a later event. The manager keeps this table current, and
 |---|---|---|
 | CQ5: C1's review starts from a list of the paths outside Markdown that changed since `51163450`, reads the workflows whole, and holds each new digest's reason against every line that it covers; somebody new | C1's review prompt | **Done:** the prompt at `abfad6cd`, and the review's report (M12's record, "Exact-head review of C1") |
 | DM-155, the message: what M12's record says of the regression test after the merge (one fix, and not both) | M12's merge | Open |
-| CR8: the session that reviewed C1 reads C2, by a prompt in the repository that holds the three points; M12 then merges with no further read of the Dev Manager's, on the terms that CR8 names | C2's delta review, then M12's merge | Open |
+| CR8: the session that reviewed C1 reads C2, by a prompt in the repository that holds the three points; M12 then merges with no further read of the Dev Manager's, on the terms that CR8 names | C2's delta review, then M12's merge | Open. C2 is built and verified (`f5e9c04`), and [the review's prompt](../../ephemeral/2027-01-01-m12-c2-review-prompt.md) holds the three points |
 | CO10: the eleven pairs for governing files (the CI policy, the manager workflow, `AGENTS.md`, the Dev Manager's charter) go in with M12's pull request, and the Dev Manager reads their final text before it merges | M12's pull request | **Done:** read and approved at `261d4d0` (DM-156, CR5), with other words for one sentence of the CI policy, which are in |
 | DM-153, the message: what the raised packages mean for Glow's own code comes into M12's record | M12's merge | Open |
 | CP1, CP2: before the review the manager runs M12's committed regression test on the old versions, on a copy; it has to fail in each place, by its limit alone; again if the file changes. The Dev Manager runs it on both sets at its read before the merge | M12's regression test on `claude/m12` | **Done for the file as it stands:** the manager's runs, and the Dev Manager's (DM-156, CR7). Due again if the file changes (D8) |
@@ -883,7 +883,7 @@ App Manager 21 read Dev Manager 11's report (`d4cd8d6`, a read of `261d4d0`) and
 
 | Condition | What it settles | Disposition | Where applied |
 |---|---|---|---|
-| CR1 | Four rules, whole: whatever stands within 20 characters behind a secret's name, in the same row; a commit's full SHA behind words is silent, and so is a placeholder in an address; what stays unseen | **Applied as given** | The brief, D9, check 4 and "Correction C2", row 1; C2's prompt, which points to the report's section 6; the carried items. The record's list of limits loses what ends once C2 is verified |
+| CR1 | Four rules, whole: whatever stands within 20 characters behind a secret's name, in the same row; a commit's full SHA behind words is silent, and so is a placeholder in an address; what stays unseen | **Applied as given** | The brief, D9, check 4 and "Correction C2", row 1; C2's prompt, which points to the report's section 6; the carried items; the record's list of limits |
 | CR2 | Amazon's sample is drawn without repeats, since Gitleaks's own rule for it has a line for randomness | **Applied as given** | The brief, D5 and row 2; C2's prompt; AM21-13 |
 | CR3 | All of question 2, and no more: the tests of C1R-2, two samples, what a local run says, the comment on rows; and three test cases of today mended | **Applied as given** | The brief, D7 and rows 2 to 5; C2's prompt |
 | CR4 | The list, whole: approved. One nit: a reason names one use of a helper that starts nearly every Docker command there | **Accepted;** the nit is carried | The carried items |
@@ -894,7 +894,7 @@ App Manager 21 read Dev Manager 11's report (`d4cd8d6`, a read of `261d4d0`) and
 | CR9 | What was the Dev Manager's in CQ2 | **Noted** | None |
 | The message | What came of the regression test, and the words for the policy's sentence | **Accepted** | The private page; the CI policy |
 
-**After that read,** on CR8's terms, the manager's own: AM21-13 into PF02-R56, a repeat with no rule changed; and in the brief "Correction C2", check 11 and who reads C2, which only apply this report.
+**After that read,** on CR8's terms, the manager's own: AM21-13 into PF02-R56, a repeat with no rule changed; and in the brief "Correction C2", check 11 and who reads C2, which only apply this report. **Then, from C2** (1 January 2027): one limit more in the brief's D9, found by C2's session: a value with a sign that none of the eight kinds has that go by their name alone, such as the `/` of base64, passes the two new rules in part. It is carried by step 6 (b), since none of them is made so and nothing got worse; a change to the rules is the Dev Manager's, who may want it otherwise. And AM21-14 into PF02-R51, a repeat.
 
 ### DM-155 (App Manager 21, 1 January 2027)
 

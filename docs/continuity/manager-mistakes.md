@@ -467,8 +467,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-11 | 1 Jan 2027 | accuracy | In Notion, the "Next items" bullet of Implementation Control went on saying that M12's review was with Nathan through two syncs after it had come back. The manager's script showed that bullet at its first "is current", which belongs to an item long done. Breaks PF02-R11 | App Manager 21, reading the whole bullet at the next sync |
 | AM21-12 | 1 Jan 2027 | accuracy | The manager verified C1, and wrote in M12's record and to Nathan that it holds. Of "in code", where the brief says that each kind of secret rings, it had tried one way of writing, `NAME = "…"`. A typed constant, which is Glow's own style, passes unseen, and so do more. Breaks PF02-R54 | C1's exact-head review (C1R-1) |
 | AM21-13 | 1 Jan 2027 | accuracy | C1's prompt asked for 200 runs of the scanner's samples, "none may" miss, as the proof that chance cannot miss one, and the manager ran its own trial 300 times and wrote that none missed. Such a count does not show a miss rarer than about one in a hundred. One kind is missed in one run of 5,121: the prompt had it drawn as it comes, and Gitleaks's own rule for it has a line for randomness. Breaks PF02-R56 | DM-156's report (CR2) |
+| AM21-14 | 1 Jan 2027 | accuracy | The manager told Nathan, and wrote into the text of pull request 82, that with C2 a secret is seen however it is written, up to 20 characters behind its name. The Dev Manager's sentence speaks of the kinds of secret that Glow has. A value with `/` in it, such as base64, still passes in some ways of writing. Breaks PF02-R51 | C2's session, which tried base64 |
 
 ## App Manager 21
+
+### AM21-14 — "A secret", where the source says which kinds (accuracy)
+
+- **What happened:** DM-156 says of its four rules that every *kind* which goes by its name rings however it is written. The manager had tried that with the eight kinds in 56 ways. In its message to Nathan, and in the pull request's text, "every kind" became "a secret". The third rule takes the signs that those kinds have, and its own line shows that `/` is not among them.
+- **Caught by:** C2's session, which drew 300 values in base64 during its run.
+- **Effect:** until the manager's next message Nathan had a sentence that promised more than the search does. No decision rested on it, and none of the eight kinds is made so.
+- **Correction:** told to Nathan in the next message; the pull request's text; a limit in the brief's D9 and in M12's record; carried, with the point at which such a key is tried first.
+- **Prevention:** PF02-R51 as it stands: a source's qualifiers in its own words.
 
 ### AM21-13 — A count of runs that could not show the chance (accuracy)
 

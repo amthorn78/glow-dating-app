@@ -279,10 +279,10 @@ App Manager 21 tried each on throwaway clones of the code head, with values draw
 
 ### Limits that stay, written down
 
-As the correction C1 leaves them (the brief, revision 5; [DM-155](../../continuity/dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md)).
+As the corrections C1 and C2 leave them (the brief, revision 8; [DM-155](../../continuity/dev-manager/reviews/2027-01-01-dm-155-m12-review-correction.md) and [DM-156](../../continuity/dev-manager/reviews/2027-01-01-dm-156-m12-c1-review.md)).
 
 - **Forms of a secret that nothing sees:** a value without its name, or split over two lines; one beside a name that the brief's D9 does not list, such as `PWD` or one that ends in `KEY` alone; `Authorization: Bearer`; a value under 32 characters in a document; text that is compressed or in UTF-16; a file's, a branch's or a tag's name; a commit's message, and the text of a pull request; and, in a path that Gitleaks skips by itself, a key that has a form of its own but stands without its name.
-- **More of the same, found by C1's review** (C1R-3; it tried each, and the manager most of them): in a path that Gitleaks skips by itself, an AWS key or a private key with its name beside it; a key in such a path whose file later gets an ordinary name; what a merge of three branches or more itself brings; an address with a placeholder for its host, or with none; a dash, brackets or "is now" before the value; escaped JSON; and `name:` and `value:` on two rows. **The correction C2 ends some of these:** a dash, brackets or "is now" before the value, and escaped JSON, with the other ways of writing a named secret in code (C1R-1, below; DM-156, CR1).
+- **More of the same,** found by C1's review (C1R-3), by the Dev Manager (DM-156, CR1) and by C2's session: a value on another row than its name, as `name:` and `value:` stand, or where Ruff's formatter puts a long one in the server's code; one more than 20 characters behind its name, such as `NAME: str = Field(default="…")`; 40 hexadecimal characters with words before them, which look like a commit; one or two in a thousand of the URL-safe tokens; a value with a sign that none of the eight kinds has that go by their name alone, such as the `/` of base64, unless it stands right behind `=`, `:` or `|`, or 32 signs stand unbroken in it; in a path that Gitleaks skips by itself, an AWS key or a private key with its name beside it, and a key whose file later gets an ordinary name; what a merge of three branches or more itself brings; and an address with a placeholder for its host, or with none.
 - **Code that no tool is given:** the shell and Node scripts of `scripts/`, the `Dockerfile`, Python without its ending, a notebook, and a test's module that server code would import. None of these is in the image that P03 builds.
 - **Workflows:** `pip install <name>`, `npx <name>` and a script piped into a shell ring at no setting of zizmor. Nobody checks that an action's commit is its release's.
 - **Advisories:** a lock under another name, such as `constraints.txt`, is not seen. A second copy of a listed package passes, and so does a lock entry from another host.
@@ -556,3 +556,32 @@ The scanner has 49 now, and `scripts/` 81. Each new one failed on the code or on
 **Found, and not built: a value with `/` in it, such as base64.** The new third rule takes the signs that the fifteen kinds have, and `/` and `.` are not among them. Of 300 drawn values of 32 bytes in base64, as a password's, 187 to 203 were seen as a typed constant, in `os.environ`, as bytes and behind a dash; all 300 in `NAME = "…"` and `NAME: …`. At `6ffb1882` none was seen in those four ways, so nothing got worse. It matters if a database's password is ever made that way.
 
 **Limits:** the run of record is of a push; the pull request's has not run on this head. No suite but that of `scripts/` was run here; CI's run stands for the others.
+
+## Manager verification of C2
+
+App Manager 21, 1 January 2027, in `Glow App - No Stream`, on C2's code head `f5e9c046b5966776329d0494374ab26b62424330`. The branch is merged by fast-forward. Between its code head and its last commit this record alone changes.
+
+**C2 holds.** Its own section above is right in each point that was checked, and it found a limit that nobody had named (below).
+
+**Read whole:** the difference from `7180453a`, its tests with it. `security/gitleaks-own.toml` and the sample file are the report's, byte for byte. The list and Gitleaks's own settings are as they were. Outside Markdown only the four owned paths change, by 37 lines without the tests.
+
+**Run here,** on throwaway clones and in an environment that begins empty:
+
+| What | Result |
+|---|---|
+| The four commands on Python 3.12, `secrets` and `static` on 3.13 and 3.14 too, nothing planted | Pass; eleven findings |
+| The 81 tests of `scripts/` on 3.14, and the scanner's 49 on 3.12 and 3.13 | Pass |
+| The eight kinds in 34 ways, nearly all of them in neither the report's list nor C2's tests, by the script itself: Kotlin, Swift, Go, Rust, C#, a Dockerfile, a plist, `gh secret set`, a table with a column between, and more | At `6ffb1882` all eight were seen in 9 ways, some in 10 and none in 15. Now all eight are in 33. None is as `NAME: str = Field(default="…")`, where 23 characters stand between: D9's limit |
+| Four forms of base64, 20 drawn values each, in six of these ways | All 80 seen right behind `=`. A typed constant in Kotlin, a sentence, `gh secret set` and a plist: 49 to 55 of 80, where at `6ffb1882` it was 20 of 80 in the sentence and none in the others. In `Field(…)` none |
+| 20 ways in which a run ends or fails: a shallow clone, no network, a changed tool, a broken list, broken settings, a sample less, and more; in CI, outside it, and through the workflow's own step | In CI and through the step one line each time. Outside CI also the script's own words, and for an error that is no `ScanError` nothing more. A made-up value inside the broken file showed in none. One in a folder's name showed outside CI alone, where the script names a tool's own settings file in it |
+| C1's 42 breaks again, and 54 of the manager's own of what C2 changes | C1's are all caught, and 48 of the 54 |
+
+**The six that no test catches** hide nothing today, since the samples run through the tool each time, and the settings are held byte for byte: both new rules reaching over the end of a row; the third rule's line for randomness at 4.9; the second rule with a run of 40 where it is 32, and with the names that it had before C2; and the number of sample files not compared. None is in a correction class (D-07). They are carried.
+
+**The open question: base64** is carried, by step 6 (b). None of the eight kinds that go by their name alone is made so, nothing got worse by C2, and a change to the rules is the Dev Manager's (DM-156, CR8). The brief's D9 names the limit since revision 8, and the delta review is asked whether that is right. **The manager had said more than the rules do:** in the text of pull request 82, and to Nathan, that a secret is now seen however it is written (AM21-14).
+
+**The runs,** job by job: [53138462791](https://github.com/amthorn78/glow-dating-app/actions/runs/53138462791) on the code head (event `push`, first attempt), sixteen of sixteen, "Application checks passed"; and 53139668223 on the record, documentation alone: three passed, thirteen skipped. **Pull request 82's run** on `7180453a`, before C2: [53136415252](https://github.com/amthorn78/glow-dating-app/actions/runs/53136415252) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed".
+
+**Codex** reviewed `7180453a` on 1 January 2027, 12:11:49 UTC, and had two findings. Both were known, and C2 mends both: a named secret in a typed constant (C1R-1), and the sample that chance can miss (DM-156, CR2).
+
+**Not checked by the manager, and C2's own word:** its 2,000 lines through the stand-in and the tool, where the manager ran 118, three times; its 60 runs of the six tests; and its 31 breaks.
