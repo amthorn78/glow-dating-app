@@ -15,16 +15,20 @@ transaction that:
 3. refuses a viewer who fails a predicate (``forbidden``): no batch, no selection and no
    recommendation is computed for them (D3; UST-41, USF-11);
 4. selects up to 100 candidates in **one statement** (``predicates.SELECTION``: every predicate of
-   D3 to D5, consumption, and for broader discovery the viewer's current recommendations batch's
-   candidates left out), drawn and ordered by the random tie-break each candidate gets in it (D6;
+   D3 to D5, consumption, and for broader discovery the people who stand in the viewer's current
+   recommendations batch left out), drawn by the random tie-break each candidate gets in it (D6;
    DM-61 K2), so it reads one snapshot (D2);
 5. for recommendations, asks the compatibility port for each selected pair (none when nothing was
    selected: F07's "no eligible candidates returns empty and no provider call"): the ready pairs
    are put in the order of the viewer's fit, the best first, and within one fit in the viewer's
    own keyed order of the day (SV3-P's D2 and D5; ``_recommend``); an ``unsupported`` pair is left
-   out of recommendations only; any ``unavailable`` or ``pending`` result makes the batch
-   ``unavailable`` or ``pending`` (with no items), and broader discovery still serves its
-   candidates. No port selected (the runtime's case) is ``unavailable``;
+   out of recommendations only; any ``unavailable`` or ``pending`` result among all that were
+   drawn makes the batch ``unavailable`` or ``pending`` (with no items), and broader discovery
+   still serves its candidates. No port selected (the runtime's case) is ``unavailable``. **Then
+   it keeps the first ``size``** of that order (AC3's D2; ``discovery.recommended``, 20 at
+   launch): the batch holds those, and everybody else who was drawn is left for broader
+   discovery. For broader discovery, the drawn rows are put in the viewer's own order of the day
+   (AC3's D2; ``keys.explore_order``), which has a key of its own and nothing of their priorities;
 6. deletes the viewer's earlier batch of that collection, with its entries, and writes the new one
    with its entries and the candidates' versions (D7, Q5's bound): one batch per viewer and
    collection (``batch_one_per_collection``).
@@ -153,7 +157,11 @@ def _recommend(
     within one fit in the keyed order of this viewer, day and set of priorities (SV3-P's D2 and D5).
     With the setting's ``ranking`` off every ready pair has one fit, so the keyed order is the whole
     of it; each pair is still asked for, since the port also says which to leave out. The key holds
-    whether ``ranking`` is on, so that order is another one than the ranked page's (DM-123)."""
+    whether ``ranking`` is on, so that order is another one than the ranked page's (DM-123).
+
+    **The cut comes last** (AC3's D2): every drawn pair is asked for and judged, and one that is
+    pending or unavailable makes the whole list so, before the order keeps its first
+    ``selection.recommended``. Cut before the sort, the list would hold 20 drawn by chance."""
     if not rows:
         return "empty", []
     port = policy.compatibility_port()
@@ -182,15 +190,29 @@ def _recommend(
     if CompatibilityStatus.PENDING in statuses:
         return "pending", []
     ranked.sort(key=lambda item: (item[0], item[1]))
-    entries = [row for _, _, row in ranked]
+    entries = [row for _, _, row in ranked][: selection.recommended]
     return ("ready" if entries else "empty"), entries
+
+
+def _explore(
+    viewer_id: UUID, rows: list[dict[str, Any]], selection: policy.Selection
+) -> list[dict[str, Any]]:
+    """AC3's D2: the drawn rows in broader discovery's order for the day, the viewer's own
+    (``keys.explore_order``). The draw says who is in the batch, and this says in what order, so
+    the people a member has not decided on keep their places through each like and pass of a day.
+    Nothing of their priorities is in it."""
+    return sorted(
+        rows, key=lambda row: keys.explore_order(viewer_id, selection.today, row["account_id"])
+    )
 
 
 def _current_recommendations(
     account_id: UUID, versions: tuple[int, int, int], selection: policy.Selection, now: Any
 ) -> UUID | None:
     """The viewer's current recommendations batch (D6): ready, unexpired and built under the
-    viewer's current versions and policy version; broader discovery leaves its candidates out."""
+    viewer's current versions and policy version; broader discovery leaves its candidates out.
+    Since AC3-A those are the people who stand in Recommended, its first ``size``: the batch keeps
+    no entry for somebody who was drawn for it and not kept."""
     batch = RecommendationBatch.objects.filter(
         account_id=account_id, collection=policy.RECOMMENDATIONS
     ).first()
@@ -280,7 +302,7 @@ def create(
         if collection == policy.RECOMMENDATIONS:
             state, entries = _recommend(account_id, viewer, own, rows, selection)
         else:
-            state, entries = ("ready" if rows else "empty"), rows
+            state, entries = ("ready" if rows else "empty"), _explore(account_id, rows, selection)
         # D7 (Q5's bound): one batch per viewer and collection; the earlier one goes, with its
         # entries, in this transaction.
         RecommendationBatch.objects.filter(account_id=account_id, collection=collection).delete()

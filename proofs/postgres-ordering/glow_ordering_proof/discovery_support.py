@@ -21,7 +21,8 @@ identity verification SV2's suite writes in setup. Then:
   wrapper, which logs nothing) and compatibility port calls (``counting_port``);
 - **The plans** (D14; DB11): each candidate query's ``EXPLAIN (ANALYZE, BUFFERS)``. No statement
   carries a key (the tie-break is drawn in the selection, DM-61 K2, and the order of
-  recommendations is worked out after it, SV3-P's D5), so a plan's text holds none;
+  recommendations and broader discovery's order for the day are worked out after it, SV3-P's D5
+  and AC3's D2), so a plan's text holds none;
 - **Statements as sent** (``record_statements``; DM-61 K2, Codex's CX2): every statement a block
   runs on this thread's connection, with its parameters and its text as the client-side binding
   cursor sends it (``mogrify``), checked against every value derived from ``SECRET_KEY``
@@ -76,15 +77,20 @@ def derived_from_secret_key() -> list[str]:
     """Every value derived from the settings' ``SECRET_KEY`` that no statement may carry (DM-61
     K2; Codex's CX2), as lower-case hexadecimal: the cursors' derived key (``salted_hmac``'s
     ``sha256(salt + SECRET_KEY)``), that of recommendations' order within one fit (SV3-P's D5),
-    and the removed keyed tie-break's derived key and its two HMAC pads (RFC 2104), which the old
-    selection sent as parameters."""
+    that of broader discovery's order for the day (AC3's D2), and the removed keyed tie-break's
+    derived key and its two HMAC pads (RFC 2104), which the old selection sent as parameters."""
     from django.conf import settings
     from glow_discovery import keys
 
     secret = str(settings.SECRET_KEY)
     found = [
         hashlib.sha256((salt + secret).encode("utf-8")).hexdigest()
-        for salt in (keys.CURSOR_SALT, keys.ORDER_SALT, REMOVED_TIE_BREAK_SALT)
+        for salt in (
+            keys.CURSOR_SALT,
+            keys.ORDER_SALT,
+            keys.EXPLORE_SALT,
+            REMOVED_TIE_BREAK_SALT,
+        )
     ]
     key = hashlib.sha256((REMOVED_TIE_BREAK_SALT + secret).encode("utf-8")).digest()
     key = key.ljust(HMAC_BLOCK, b"\x00")

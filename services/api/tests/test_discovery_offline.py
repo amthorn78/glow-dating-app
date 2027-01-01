@@ -206,6 +206,8 @@ print(json.dumps({
             [
                 "consent.onboarding",
                 "discovery.priorities",
+                # AC3-A (its brief's D2): how many of the drawn people Recommended holds.
+                "discovery.recommended",
                 "discovery.resurfacing",
                 "profile.age_range",
                 "profile.location",
@@ -249,6 +251,51 @@ print(json.dumps(found))
         for as_set, as_read in seen:
             with self.subTest(ranking=as_set[0], zero_rule=as_set[1]):
                 self.assertEqual(as_read, as_set)
+
+    def test_the_size_of_recommended_is_read_as_it_is_set_and_is_in_the_version(self) -> None:
+        # AC3-A (its brief's D2): from the setting's content to what a batch keeps. The size stays
+        # in Python: the statement still draws the batch's 100, and no parameter carries it. Its
+        # version number is the third of the policy version's seven, so a publication makes every
+        # batch built before it stale.
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from datetime import date
+from types import SimpleNamespace
+from uuid import uuid4
+from glow_discovery import eligibility, policy
+from glow_domain import profile_settings as ps
+def settings(size, number=1):
+    found = {name: SimpleNamespace(number=1, policy_version=f"{name}.v1",
+                                   content=dict(ps.LAUNCH_DEFAULTS[name]))
+             for name in policy.SELECTION_SETTINGS}
+    found[ps.RECOMMENDED] = SimpleNamespace(number=number, policy_version="x",
+                                            content={"size": size})
+    return found
+read = {size: policy.selection(settings(size), date(2027, 1, 1)).recommended
+        for size in (5, 20, 100)}
+one = policy.selection(settings(20), date(2027, 1, 1))
+two = policy.selection(settings(20, number=2), date(2027, 1, 1))
+print(json.dumps({
+    "read": read,
+    "versions": [one.version, two.version],
+    "launch": policy.Selection.__dataclass_fields__["recommended"].default,
+    "parameters": sorted(eligibility.parameters(one, uuid4())),
+    "draw": policy.BATCH_LIMIT,
+    "range": list(ps.RECOMMENDED_SIZE),
+}))
+"""
+            )
+        )
+        self.assertEqual(seen["read"], {"5": 5, "20": 20, "100": 100})
+        self.assertEqual(seen["versions"], ["discovery.1.1.1.1.1.1.1", "discovery.1.1.2.1.1.1.1"])
+        self.assertEqual(seen["launch"], 20)
+        self.assertNotIn("recommended", seen["parameters"])
+        self.assertNotIn("size", seen["parameters"])
+        # The most it can be is what a batch draws.
+        self.assertEqual(seen["draw"], 100)
+        self.assertEqual(seen["range"], [5, 100])
 
     def test_a_fixture_provider_is_refused_outside_development_and_test(self) -> None:
         seen = last_json(
@@ -308,8 +355,9 @@ def row(number):
 
 VIEWER, DAY = UUID(int=99), date(2026, 12, 24)
 viewer = pages.Viewer(True, (1, 1, 1), ("resolved", "fixture:viewer", 1, 1))
-def selection(ranking=True, today=DAY):
-    return SimpleNamespace(version="discovery.1.1.1.1.1.1", ranking=ranking, today=today)
+def selection(ranking=True, today=DAY, recommended=100):
+    return SimpleNamespace(version="discovery.1.1.1.1.1.1.1", ranking=ranking, today=today,
+                           recommended=recommended)
 calls = []
 
 class Port:
@@ -387,6 +435,55 @@ found["others"] = {name: recommend(Said(bands), everyone, *given, **chosen)[1] !
         ("another number one, same fits", (wants(None, 10, "drive"),), {}),
         ("ranking off, same fits", (own,), {"ranking": False}),
         ("nothing set", ({},), {}))}
+# AC3-A (its brief's D2): Recommended keeps the first of the whole order, and judges everybody
+# who was drawn.
+class Mixed(Said):
+    # As Said, but pending or unavailable for the references named.
+    def __init__(self, given, **states):
+        super().__init__(given)
+        self.states = states
+    def evaluate_pair(self, request):
+        reference = request.candidate.engine_reference.value
+        for state, case in (("pending", FixtureCase.PENDING),
+                            ("unavailable", FixtureCase.UNAVAILABLE)):
+            if reference == self.states.get(state):
+                calls.append(1)
+                return FixtureCompatibilityResult(CompatibilityStatus(state), case,
+                                                  policy.PROVENANCE)
+        return super().evaluate_pair(request)
+
+own = wants(95)
+whole = recommend(Said(bands), everyone, own)[1]
+before = len(calls)
+cut = {"whole": len(whole)}
+cut["the first five of the whole order"] = recommend(
+    Said(bands), everyone, own, recommended=5) == ["ready", whole[:5]]
+cut["every pair is asked for"] = len(calls) - before
+cut["however they were drawn"] = recommend(
+    Said(bands), everyone[::-1], own, recommended=5)[1] == whole[:5]
+cut["each size"] = [len(recommend(Said(bands), everyone, own, recommended=size)[1])
+                    for size in (5, 11, 12, 20, 100)]
+# Someone whose fit puts them last: Cool where Glow is wanted. Pending or unavailable there still
+# makes the whole list so, though the first five would not hold them.
+last = f"fixture:{whole[-1]}"
+before = len(calls)
+cut["pending outside the five"] = recommend(
+    Mixed(bands, pending=last), everyone, own, recommended=5)
+cut["unavailable outside the five"] = recommend(
+    Mixed(bands, unavailable=last), everyone, own, recommended=5)
+cut["asked for both"] = len(calls) - before
+# Somebody drawn without a chart is pending, with no call, wherever they would have stood.
+chartless = [*everyone, {"account_id": UUID(int=13), "chart": (None, None, None, None),
+                         "tie_break": uuid4()}]
+before = len(calls)
+cut["no chart among the drawn"] = [recommend(Said(bands), chartless, own, recommended=5),
+                                   len(calls) - before]
+# An unsupported pair is left out before the cut, so the five are the first five who are ready.
+ready = [n for n in recommend(Said(some), everyone, own)[1]]
+cut["unsupported left out first"] = [
+    recommend(Said(some), everyone, own, recommended=5) == ["ready", ready[:5]],
+    4 in ready or 7 in ready]
+found["cut"] = cut
 print(json.dumps(found))
 """
 
@@ -417,6 +514,135 @@ class RankingTests(unittest.TestCase):
         for name, differs in seen["others"].items():
             with self.subTest(other=name):
                 self.assertTrue(differs)
+
+    def test_recommended_keeps_the_first_of_the_whole_order_and_judges_everyone_drawn(self) -> None:
+        # AC3-A check 4's rule, without a database: the cut comes after the sort. Every drawn
+        # pair is asked for, as before, and one that is pending or unavailable makes the list so
+        # even where the first five would not hold it.
+        cut = last_json(under_discovery_settings(RANKING))["cut"]
+        self.assertEqual(cut["whole"], 12)
+        self.assertTrue(cut["the first five of the whole order"])
+        self.assertEqual(cut["every pair is asked for"], 12)
+        self.assertTrue(cut["however they were drawn"])
+        self.assertEqual(cut["each size"], [5, 11, 12, 12, 12])
+        self.assertEqual(cut["pending outside the five"], ["pending", []])
+        self.assertEqual(cut["unavailable outside the five"], ["unavailable", []])
+        self.assertEqual(cut["asked for both"], 24)
+        self.assertEqual(cut["no chart among the drawn"], [["pending", []], 12])
+        self.assertEqual(cut["unsupported left out first"], [True, False])
+
+
+class ExploreOrderTests(unittest.TestCase):
+    """AC3-A (its brief's D2; DM-157, CS3): broader discovery's order for the day
+    (``keys.explore_order``), with a key of its own and nothing of the viewer's priorities."""
+
+    def test_the_place_is_a_mac_over_the_list_the_viewer_the_day_and_the_person(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import hashlib, hmac, inspect, json
+from datetime import date
+from uuid import uuid4
+from django.conf import settings
+from django.test import override_settings
+from glow_discovery import keys
+from glow_domain.priorities import CATEGORIES, Priority
+viewer, candidate, day = uuid4(), uuid4(), date(2027, 1, 1)
+def by_hand(salt, parts):
+    # A second reading of the rule: HMAC-SHA256 under sha256(salt + SECRET_KEY).
+    text = json.dumps(parts, separators=(",", ":"))
+    key = hashlib.sha256((salt + settings.SECRET_KEY).encode()).digest()
+    return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+place = keys.explore_order(viewer, day, candidate)
+mine = ["discovery", str(viewer), "2027-01-01", str(candidate)]
+own = {c: Priority(n, None, n == 9) for n, c in enumerate(CATEGORIES)}
+found = {
+    "by hand": place == by_hand("glow_discovery.discovery_order", mine),
+    "the salt": keys.EXPLORE_SALT,
+    "a salt of its own": len({keys.EXPLORE_SALT, keys.ORDER_SALT, keys.CURSOR_SALT}) == 3,
+    "no salt begins another": not any(
+        a != b and a.startswith(b)
+        for a in (keys.EXPLORE_SALT, keys.ORDER_SALT, keys.CURSOR_SALT)
+        for b in (keys.EXPLORE_SALT, keys.ORDER_SALT, keys.CURSOR_SALT)),
+    "not recommended's salt": place != by_hand(keys.ORDER_SALT, mine),
+    "the list is in it": place != by_hand(keys.EXPLORE_SALT, mine[1:]),
+    "the day is in it": place != by_hand(keys.EXPLORE_SALT, [mine[0], mine[1], mine[3]]),
+    "not recommended's order": [place != keys.order(viewer, day, ranking, held, candidate)
+                                for ranking in (True, False) for held in ({}, own)],
+    "another day": keys.explore_order(viewer, date(2027, 1, 2), candidate) != place,
+    "another viewer": keys.explore_order(uuid4(), day, candidate) != place,
+    "another person": keys.explore_order(viewer, day, uuid4()) != place,
+    "the same again": keys.explore_order(viewer, day, candidate) == place,
+    "what it takes": list(inspect.signature(keys.explore_order).parameters),
+}
+with override_settings(SECRET_KEY="another-key-of-the-tests-own-" + "x" * 40):
+    found["the key"] = keys.explore_order(viewer, day, candidate) != place
+print(json.dumps(found))
+"""
+            )
+        )
+        self.assertEqual(seen.pop("the salt"), "glow_discovery.discovery_order")
+        # Nothing of the viewer's priorities, and no switch of theirs.
+        self.assertEqual(seen.pop("what it takes"), ["viewer", "day", "candidate"])
+        self.assertEqual(seen.pop("not recommended's order"), [True] * 4)
+        for what, holds in seen.items():
+            with self.subTest(what=what):
+                self.assertTrue(holds)
+
+    def test_broader_discovery_is_put_in_that_order_after_the_draw_and_in_python(self) -> None:
+        seen = last_json(
+            under_discovery_settings(
+                """
+import json
+from datetime import date
+from types import SimpleNamespace
+from uuid import UUID, uuid4
+from glow_discovery import eligibility, keys, pages, policy, predicates
+viewer, day = uuid4(), date(2027, 1, 1)
+rows = [{"account_id": UUID(int=n), "tie_break": uuid4()} for n in range(1, 41)]
+def explore(given, who=viewer, today=day):
+    return [row["account_id"].int
+            for row in pages._explore(who, given, SimpleNamespace(today=today))]
+first = explore(rows)
+expected = sorted(range(1, 41), key=lambda n: keys.explore_order(viewer, day, UUID(int=n)))
+# Ten of them liked or passed: the other thirty stand as they stood.
+left = [row for row in rows if row["account_id"].int not in first[:10]]
+selection = policy.Selection(
+    version="discovery.1.1.1.1.1.1.1", onboarding_consent="consent.onboarding.v1",
+    narrowable={}, both_ways=True, distance_miles={"anywhere": None}, today=day)
+print(json.dumps({
+    "keyed": first == expected,
+    "everyone": sorted(first) == list(range(1, 41)),
+    "however drawn": explore(rows[::-1]) == first,
+    "the others keep their order": explore(left) == first[10:],
+    "another day": explore(rows, today=date(2027, 1, 2)) != first,
+    "another viewer": explore(rows, who=uuid4()) != first,
+    "not the draw": first != list(range(1, 41)),
+    "in a statement": [name for name in ("SELECTION", "RECHECK", "PAIR", "VIEWER", "UNCONSUMED")
+                       if "explore" in getattr(predicates, name).lower()],
+    "a parameter": [name for name, value in eligibility.parameters(selection, viewer).items()
+                    if isinstance(value, (bytes, bytearray, memoryview)) or "order" in name],
+}))
+"""
+            )
+        )
+        self.assertEqual(seen.pop("in a statement"), [])
+        self.assertEqual(seen.pop("a parameter"), [])
+        for what, holds in seen.items():
+            with self.subTest(what=what):
+                self.assertTrue(holds)
+        # ``create`` gives broader discovery that order, and recommendations the fit's.
+        source = ast.unparse(modules()["pages.py"])
+        for line in (
+            "state, entries = ('ready' if rows else 'empty',"
+            " _explore(account_id, rows, selection))",
+            "keys.explore_order(viewer_id, selection.today, row['account_id'])",
+            # The cut is the last thing the fit's order does, and nothing cuts the draw.
+            "entries = [row for _, _, row in ranked][:selection.recommended]",
+            "values.update(exclude_batch=exclude, limit=policy.BATCH_LIMIT)",
+        ):
+            with self.subTest(line=line):
+                self.assertTrue(line in source)
 
 
 class OrderKeyTests(unittest.TestCase):

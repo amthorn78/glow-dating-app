@@ -252,9 +252,10 @@ CHART_COLUMNS = "{name}.state, {name}.engine_reference, {name}.version, {name}.b
 # for each candidate inside the selection (``gen_random_uuid()``, core since PostgreSQL 13, from
 # its ``pg_strong_random``). It has no key, so none travels in a statement or reaches a log, and
 # nothing computable from the batch's and the profiles' IDs orders a batch. It is stored nowhere:
-# the entries' positions record the order it gives, and a new batch draws new values. It draws which
-# 100 a batch holds, and broader discovery's order; since SV3-P it does not order recommendations,
-# whose keyed order Python works out (``keys.order``).
+# the entries' positions record the order that Python then gives the drawn rows, and a new batch
+# draws new values. It draws which 100 a batch holds, and orders nothing that is served: since
+# SV3-P recommendations have a keyed order (``keys.order``), and since AC3-A broader discovery has
+# its own for the day (``keys.explore_order``).
 TIE_BREAK = "gen_random_uuid()"
 
 # The viewer's own ten (SV3-P's D5), for the fit and the order's key: each row's importance, level
@@ -274,8 +275,9 @@ FROM v {CHART.format(alias="v", name="chart")}
 """
 
 # The batch's selection (D2, D6, D7): one statement, so one snapshot, holding every predicate and
-# consumption, ordered by the random tie-break and bounded by the batch's limit. For broader
-# discovery it also leaves out the viewer's current recommendations batch's candidates. Each row
+# consumption, drawn by the random tie-break and bounded by the batch's limit. For broader
+# discovery it also leaves out the viewer's current recommendations batch's candidates: since
+# AC3-A the people who stand in Recommended, and no longer those drawn for it and not kept. Each row
 # also brings the viewer's own ten, by which Python then orders recommendations (SV3-P): read here,
 # under the viewer's account lock, they are of the snapshot that applied the zero rule, and read
 # once (``MATERIALIZED``), not again for each candidate.

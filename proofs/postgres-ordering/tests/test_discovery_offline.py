@@ -813,6 +813,7 @@ class DiscoveryPlanTests(unittest.TestCase):
     def test_the_keyed_values_looked_for_cover_every_salt_of_the_keys(self) -> None:
         # SV3-P (its brief's D5; DM-122): a key ``glow_discovery.keys`` derives and no scan looks
         # for would let a statement or a log carry it unseen. So each of its salts is on the list.
+        # AC3-A (its brief's D2) adds the third: broader discovery's order for the day.
         tree = ast.parse((API_ROOT / "glow_discovery" / "keys.py").read_text(encoding="utf-8"))
         salts = {
             target.id: node.value.value
@@ -821,7 +822,8 @@ class DiscoveryPlanTests(unittest.TestCase):
             for target in node.targets
             if isinstance(target, ast.Name) and target.id.endswith("_SALT")
         }
-        self.assertEqual(set(salts), {"CURSOR_SALT", "ORDER_SALT"})
+        self.assertEqual(set(salts), {"CURSOR_SALT", "ORDER_SALT", "EXPLORE_SALT"})
+        self.assertEqual(len(set(salts.values())), 3)
         support = PROOF / "discovery_support.py"
         function = next(
             node

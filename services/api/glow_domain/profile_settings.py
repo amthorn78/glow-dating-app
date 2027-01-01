@@ -49,6 +49,14 @@ reason ``OD-114``. It is the last of the catalog's settings, so a publication ma
 catalog stale; the selection does not read it, so it makes no batch stale. No member's row changes
 with a publication: a member keeps what they started with (``glow_profiles.operations.set_field``).
 These are "starting points" in the code, never presets, which HDE's canon uses for something else.
+
+How many people Recommended holds (AC3-A; its brief's D2; DM-157) is ``discovery.recommended``:
+``{"size": 20}`` at launch, a whole number from 5 to 100. A batch of recommendations draws up to 100
+people and asks for each pair, as before; after the fit's order it keeps the first ``size``, and
+everybody else who fits stands in broader discovery. It is seeded by migration 0021 with the reason
+``DM-157``, and is not one of the catalog's settings; it is one of the selection's
+(``glow_discovery.policy``), so a publication makes every batch stale. Its upper limit is the draw's
+own 100, and its lower one keeps a list from being one person long.
 """
 
 from __future__ import annotations
@@ -94,11 +102,15 @@ PRIORITIES = "discovery.priorities"
 # SV2-S (OD-114): what each main answer to "looking for" starts a member with. It sorts after
 # ``profile.relationship_status``, the last of all, its place in D19's one pointer order.
 STARTING_POINTS = "profile.starting_points"
+# AC3-A (DM-157): how many of the people drawn for it Recommended holds. It sorts between
+# ``discovery.priorities`` and ``discovery.rematch``, its place in D19's one pointer order.
+RECOMMENDED = "discovery.recommended"
 
 # The settings migration 0007 seeds (SV2 Stage A), in its order; Stage B's media policy is
 # seeded by migration 0009 (D2; DM-57 U10), SV2-R's photo check toggle by migration 0012,
-# SV2-L's change limits by migration 0016, SV3-P's discovery priorities by migration 0018, and
-# SV2-S's starting points by migration 0020, with version 2 of two of the lists.
+# SV2-L's change limits by migration 0016, SV3-P's discovery priorities by migration 0018,
+# SV2-S's starting points by migration 0020, with version 2 of two of the lists, and AC3-A's size
+# of Recommended by migration 0021.
 SEEDED_BY_0007: tuple[str, ...] = (
     GENDER_LIST,
     ORIENTATION_LIST,
@@ -122,6 +134,7 @@ ALL_SETTINGS: tuple[str, ...] = (
     CHANGE_LIMITS,
     PRIORITIES,
     STARTING_POINTS,
+    RECOMMENDED,
 )
 # The settings a member's catalog read and their profile commands depend on, in the version label's
 # order. Each is locked in name order (D19), in which the last of these is the last too.
@@ -149,6 +162,9 @@ CHANGE_LIMITS_SEED_REASON = "OD-64"
 PRIORITIES_SEED_REASON = "OD-87"
 # SV2-S: sign-up's answers are seeded with the register row of Nathan's direction, OD-114.
 SIGN_UP_SEED_REASON = "OD-114"
+# AC3-A: the size of Recommended is seeded with the Dev Manager's report that set it, DM-157 (a
+# launch value on OD-60's pattern, its answer 2).
+RECOMMENDED_SEED_REASON = "DM-157"
 LAUNCH_REASONS: dict[str, str] = {
     name: (
         "OD-61"
@@ -163,6 +179,8 @@ LAUNCH_REASONS: dict[str, str] = {
         if name == PRIORITIES
         else SIGN_UP_SEED_REASON
         if name == STARTING_POINTS
+        else RECOMMENDED_SEED_REASON
+        if name == RECOMMENDED
         else "OD-60"
     )
     for name in ALL_SETTINGS
@@ -225,6 +243,7 @@ STARTING_POINTS_NAME_ONCE = "starting_points_name_each_answer_once"
 STARTING_POINTS_WHOLE = "starting_points_are_whole_sets"
 STARTING_POINTS_NEVER_ZERO = "starting_points_importance_never_0"
 STARTING_POINTS_KEEP_PLACES = "starting_points_keep_each_answers_place"
+RECOMMENDED_5_TO_100 = "recommended_holds_5_to_100"
 
 # The media policy's ceilings (D10; DM-52 B31): development-media-1's types, bytes and declared
 # pixels until PV04 proves a real decode path's limits, and the contract's 20 collection entries
@@ -255,6 +274,11 @@ REVIEW_DAYS = (60, 180)
 # many that a day's pair reads have no bound (50 changes ask for 5,000 at most).
 STARTING_IMPORTANCE = (1, 100)
 CHANGES_A_DAY = (3, 50)
+
+# The range the size of Recommended stays in (AC3's D2; DM-157). Code, never data: the most is the
+# 100 people a batch draws (``glow_discovery.policy.BATCH_LIMIT``), so that no size promises more
+# pair reads than a batch makes, and the least keeps the list from being a person or two long.
+RECOMMENDED_SIZE = (5, 100)
 
 FIXED_LIMITS: dict[str, str] = {
     MATCHING_USES_LIST_VALUES: "matching uses list values",
@@ -309,6 +333,10 @@ FIXED_LIMITS: dict[str, str] = {
     STARTING_POINTS_KEEP_PLACES: (
         "an answer that a version names stays in every later one, in its place: as a main one, or"
         " beside the same main one"
+    ),
+    RECOMMENDED_5_TO_100: (
+        "Recommended always holds from 5 to 100 of the people drawn for it, never more than a"
+        " batch draws"
     ),
 }
 
@@ -503,6 +531,8 @@ LAUNCH_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     # SV2-S (OD-114): this setting's version 1 is what its item brought.
     STARTING_POINTS: SIGN_UP_SEED[STARTING_POINTS],
+    # AC3-A (DM-157): Recommended holds the 20 best of the people drawn for it.
+    RECOMMENDED: {"size": 20},
 }
 
 MEDIA_KEYS: tuple[str, ...] = (
@@ -808,6 +838,15 @@ def _priorities_refusals(content: Any) -> list[str]:
     return [limit for number, (low, high), limit in ranged if not low <= number <= high]
 
 
+def _recommended_refusals(content: Any) -> list[str]:
+    """AC3's D2: the closed schema of Recommended's size, one whole number and nothing else (a
+    boolean is no number), then its range in code."""
+    if not _keys(content, ("size",)) or type(content["size"]) is not int:
+        return [SCHEMA]
+    low, high = RECOMMENDED_SIZE
+    return [] if low <= content["size"] <= high else [RECOMMENDED_5_TO_100]
+
+
 def _starting_priorities(entry: Mapping[str, Any]) -> dict[str, priorities.Priority]:
     """One main answer's ten, as a member's own would be held."""
     return {
@@ -916,6 +955,8 @@ def publication_refusals(
         found = _priorities_refusals(content)
     elif name == STARTING_POINTS:
         found = _starting_point_refusals(content, current)
+    elif name == RECOMMENDED:
+        found = _recommended_refusals(content)
     else:
         found = [SCHEMA]
     return tuple(dict.fromkeys(found))

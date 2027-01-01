@@ -3,7 +3,8 @@
 - **The settings the selection reads** (``SELECTION_SETTINGS``), each pointer locked ``FOR SHARE``
   in the transaction's first ``read_shared`` call, in name order (D19): ``consent.onboarding`` (its
   current version is CONSENT's, D3), ``discovery.priorities`` (SV3-P's D4: whether the member's fit
-  orders recommendations, and whether the zero rule hides), ``discovery.resurfacing`` (D7's
+  orders recommendations, and whether the zero rule hides), ``discovery.recommended`` (AC3's D2:
+  how many of the people drawn for it Recommended holds), ``discovery.resurfacing`` (D7's
   consumption and D12: off, a pass excludes for good; on, a pass decided at least ``waiting_days``
   before the transaction's clock excludes no longer, so its candidate is selected again; Stage B),
   ``profile.age_range`` (the direction, D4), ``profile.location`` (the distance choices, D5) and
@@ -14,8 +15,11 @@
   be withdrawn; on, the actor's most recent pass can be, within ``waiting_days`` of it.
 - **The accepted age states** (D3, ADULT) are code, not a setting: ``self_declared_adult`` only.
   P09.2 adds the store-signal states here (and to SV2's completion, Q18).
-- **The bounds** (D7): at most 100 candidates per batch, 50 per page, and a batch's lifetime of 30
-  minutes (a code constant, DM-60 item 6).
+- **The bounds** (D7): at most 100 candidates drawn for a batch, 50 per page, and a batch's
+  lifetime of 30 minutes (a code constant, DM-60 item 6). **Recommended is short** (AC3's D2;
+  DM-157): of the people drawn and asked for, its batch keeps the first ``size`` by the member's
+  fit, 20 at launch, so that broader discovery, which leaves out whoever stands in it, has the
+  rest. The setting's own limits keep ``size`` within the draw.
 - **The compatibility port** (D6): only the fixture adapter, and only where the settings module
   selects it (``GLOW_DISCOVERY_COMPATIBILITY_FIXTURE``): the proof's discovery and chat settings,
   and, since SV5, the composed server's, from its table of adapters (``glow_server.adapters``). The
@@ -49,6 +53,7 @@ ACCEPTED_AGE_STATES: tuple[str, ...] = ("self_declared_adult",)
 SELECTION_SETTINGS: tuple[str, ...] = (
     ps.ONBOARDING_CONSENT,
     ps.PRIORITIES,
+    ps.RECOMMENDED,
     ps.RESURFACING,
     ps.AGE_RANGE,
     ps.LOCATION,
@@ -62,9 +67,11 @@ RECOMMENDATIONS = "recommendations"
 DISCOVERY = "discovery"
 COLLECTIONS: tuple[str, ...] = (RECOMMENDATIONS, DISCOVERY)
 
-# D7: the bounds.
+# D7: the bounds. ``BATCH_LIMIT`` is how many a batch draws; AC3's D2 has the setting say how many
+# of them Recommended keeps, never more than were drawn.
 BATCH_LIMIT = 100
 PAGE_MAX = 50
+assert ps.RECOMMENDED_SIZE[1] <= BATCH_LIMIT
 BATCH_LIFETIME = timedelta(minutes=30)
 
 # D6: the port's selection, read from the settings module at each page.
@@ -102,6 +109,8 @@ class Selection:
     # hides, both ways, the people whose number one it is.
     ranking: bool = True
     zero_rule: bool = True
+    # AC3's D2: how many of the people drawn for it Recommended holds.
+    recommended: int = ps.LAUNCH_DEFAULTS[ps.RECOMMENDED]["size"]
 
 
 def resurfaced_before(content: Mapping[str, Any], now: datetime | None) -> datetime | None:
@@ -129,6 +138,7 @@ def selection(settings: Mapping[str, Any], today: date, now: datetime | None = N
         resurfaced_before=resurfaced_before(settings[ps.RESURFACING].content, now),
         ranking=settings[ps.PRIORITIES].content["ranking"] is True,
         zero_rule=settings[ps.PRIORITIES].content["zero_rule"] is True,
+        recommended=int(settings[ps.RECOMMENDED].content["size"]),
     )
 
 
