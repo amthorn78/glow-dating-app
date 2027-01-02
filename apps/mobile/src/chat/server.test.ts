@@ -169,7 +169,8 @@ test('an unmatch that was lost, and then changed by somebody else before the rep
 
 // -- Two people on one phone ---------------------------------------------------------------------
 
-const other = async ({ client: { account } }: World) => { await account.signOut(); await account.signIn('another@example.invalid', 'a long password'); };
+/** Another member, whose profile shows. */
+const other = async ({ client: { account }, glow }: World) => { glow.settled('another@example.invalid'); await account.signOut(); await account.signIn('another@example.invalid', 'a long password'); };
 /** The requests of the conversations that went out in the first person's name: by their session's own tokens, which the stand-in gave. */
 const chats = ({ server }: World) => { const [first] = server.sessions.filter(({ address }) => address === 'someone@example.invalid'); return server.asked.filter(({ path, headers }) => [MATCHES, HISTORY, MESSAGES, CURSOR, UNMATCH].includes(path) && first!.access.has((headers.Authorization ?? '').replace('Bearer ', ''))).length; };
 /** And those in anybody's name. */
@@ -210,7 +211,7 @@ for (const { name, path, begin } of REQUESTS) {
     const before = chats(world), stop = chat(world).subscribe(() => { if (answered && !left) { left = true; void account.signOut(); } });
     await begin(world); await quiet(); stop();
     assert.deepEqual([left, state(world), chats(world) - before], [true, EMPTY, 1]);
-    await account.signIn('another@example.invalid', 'a long password'); await quiet();
+    world.glow.settled('another@example.invalid'); await account.signIn('another@example.invalid', 'a long password'); await quiet();
     assert.deepEqual([JSON.stringify(state(world)).includes('alone'), chats(world) - before, state(world).matches, state(world).selectedMatchId], [false, 1, [], null]);
   });
 }
@@ -246,6 +247,14 @@ test('a sign-out empties everything at once, before anything is sent: the matche
   assert.deepEqual([state(world).draft, state(world).send, state(world).unmatch, [bodies(world, MESSAGES).length, bodies(world, UNMATCH).length]], ['', IDLE, { status: 'idle', error: null }, sent]);
   await open(world, two); assert.equal(state(world).draft, '');
   listens();
+});
+
+test('a match between two who use one phone, which the first one\'s list has shown, has its dot for the other one', async () => {
+  const world = await peopleWorld(), { people } = world, match = people.match(1); people.of('another@example.invalid').matches.push(match);
+  const stop = chat(world).subscribe(() => undefined); chat(world).showList(); await quiet(); assert.deepEqual([state(world).matches.length, state(world).dot], [1, false]);
+  chat(world).hideList(); await other(world); await quiet();
+  assert.deepEqual([state(world).matches.map(({ match_id }) => match_id), state(world).dot], [[match.match_id], true]);
+  stop();
 });
 
 /** Whether something that can be reached from here, by any property, entry or element, is this very object. */

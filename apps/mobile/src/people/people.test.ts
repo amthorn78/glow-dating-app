@@ -279,3 +279,22 @@ test('that others see the profile is said again and again, and where Glow had re
   const world = await opened('recommended', 'explore'), { client: { member } } = world, before = pages(world).length;
   await member.refresh(); await member.read('profile', 'photos'); await back(world); assert.equal(pages(world).length, before);
 });
+
+// -- What an answer still holds (the manager's verification of AC3-B) --------------------------------
+
+test('whoever was liked or passed stands in no list again, also where an answer still holds them', async () => {
+  const world = await peopleWorld(), { store, people, server } = world; people.pool = range(1, 60).map(n => card(n)); people.size = 45;
+  store.show('recommended'); await quiet(); await store.like('recommended', idOf(5)); await store.pass('recommended', idOf(6));
+  const still = (answer: { status: number; body: unknown }) => { const body = structuredClone(answer.body) as { data: { items: unknown[] } }; body.data.items.unshift(card(5), card(6)); return { ...answer, body }; };
+  server.upset(PAGE, still, still, still);
+  await store.ask('recommended'); await store.more('recommended'); await store.ask('explore');
+  assert.deepEqual([both(world).filter(n => n === 5 || n === 6), names(world, 'recommended')[0], new Set(both(world)).size === both(world).length], [[], 1, true]);
+});
+
+test('the next people of another list are not taken: the list is read from its top, and the page says that it has changed', async () => {
+  const world = await peopleWorld(), { store, people, server } = world; people.size = 30; store.show('recommended'); await quiet();
+  const before = pages(world).length;
+  server.upset(PAGE, answer => { const body = structuredClone(answer.body) as { data: { batch_id: string; items: unknown[] } }; body.data.batch_id = idOf(77); body.data.items = [card(50)]; return { ...answer, body }; });
+  await store.more('recommended');
+  assert.deepEqual([pages(world, before), names(world, 'recommended'), state(world, 'recommended')], [['recommendations on 20', 'recommendations top 20'], range(1, 20), ['ready', 'changed', true]]);
+});

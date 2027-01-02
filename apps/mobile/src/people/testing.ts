@@ -210,3 +210,21 @@ export async function peopleWorld() {
   const asked = (from = 0) => base.server.asked.slice(from).filter(({ path }) => /\/api\/v1\/(discovery|matches|chat|notifications)/.test(path)).map(({ method, path }) => `${method} ${path.replace('/api/v1/', '')}`);
   return { ...base, people, client, store: client.people, asked, whose: () => who };
 }
+
+/**
+ * Who asks (AC3's brief, D4; `by` in `src/account/sessions.ts`): each request about other people as it goes through the client's sessions, with
+ * `app` or `person`, in its order, and completion where a store asks for it. What the sessions are told decides whether a request lifts their stop.
+ */
+export function whoAsks({ client: { sessions }, server }: Pick<Awaited<ReturnType<typeof peopleWorld>>, 'client' | 'server'>) {
+  const log: string[] = [], other = sessions.other.bind(sessions), ask = sessions.ask.bind(sessions);
+  sessions.other = (send, by, person) => other(token => {
+    const at = server.asked.length, answer = send(token), request = server.asked[at], body = request?.body as unknown as Partial<PageRequest> | undefined;
+    // Each request has gone to the connection by the time that its sending gives a promise: this one is the one that was just sent.
+    const path = (request?.path ?? 'nothing').replace('/api/v1/', '').replace(/matches\/[^/]+\/person/, 'matches/person');
+    log.push(`${by} ${path}${path === 'discovery/page' ? ` ${body!.collection} ${body!.cursor === null ? 'top' : 'on'}` : ''}`);
+    return answer;
+  }, by, person);
+  sessions.ask = (route, by, person) => { if (route === 'completion') log.push(`${by} completion`); return ask(route, by, person); };
+  /** What has gone out since the last look. */
+  return () => log.splice(0);
+}

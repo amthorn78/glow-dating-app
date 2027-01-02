@@ -78,6 +78,15 @@ for (const { name, ask, method, path, body, good, header } of REQUESTS) {
   });
 }
 
+test('one client sends every request, in either order: the header that names the installation is on the three of the settings alone, whatever went out before', async () => {
+  for (const order of [REQUESTS, [...REQUESTS].reverse(), [...REQUESTS, ...REQUESTS]]) {
+    const { api: glow, sent } = api(...order.map(({ good }) => data(good)));
+    for (const { ask, good } of order) assert.deepEqual(await ask(glow), { kind: 'data', data: good });
+    assert.deepEqual(sent.map(({ path, headers }) => [path, Object.entries(headers).filter(([name, value]) => name.toLowerCase() === INSTALLATION_HEADER.toLowerCase() || value.includes(INSTALLATION)).map(([, value]) => value)]),
+      order.map(({ path, header }) => [path, header ? [INSTALLATION] : []]));
+  }
+});
+
 test('an answer about something else than what was asked is a fault, however well formed: another collection, a person twice, another person, another match, a match or a message twice', async () => {
   const FAULT = { kind: 'fault' };
   const wrong: [string, (glow: GlowApi) => Promise<unknown>, object][] = [
