@@ -49,12 +49,19 @@ function reached(from: string, seen = new Set<string>()): Set<string> {
 }
 /** The reader of a chosen photo and its limits, which `server` mode uses too (AC2's brief, "Read, not changed"). Nothing else of that folder. */
 const PHOTO_READER = ['media/picker.ts', 'media/picker.web.ts', 'media/picker-core.ts', 'media/policy.ts'];
+/**
+ * The chat's client and store, which stay, on the transport of Glow's own routes, which `server` mode uses too since AC3-B (AC3's brief, D11).
+ * Nothing else of that folder: its fixture, its samples' own composition and context and its screens stay out, and so does anything that these five would come to import from a sample.
+ */
+const CONVERSATIONS = ['chat/server.ts', 'chat/server-transport.ts', 'chat/client.ts', 'chat/store.ts', 'chat/transport.ts'];
+const GLOWS_OWN = [...PHOTO_READER, ...CONVERSATIONS];
 const SAMPLE = /^(?:onboarding|profiles|media|discovery|interactions|chat|notifications|eligibility|data|app)\/|fixture|testing|\.test\./;
 
 test('no sample back-end can be reached from the second root or its screens, and the test\'s own way finds one from the first', () => {
   const second = [...new Set([...reached('account/root.tsx'), ...reached('account/screens.tsx')])];
   assert.ok(second.includes('account/client.ts') && second.includes('account/secure-store.ts') && second.includes('account/secure-store.web.ts') && second.includes('api/transport.ts') && second.length > 15, second.join(' '));
-  assert.deepEqual(second.filter(file => SAMPLE.test(file) && !PHOTO_READER.includes(file)), []);
+  assert.deepEqual(second.filter(file => SAMPLE.test(file) && !GLOWS_OWN.includes(file)), []);
+  assert.deepEqual(CONVERSATIONS.filter(file => !second.includes(file)), [], 'each of them is named because the second root reaches it');
   const first = [...reached('onboarding/context.tsx')];
   for (const file of ['onboarding/fixture-adapter.ts', 'profiles/fixture-adapter.ts', 'media/fixture-adapter.ts']) assert.ok(first.includes(file), file);
 });

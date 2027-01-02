@@ -422,15 +422,18 @@ test('a final send refusal keeps a draft started while the message was pending (
   assert.deepEqual([fixture.store.getSnapshot().send.error, fixture.store.getSnapshot().draft], ['stale', 'Second, typed meanwhile.']);
 });
 
-test('a retryable failure keeps the draft empty and offers the same message again; a refusal that ends access drops it', async () => {
+test('a retryable failure keeps the draft empty and offers the same message again; a refused message does not end the conversation by itself: the list says that it is open, and what was typed stays (AC3\'s brief, D11)', async () => {
   const retry = await chatSetup(refuseSend('state_conflict', true));
   await open(retry);
   retry.store.setDraft('Retry me.'); await retry.store.send();
   assert.deepEqual([retry.store.getSnapshot().send.canRetry, retry.store.getSnapshot().draft], [true, '']);
-  const ended = await chatSetup(refuseSend('not_found'));
-  await open(ended);
-  ended.store.setDraft('Gone.'); await ended.store.send();
-  assert.deepEqual([ended.store.getSnapshot().conversation.status, ended.store.getSnapshot().draft], ['revoked', '']);
+  const refused = await chatSetup(refuseSend('not_found'));
+  await open(refused);
+  const lists = count(refused, 'conversations');
+  refused.store.setDraft('Gone.'); await refused.store.send();
+  const snapshot = refused.store.getSnapshot();
+  assert.deepEqual([snapshot.conversation.status, snapshot.conversation.readOnly, snapshot.draft, snapshot.kept, snapshot.send], ['ready', false, 'Gone.', null, { status: 'error', error: 'unavailable', canRetry: false }]);
+  assert.equal(count(refused, 'conversations'), lists + 1, 'the list was read, once, after the refusal');
 });
 
 test('a revocation in the foreground drops the history, draft and polling at once; another account retains nothing', async () => {
@@ -487,9 +490,11 @@ const refusal = { contract_version: 'gapp-api-v1', request_id: '00000090-0000-40
  */
 function gate() {
   const holding = new Map<Operation, 'succeed' | 'fail'>(), refusing = new Set<Operation>();
-  let releases: (() => void)[] = [];
+  let releases: (() => void)[] = [], leftOut = 0;
   const pass = async (operation: Operation, call: () => Promise<unknown>) => {
     if (refusing.delete(operation)) return refusal;
+    // A whole list that leaves every conversation out, as Glow's is once one has ended. It is the next list that is made and not held.
+    if (operation === 'conversations' && leftOut > 0 && !holding.has(operation)) { leftOut -= 1; await call(); return { contract_version: 'gapp-api-v1', request_id: '00000090-0000-4000-8000-0000000000fc', data: { kind: 'conversation_list', conversations: [] } }; }
     const outcome = holding.get(operation);
     if (!outcome) return call();
     holding.delete(operation);
@@ -501,6 +506,7 @@ function gate() {
   return {
     hold: (operation: Operation, outcome: 'succeed' | 'fail' = 'succeed') => { holding.set(operation, outcome); },
     refuse: (operation: Operation) => { refusing.add(operation); },
+    leaveOut: () => { leftOut += 1; },
     held: () => releases.length,
     release: async () => { const pending = releases; releases = []; pending.forEach(release => release()); await settle(); await settle(); },
     wrap: (transport: ChatTransport): ChatTransport => ({
@@ -513,10 +519,13 @@ function gate() {
 }
 type Gate = ReturnType<typeof gate>;
 const PRIVATE = 'Private history.';
-/** The ways a request outstanding can meet a revocation: a send's refusal, a cursor command's, or a head read's. */
+/**
+ * The ways a request outstanding can meet a revocation: a send's refusal, a cursor command's, or a head read's. A refused message
+ * ends nothing by itself (AC3's brief, D11): the store reads the list after it, and here that list leaves the conversation out.
+ */
 const revokeThrough = {
   'a send\'s refusal': async (fixture: Setup, gated: Gate) => {
-    gated.refuse('send'); fixture.store.setDraft('Refused.'); await fixture.store.send(); await settle();
+    gated.refuse('send'); gated.leaveOut(); fixture.store.setDraft('Refused.'); await fixture.store.send(); await settle();
   },
   'a cursor command\'s refusal': async (fixture: Setup, gated: Gate) => {
     gated.refuse('readCursor'); fixture.store.setDraft('Unsent words.'); fixture.store.viewed(idsOf(fixture, PRIVATE)); await settle();
@@ -537,13 +546,15 @@ async function revocable(gated: Gate) {
 }
 async function revoke(fixture: Setup, gated: Gate, through: Revocation) {
   await revokeThrough[through](fixture, gated);
-  assertRevoked(fixture);
+  assertRevoked(fixture, through);
 }
-function assertRevoked(fixture: Setup) {
-  const snapshot = fixture.store.getSnapshot();
+/** After a refused message the page still says that it was not sent, and what was typed stands as text beside the field until the page is left (D11). */
+function assertRevoked(fixture: Setup, through?: Revocation) {
+  const snapshot = fixture.store.getSnapshot(), refused = through === 'a send\'s refusal';
   assert.deepEqual([snapshot.conversation.status, snapshot.conversation.error, snapshot.conversation.messages, snapshot.conversation.hasOlder,
     snapshot.conversation.older], ['revoked', 'unavailable', [], false, 'idle']);
-  assert.deepEqual([snapshot.draft, snapshot.send], ['', { status: 'idle', error: null, canRetry: false }], 'no draft, no pending send, no retry (DM-24 1.2)');
+  assert.deepEqual([snapshot.draft, snapshot.send], ['', refused ? { status: 'error', error: 'unavailable', canRetry: false } : { status: 'idle', error: null, canRetry: false }], 'no draft, no pending send, no retry (DM-24 1.2)');
+  if (refused) assert.equal(snapshot.kept, 'Refused.');
   assert.equal(snapshot.list.conversations.some(entry => entry.match_id === fixture.matchId), false);
   assert.equal(JSON.stringify(snapshot).includes(PRIVATE), false);
 }
@@ -560,7 +571,7 @@ for (const through of both) test(`CX9: a head read held across a revocation thro
   await gated.release();
   await fixture.timers.advance(3 * CONVERSATION_POLL_MS); // Before the list's 30-second read, which, made after, is 1.3's.
   assert.equal(fixture.store.getSnapshot(), snapshot, 'nothing published');
-  assertRevoked(fixture);
+  assertRevoked(fixture, through);
   assert.equal(requested(fixture), before, 'no new read and no cursor command');
 });
 
@@ -573,7 +584,7 @@ for (const through of both) test(`CX9: an older page held across a revocation th
   assert.equal(gated.held(), 1);
   if (through === 'a send\'s refusal') await revokeThrough[through](fixture, gated);
   else { gated.refuse('readCursor'); fixture.store.viewed(idsOf(fixture, ...history(25))); await settle(); }
-  assertRevoked(fixture);
+  assertRevoked(fixture, through);
   const before = requested(fixture), snapshot = fixture.store.getSnapshot();
   await gated.release(); await older;
   assert.equal(fixture.store.getSnapshot(), snapshot, 'nothing published');
@@ -588,7 +599,7 @@ for (const through of both) test(`CX9: a head read held across a revocation thro
   const before = requested(fixture);
   await gated.release();
   await fixture.timers.advance(3 * CONVERSATION_POLL_MS); // Before the list's 30-second read, which, made after, is 1.3's.
-  assertRevoked(fixture);
+  assertRevoked(fixture, through);
   assert.equal(requested(fixture), before);
 });
 
@@ -622,8 +633,8 @@ for (const through of ['a send\'s refusal', 'a head read\'s refusal'] as const) 
   assert.equal(count(fixture, 'read_cursor'), commands + 1);
 });
 
-for (const through of both) test(`CX9: a list read held across a revocation through ${through} does not put the conversation's row back (DM-24 1.1)`, async () => {
-  const gated = gate(), fixture = await revocable(gated);
+test('CX9: a list read held across a revocation through a cursor command\'s refusal does not put the conversation\'s row back (DM-24 1.1)', async () => {
+  const gated = gate(), fixture = await revocable(gated), through = 'a cursor command\'s refusal';
   gated.hold('conversations'); fixture.store.refreshList(); await settle();
   assert.equal(gated.held(), 1);
   await revoke(fixture, gated, through);
@@ -633,12 +644,30 @@ for (const through of both) test(`CX9: a list read held across a revocation thro
   assert.equal(unread(fixture), undefined, 'the row stays absent');
   assert.equal(requested(fixture), before, 'and nothing is started');
 });
+test('CX9, through a send\'s refusal (D11): a list read that was made before the message was refused is not what the refusal goes by; the list that is read after it ends the conversation, and the row stays absent', async () => {
+  const gated = gate(), fixture = await revocable(gated);
+  gated.hold('conversations'); fixture.store.refreshList(); await settle();
+  assert.equal(gated.held(), 1);
+  gated.refuse('send'); gated.leaveOut(); fixture.store.setDraft('Refused.'); const sending = fixture.store.send(); await settle();
+  // The message is refused, and the list that is on its way was asked for before that: nothing has ended by it.
+  let snapshot = fixture.store.getSnapshot();
+  assert.deepEqual([snapshot.conversation.status, texts(fixture), snapshot.draft, snapshot.kept, snapshot.send], ['ready', [PRIVATE], 'Refused.', null, { status: 'error', error: 'unavailable', canRetry: false }]);
+  const before = requested(fixture);
+  await gated.release(); await sending; await settle();
+  assertRevoked(fixture, 'a send\'s refusal');
+  assert.equal(unread(fixture), undefined, 'the row stays absent');
+  assert.equal(requested(fixture), before + 1, 'one list, read after the refusal, and nothing else');
+  snapshot = fixture.store.getSnapshot();
+  await fixture.timers.advance(3 * CONVERSATION_POLL_MS);
+  assert.equal(fixture.store.getSnapshot(), snapshot, 'nothing published afterwards');
+});
 
 for (const through of both) test(`CX9: requests made after a revocation through ${through} keep today's behaviour, beside held ones made before it (DM-24 1.3)`, async () => {
   const gated = gate(), fixture = await revocable(gated);
   gated.hold('messages'); await fixture.timers.advance(CONVERSATION_POLL_MS);
-  gated.hold('conversations'); fixture.store.refreshList(); await settle();
-  assert.equal(gated.held(), 2);
+  // A refused message waits for a list that is read after it (D11): so a list read is held only on the other way to an end.
+  if (through !== 'a send\'s refusal') { gated.hold('conversations'); fixture.store.refreshList(); await settle(); }
+  assert.equal(gated.held(), through === 'a send\'s refusal' ? 1 : 2);
   await revoke(fixture, gated, through);
   const reads = count(fixture, 'messages'), lists = count(fixture, 'conversations');
   // A return to the foreground: a read issued now, which Glow decides. The fixture still serves
