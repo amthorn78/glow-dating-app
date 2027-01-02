@@ -466,3 +466,41 @@ By a new session, which Nathan started on 2 January 2027 and whose report he rel
 **Codex** reviewed `3d5b6b5` on 2 January 2027, 00:28:48 UTC: "Didn't find any major issues".
 
 **Not read or run by the review:** the long test files beyond what C1 changed there; the ordering, identity and profile suites and the app's, for which it took CI's results; PostgreSQL 17; and 18 of the record's 39 breaks.
+
+## C2 (2 January 2027)
+
+The correction of tests alone that C1's delta review asks for, by [its prompt](../../ephemeral/2027-01-02-ac3-a-c2-prompt.md), revision 1, at `693f09e90c2287dba5a6fe5d497af0d6a68553c9`. A new session did it, which reviewed neither AC3-A nor C1.
+
+- **Branch:** `claude/hopeful-dijkstra-7xpgom`, the name this session was given. **Code head:** `94a8ab37feabb8239b054d9b98b4be1c4d5edffe`, four commits after the prompt's. The records commit changes this file alone.
+- **Where:** `Glow App - No Stream`. Python 3.14.11, Node 24.19.0, npm 11.9.0. None of the names of the two checks was there. Present, values never read (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. GitHub was read by `gh api`.
+- **Changed:** six files, all owned paths, none outside tests and Markdown.
+
+| Part | What holds it | The break, in a copy, and what it printed |
+|---|---|---|
+| **1.** `composed_cases.run_case` puts everybody out of sight before the case | `test_composed_offline.py`, `test_every_case_begins_alone`: the order of the three steps, for a case that passes, one that fails and one that errs | The call taken out. That test: "['limits cleared', 'case']". The composed suite, four times of four: `lanes.all_delivery_types_and_a_later_commit` "FAILED: the like: the member's first page is full, 20 cards of 20: more people are in sight than the case means, so the one it means may be left out"; 56 of 57 in the whole run, 37 of 38 in the three that stopped after that case |
+| **2.** `interaction_cases._act` ends the case at a full page that it took itself | `test_discovery_offline.py`, `FullPageTests`, two tests: one card fewer than the setting goes on, as many do not, at 5, 20 and 50; a given page is not touched | The guard taken out: "['page', 'like'] != ['page']", at each of the three sizes |
+| **3.** A database that fails at the second look | `test_matched_person_offline.py`, one test: the five failures in both moments | `_failed(outcome)` as `"refused"` at the second look: ten failures of that test and of no other, "['not_found', False] != ['provider_unavailable', True]" among them |
+| **4.** The words | The proof's README, AC3-A's passages and the composed suite's | Words |
+
+**How many were in sight** at a page that `_act` takes, counted in copies of the composed suite: at `lanes.all_delivery_types_and_a_later_commit`, its fullest like, **22 before** (20 on the page, 2 left out) **and 1 after.** The fullest after is `journey.two_members_to_a_match`, with 3. Before, the next fullest was AC3-A's own journey, with 18.
+
+### What this session decided by itself
+
+1. **The call stands in `run_case`,** where the prompt has it. No case failed for it, so `_pair` is unchanged.
+2. **It stands before the `try`,** as in the other two suites: an error there ends the suite, as one in the clearing of the limits just above does.
+3. **Part 1's offline test runs `run_case` with stand-ins,** and does not search its source as the chat suite's does.
+4. **The guard is `if page is None`,** where the line read `page or ctx.page(actor)`. No case gives an empty page.
+5. **The concurrency run keeps its own `hide_everyone`.** It is no longer needed there, and does no harm.
+6. **Part 4 was committed before Part 3,** so that the run of record is on a commit of code.
+
+### The checks, on the code head
+
+- **The trusted classifier** from `main`: `"full": true`.
+- **The proof:** 544 offline tests (541); Ruff and mypy clean. **The API:** 1,183 tests (1,182); Ruff and mypy clean. **The scans:** `static` passes; `secrets` 11 findings, all accepted, before each push.
+- **Throwaway databases** under P06.DB's D4 (iteration, not evidence): PostgreSQL 17.11 from the pinned image, loopback, generated values, all removed afterwards. Whole: composed 57 of 57, chat 94 of 94, discovery 92 of 92. No count of cases changed, and no earlier test or case.
+
+**The run of record: [53245968952](https://github.com/amthorn78/glow-dating-app/actions/runs/53245968952),** a push of `94a8ab37`, 2 January 2027, first attempt: **success, sixteen of sixteen jobs, "Application checks passed".** Composed 57 of 57, chat 94 of 94, discovery 92 of 92, ordering 56, 108 and 66, identity 55, profile 121, each as before; 1,183, 544 and 72 tests in Python. None was re-run or dispatched.
+
+**Found, and not built:** a page that `_act` takes holds 50 cards at most, so with `discovery.recommended` above 50 the guard could not see a full list. No case calls `_act` under such a setting. A few cases take their page by themselves and like out of it, such as the second like of `timeouts.the_matches_held_against_a_like_that_matches_answers_retryable`. They are not held to the guard, as the prompt has it.
+
+**Limits:** the chance itself was not measured again. That no like can miss its person follows from a page that is not full, and was seen in one whole run of each suite. Nothing stopped the work.
