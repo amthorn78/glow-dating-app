@@ -3,10 +3,10 @@ import { AppState } from 'react-native';
 import { useOnboarding } from '../onboarding/context';
 import type { OnboardingStore } from '../onboarding/store';
 import { interactionsFor } from '../interactions/context';
-import { interactionsAuthority } from './authority';
 import { ChatClient } from './client';
 import { FixtureChatAdapter } from './fixture-adapter';
-import { ChatStore, type AppActivity } from './store';
+import { samplesChat } from './samples';
+import type { AppActivity, ChatStore } from './store';
 
 type Chat = Readonly<{ store: ChatStore; fixture: FixtureChatAdapter }>;
 const chats = new WeakMap<OnboardingStore, Chat>();
@@ -20,14 +20,13 @@ const appActivity: AppActivity = Object.freeze({
   },
 });
 
-/** The guarded development composition: C2's chat transport is the in-process fixture, as P05's is. */
+/** The samples' composition: their chat transport is the in-process fixture, as P05's is. The app's own is `server.ts`, on Glow's own routes (AC3's brief, D11). */
 export function chatFor(owner: OnboardingStore): Chat {
   let chat = chats.get(owner);
   if (!chat) {
     const interactions = interactionsFor(owner);
     const fixture = new FixtureChatAdapter(owner.profiles, interactions.adapter);
-    const store = new ChatStore({ profiles: owner.profiles, client: new ChatClient(fixture), activity: appActivity,
-      authority: interactionsAuthority(interactions.adapter) });
+    const store = samplesChat({ profiles: owner.profiles, interactions: interactions.adapter, client: new ChatClient(fixture), activity: appActivity });
     chat = Object.freeze({ store, fixture });
     chats.set(owner, chat);
   }

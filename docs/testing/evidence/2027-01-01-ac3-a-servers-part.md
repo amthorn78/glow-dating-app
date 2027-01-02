@@ -1,10 +1,10 @@
 # AC3-A: the server's part of the way from discovery to a conversation (evidence)
 
 - **What this is:** the record of AC3-A, the first of AC3's five sessions ([the brief](../../planning/ac3-discovery-to-conversation.md), revision 2, D2 to D4 and D18; DM-157). It built what the server gains: one list that says who each match is, a matched person's page, the ten bands of a pair on every card, a short Recommended and an Explore that keeps its order for the day. No new command, nothing deployed or served, no provider and no HDE called, every person made up.
-- **The prompt:** [`docs/ephemeral/2027-01-01-ac3-a-prompt.md`](../../ephemeral/2027-01-01-ac3-a-prompt.md), revision 1, at `95cd746af15f35c6e06cb56218f5d91c83509342` of `claude/practical-maxwell-nw906f`. `main` was `e170b3e4f45fb77de62a1459aa9a6d1d3a275062`, and still is at the push.
+- **The prompt:** [`docs/ephemeral/2027-01-01-ac3-a-prompt.md`](https://github.com/amthorn78/glow-dating-app/blob/0c79fa82a6eda4e76326d67ef8b8bfd8cbfeca7f/docs/ephemeral/2027-01-01-ac3-a-prompt.md), revision 1, at `95cd746af15f35c6e06cb56218f5d91c83509342` of `claude/practical-maxwell-nw906f`. `main` was `e170b3e4f45fb77de62a1459aa9a6d1d3a275062`, and still is at the push.
 - **The branch:** `claude/gracious-edison-6lavyk`, the name this session was given; the handoff expects `claude/ac3-a`, which does not exist. **Code head:** `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb`. The records commit that adds this file changes Markdown alone.
 - **Outcome:** all seven parts built; every check below green; the run of record on the code head passed, sixteen of sixteen jobs. Nothing stopped the work. What a reviewer may weigh differently is under "What the review must know".
-- **Since then:** its exact-head review (below); the correction C1, whose code head is `07af124fc3e29f1d629d1c5fe618c93560df18ca` ("C1"); and its delta review, after which a correction C2 of tests alone mends a case that fails by chance ("Delta review of C1").
+- **Since then:** its exact-head review (below); the correction C1, whose code head is `07af124fc3e29f1d629d1c5fe618c93560df18ca` ("C1"); and its delta review, after which a correction C2 of tests alone mends a case that failed by chance ("Delta review of C1"). C2's delta review approves it, and pull request 83 merged at `0c79fa8` on 2 January 2027 (the last section).
 
 ## The session
 
@@ -230,7 +230,7 @@ App Manager 21, 1 January 2027, in `Glow App - No Stream`, on the code head `8d9
 
 ## Exact-head review of AC3-A
 
-By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb` at `fc173247`, by [its prompt](../../ephemeral/2027-01-01-ac3-a-review-prompt.md), revision 1, and attacked a throwaway server of its own, with made-up members. Five sub-reviewers read beside it. Its model refused nothing.
+By a new session, which Nathan started on 1 January 2027 and whose report he relayed the same day. It read the code head `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb` at `fc173247`, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/0c79fa82a6eda4e76326d67ef8b8bfd8cbfeca7f/docs/ephemeral/2027-01-01-ac3-a-review-prompt.md), revision 1, and attacked a throwaway server of its own, with made-up members. Five sub-reviewers read beside it. Its model refused nothing.
 
 **Verdict: approve with nits.** By its own word nothing in the code has to be mended before the merge. By the workflow's rule (step 6 (a)) finding 1 falls in a class that its prompt names, so a small correction, **C1,** comes first.
 
@@ -314,7 +314,7 @@ All 1,176 offline tests pass as they are, so none holds the second look yet; Ruf
 
 ## C1 (1 January 2027)
 
-The correction that the exact-head review and [DM-159](../../continuity/dev-manager/reviews/2027-01-01-dm-159-ac3-a-second-look-and-pre-merge.md) ask for, by [its prompt](../../ephemeral/2027-01-01-ac3-a-c1-prompt.md), revision 1, at `bb77c785aa95c62a20bf92cba01a6eaa302d225e`. A new session did it, and not the one that built AC3-A.
+The correction that the exact-head review and [DM-159](../../continuity/dev-manager/reviews/2027-01-01-dm-159-ac3-a-second-look-and-pre-merge.md) ask for, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/0c79fa82a6eda4e76326d67ef8b8bfd8cbfeca7f/docs/ephemeral/2027-01-01-ac3-a-c1-prompt.md), revision 1, at `bb77c785aa95c62a20bf92cba01a6eaa302d225e`. A new session did it, and not the one that built AC3-A.
 
 - **Branch:** `claude/zen-mccarthy-ll67cj`, the name this session was given. **Code head:** `07af124fc3e29f1d629d1c5fe618c93560df18ca`, five commits after the prompt's. The records commit changes this file alone.
 - **Where:** `Glow App - No Stream`. Python 3.14.11, Node 24.19.0, npm 11.9.0. None of the names of the prompt's two checks was there. Present, values never read (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. Each command of the repository ran in an environment that began empty. GitHub was read by `gh api`.
@@ -428,7 +428,7 @@ App Manager 21, 2 January 2027, in `Glow App - No Stream`, on C1's code head `07
 
 ## Delta review of C1
 
-By a new session, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `07af124fc3e29f1d629d1c5fe618c93560df18ca` at `3d5b6b5`, by [its prompt](../../ephemeral/2027-01-02-ac3-a-c1-review-prompt.md), revision 1, and attacked servers of its own on one throwaway database, with made-up members. Its model refused nothing.
+By a new session, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `07af124fc3e29f1d629d1c5fe618c93560df18ca` at `3d5b6b5`, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/0c79fa82a6eda4e76326d67ef8b8bfd8cbfeca7f/docs/ephemeral/2027-01-02-ac3-a-c1-review-prompt.md), revision 1, and attacked servers of its own on one throwaway database, with made-up members. Its model refused nothing.
 
 **Verdict: changes requested, for one line in a test file.** In its words C1 itself holds, and nothing in the server's code needs mending. Its one finding to mend is a case of the composed suite that fails by chance since AC3-A. It is in none of D-07's classes. By OD-21 it is mended in the item that causes it, so a last small correction, **C2,** comes before the merge: tests alone.
 
@@ -469,7 +469,7 @@ By a new session, which Nathan started on 2 January 2027 and whose report he rel
 
 ## C2 (2 January 2027)
 
-The correction of tests alone that C1's delta review asks for, by [its prompt](../../ephemeral/2027-01-02-ac3-a-c2-prompt.md), revision 1, at `693f09e90c2287dba5a6fe5d497af0d6a68553c9`. A new session did it, which reviewed neither AC3-A nor C1.
+The correction of tests alone that C1's delta review asks for, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/0c79fa82a6eda4e76326d67ef8b8bfd8cbfeca7f/docs/ephemeral/2027-01-02-ac3-a-c2-prompt.md), revision 1, at `693f09e90c2287dba5a6fe5d497af0d6a68553c9`. A new session did it, which reviewed neither AC3-A nor C1.
 
 - **Branch:** `claude/hopeful-dijkstra-7xpgom`, the name this session was given. **Code head:** `94a8ab37feabb8239b054d9b98b4be1c4d5edffe`, four commits after the prompt's. The records commit changes this file alone.
 - **Where:** `Glow App - No Stream`. Python 3.14.11, Node 24.19.0, npm 11.9.0. None of the names of the two checks was there. Present, values never read (OD-76): `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. GitHub was read by `gh api`.
@@ -536,7 +536,7 @@ App Manager 21, 2 January 2027, in `Glow App - No Stream`, on C2's code head `94
 
 ## Delta review of C2
 
-By a new session that built nothing of AC3-A, C1 or C2, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `94a8ab37feabb8239b054d9b98b4be1c4d5edffe` at `50aa3309c6c734cd63c1a3bcc519b49d9a0ef861`, by [its prompt](../../ephemeral/2027-01-02-ac3-a-c2-review-prompt.md), revision 1. Its model refused nothing.
+By a new session that built nothing of AC3-A, C1 or C2, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `94a8ab37feabb8239b054d9b98b4be1c4d5edffe` at `50aa3309c6c734cd63c1a3bcc519b49d9a0ef861`, by [its prompt](https://github.com/amthorn78/glow-dating-app/blob/0c79fa82a6eda4e76326d67ef8b8bfd8cbfeca7f/docs/ephemeral/2027-01-02-ac3-a-c2-review-prompt.md), revision 1. Its model refused nothing.
 
 **Verdict: approve with nits. Nothing has to be mended before the merge.** C2 removes the failure by chance. Its two nits are in no correction class, and it had nothing for the manager in private.
 
@@ -573,3 +573,18 @@ By a new session that built nothing of AC3-A, C1 or C2, which Nathan started on 
 - **Codex** reviewed `50aa330` on 2 January 2027, 09:54:14 UTC: "Didn't find any major issues".
 
 **Not read or run by the review:** PostgreSQL 17, and the contract's, the app's, the ordering, identity and profile suites, for which it took CI's results; the two concurrency cases in its comparison; and each line of the long case files. **Not tried again by the manager:** its measurement, its logs of who was in sight, its comparison, and its runs on a database.
+
+## The merge of PR83: AC3-A is done (2 January 2027)
+
+- **PR83** merged into `main` at `0c79fa8` on 2 January 2027, 11:01:38 UTC, with the expected head `df08ca4` pinned. `main`'s tree equals that head's, whose non-Markdown paths equal the code head `94a8ab3`.
+- **Its terms held** (DM-159, CU9; the manager workflow, step 7):
+  - **the reviews:** the full one of AC3-A, which approves with nits, and the delta ones of C1 and of C2. The last one approves with nits. Each by somebody who built none of what it read;
+  - **PR run** 53286290715 on `df08ca4`, first attempt: sixteen of sixteen jobs, "Application checks passed" (10:55:28 UTC);
+  - **Codex** read `df08ca4` once the draft was marked ready: its code review is complete, with no findings (its thumbs-up at 11:00:44 UTC);
+  - **the Dev Manager's read before the merge** was at `17c4ec4` (DM-159), and its words are in. None of CU9's three cases came up. PF02's places of AM21-33 to AM21-44, repeats, are on the next consultation's list;
+  - **the list of accepted findings:** 70 entries. Three are AC3-A's, one new and two in the place of older ones; its session read them, and so did its review.
+- **`main`'s push run** 53288134301 on `0c79fa8`, first attempt: success, sixteen of sixteen jobs (11:11:50 UTC).
+- **The branch cleanup** (run 53288134238) deleted exactly the three merged session branches: `claude/gracious-edison-6lavyk` (`23f7ff5`), `claude/zen-mccarthy-ll67cj` (`49ec81f`) and `claude/hopeful-dijkstra-7xpgom` (`ffe334f`). It kept `main`, the manager branch, `claude/dev-manager` and the two frozen ones by its list, and two others as unmerged.
+- **Pruned,** their links pinned at `0c79fa8`: the prompts of AC3-A, C1 and C2, those of their three reviews, and the consultation DM-159. DM-157, DM-158 and the brand's fourth request stay until what they name has taken them up.
+- **What AC3-A leaves** stands in the [carried items](../../planning/carried-to-later-items.md), "From AC3-A's exact-head review" and "For AC3-B's prompt", and in the [P11 plan](../p11-deferred-acceptance.md): what the lists of people take before HDE's adapter is wired, a page's photo reads, and the calls of the ports.
+- **Next:** AC3-B, the app's client.

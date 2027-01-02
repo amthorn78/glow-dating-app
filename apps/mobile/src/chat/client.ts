@@ -1,9 +1,11 @@
-import type { ConversationList, ConversationSummary, Error as ApiError, MessageIntent, MessagePage, MessagePageRequest,
-  MessageSubmission, ReadCursorIntent } from '../contracts/generated/gapp-api-v1.ts';
-import { validateConversationList, validateConversationSummary, validateMessagePage, validateMessagePageRequest,
-  validateMessageSubmission } from '../contracts/generated/validators.js';
+import type { ConversationList, ConversationSummary, Error as ApiError, MatchProjection, MessageIntent, MessagePage, MessagePageRequest,
+  MessageSubmission, OwnMatches, ReadCursorIntent, UnmatchIntent } from '../contracts/generated/gapp-api-v1.ts';
+import { validateConversationList, validateConversationSummary, validateMatchProjection, validateMessagePage, validateMessagePageRequest,
+  validateMessageSubmission, validateOwnMatches } from '../contracts/generated/validators.js';
 import { parseApiError, parseAppIntent, parseAppResponse } from '../contracts/production.ts';
-import type { ChatTransport } from './transport.ts';
+import type { By, ChatTransport } from './transport.ts';
+
+export type { By } from './transport.ts';
 
 /**
  * Why a chat request did not give the screens a result. The screens show Glow's own wording
@@ -35,7 +37,7 @@ const unique = (values: readonly string[]) => new Set(values).size === values.le
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /**
- * The boundary between the chat transport and the screens (P06.2 Stage C2). A response
+ * The boundary between the chat transport and the stores (P06.2 Stage C2). A response
  * reaches the screens only if the generated validators accept it: the `AppResponse`
  * envelope with the shared key-uniqueness rule (`parseAppResponse`), then the DTO's own
  * validator, the expected kind and the request's match. Anything else, including a body
@@ -58,15 +60,22 @@ export class ChatClient {
     if ((data as { kind?: unknown }).kind !== kind || !validate(data) || !check(data as T)) throw new ChatFailure('invalid_response', true);
     return freeze(clone(data as T));
   }
-  async conversations(): Promise<ConversationList> {
-    const body = await this.call(() => this.transport.conversations());
+  async conversations(by: By = 'app'): Promise<ConversationList> {
+    const body = await this.call(() => this.transport.conversations(by));
     return this.accept<ConversationList>(body, 'conversation_list', validateConversationList,
       list => unique(list.conversations.map(conversation => conversation.match_id)));
   }
-  async messages(matchId: string, cursor: string | null, limit: number): Promise<MessagePage> {
+  /** The member's one list of matches, each with its conversation (AC3's brief, D2 and D10): on Glow's own routes alone. */
+  async matches(by: By = 'app'): Promise<OwnMatches> {
+    const { transport } = this;
+    if (!transport.matches) throw new ChatFailure('invalid_request');
+    const body = await this.call(() => transport.matches!(by));
+    return this.accept<OwnMatches>(body, 'own_matches', validateOwnMatches, list => unique(list.matches.map(match => match.match_id)));
+  }
+  async messages(matchId: string, cursor: string | null, limit: number, by: By = 'app'): Promise<MessagePage> {
     const request: MessagePageRequest = { match_id: matchId, cursor, limit };
     if (!validateMessagePageRequest(request)) throw new ChatFailure('invalid_request');
-    const body = await this.call(() => this.transport.messages(freeze({ ...request })));
+    const body = await this.call(() => this.transport.messages(freeze({ ...request }), by));
     // The app keys messages on `submission_id`, so a page naming one twice is refused whole.
     return this.accept<MessagePage>(body, 'message_page', validateMessagePage,
       page => page.match_id === matchId && unique(page.messages.map(message => message.submission_id)));
@@ -76,9 +85,9 @@ export class ChatClient {
     try { parseAppIntent(intent); } catch { throw new ChatFailure('invalid_request'); }
     return freeze(intent);
   }
-  async send(intent: MessageIntent): Promise<MessageSubmission> {
+  async send(intent: MessageIntent, by: By = 'person'): Promise<MessageSubmission> {
     try { parseAppIntent(intent); } catch { throw new ChatFailure('invalid_request'); }
-    const body = await this.call(() => this.transport.send(intent));
+    const body = await this.call(() => this.transport.send(intent, by));
     return this.accept<MessageSubmission>(body, 'message', validateMessageSubmission, () => true);
   }
   readCursorIntent(matchId: string, submissionId: string): ReadCursorIntent {
@@ -86,9 +95,23 @@ export class ChatClient {
     try { parseAppIntent(intent); } catch { throw new ChatFailure('invalid_request'); }
     return freeze(intent);
   }
-  async readCursor(intent: ReadCursorIntent): Promise<ConversationSummary> {
+  async readCursor(intent: ReadCursorIntent, by: By = 'app'): Promise<ConversationSummary> {
     try { parseAppIntent(intent); } catch { throw new ChatFailure('invalid_request'); }
-    const body = await this.call(() => this.transport.readCursor(intent));
+    const body = await this.call(() => this.transport.readCursor(intent, by));
     return this.accept<ConversationSummary>(body, 'conversation', validateConversationSummary, summary => summary.match_id === intent.match_id);
+  }
+  /** An unmatch carries the match's own version (F10). */
+  unmatchIntent(matchId: string, expectedVersion: number, idempotencyKey: string): UnmatchIntent {
+    const intent: UnmatchIntent = { operation: 'unmatch', match_id: matchId, meta: { expected_version: expectedVersion, idempotency_key: idempotencyKey } };
+    try { parseAppIntent(intent); } catch { throw new ChatFailure('invalid_request'); }
+    return freeze(intent);
+  }
+  /** Only the answer that this match has ended is one: any other state of it is no answer to an unmatch. */
+  async unmatch(intent: UnmatchIntent, by: By = 'person'): Promise<MatchProjection> {
+    const { transport } = this;
+    try { parseAppIntent(intent); } catch { throw new ChatFailure('invalid_request'); }
+    if (!transport.unmatch) throw new ChatFailure('invalid_request');
+    const body = await this.call(() => transport.unmatch!(intent, by));
+    return this.accept<MatchProjection>(body, 'match', validateMatchProjection, match => match.match_id === intent.match_id && match.state === 'unmatched');
   }
 }

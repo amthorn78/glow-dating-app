@@ -499,8 +499,80 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-42 | 2 Jan 2027 | completeness | C1's session reported this very cause for a case of its own that had failed by chance, and mended that case. The manager wrote it into the verification, did not ask which other cases have it, and told Nathan that pull request 83 can merge after one review. Breaks PF02-R54, a repeat | The same run |
 | AM21-43 | 2 Jan 2027 | completeness | AC3's brief names the follow-ups that its five sessions take up. It leaves out three on the chat's store that fall due with AC3-B, in the P11 plan and in the P06.2 brief. The manager had searched the carried-items file alone, and for AC3-A's files alone, and the Dev Manager read the brief twice without them. Breaks PF02-R30, a repeat | The manager's own search for AC3-B's prompt, before it was written |
 | AM21-44 | 2 Jan 2027 | accuracy | C2 added two phrases to the proof's README that say more than the code: the chat suite's likes go through the new guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself, and with exactly 20 in sight everybody is on the page. The manager's verification had counted that very case, and let both phrases pass. Breaks PF02-R54, a repeat | C2's delta review (finding 2) |
+| AM21-45 | 2 Jan 2027 | completeness | AC3-B's prompt puts the chat's store and that of the notification settings on Glow's own routes, and lists the earlier tests that change with it. It leaves out the one that takes every file of their two folders for a sample. By the prompt's letter the session had to stop there. The manager's trial had changed the chat's store and the requests, and had not joined them to the app's client. Breaks PF02-R25, a repeat | AC3-B's session, which changed the test, named it first and asked |
+| AM21-46 | 2 Jan 2027 | completeness | The same prompt says of the P11 plan's points on the chat's store which fall due and which stay. One stands in neither list: a repeat that is refused although the first attempt arrived. Its entry calls that out of reach, which was so until a pause left a conversation to be read (SV4). With AC3-B a message can go out twice that way. Breaks PF02-R30, a repeat | The manager's own verification of AC3-B |
+| AM21-47 | 2 Jan 2027 | accuracy | AC3-B's session wrote a chapter of the app's README, and its record lists what it decided by itself. The manager's verification corrected one sentence of the chapter. It let five stand that say more than the code, one of them against its own point 3, and one decision that goes against the brief's D4 and D7: a like or a pass without an answer is dropped once its card has gone. Nor did it say that it had not held them against the code. Breaks PF02-R54, a repeat | AC3-B's exact-head review (R1, R12) |
+| AM21-48 | 2 Jan 2027 | completeness | DM-160's first question names the ways in which a message without an answer loses its words, and leaves out the one that needs nobody else: the person writes the next message and sends it. The app says "sent" for that one, and the first one's words are gone without a word. Neither the manager's verification of AC3-B, nor its exact-head review, nor the manager's trial had tried it. Breaks PF02-R54, a repeat | Dev Manager 11 (DM-160, CW1) |
+| AM21-49 | 2 Jan 2027 | accuracy | The sentence that AM21-45 gave to PF02-R25 cannot be understood without that entry: "a test that goes by what imports what shows nothing else". Whoever meets the rule by itself learns neither what goes wrong nor when. Breaks PF02-R69 | Dev Manager 11 (DM-160, CW14) |
+| AM21-50 | 2 Jan 2027 | completeness | DM-160's question and C1's prompt list the ways in which the words of a message without an answer go without a word. One more stands in neither: "Send message" with an empty field, or with a text that is too long. The app then says of that press that it cannot be sent, takes away the offer to try the first one again, and nothing speaks of it any more. Breaks PF02-R54, a repeat of AM21-48 | C1's session, which named it and did not build it |
+| AM21-51 | 2 Jan 2027 | completeness | C1's prompt has R4 mended in the one place that the review names, the reading after `stale_version`. The manager had not looked for the other places where the app asks by itself without a look whether it is in front. There is one more, Explore's own reading after Recommended's. Breaks PF02-R54, a repeat | The manager's own random orders, once the prompt had gone out |
+| AM21-52 | 2 Jan 2027 | accuracy | The text sent to the scorer for the prompt of C1's delta review says that two stores of about 1,150 lines are read whole. They have 1,082. The count ran in the same command, and its output was read only after the text had gone. Breaks PF02-R53, a repeat | App Manager 21, in the output of that command |
 
 ## App Manager 21
+
+### AM21-52 — A figure for the scorer, written before its count was read (accuracy)
+
+- **What happened:** the manager wrote the text that describes a session's work from memory, counted the lines of the two files in the same command, and sent the text before it had read the count. It says about 1,150 lines, and there are 1,082.
+- **Caught by:** App Manager 21, in the output of that very command.
+- **Effect:** the uses table holds the text as it was sent. No rung of the reading stands near a cut, and one text gets one reading, so nothing was sent again.
+- **Correction:** the prompt's own figures come from the commands that count them.
+- **Prevention:** PF02-R53, a repeat: the command that counts runs, and its output is read, before the text that uses the figure is written. The text for the scorer is such a text too.
+
+### AM21-51 — One place of a fault, and not the others of its kind (completeness)
+
+- **What happened:** the review found that the list is read after `stale_version` without a look whether the app is in front. The manager tried that place, and put it into the prompt of the correction as R4. It did not go through the other places where a store asks by itself. Where Explore alone is open, its reading begins with Recommended's, and its own goes out after that, also if the app has gone to the background in between.
+- **Caught by:** the manager's own random orders, which it ran on its trial once the prompt had gone out.
+- **Effect:** one request of the member's own, which nobody sees. C1 is right as its prompt has it, and the README's sentence on the background was not.
+- **Correction:** the README names the exception, and AC3-C mends it with the next change of that file.
+- **Prevention:** PF02-R54, a repeat: a fault that is found in one case is looked for in every other one that does the same thing, before its correction is called whole. Here that is one search, for each request that goes out as `app`.
+
+### AM21-50 — A press that cannot go out (completeness)
+
+- **What happened:** AM21-48 was the next message that is sent in the place of one without an answer. The manager put it into C1's prompt, and did not ask what else the person can do there. They can also press "Send message" with nothing in the field. The store then says that this cannot be sent, and with that line the offer to try the first one again is gone.
+- **Caught by:** C1's session.
+- **Effect:** none on a person: no page uses the store on Glow's routes yet. The words are not lost, since the next message, a pause or an end brings them back as text.
+- **Correction:** the carried items have it for AC3-D, whose page can keep an empty field from sending at all. The prompt of C1's review names it, and asks whether that is right.
+- **Prevention:** PF02-R54, a repeat. Among the words that it gains after AC3-B's merge (AM21-48) stands this one too: a press of the same person that cannot go out. The manager's random orders, which play such presses in any order, are how the next client is tried before its prompt is written.
+
+### AM21-49 — A rule's sentence that only its entry explains (accuracy)
+
+- **What happened:** AM21-45 was a trial in which two stores were tried each by itself, so that a test on the app's imports saw nothing. The manager gave PF02-R25 a sentence for it, and wrote it with the entry still in mind. By itself it says that such a test "shows nothing else", and not that it stays quiet in the trial and fails in the session.
+- **Caught by:** Dev Manager 11, in its read before AC3-B merges.
+- **Effect:** none yet. The next manager would have met the sentence without the entry.
+- **Correction:** the Dev Manager's words are in the rule.
+- **Prevention:** PF02-R69 has a lesson reach its rule, and does not say that it has to be understood there by itself. That sentence waits for the first batch after the merge, and the handoff names it until then. Meanwhile the manager reads each sentence that a rule gains once more alone, without its entry.
+
+### AM21-48 — The most frequent way of losing a message's words (completeness)
+
+- **What happened:** The manager had found that a message's words can be lost without a word, and asked the Dev Manager in which cases the app has to say that it cannot tell. It named three: the repeat is refused, the conversation can only be read by then, or it has ended. In each of them somebody else does something. The manager's probes, its trial of the correction and the exact-head review had all looked at these three. Nobody had let the person go on writing. A bad connection is enough for that, so it is probably the most frequent of all.
+- **Caught by:** Dev Manager 11, which tried the form on a copy of its own.
+- **Effect:** none on a person: nothing is served, and the correction was not yet written. Without that read C1 would have left the gap.
+- **Correction:** the fourth case is in AC3's brief (D11) and in C1's prompt, with its tests.
+- **Prevention:** PF02-R54, a repeat. Its list of what is tried for a client that sends commands has a lost answer, a change back, a change by somebody else, and two answers from two moments. It lacks the next command of the same person, sent in the place of one without an answer. By PF02-R69 those words wait for the first batch after the merge, and the handoff names them until then. C1's prompt has the case already, and the prompt of its review will have it.
+
+### AM21-47 — Five sentences and a decision that the verification let pass (accuracy)
+
+- **What happened:** PF02-R54 asks for each sentence that a session adds to a guide, and each row of its own list, to be read against the code, and for the ones that were not to be named. The manager read AC3-B's chapter of the README as a whole, and mended the sentence that caught its eye. It did not go through the chapter line by line, as it had not with C2's two phrases that same morning (AM21-44). In the record's list of the session's own decisions one says that a press without an answer is dropped once its card has gone. The brief says that only the server's answer tells what became of a press.
+- **Caught by:** AC3-B's exact-head review.
+- **Effect:** the prompt of that review named five points, and not this one. Nothing is served, and the correction comes before the merge either way.
+- **Correction:** three sentences of the README, with the record of the review. The other two become true with C1, which also mends the press.
+- **Prevention:** PF02-R54, a repeat. The rule alone has not been enough twice on one day, so the rule gains a step that does not rest on care: a script lists the sentences that a guide gained or changed, and the session's own decisions, and each gets the line of code or the rule of the brief that it was held against.
+
+### AM21-46 — A carried entry that had come within reach (completeness)
+
+- **What happened:** AC3-B is the first to send to Glow's own chat routes. Its prompt took the points of the P11 plan that fall due with that, and named those that stay. It passed over one, on a repeat that is refused although its first attempt arrived: the words come back, and the person can send them again. The entry says "not reachable", since a version rises only when contact ends. That was so when it was written. Since SV4 a pause refuses a message, leaves the conversation to be read, and ends.
+- **Caught by:** the manager's own probe, as it verified AC3-B.
+- **Effect:** a correction more for AC3-B. Nothing is served.
+- **Correction:** the P11 plan's entry names the way. AC3-B's exact-head review judges the mend.
+- **Prevention:** PF02-R30, a repeat, which gains a sentence: where an entry says why it can wait, that reason is held against the code of the day before the entry stays.
+
+### AM21-45 — An earlier test that the trial could not show (completeness)
+
+- **What happened:** The prompt moved the chat's store and the settings' onto Glow's own routes, and so into what the app's client makes. One earlier test goes through everything that the client imports, and took the whole of both folders for samples. The prompt's table of earlier tests does not name it. The manager had tried the store and the requests on a copy, each by itself, and the two had not been joined there.
+- **Caught by:** AC3-B's session.
+- **Effect:** the session had to choose between a stop and a change that the prompt does not allow by its letter. It changed the test, named it first and asked. The manager and the exact-head review judge the change.
+- **Correction:** the record of AC3-B says what the manager found.
+- **Prevention:** PF02-R25, a repeat, whose fourth step gains a sentence: what the item joins is joined in the trial too.
 
 ### AM21-44 — Two phrases of a guide against the manager's own count (accuracy)
 

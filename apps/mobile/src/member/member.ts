@@ -6,8 +6,8 @@ import type { MediaLifecycle, MediaUploadGrant, OwnProfile } from '../contracts/
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
 import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule, type Slot } from './change.ts';
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
-import { choicesGone, whatIsWrong, whyNotAllowed, type Outcome } from './outcome.ts';
-import { anyOrder, heldSets, inTheWay, type Sets } from './show-me.ts';
+import { choicesGone, whatIsWrong, whyNotAllowed, type KindsOutcome, type Outcome } from './outcome.ts';
+import { anyOrder, changedElsewhere, heldAs, heldSets, inTheWay, kindsPlan, kindsShown, sameSet, type KindsShown, type Sets } from './show-me.ts';
 import { follow, newWay, SWITCHES, unasked, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
@@ -52,12 +52,13 @@ type Told = (change: Change) => void;
 type Part = Readonly<{ saw: (held: Held) => readonly (readonly [held: unknown, asked: unknown])[]; make: (held: Held) => Exclude<Change, { do: 'request_upload' }> | Outcome | null }>;
 type Done = Readonly<{ outcome: Outcome; data?: CommandData[CommandName] }>;
 /** Each way to a save. As the pages have them they are bound to the person at the start of a press (`begin`), whom no page can give or leave out. */
-type SaveName = 'save' | 'saveAboutYou' | 'savePrivateAnswers' | 'saveWhomToMeet' | 'addPhoto';
+type SaveName = 'save' | 'saveAboutYou' | 'savePrivateAnswers' | 'saveWhomToMeet' | 'saveKinds' | 'addPhoto';
 export type Saves = Readonly<{
   save: (change: Exclude<Change, { do: 'request_upload' }>, first?: () => Outcome | null) => Promise<Outcome>;
   saveAboutYou: (answers: Parameters<Member['saveAboutYou']>[0], told?: Told) => Promise<Outcome>;
   savePrivateAnswers: (answers: Parameters<Member['savePrivateAnswers']>[0], told?: Told) => Promise<Outcome>;
   saveWhomToMeet: (answers: Parameters<Member['saveWhomToMeet']>[0], told?: Told) => Promise<Outcome>;
+  saveKinds: (asked: Parameters<Member['saveKinds']>[0], told?: Told) => Promise<KindsOutcome>;
   addPhoto: (selection: MediaSelection, instead?: string) => Promise<Outcome>;
 }>;
 /** The store as the pages have it: it saves nothing. Only `press` hands out the saves, so that none can forget whose they are (D4). */
@@ -103,6 +104,13 @@ export class Member {
   readonly #last = new Map<string, Readonly<{ change: string; run: Promise<Done> }>>();
   readonly #adding = new Map<string, Promise<Outcome>>();
   #waiting: { since: number; turn: number; stop: () => void } | null = null;
+  /**
+   * Told of each save that Glow took, a repeat that it knew among them, and of each whose answer did not tell: for whom, which kind, and which of the two.
+   * What a list of people goes by can have moved with it (AC3's brief, D6; DM-159, CU11). It is told before anything is read again, and must not throw.
+   */
+  onSave: (person: object, kind: Change['do'], how: 'taken' | 'untold') => void = () => undefined;
+  /** Told each time that the store has shown that others see the profile, and for whom: a resume on another phone is first seen here (D13; DM-160). It must not throw. */
+  onShown: (person: object) => void = () => undefined;
 
   constructor({ sessions, clock, upload }: { sessions: Sessions; clock: Clock; upload: Upload }) { this.#sessions = sessions; this.#clock = clock; this.#upload = upload; }
 
@@ -115,6 +123,7 @@ export class Member {
     const state = { ...this.#state, untold: this.#untold }; this.#seen = { ...state, way: follow({ ...state, way }) };
     // A listener that throws must not keep a sign-out from emptying the rest: its error is raised by itself.
     for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
+    if (this.#person && this.#state.where?.shown === 'shown') this.onShown(this.#person);
   }
 
   // -- Whoever is there, and whoever comes next --------------------------------------------------
@@ -154,6 +163,7 @@ export class Member {
     return { seen: this.#seen, saves: {
       save: (change, first) => this.save(change, first, person), addPhoto: (selection, instead) => this.addPhoto(selection, instead, person),
       saveAboutYou: (answers, told) => this.saveAboutYou(answers, told, person), savePrivateAnswers: (answers, told) => this.savePrivateAnswers(answers, told, person), saveWhomToMeet: (answers, told) => this.saveWhomToMeet(answers, told, person),
+      saveKinds: (asked, told) => this.saveKinds(asked, told, person),
     } };
   }
   /** What a page remembers, for the person whose way it was at the press. For anybody else it is nothing. */
@@ -176,6 +186,15 @@ export class Member {
 
   /** Reads again what another phone has moved by what was just read: one that cannot be read goes, since what is held of it is old. */
   moved(...things: Thing[]): Promise<Reading> { return this.#inTurn(this.#person, person => this.#told(person, () => this.#read(person, things, 'person', { moved: true })), 'signed_out'); }
+
+  /**
+   * Completion, read once more for whoever asked, as the app's own question or as theirs: whether it says that others see the profile, or null where it
+   * could not be read. It is for a list of people that Glow has refused them, where what is held says that all is well (AC3's brief, D13).
+   */
+  async shows(person: object, by: 'app' | 'person'): Promise<boolean | null> {
+    const read = await this.#inTurn<Reading>(person, each => this.#read(each, ['completion'], by), 'signed_out');
+    return this.#person !== person || read !== 'read' ? null : this.#state.where ? this.#state.where.shown === 'shown' : this.#state.held.completion?.visibility === 'visible' && this.#state.held.completion.missing.length === 0;
+  }
 
   /** Whether any of these can be older than what Glow holds, since a change whose answer did not tell. */
   doubts(...things: Thing[]): boolean { return things.some(thing => this.#unsure.has(thing)); }
@@ -329,6 +348,8 @@ export class Member {
       if ((answer.kind === 'data' && (rule.fits?.(answer.data) === false || this.#another(rule.answers, answer.data))) || (answer.kind !== 'data' && (answer.kind !== 'refused' || answer.code === 'provider_unavailable'))) {
         this.#unanswered.set(slot, { ...command, unsure: true });
         for (const thing of [...(rule.answers ? [rule.answers] : rule.needs), ...rule.moves]) this.#unsure.add(thing);
+        this.onSave(person, change.do, 'untold');
+        if (left()) return { outcome: SIGNED_OUT };
         await this.#ask(person, rule);
         return { outcome: left() ? SIGNED_OUT : { kind: answer.kind === 'no_answer' ? 'unknown' : answer.kind === 'refused' ? 'unavailable' : 'fault' } };
       }
@@ -336,6 +357,8 @@ export class Member {
       if (answer.kind === 'refused' && answer.code === 'policy_unresolved') return { outcome: { kind: 'unavailable' } };
       this.#unanswered.delete(slot);
       if (answer.kind === 'data') {
+        this.onSave(person, change.do, 'taken');
+        if (left()) return { outcome: SIGNED_OUT };
         await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
         if (left()) return { outcome: SIGNED_OUT };
         // To a command that it knows the server answers with what is held now, and something may have moved that since, also back to what stood there before. The app cannot tell which, so that is news, always, and the page names it (D5).
@@ -380,6 +403,8 @@ export class Member {
       switch (code) {
         case 'invalid_request': return { kind: 'invalid', why: whatIsWrong(change, this.#state.held, this.#clock.now()) };
         case 'rate_limited':
+          // The priorities have a limit of their own, by the day: their own read says when the next change is possible (AC3's brief, D9).
+          if (change.do === 'priorities') { await again('priorities'); return { kind: 'limit', next: this.#state.held.priorities?.changes.next_change_at ?? null }; }
           // Where none is left for a birth detail, one was used elsewhere, and can have moved the date and what goes with it.
           await again('limits', ...(change.do === 'adult_check' || change.do === 'birth_input' ? ['age', 'birth', 'completion'] as const : []));
           return { kind: 'limit', next: change.do === 'profile_field' && change.field !== 'looking_for' ? this.#state.held.limits?.[change.field].next_change_at ?? null : null };
@@ -456,6 +481,52 @@ export class Member {
     return this.#each(person, 'whom_to_meet', ['catalog', 'fields', 'sensitive', 'preferences', 'filters'], [
       { saw: ({ filters }) => [[filters && [filters.minimum_age, filters.maximum_age], [minimum_age, maximum_age]]], make: () => ({ do: 'filters', minimum_age, maximum_age }) },
       { saw: held => (Object.keys(sets) as Field[]).map(field => [anyOrder(heldSets(held)?.[field] ?? []), anyOrder(sets[field]!)]), make: () => ({ do: 'preferences', sets }) }], told);
+  }
+
+  /**
+   * The sheet for another kind of connection (AC3's brief, D8). `shown` is what the sheet went by as it opened, or as it last told of a change elsewhere, and `ticks` the boxes
+   * that are ticked now: the save goes by how each box stands against how it stood (`kindsPlan`). Where the "looking for" set goes with the answers one command does both,
+   * and so it does where nobody may narrow. Where the set is their own, two go out: the set first and the answer last, and only the one that changes something.
+   * **Right before each command, the answers and the set are read again.** If either is another by then than as the sheet showed it, and is not what the sheet asks for either,
+   * it was changed elsewhere: nothing more goes out, and the outcome is `changed`. The sheet's own first save is no such change, so the next press sends what is left, and that alone.
+   * What Glow holds as asked by then is not sent again. Another of the four sets that stands in the way ends it before anything goes out (D12), and so does a sheet on which nothing would stay chosen.
+   */
+  async saveKinds({ shown, ticks }: { shown: KindsShown; ticks: readonly string[] }, told?: Told, person = this.#person): Promise<KindsOutcome> {
+    const plan = kindsPlan(shown, ticks), gone = () => this.#person !== person;
+    const NEITHER = { set: false, answers: false }, ends = (outcome: Outcome): KindsOutcome => gone() ? { outcome: SIGNED_OUT, holds: NEITHER } : { outcome, holds: heldAs(kindsShown(this.#state.held), plan) };
+    if (gone()) return ends(SIGNED_OUT);
+    // At least one stays chosen (PP-5): such a sheet asks for nothing that Glow could hold.
+    if (plan.none) return { outcome: { kind: 'invalid', why: 'none_chosen' }, holds: NEITHER };
+    const moved = (): Outcome | null => { const now = kindsShown(this.#state.held), changed = now && changedElsewhere(now, shown, plan); return !now ? { kind: 'unread' } : changed ? { kind: 'changed', gone: changed } : null; };
+    /** The change that is still to be saved of one of the two, or null where Glow holds it as asked. */
+    const make = (part: 'set' | 'answers'): Exclude<Change, { do: 'request_upload' }> | null => {
+      const now = kindsShown(this.#state.held)!;
+      return part === 'set' ? sameSet(now.set, plan.set) ? null : { do: 'preferences', sets: { looking_for: plan.set } } : heldAs(now, plan).answers ? null : { do: 'profile_field', field: 'looking_for', value_ids: plan.answers };
+    };
+    // Where the set is their own, it goes first and the answer last. Where it goes with the answers, or nobody may narrow, the answer alone goes out.
+    let read = false;
+    for (const part of shown.narrowable && !shown.follows ? ['set', 'answers'] as const : ['answers'] as const) {
+      // Both are read right before each command: at the start of the press, and again once this press has sent something. A press that finds nothing to send has made sure of it by then (AC2's D5).
+      if (!read) {
+        const reading = await this.#reading(person, ['fields', 'preferences', 'start', ...(['catalog', 'sensitive'] as const).filter(thing => this.#state.held[thing] === undefined)]);
+        if (gone()) return ends(SIGNED_OUT);
+        if (reading !== 'read') return ends({ kind: 'unread' });
+        read = true;
+      }
+      const stops = moved();
+      if (stops) return ends(stops);
+      // An answer that Glow no longer offers, among those that the answers would then be, has every save of them refused: it is named before anything goes out, the set too (D5).
+      const answers = make('answers'), lost = answers ? choicesGone(answers, this.#state.held) : [];
+      if (lost.length > 0) return ends({ kind: 'changed', gone: lost });
+      const change = make(part);
+      if (!change) continue;
+      // A reading that nobody asked for can come between: so it is looked at once more in the save's own turn, and whether it is still to be saved.
+      let sent = true; const { outcome } = await this.#send(person, change, () => Promise.resolve(moved() ?? (make(part) === null ? (sent = false, SAVED) : null)));
+      if (outcome.kind !== 'saved') return ends(outcome);
+      if (sent) told?.(change);
+      read = false;
+    }
+    return ends(SAVED);
   }
 
   // -- Photos ------------------------------------------------------------------------------------

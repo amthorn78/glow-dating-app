@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { LastingStore } from '../src/account/testing.ts';
 import { createClient } from '../src/account/client.ts';
 import type { Clock, Fetch } from '../src/api/transport.ts';
+import { standInDevice } from '../src/notifications/stand-in.ts';
 import { counted, recordAnswer, recordRequest, SERVER } from './harness.ts';
 
 /** What becomes of a request to the real server, or of its answer. A `Promise` holds the request back until it is kept. */
@@ -12,6 +14,8 @@ export const PHONES: Phone[] = [];
 export class Phone {
   readonly store = new LastingStore();
   readonly asked: { route: string; method: string; body: unknown }[] = [];
+  /** Each request with whether it named an installation, and which: for the case that looks where that header goes. */
+  readonly named: { route: string; installation: string | undefined }[] = [];
   readonly #upsets: { route: string; upset: Upset }[] = [];
   #ahead = 0;
   away = false;
@@ -27,6 +31,7 @@ export class Phone {
 
   readonly fetch: Fetch = async (input, init) => {
     this.asked.push({ route: input, method: init.method!, body: init.body });
+    this.named.push({ route: input, installation: (init.headers as Record<string, string> | undefined)?.['Glow-Installation-Id'] });
     const at = this.#upsets.findIndex(({ route }) => `${init.method} ${input.replace(SERVER, '')}`.endsWith(route)), upset = at < 0 ? undefined : this.#upsets.splice(at, 1)[0]!.upset;
     if (this.away || upset === 'never') throw new TypeError('no connection');
     counted(input);
@@ -41,5 +46,15 @@ export class Phone {
     const answer = new Response(text, { status: response.status, headers: response.headers });
     return typeof upset === 'function' ? upset(answer) : answer;
   };
-  async open() { const client = createClient({ origin: SERVER, fetch: this.fetch, store: this.store, clock: this.clock }); await client.account.start(); return client; }
+  /**
+   * The app opened on this phone. `whose` is whoever is signed in there, as the sessions name them: a request of the test's own goes out
+   * through the sessions in their name and in nobody else's. The permission and the push token are the named stand-in's (AC3's brief, D12).
+   */
+  async open() {
+    const client = createClient({ origin: SERVER, fetch: this.fetch, store: this.store, clock: this.clock, installation: randomUUID, device: standInDevice() }), tell = client.sessions.onPerson;
+    let person: object | null = null;
+    client.sessions.onPerson = each => { person = each; tell(each); };
+    await client.account.start();
+    return { ...client, whose: () => person };
+  }
 }

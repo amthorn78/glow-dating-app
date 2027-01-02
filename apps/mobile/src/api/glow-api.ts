@@ -1,8 +1,9 @@
 import { parseApiError, parseAppResponse } from '../contracts/production.ts';
 import type {
-  AccountAccess, AdultCheckIntent, AreaIntent, BirthInputIntent, ConsentIntent, Error as ApiError, FiltersIntent, MediaCollection, MediaIntent, MediaLifecycle, MediaUploadGrant, OnboardingEligibility,
-  OwnAgeState, OwnArea, OwnBirthInput, OwnChangeLimits, OwnCompletion, OwnFilters, OwnPreferences, OwnProfile, OwnProfileFields, OwnSensitiveConsent, OwnStartingPoint, PreferencesIntent, ProfileCatalog,
-  ProfileFieldIntent, ProfileIntent, SensitiveConsentIntent, VisibilityIntent,
+  AccountAccess, AdultCheckIntent, AreaIntent, BirthInputIntent, ConsentIntent, ConversationSummary, DeviceIntent, Error as ApiError, FiltersIntent, InteractionIntent, InteractionOutcome, MatchedPerson, MatchProjection,
+  MediaCollection, MediaIntent, MediaLifecycle, MediaUploadGrant, MessageIntent, MessagePage, MessagePageRequest, MessageSubmission, NotificationIntent, NotificationSettings, OnboardingEligibility,
+  OwnAgeState, OwnArea, OwnBirthInput, OwnChangeLimits, OwnCompletion, OwnFilters, OwnMatches, OwnPreferences, OwnPriorities, OwnProfile, OwnProfileFields, OwnSensitiveConsent, OwnStartingPoint, PageRequest, PersonCardPage,
+  PreferencesIntent, PrioritiesIntent, ProfileCatalog, ProfileFieldIntent, ProfileIntent, ReadCursorIntent, SensitiveConsentIntent, UnmatchIntent, VisibilityIntent,
 } from '../contracts/generated/gapp-api-v1.ts';
 import { readSignInAnswer, type CodeStep, type SignInAnswer } from './sign-in-answers.ts';
 import type { Answer, Asked, Path, Transport } from './transport.ts';
@@ -11,7 +12,7 @@ const SIGN_IN = '/_allauth/app/v1/';
 /** What each of Glow's own reads answers with. Every one is the member's own. */
 export type OwnData = {
   access: AccountAccess; completion: OwnCompletion; catalog: ProfileCatalog; consent: OnboardingEligibility; sensitive: OwnSensitiveConsent; age: OwnAgeState; birth: OwnBirthInput;
-  profile: OwnProfile; fields: OwnProfileFields; limits: OwnChangeLimits; preferences: OwnPreferences; filters: OwnFilters; start: OwnStartingPoint; area: OwnArea; photos: MediaCollection;
+  profile: OwnProfile; fields: OwnProfileFields; limits: OwnChangeLimits; preferences: OwnPreferences; filters: OwnFilters; priorities: OwnPriorities; start: OwnStartingPoint; area: OwnArea; photos: MediaCollection;
 };
 export type OwnRoute = keyof OwnData;
 /** Glow's own reads that the app sends, each with the one kind of data it answers with. */
@@ -28,6 +29,8 @@ export const OWN_ROUTES = {
   limits: { path: '/api/v1/profile/change-limits', kind: 'own_change_limits' },
   preferences: { path: '/api/v1/profile/preferences', kind: 'own_preferences' },
   filters: { path: '/api/v1/profile/filters', kind: 'own_filters' },
+  // They share the preferences' version with the "show me" sets and the filters (SV3-P, D7).
+  priorities: { path: '/api/v1/profile/priorities', kind: 'own_priorities' },
   start: { path: '/api/v1/profile/starting-point', kind: 'own_starting_point' },
   area: { path: '/api/v1/profile/area', kind: 'own_area' },
   photos: { path: '/api/v1/media', kind: 'media_collection' },
@@ -36,7 +39,7 @@ export const OWN_ROUTES = {
 /** What each of the app's commands answers with, by its intent's own name; for a photo, by its action too. */
 export type CommandData = {
   consent: OnboardingEligibility; sensitive_consent: OwnSensitiveConsent; adult_check: OwnAgeState; birth_input: OwnBirthInput; profile: OwnProfile; profile_field: OwnProfileFields;
-  preferences: OwnPreferences; filters: OwnFilters; area: OwnArea; visibility: OwnProfile; request_upload: MediaUploadGrant; remove: MediaLifecycle; reorder: MediaCollection;
+  preferences: OwnPreferences; filters: OwnFilters; priorities: OwnPriorities; area: OwnArea; visibility: OwnProfile; request_upload: MediaUploadGrant; remove: MediaLifecycle; reorder: MediaCollection;
 };
 export type CommandName = keyof CommandData;
 export const COMMANDS = {
@@ -48,6 +51,7 @@ export const COMMANDS = {
   profile_field: { path: '/api/v1/profile/fields', kind: 'own_profile_fields' },
   preferences: { path: '/api/v1/profile/preferences', kind: 'own_preferences' },
   filters: { path: '/api/v1/profile/filters', kind: 'own_filters' },
+  priorities: { path: '/api/v1/profile/priorities', kind: 'own_priorities' },
   area: { path: '/api/v1/profile/area', kind: 'own_area' },
   visibility: { path: '/api/v1/profile/visibility', kind: 'own_profile' },
   request_upload: { path: '/api/v1/media', kind: 'media_upload_grant' },
@@ -55,8 +59,40 @@ export const COMMANDS = {
   reorder: { path: '/api/v1/media', kind: 'media_collection' },
 } as const satisfies { [Name in CommandName]: { path: Path; kind: CommandData[Name]['kind'] } };
 /** Every intent that the app sends. Glow has others, whose screens are not built yet. */
-export type OwnIntent = ConsentIntent | SensitiveConsentIntent | AdultCheckIntent | BirthInputIntent | ProfileIntent | ProfileFieldIntent | PreferencesIntent | FiltersIntent | AreaIntent | VisibilityIntent | MediaIntent;
+export type OwnIntent = ConsentIntent | SensitiveConsentIntent | AdultCheckIntent | BirthInputIntent | ProfileIntent | ProfileFieldIntent | PreferencesIntent | FiltersIntent | PrioritiesIntent | AreaIntent | VisibilityIntent | MediaIntent;
 export const commandName = (intent: OwnIntent): CommandName => intent.operation === 'media' ? intent.action : intent.operation;
+
+/**
+ * What the app asks about other people, and of them (AC3's brief, D2 and D4): each request with its method, its path and the one kind
+ * of data that it is answered with. They are no part of the member's own store, so they have tables of their own.
+ * A matched person's path ends in the match's ID and `/person` (`personPath`).
+ */
+export const PEOPLE_ROUTES = {
+  page: { method: 'POST', path: '/api/v1/discovery/page', kind: 'person_card_page' },
+  interaction: { method: 'POST', path: '/api/v1/discovery/interaction', kind: 'interaction' },
+  person: { method: 'GET', path: '/api/v1/matches', kind: 'matched_person' },
+} as const satisfies Routes<{ page: PersonCardPage; interaction: InteractionOutcome; person: MatchedPerson }>;
+/** The member's matches and their conversations. */
+export const CHAT_ROUTES = {
+  matches: { method: 'GET', path: '/api/v1/chat/matches', kind: 'own_matches' },
+  unmatch: { method: 'POST', path: '/api/v1/matches/unmatch', kind: 'match' },
+  history: { method: 'POST', path: '/api/v1/chat/history', kind: 'message_page' },
+  message: { method: 'POST', path: '/api/v1/chat/messages', kind: 'message' },
+  read_cursor: { method: 'POST', path: '/api/v1/chat/read-cursor', kind: 'conversation' },
+} as const satisfies Routes<{ matches: OwnMatches; unmatch: MatchProjection; history: MessagePage; message: MessageSubmission; read_cursor: ConversationSummary }>;
+/** This installation's notification settings. Each goes out with the header that names the installation, and no other request does (D12). */
+export const NOTIFICATION_ROUTES = {
+  settings: { method: 'GET', path: '/api/v1/notifications', kind: 'notifications' },
+  device: { method: 'POST', path: '/api/v1/notifications/device', kind: 'notifications' },
+  save: { method: 'POST', path: '/api/v1/notifications/settings', kind: 'notifications' },
+} as const satisfies Routes<{ settings: NotificationSettings; device: NotificationSettings; save: NotificationSettings }>;
+type Routes<Data extends Record<string, { kind: string }>> = { [Name in keyof Data]: { method: 'GET' | 'POST'; path: Path; kind: Data[Name]['kind'] } };
+export const INSTALLATION_HEADER = 'Glow-Installation-Id';
+/** The form of every ID that goes into a path or a header: a UUID in small letters, and nothing that could end either. */
+const IDENTIFIER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const isIdentifier = (value: unknown): value is string => typeof value === 'string' && IDENTIFIER.test(value);
+/** The one path that holds an ID. It is the server's own (AC3-A), and the app puts none into an address of its own. */
+export const personPath = (matchId: string): Path => `${PEOPLE_ROUTES.person.path}/${matchId}/person`;
 
 export type Answered<Data> =
   | { kind: 'data'; data: Data }
@@ -122,7 +158,62 @@ export class GlowApi {
     const { path, kind } = COMMANDS[commandName(intent)];
     return readOwn<CommandData[CommandName]>(await this.#transport.send({ method: 'POST', path, headers: bearer(access), body: intent }), kind);
   }
+
+  // -- Other people (AC3's brief, D2). An answer about something else than what was asked is a fault, however well formed. --
+
+  /** A page of Recommended or of Explore: of the collection that was asked for, with no person twice. */
+  page(request: PageRequest, access: string): Promise<Answered<PersonCardPage>> {
+    return this.#other(PEOPLE_ROUTES.page, access, request, page => page.collection === request.collection && distinct(page.items.map(({ profile_id }) => profile_id)));
+  }
+  /** A like or a pass: its answer is about the person that it named. */
+  interact(intent: InteractionIntent, access: string): Promise<Answered<InteractionOutcome>> {
+    return this.#other(PEOPLE_ROUTES.interaction, access, intent, outcome => outcome.target_profile_id === intent.target_profile_id);
+  }
+  /** The other member of one of the member's own matches, while its conversation is open. */
+  async person(matchId: string, access: string): Promise<Answered<MatchedPerson>> {
+    if (!isIdentifier(matchId)) return { kind: 'fault' };
+    return this.#other({ ...PEOPLE_ROUTES.person, path: personPath(matchId) }, access, undefined, person => person.match_id === matchId);
+  }
+  /** The member's one list of matches, each once. */
+  matches(access: string): Promise<Answered<OwnMatches>> {
+    return this.#other(CHAT_ROUTES.matches, access, undefined, list => distinct(list.matches.map(({ match_id }) => match_id)));
+  }
+  unmatch(intent: UnmatchIntent, access: string): Promise<Answered<MatchProjection>> {
+    return this.#other(CHAT_ROUTES.unmatch, access, intent, match => match.match_id === intent.match_id);
+  }
+  /** A page of one conversation: of that match, with no message twice, since the app keys them by their IDs. */
+  history(request: MessagePageRequest, access: string): Promise<Answered<MessagePage>> {
+    return this.#other(CHAT_ROUTES.history, access, request, page => page.match_id === request.match_id && distinct(page.messages.map(({ submission_id }) => submission_id)));
+  }
+  /** Its answer names no match: the submission's ID is Glow's own, and new. */
+  message(intent: MessageIntent, access: string): Promise<Answered<MessageSubmission>> {
+    return this.#other(CHAT_ROUTES.message, access, intent, () => true);
+  }
+  readCursor(intent: ReadCursorIntent, access: string): Promise<Answered<ConversationSummary>> {
+    return this.#other(CHAT_ROUTES.read_cursor, access, intent, summary => summary.match_id === intent.match_id);
+  }
+  /** The three of the notification settings, for the installation that the header names. One that is no ID goes into no header. */
+  notifications(installation: string, access: string): Promise<Answered<NotificationSettings>> {
+    return this.#installed(NOTIFICATION_ROUTES.settings, installation, access, undefined);
+  }
+  /** A registration is for the installation that sends it: the server refuses another one's, and so nothing goes out for one. */
+  async device(installation: string, intent: DeviceIntent, access: string): Promise<Answered<NotificationSettings>> {
+    return intent.device_id === installation ? this.#installed(NOTIFICATION_ROUTES.device, installation, access, intent) : { kind: 'fault' };
+  }
+  saveNotifications(installation: string, intent: NotificationIntent, access: string): Promise<Answered<NotificationSettings>> {
+    return this.#installed(NOTIFICATION_ROUTES.save, installation, access, intent);
+  }
+  async #installed(route: Route<NotificationSettings>, installation: string, access: string, body: object | undefined): Promise<Answered<NotificationSettings>> {
+    if (!isIdentifier(installation)) return { kind: 'fault' };
+    return this.#other(route, access, body, () => true, { [INSTALLATION_HEADER]: installation });
+  }
+  async #other<Data extends { kind: string }>({ method, path, kind }: Route<Data>, access: string, body: object | undefined, about: (data: Data) => boolean, headers: Readonly<Record<string, string>> = {}): Promise<Answered<Data>> {
+    const answer = readOwn<Data>(await this.#transport.send({ method, path, headers: { ...bearer(access), ...headers }, ...(body && { body }) }), kind);
+    return answer.kind === 'data' && !about(answer.data) ? { kind: 'fault' } : answer;
+  }
 }
+type Route<Data extends { kind: string }> = Readonly<{ method: 'GET' | 'POST'; path: Path; kind: Data['kind'] }>;
+const distinct = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
 
 const bearer = (access: string) => ({ Authorization: `Bearer ${access}` });
 

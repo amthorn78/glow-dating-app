@@ -75,7 +75,7 @@ Nathan's direction, 24 September 2026:
    - Re-run cheap checks where useful.
    - **Follow a stray read to every result** (AM5-16, AM5-17). When a verification or a correction finds a read that can take in rows from outside what it measures, such as another race, another iteration or an earlier run in the same database, it lists every result computed from those rows (counts, controls, the oracle) and every record that reports one, and checks each.
    - Classify the whole change (command below).
-   - Integrate with `git merge --ff-only <head>`, or a merge commit if the manager branch moved.
+   - Integrate with `git merge --ff-only <head>`, or a merge commit if the manager branch moved. A merge's message comes from a file, as a commit's does (AM21-39).
    - **Search for secrets before every push,** a documentation push included: `python3 scripts/security_scan.py secrets` (M12). The repository is public, so afterwards is too late. Each prompt asks the same of its session.
    - Push the manager branch and read the actual CI job steps and results.
    - **A session's run of record is the session's** (AM6-01). While it is open, the manager does not subscribe to, watch or chase it: when a report leaves it open, the manager gives Nathan a relay message for that session. Once the session reports it finished, the manager reads its logs to verify the report, as this step requires.

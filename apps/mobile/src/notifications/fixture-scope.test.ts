@@ -5,9 +5,11 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 /**
- * P06.3, D1 and D6: the notifications module is fixture-only. It imports no push or notification
- * package, no native module and no network client; the app's manifest and configuration add no
- * notification package, plugin or permission. The native module comes with P09.2.
+ * P06.3, D1 and D6: the notifications module imports no push or notification package and no native
+ * module, and makes no network request of its own; the app's manifest and configuration add no
+ * notification package, plugin or permission. The native module comes with P09.2. Since AC3-B the
+ * module has a second composition, on Glow's own server (`server.ts`; AC3's brief, D12): its transport
+ * hands each request to the app's one client and the sessions, which are the app's own code.
  */
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 const MODULE = join(APP, 'src', 'notifications');

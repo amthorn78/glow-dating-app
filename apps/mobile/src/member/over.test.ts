@@ -251,10 +251,27 @@ test('a line stays where nothing was changed, where something of another page wa
   const unread = await step('area'), was = unread.member.getSeen().held; unread.meddle.on = (method, path) => method === 'GET' && path === 'profile/area' ? 'never' : undefined; await unread.member.moved('area'); assert.deepEqual([was.area?.area_id ?? null, unread.member.getSeen().held.area], [null, undefined]);
   await at.pressArea(unread.member, []); assert.equal(text(unread.member), WORDS.no_area); unread.answers(); theirArea(unread, '10100'); await front(unread); await unread.member.read('area'); assert.deepEqual([page(unread.member), text(unread.member)], ['area', WORDS.no_area]);
 });
+test('N2: a thing that can no longer be read ends no line: the line stands as it was said, and gives way only once the app has read something else of it', async () => {
+  const world = await home('see_ages', each => theirAges(each, 25, 45)), { member } = world; at.edit(member, { from: '50' }); await button(member, own.pressAges); const line = `${OWN.ages_wrong} ${holdsNow('ages from 25 to 45')}`; assert.equal(text(member), line);
+  // Another phone changes the ages, and the app cannot read them: what it held of them is old, and goes.
+  theirAges(world, 26, 46); world.meddle.on = (method, path) => method === 'GET' && path === 'profile/filters' ? 'never' : undefined; await member.moved('filters');
+  assert.deepEqual([member.getSeen().held.filters, page(member), text(member)], [undefined, 'see_ages', line]);
+  world.meddle.on = null; await member.read('filters'); assert.deepEqual([member.getSeen().held.filters!.minimum_age, page(member), text(member)], [26, 'see_ages', SHORT]);
+});
+test('CN3: a line goes once Glow offers something else: an answer that is new on Glow\'s list, and a consent whose present text the app could not read before the press (DM-152)', async () => {
+  // Another phone has chosen an answer that is new on Glow's list, and the app has read the answer and not yet the list.
+  const world = await home('field_gender'), { member, account, glow } = world; glow.catalog.gender.values.push({ id: 'agender', label: label('agender') }); field(account, 'gender', { value_ids: ['agender'] });
+  world.meddle.on = (method, path) => method === 'GET' && path === 'profile/catalog' ? 'never' : undefined; await member.read('fields'); await button(member, own.pressField); assert.equal(text(member), OWN.choose_again);
+  world.meddle.on = null; await member.read('catalog'); assert.deepEqual([page(member), text(member)], ['field_gender', SHORT]);
+  // Glow has a new text of the private consent, and another phone has agreed to it. The app reads that consent, and its reading of the text fails.
+  const other = await home('private_consent'), { member: theirs } = other; newText(other, 'sensitive_profile'); decides(other, 'sensitive', 'accepted');
+  other.meddle.on = (method, path) => method === 'GET' && path === 'profile/catalog' ? 'never' : undefined; await theirs.read('sensitive'); await button(theirs, own.pressGivePrivate); assert.equal(text(theirs), WORDS.consent_missing);
+  other.meddle.on = null; await theirs.read('catalog'); assert.deepEqual([page(theirs), text(theirs)], ['private_consent', SHORT]);
+});
 test('a photo of theirs that is approved while a line stands is no news, at step 7 and on their photos', async () => {
   for (const view of ['photo', 'photos'] as const) { const world = await photos(view, 'quarantined', 'upload_pending', 'upload_pending', 'upload_pending'), { member, glow } = world; await at.addPhoto(member, { ...PHOTO, selectionId: 'mine' }); assert.equal(text(member), OWN.photo_full); glow.work(); await front(world); assert.deepEqual([page(member), text(member), member.getSeen().held.photos!.items[0]!.state], [view, OWN.photo_full, 'approved']); }
 });
-test('the lines that say what still holds, and "This page could not load.", go as they did: the rule does not touch them', async () => {
+test('the lines that say what still holds, of a photo and of a consent, go as they did, once Glow says something else of that: the rule does not touch them', async () => {
   const world = await photos('photos', 'approved', 'approved'), { member } = world; upset(world, refused('state_conflict')); await at.askToRemove(member, photo(0, 'approved').asset_id); assert.equal(text(member), WORDS.photo_still); theirPhotos(world, 'approved'); await front(world); assert.equal(text(member), null);
   const sheet_ = await home('private_consent'); at.openSheet(sheet_.member, 'withdraw_private'); upset(sheet_, refused('policy_unresolved')); await own.pressWithdrawPrivate(sheet_.member); assert.equal(text(sheet_.member), WORDS.consent_stands); decides(sheet_, 'sensitive', 'accepted'); await front(sheet_); await sheet_.member.read('sensitive'); assert.equal(text(sheet_.member), null);
 });

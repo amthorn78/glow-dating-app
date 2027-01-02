@@ -1,7 +1,7 @@
 /**
  * The journey job's scan (AC1's brief, check 9; AC2's, D4): `node journey/scan.ts <ledger> <minimum> <file> [<file> …]`.
  * It looks in each file for every value that the run wrote into its ledger, in each form that an output
- * could hold it in: each token, password, code and address, and what a member said of themselves. It
+ * could hold it in: each token, password, code and address, what a member said of themselves, and what the requests about other people hold of a person. It
  * passes, with status 0, only when nothing is found, every file is there and has text, and the ledger
  * holds at least `minimum` values of each kind of a sign-in: a scan for nothing shows nothing. A run
  * that walks a member's own way holds the other kinds too, and names a minimum for those after a comma,
@@ -11,8 +11,14 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 export const KINDS = ['token', 'password', 'code', 'address'] as const;
-/** A birth date, time and place, own words, the name, the profile's text, the area's name, a photo's reference, and what `harness.ts` records of the picks of a private list. Only some ledgers have to hold them, and every scan looks for those that one holds. */
-export const MEMBER_KINDS = ['date', 'time', 'place', 'words', 'name', 'text', 'area', 'reference', 'choice'] as const;
+/**
+ * A birth date, time and place, own words, the name, the profile's text, the area's name, a photo's reference, and what `harness.ts` records of the picks of a private list.
+ * And, since AC3-B, what the requests about other people hold of a person (AC3's brief, D4 and D17): each message's text, and the IDs of profiles, of matches and of
+ * the installation, each a kind of its own. Only some ledgers have to hold them, and every scan looks for those that one holds.
+ */
+export const MEMBER_KINDS = ['date', 'time', 'place', 'words', 'name', 'text', 'area', 'reference', 'choice', 'message', 'profile', 'match', 'installation'] as const;
+/** The three that are IDs: a log or an address can write one without its dashes, and in capitals. */
+const IDS: readonly Kind[] = ['profile', 'match', 'installation'];
 const EVERY = [...KINDS, ...MEMBER_KINDS] as const;
 export type Kind = typeof EVERY[number];
 
@@ -25,6 +31,7 @@ function forms(kind: Kind, value: string): Set<string> {
   if (kind === 'date') all.push(value.replaceAll('-', ''), value.split('-').reverse().join('/'), value.split('-').reverse().join('.'));
   // A page shows a choice by its label.
   if (kind === 'choice') all.push(value.replaceAll('-', ' '), `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`, `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`.replaceAll('-', ' '));
+  if (IDS.includes(kind)) all.push(value.replaceAll('-', ''), ...all.map(form => form.toUpperCase()), value.replaceAll('-', '').toUpperCase());
   if (kind !== 'token' && kind !== 'password') all.push(...all.map(form => form.toLowerCase()));
   return new Set(all);
 }

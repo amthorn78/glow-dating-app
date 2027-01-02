@@ -5,9 +5,10 @@
  * action of turning a kind on. Nothing asks at launch, at sign-in or on any other screen, and there
  * is no provisional authorization.
  *
- * Its only implementation is the fixture below, whose answer a labelled synthetic control sets in
- * the development preview. The native module, the platform's own prompt and mapping its answers
- * (including whether it may ask again) come with P09.2 (D6, D9).
+ * Its implementations are the samples' fixture below, whose answer a labelled synthetic control sets
+ * in the development preview, and the named stand-in of a run against Glow's own server
+ * (`stand-in.ts`; AC3's brief, D12). The native module, the platform's own prompt and mapping its
+ * answers (including whether it may ask again) come with P09.2 (D6, D9).
  */
 export type PermissionStatus = 'undetermined' | 'granted' | 'denied';
 export interface PermissionSeam {

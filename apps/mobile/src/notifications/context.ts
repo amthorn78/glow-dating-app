@@ -11,7 +11,7 @@ type Notifications = Readonly<{ store: NotificationStore; adapter: FixtureNotifi
 const compositions = new WeakMap<OnboardingStore, Notifications>();
 
 /**
- * The guarded development composition (P06.3, D7): F12's transport is the in-process fixture, the
+ * The samples' own composition (P06.3, D7), beside the one on Glow's own server (`server.ts`): F12's transport is the in-process fixture, the
  * permission seam is the fixture whose answer a labelled control sets, and the token is synthetic.
  * It is made when the notification settings screen is first shown; nothing here asks for a
  * permission or registers anything by itself.

@@ -33,6 +33,8 @@ export function recordRequest(headers: Readonly<Record<string, string>>, body: s
   const lower = Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
   record('token', lower.authorization?.replace(/^Bearer /, '')); record('token', lower['x-session-token']); record('code', lower['x-password-reset-key']);
   record('reference', lower['x-glow-upload-grant']);
+  // Whoever knows it can end the phone's registration (AC3's brief, D12).
+  record('installation', lower['glow-installation-id']);
   const sent = parsed(body);
   record('address', sent.email); record('password', sent.password); record('code', sent.key); record('token', sent.refresh_token);
   recordMember(sent);
@@ -42,14 +44,23 @@ export function recordAnswer(body: string): void {
   recordMember(data);
   for (const part of [meta, data]) for (const name of ['session_token', 'access_token', 'refresh_token']) record('token', (part as Record<string, unknown> | undefined)?.[name]);
 }
-/** What Glow's own routes hold of a member (AC2's brief, D4), by the names that the contract gives it, wherever it stands. */
-const OF_A_MEMBER: Readonly<Record<string, Kind>> = { birth_date: 'date', local_time: 'time', place_label: 'place', own_words: 'words', display_name: 'name', summary: 'text', area_name: 'area', grant_ref: 'reference', approved_delivery_ref: 'reference' };
+/**
+ * What Glow's own routes hold of a member (AC2's brief, D4), by the names that the contract gives it, wherever it stands. Since AC3-B also of another person
+ * (AC3's brief, D4 and D17): a card brings the same names, and beside them stand the IDs of profiles, of matches and of the installation.
+ */
+const OF_A_MEMBER: Readonly<Record<string, Kind>> = { birth_date: 'date', local_time: 'time', place_label: 'place', own_words: 'words', display_name: 'name', summary: 'text', area_name: 'area', grant_ref: 'reference', approved_delivery_ref: 'reference',
+  profile_id: 'profile', target_profile_id: 'profile', other_profile_id: 'profile', match_id: 'match', device_id: 'installation' };
+/** A message's text: the `text` of a message that is sent, and of one of a page. A consent's text has the same name, is Glow's own, and is none. */
+const isMessage = (value: object): boolean => (value as { operation?: unknown }).operation === 'message' || typeof (value as { submission_id?: unknown }).submission_id === 'string';
 /** What was picked of a list, by the names that the contract gives it: a member's own answer, and whom they want to see. What they are looking for always shows, and is no private one. */
 const PICKED = ['value_ids', 'accepted_option_ids'], LEAST = 8;
+/** What stands in a list of its own. */
+const LISTED: Readonly<Record<string, Kind>> = { media_delivery_refs: 'reference' };
 function recordMember(value: unknown, of = ''): void {
   if (typeof value !== 'object' || value === null) return;
   const { field, dimension } = value as { field?: unknown; dimension?: unknown }, list = typeof field === 'string' ? field : typeof dimension === 'string' ? dimension : of;
-  for (const [name, held] of Object.entries(value)) if (PICKED.includes(name) && Array.isArray(held)) { if (list !== 'looking_for') for (const id of held) if (typeof id === 'string' && id.length >= LEAST && id !== 'not-stated') record('choice', id); } else if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held, name);
+  if (isMessage(value)) record('message', (value as { text?: unknown }).text);
+  for (const [name, held] of Object.entries(value)) if (PICKED.includes(name) && Array.isArray(held)) { if (list !== 'looking_for') for (const id of held) if (typeof id === 'string' && id.length >= LEAST && id !== 'not-stated') record('choice', id); } else if (Object.hasOwn(LISTED, name) && Array.isArray(held)) for (const each of held) record(LISTED[name]!, each); else if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held, name);
 }
 function parsed(text: string | null | undefined): Record<string, unknown> {
   try { const value = JSON.parse(text ?? '') as unknown; return typeof value === 'object' && value ? value as Record<string, unknown> : {}; } catch { return {}; }

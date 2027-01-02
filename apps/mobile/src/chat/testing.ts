@@ -4,10 +4,10 @@ import { FixtureDiscoveryAdapter } from '../discovery/fixture-adapter.ts';
 import { DiscoveryStore } from '../discovery/store.ts';
 import { FixtureInteractionAdapter } from '../interactions/fixture-adapter.ts';
 import { InteractionStore } from '../interactions/store.ts';
-import { interactionsAuthority } from './authority.ts';
 import { ChatClient } from './client.ts';
 import { FixtureChatAdapter } from './fixture-adapter.ts';
-import { ChatStore, type AppActivity, type ChatTimers } from './store.ts';
+import { samplesChat } from './samples.ts';
+import type { AppActivity, ChatTimers } from './store.ts';
 import type { ChatTransport } from './transport.ts';
 
 /** Fixture time: intervals run only when a test advances the clock. */
@@ -58,7 +58,7 @@ export async function chatSetup(wrap: (transport: ChatTransport) => ChatTranspor
   const fixture = new FixtureChatAdapter(owner.profiles, adapter);
   const timers = new FixtureTimers(), activity = new FixtureActivity();
   const client = new ChatClient(wrap(fixture));
-  const store = new ChatStore({ profiles: owner.profiles, client, activity, timers, authority: interactionsAuthority(adapter) });
+  const store = samplesChat({ profiles: owner.profiles, interactions: adapter, client, activity, timers });
   const jules = fixture.developmentMember('profile-jules');
   const viewer = owner.profiles.captureInteractionOwner()!.ownerId;
   return { owner, discovery, adapter, interactions, fixture, timers, activity, client, store, matchId, jules, viewer };

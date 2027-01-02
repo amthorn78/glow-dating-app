@@ -131,6 +131,10 @@ export class Sessions {
   command(intent: OwnIntent, by: 'app' | 'person' = 'app', person: object | null = this.#current): Promise<CommandAnswer | { kind: 'signed_out' }> {
     return this.#send(token => this.#api.command(intent, token), by, person);
   }
+  /** Any other request of Glow's own goes the same way, by the same rules. Whose it is has to be said: nobody is taken for it (AC3's brief, D4). */
+  other<Data>(send: (token: string) => Promise<Answered<Data>>, by: 'app' | 'person', person: object | null): Promise<Answered<Data> | { kind: 'signed_out' }> {
+    return this.#send(send, by, person);
+  }
   async #send<Data>(send: (token: string) => Promise<Answered<Data>>, by: 'app' | 'person', person: object | null): Promise<Answered<Data> | { kind: 'signed_out' }> {
     const session = this.#current;
     if (!session || session !== person) return { kind: 'signed_out' };

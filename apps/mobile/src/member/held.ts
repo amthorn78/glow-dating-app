@@ -1,9 +1,10 @@
 import type { OwnData, OwnRoute } from '../api/glow-api.ts';
+import type { DiscoveryCategory } from '../contracts/generated/gapp-api-v1.ts';
 
 /** What the app remembers of the server's answers, each by the name of its read. */
 export type Thing = Exclude<OwnRoute, 'access'>;
 /** To these the server answers `not_found` while nothing is held yet: then they are null, and a first command carries version 0. */
-export const NOTHING_YET = ['birth', 'profile', 'fields', 'preferences', 'filters', 'start', 'area'] as const satisfies readonly Thing[];
+export const NOTHING_YET = ['birth', 'profile', 'fields', 'preferences', 'filters', 'priorities', 'start', 'area'] as const satisfies readonly Thing[];
 type NothingYet = typeof NOTHING_YET[number];
 /** One that is not here was not read, or could not be read again after something moved it. */
 export type Held = Readonly<{ [Each in Thing]?: Each extends NothingYet ? OwnData[Each] | null : OwnData[Each] }>;
@@ -20,6 +21,10 @@ export const hasWords = (field: Field): boolean => field === 'gender' || field =
 export const ALL = 'all', NOT_STATED = 'not-stated';
 /** The answer to "looking for" that the two private questions belong to. An answer keeps its place for good (DM-133). */
 export const ROMANCE = 'romantic-relationship';
+
+/** The ten categories of a member's priorities, each once: the compiler refuses one that the contract does not have, and the lack of one that it has. */
+const TEN: Readonly<Record<DiscoveryCategory, true>> = { harmony: true, heat: true, communication: true, alignment: true, comfort: true, consistency: true, expansion: true, creativity: true, drive: true, balance: true };
+export const CATEGORIES = Object.keys(TEN) as readonly DiscoveryCategory[];
 
 /** Whether the sensitive-fields consent holds for the text that stands now. An older text is no consent (DM-55). */
 export const privateConsentHolds = ({ sensitive, catalog }: Held): boolean => sensitive?.state === 'accepted' && sensitive.policy_version === catalog?.consents.sensitive_profile.policy_version;

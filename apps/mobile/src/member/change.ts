@@ -1,6 +1,6 @@
 import type { CommandData, CommandName, OwnIntent } from '../api/glow-api.ts';
-import type { MediaLifecycle } from '../contracts/generated/gapp-api-v1.ts';
-import { FIELDS, hasWords, isPrivate, type Field, type Held, type Thing } from './held.ts';
+import type { CategoryPriorities, DiscoveryCategory, MediaLifecycle } from '../contracts/generated/gapp-api-v1.ts';
+import { CATEGORIES, FIELDS, hasWords, isPrivate, type Field, type Held, type Thing } from './held.ts';
 import { anyOrder, heldSets, type Sets } from './show-me.ts';
 
 type Consents = Readonly<{ decision: 'accepted' | 'withdrawn'; /** The version of the text that was shown, so that no other is ever accepted. */ policy_version: string }>;
@@ -15,12 +15,22 @@ export type Change =
   | Readonly<{ do: 'profile_field'; field: Field; value_ids?: readonly string[]; own_words?: string | null; shown?: boolean }>
   | Readonly<{ do: 'preferences'; sets: Partial<Sets> }>
   | Readonly<{ do: 'filters'; minimum_age?: number; maximum_age?: number | null; distance_choice?: string }>
+  /** All ten and the number one go as one set (AC3's brief, D9). A row that nobody touched is left out, and so is each of its two values: it goes as the server holds it when the command is made, also where that lies between two of the page's steps. So does the number one. */
+  | Readonly<{ do: 'priorities'; number_one?: DiscoveryCategory; rows: Rows }>
   | Readonly<{ do: 'area'; area_id: string }>
   | Readonly<{ do: 'visibility'; action: 'pause' | 'resume' }>
   /** `selection` tells one chosen photo from another, and is not sent. */
   | Readonly<{ do: 'request_upload'; selection: string }>
   | Readonly<{ do: 'remove'; asset_id: string }>
   | Readonly<{ do: 'reorder'; ordered_asset_ids: readonly string[] }>;
+
+/** What a person set of their priorities, each category by its name: how much it matters to them, and how much of it they would like, or null for no level. */
+export type Rows = Readonly<Partial<Record<DiscoveryCategory, Readonly<{ importance?: number; level?: number | null }>>>>;
+/** All ten as such a change sends them: what was touched as it was set, and everything else as the server holds it. Before anything is held a row has nothing to go by, and the server refuses the command whatever it says. */
+export const theTen = ({ rows }: Change & { do: 'priorities' }, held: Held['priorities']): CategoryPriorities => Object.fromEntries(CATEGORIES.map(category => {
+  const set = rows[category], now = held?.priorities[category];
+  return [category, { importance: set?.importance ?? now?.importance ?? 0, level: set?.level !== undefined ? set.level : now?.level ?? null }];
+})) as Record<DiscoveryCategory, CategoryPriorities[DiscoveryCategory]>;
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 /**
@@ -100,6 +110,13 @@ export function ruleFor(change: Change): Rule {
         saw: ({ filters, catalog }) => [filters && [change.minimum_age !== undefined && filters.minimum_age, change.maximum_age !== undefined && filters.maximum_age, change.distance_choice !== undefined && filters.distance_choice], catalog?.age_range, catalog?.location.distance_choices],
         intent: ({ filters, catalog }, idempotency_key) => ({ operation: 'filters', meta: { idempotency_key, expected_version: filters?.version ?? 0 }, policy_version: catalog?.policy_version ?? '',
           minimum_age: change.minimum_age ?? filters?.minimum_age ?? 18, maximum_age: change.maximum_age !== undefined ? change.maximum_age : filters?.maximum_age ?? null, distance_choice: change.distance_choice ?? (catalog?.location.distance_choices.some(({ id }) => id === filters?.distance_choice) ? filters!.distance_choice : catalog?.location.default_distance ?? '') }) };
+    case 'priorities': {
+      const touched = (Object.keys(change.rows) as DiscoveryCategory[]).sort();
+      // The version is the preferences' own, which the "show me" sets and the filters share (SV3-P, D7): so those are read again after it. The app never sends the set that clears them.
+      return { needs: ['priorities'], answers: 'priorities', moves: PREFERENCES,
+        saw: ({ priorities }) => priorities && [touched.map(category => [category, change.rows[category]!.importance !== undefined && priorities.priorities[category].importance, change.rows[category]!.level !== undefined && priorities.priorities[category].level]), change.number_one !== undefined && priorities.number_one],
+        intent: ({ priorities }, idempotency_key) => ({ operation: 'priorities', meta: { idempotency_key, expected_version: priorities?.version ?? 0 }, number_one: change.number_one ?? priorities?.number_one ?? null, priorities: theTen(change, priorities) }) };
+    }
     case 'area':
       return { needs: ['area'], answers: 'area', moves: ['completion', 'profile'], saw: ({ area }) => area && area.area_id,
         intent: ({ area }, idempotency_key) => ({ operation: 'area', meta: { idempotency_key, expected_version: area?.version ?? 0 }, area_id: change.area_id }) };
@@ -132,6 +149,8 @@ export function stands(intent: OwnIntent, data: CommandData[CommandName]): boole
     case 'profile_field': return data.kind === 'own_profile_fields' && (intent.field === 'looking_for' ? data.looking_for.value_ids.join('\n') === intent.value_ids.join('\n') : alike(data[intent.field].value_ids, intent.value_ids)) && data[intent.field].own_words === intent.own_words && data[intent.field].shown === intent.shown;
     case 'preferences': return data.kind === 'own_preferences' && intent.selections.every(({ dimension, accepted_option_ids }) => alike(accepted_option_ids, data.selections.find(held => held.dimension === dimension)?.accepted_option_ids ?? []));
     case 'filters': return data.kind === 'own_filters' && data.minimum_age === intent.minimum_age && data.maximum_age === intent.maximum_age && data.distance_choice === intent.distance_choice;
+    // All ten and the number one, as they were asked for. The app sends no set that clears them (AC3's brief, D9).
+    case 'priorities': { const { priorities, number_one } = intent; return data.kind === 'own_priorities' && priorities !== null && data.number_one === number_one && (Object.keys(priorities) as (keyof typeof priorities)[]).every(category => data.priorities[category].importance === priorities[category].importance && data.priorities[category].level === priorities[category].level); }
     case 'area': return data.kind === 'own_area' && data.area_id === intent.area_id;
     case 'visibility': return data.kind === 'own_profile' && data.visibility === (intent.action === 'pause' ? 'paused' : 'visible');
     case 'media':
