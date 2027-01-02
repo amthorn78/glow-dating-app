@@ -38,6 +38,8 @@ export type ChatState = Readonly<{
   draft: string;
   /** What was typed, as text beside the field, where the conversation can only be read by now or is gone: until its page is left (D11). */
   kept: string | null;
+  /** The words of each message of which the app cannot tell whether Glow has it, in their order, as text until the page is left (D11; DM-160). Nothing sends them again. */
+  unsure: readonly string[];
   send: Readonly<{ status: 'idle' | 'pending' | 'sent' | 'error'; error: ChatFailureCode | null; canRetry: boolean }>;
   /** What became of an unmatch of the open conversation. `unknown`: no answer came, and the same button sends the same command. `done`: Glow has ended it. */
   unmatch: Readonly<{ status: 'idle' | 'pending' | 'unknown' | 'error' | 'done'; error: ChatFailureCode | null }>;
@@ -108,12 +110,15 @@ const newKey = (kind: string) => `${kind}:${(++keySerial).toString(36)}-${Date.n
  * - **What was typed** stays in its conversation's field while that is open, whichever conversation is shown. Where the
  *   conversation can only be read by then, or is gone, it stands as text beside the field (`kept`) until the page is left,
  *   and then goes. In every snapshot it stands once.
+ * - **Whether Glow has it cannot be told** (`unsure`; D11, DM-160) of a message whose repeat is refused, and of one that is on its way or had
+ *   no answer as the conversation can only be read from then on, as it ends, or as another message is sent in its place. Its words stand as
+ *   text until the page is left. They never go back into the field, and nothing calls it not sent: only a first attempt's refusal is certain.
  * - **Sends** reuse the same intent, so the same idempotency key and payload, on retry. A final
- *   refusal restores the draft, if no new one has been started. **An unmatch** carries the match's version, and after no
+ *   refusal of a first attempt restores the draft, if no new one has been started. **An unmatch** carries the match's version, and after no
  *   answer the same press is the same command; the conversation ends here once Glow has said so.
  */
 export class ChatStore {
-  private state: ChatState = Object.freeze({ list: emptyList, matches: noMatches, dot: false, selectedMatchId: null, conversation: emptyConversation, draft: '', kept: null, send: idleSend, unmatch: idleUnmatch });
+  private state: ChatState = Object.freeze({ list: emptyList, matches: noMatches, dot: false, selectedMatchId: null, conversation: emptyConversation, draft: '', kept: null, unsure: [], send: idleSend, unmatch: idleUnmatch });
   private readonly listeners = new Set<() => void>();
   private readonly owner: ChatOwner;
   private readonly authority: ChatAuthority | null;
@@ -200,7 +205,7 @@ export class ChatStore {
   /** The page is left: polling stops, and what stood beside the field as text goes (D11). */
   closeConversation() {
     this.conversationShown = false; this.visible = [];
-    if (this.state.kept !== null) this.publish({ kept: null });
+    if (this.state.kept !== null || this.state.unsure.length > 0) this.publish({ kept: null, unsure: [] });
     this.schedule();
   }
   /** The person asks. */
@@ -273,7 +278,7 @@ export class ChatStore {
     this.visible = []; this.seen = null; this.cursorRetry = false;
     this.headAgain = false;
     const readOnly = matchId !== null && this.summaryOf(matchId)?.state === 'read_only';
-    this.publish({ ...also, selectedMatchId: matchId, conversation: Object.freeze({ ...emptyConversation, readOnly }), draft: matchId === null || readOnly ? '' : this.composers.get(matchId)?.draft ?? '', kept: null,
+    this.publish({ ...also, selectedMatchId: matchId, conversation: Object.freeze({ ...emptyConversation, readOnly }), draft: matchId === null || readOnly ? '' : this.composers.get(matchId)?.draft ?? '', kept: null, unsure: [],
       send: this.shownSend(matchId), unmatch: matchId !== null && this.unmatching.has(matchId) ? Object.freeze({ status: 'unknown', error: null }) : idleUnmatch });
     this.schedule();
   }
@@ -352,10 +357,11 @@ export class ChatStore {
     const matchId = this.state.selectedMatchId;
     if (matchId === null || this.state.conversation.readOnly === readOnly) return;
     if (readOnly) {
-      // Nothing more can be sent: what was typed stands as text until the page is left, and a message that had no answer is let go.
+      // Nothing more can be sent: what was typed stands as text until the page is left, and so does a message that is on its way or had no answer.
+      this.cannotTell();
       const typed = this.composers.get(matchId)?.draft ?? '';
       this.composers.delete(matchId);
-      this.publish({ conversation: this.conversation({ readOnly: true }), draft: '', kept: typed !== '' && this.conversationShown ? typed : null, send: this.state.send.status === 'error' ? Object.freeze({ ...this.state.send, canRetry: false }) : idleSend });
+      this.publish({ conversation: this.conversation({ readOnly: true }), draft: '', kept: typed !== '' && this.conversationShown ? typed : null, send: this.state.send.status === 'error' && !this.state.send.canRetry ? this.state.send : idleSend });
     } else {
       const { kept } = this.state;
       if (kept !== null) this.composer(matchId).draft = kept;
@@ -496,6 +502,7 @@ export class ChatStore {
     const typed = matchId === null ? '' : this.composers.get(matchId)?.draft ?? '';
     // An unmatch of it that had no answer has its answer by this: nothing is left to send.
     const ended = matchId !== null && this.unmatching.delete(matchId);
+    if (code !== 'signed_out') this.cannotTell();
     if (matchId !== null) this.composers.delete(matchId);
     this.conversationEpoch += 1; this.listEpoch += 1;
     this.accepted = []; this.unsent = []; this.olderCursor = null; this.newerCursor = null; this.lastRead = null;
@@ -526,6 +533,7 @@ export class ChatStore {
     let intent: MessageIntent;
     try { intent = this.client.messageIntent(matchId, composer.draft, version, newKey('chat-message')); }
     catch (error) { this.say(matchId, Object.freeze({ status: 'error', error: codeOf(error), canRetry: false })); return; }
+    this.cannotTell();
     composer.retryable = null; composer.draft = '';
     this.publish({ draft: '' });
     if (this.ownerKey !== key) return;
@@ -543,8 +551,14 @@ export class ChatStore {
     if (composer) { composer.send = send; if (draft !== undefined) composer.draft = draft; }
     if (this.state.selectedMatchId === matchId) this.publish({ send, ...(draft !== undefined && { draft }) });
   }
+  /** The open page's message that is on its way or had no answer: nobody can tell whether Glow has it, so its words stand as text. Whoever calls shows that, in one snapshot with their own change. */
+  private cannotTell() {
+    const composer = this.conversationShown ? this.composers.get(this.state.selectedMatchId ?? '') : undefined, message = composer?.sending ?? composer?.retryable;
+    if (message) this.state = Object.freeze({ ...this.state, unsure: Object.freeze([...this.state.unsure, message.intent.text]) });
+  }
   private async run(matchId: string, submission: Submission) {
     const composer = this.composer(matchId), stands = () => this.composers.get(matchId) === composer && composer.sending === submission;
+    const again = composer.retryable === submission, before = composer.send;
     composer.sending = submission;
     this.say(matchId, Object.freeze({ status: 'pending', error: null, canRetry: false }));
     // Whoever was shown that may have let somebody else in: then nothing goes out.
@@ -558,11 +572,15 @@ export class ChatStore {
     } catch (error) {
       if (!stands()) return;
       const failure = error instanceof ChatFailure ? error : new ChatFailure('invalid_response', true);
+      // A repeat that is refused says nothing of the first attempt: the server looks at both members before it looks whether it knows the message. Where its page is not open, it stays one without an answer.
+      const untold = again && !failure.retryable && failure.code !== 'signed_out';
+      if (untold && (!this.conversationShown || this.state.selectedMatchId !== matchId)) { this.say(matchId, before); return; }
+      if (untold) this.cannotTell();
       // The outcome is unknown or temporary: the same intent may be retried. A refusal is final.
       composer.retryable = failure.retryable && !ends(failure.code) ? submission : null;
       // A final refusal gives the member's words back, unless they have started another message (the C2 review's finding 4).
-      const restore = composer.retryable === null && composer.draft === '';
-      const said: ChatState['send'] = Object.freeze({ status: 'error', error: failure.code, canRetry: composer.retryable !== null });
+      const restore = composer.retryable === null && !again && composer.draft === '';
+      const said: ChatState['send'] = untold ? idleSend : Object.freeze({ status: 'error', error: failure.code, canRetry: composer.retryable !== null });
       this.say(matchId, said, restore ? submission.intent.text : undefined);
       if (!stands()) return;
       // The session is over: nothing of it stays.

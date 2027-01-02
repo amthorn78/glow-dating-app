@@ -23,7 +23,7 @@ const viewAll = (world: World) => chat(world).viewed(state(world).conversation.m
 const IDLE = { status: 'idle', error: null, canRetry: false }, NOT_SENT = { status: 'error', error: 'unavailable', canRetry: false };
 /** Holds the next request to a path back on the server, which has done it by then, until the test lets its answer go. */
 const held = ({ server }: World, path: string) => { let go = () => undefined as void; server.upset(path, answer => new Promise(resolve => { go = () => resolve(answer); })); return () => go(); };
-const EMPTY: ChatState = { list: { status: 'idle', conversations: [], error: null }, matches: [], dot: false, selectedMatchId: null, conversation: { status: 'idle', messages: [], hasOlder: false, older: 'idle', error: null, readOnly: false }, draft: '', kept: null, send: IDLE as ChatState['send'], unmatch: { status: 'idle', error: null } };
+const EMPTY: ChatState = { list: { status: 'idle', conversations: [], error: null }, matches: [], dot: false, selectedMatchId: null, conversation: { status: 'idle', messages: [], hasOlder: false, older: 'idle', error: null, readOnly: false }, draft: '', kept: null, unsure: [], send: IDLE as ChatState['send'], unmatch: { status: 'idle', error: null } };
 
 test('one list of matches, in the server\'s order, each with its name and its conversation; a read-only one is there, and an ended one is not', async () => {
   const world = await peopleWorld(), { people } = world;

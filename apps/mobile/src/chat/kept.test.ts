@@ -21,10 +21,10 @@ const error = (code: string, retryable = false) => ({ contract_version: 'gapp-ap
 type Listed = { data: { kind: string; conversations: { match_id: string; state: string }[] } };
 /** The samples' transport with what a test says of the next answers: a send that Glow refuses, and a list that is another one. */
 function bent() {
-  const say = { refuse: 0, list: null as ((listed: Listed['data']['conversations']) => object[]) | 'none' | null, sent: [] as MessageIntent[], hold: null as Promise<void> | null };
+  const say = { refuse: 0, code: 'not_found', list: null as ((listed: Listed['data']['conversations']) => object[]) | 'none' | null, sent: [] as MessageIntent[], hold: null as Promise<void> | null };
   const wrap = (transport: ChatTransport): ChatTransport => ({
     messages: request => transport.messages(request), readCursor: intent => transport.readCursor(intent),
-    send: async intent => { say.sent.push(intent); if (say.refuse > 0) { say.refuse -= 1; return error('not_found'); } return transport.send(intent); },
+    send: async intent => { say.sent.push(intent); if (say.refuse > 0) { say.refuse -= 1; return error(say.code); } return transport.send(intent); },
     conversations: async () => {
       const body = structuredClone(await transport.conversations()) as Listed, { list } = say;
       if (say.hold) await say.hold;
@@ -128,9 +128,9 @@ test('a whole list that leaves the open conversation out ends it at once, before
 
 test('after an end the notice stands, with nothing to write in, while a read is on its way: only Glow\'s answer that the conversation can be read takes it away (C2C2-X1)', async () => {
   const states: string[] = [];
-  let held: (() => void) | null = null, holding = false;
+  let held: (() => void) | null = null, holding = false, readable: unknown = null, give = false;
   const fixture = await chatSetup(transport => ({ conversations: () => transport.conversations(), send: intent => transport.send(intent), readCursor: intent => transport.readCursor(intent),
-    messages: async request => { const body = await transport.messages(request); if (holding) await new Promise<void>(resolve => { held = resolve; }); return body; } }));
+    messages: async request => { const body = give ? readable : await transport.messages(request); readable ??= body; if (holding) await new Promise<void>(resolve => { held = resolve; }); return body; } }));
   fixture.fixture.developmentOtherSend('profile-jules', fixture.matchId, 'History.'); await open(fixture);
   fixture.adapter.block('profile-jules', true, 'block:1'); await settle();
   assert.equal(fixture.store.getSnapshot().conversation.status, 'revoked');
@@ -144,8 +144,13 @@ test('after an end the notice stands, with nothing to write in, while a read is 
   assert.deepEqual([fixture.store.getSnapshot().draft, fixture.store.getSnapshot().send, fixture.fixture.inspect().submissions.length - sent], ['', IDLE, 0]);
   holding = false; held!(); await settle();
   assert.equal(states.includes('loading'), false, 'no snapshot in between offers a field');
-  // What Glow then says decides: while it still refuses, the notice stands.
-  assert.ok(['revoked', 'ready'].includes(fixture.store.getSnapshot().conversation.status));
+  // What Glow then says decides: it still refuses, and the notice stands.
+  assert.deepEqual([fixture.store.getSnapshot().conversation.status, texts(fixture)], ['revoked', []]);
+  // And once it gives the conversation again, the notice stands until that answer has come, and no longer.
+  give = holding = true; held = null; fixture.store.retryRead(); await settle();
+  assert.deepEqual([fixture.store.getSnapshot().conversation.status, typeof held], ['revoked', 'function']);
+  holding = false; held!(); await settle();
+  assert.deepEqual([fixture.store.getSnapshot().conversation.status, fixture.store.getSnapshot().conversation.error, texts(fixture), states.includes('loading')], ['ready', null, ['History.'], false]);
 });
 
 test('a read after an end that fails without an answer leaves the notice, and one that Glow answers opens the conversation again', async () => {
@@ -182,3 +187,16 @@ for (const [name, list, after] of [['open', null, 'field'], ['read-only', readOn
     assert.equal(found(fixture.store.getSnapshot()), after === 'field' ? 1 : 0, 'in the field it is kept for its conversation; beside it, it goes with the page');
   });
 }
+
+test('a session that is over puts a message that had no answer nowhere: not as text, not in the field, and in no snapshot, whether the repeat says so or a read', async () => {
+  for (const how of ['the repeat', 'a read'] as const) {
+    let over = false;
+    const twist = bent(), fixture = await chatSetup(transport => { const wrapped = twist.wrap(transport); return { ...wrapped, messages: request => over ? Promise.resolve(error('unauthenticated')) : wrapped.messages(request) }; }), { store } = fixture;
+    await open(fixture); fixture.fixture.setScenario('lost_response'); store.setDraft('Unanswered.'); await store.send(); fixture.fixture.setScenario('normal');
+    const seen: ChatState[] = [], stop = store.subscribe(() => { seen.push(store.getSnapshot()); });
+    if (how === 'the repeat') { twist.say.refuse = 1; twist.say.code = 'unauthenticated'; await store.retrySend(); } else { over = true; store.retryRead(); }
+    await settle(); stop();
+    assert.deepEqual([store.getSnapshot().conversation.status, store.getSnapshot().conversation.error, seen.length > 0], ['revoked', 'signed_out', true], how);
+    for (const state of seen) assert.deepEqual([state.unsure, state.draft, state.kept], [[], '', null], how);
+  }
+});
