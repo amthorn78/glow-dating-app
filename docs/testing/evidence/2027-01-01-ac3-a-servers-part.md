@@ -4,6 +4,7 @@
 - **The prompt:** [`docs/ephemeral/2027-01-01-ac3-a-prompt.md`](../../ephemeral/2027-01-01-ac3-a-prompt.md), revision 1, at `95cd746af15f35c6e06cb56218f5d91c83509342` of `claude/practical-maxwell-nw906f`. `main` was `e170b3e4f45fb77de62a1459aa9a6d1d3a275062`, and still is at the push.
 - **The branch:** `claude/gracious-edison-6lavyk`, the name this session was given; the handoff expects `claude/ac3-a`, which does not exist. **Code head:** `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb`. The records commit that adds this file changes Markdown alone.
 - **Outcome:** all seven parts built; every check below green; the run of record on the code head passed, sixteen of sixteen jobs. Nothing stopped the work. What a reviewer may weigh differently is under "What the review must know".
+- **Since then:** its exact-head review (below) and the correction C1, whose code head is `07af124fc3e29f1d629d1c5fe618c93560df18ca` ("C1").
 
 ## The session
 
@@ -392,3 +393,35 @@ Those that the prompt names, and no other: the cases and assertions of Parts 2 a
 **Found, and not built:** while the hold port is asked, `delivery_reference` holds the photo's owner's account row `FOR SHARE`, so a slow hold port would delay that person's own block, pause or deletion. Today it is a stand-in. It is older than AC3-A, and it concerns every page with photos. The P11 plan's entry on the compatibility port does not name it.
 
 **Limits:** 17.11 in CI and 16.16 locally. A wait at either port was made by a stand-in. The reader's pause is the one change tried while the hold port itself waits. Nothing stopped the work.
+
+## Manager verification of C1
+
+App Manager 21, 2 January 2027, in `Glow App - No Stream`, on C1's code head `07af124fc3e29f1d629d1c5fe618c93560df18ca`. The manager branch took the session's branch by fast-forward (`49ec81f`), so each path is the session's, byte for byte. Between its code head and its last commit this record alone changes.
+
+**C1 holds, and it keeps the form of DM-159 (CU1 to CU5).** It is 55 lines by step 6's count, under the limit of 60. So a delta review reads it, and by CU9 nothing goes back to the Dev Manager before that.
+
+**Read whole:** the change in all its 20 files, with each earlier call of the two helpers that it changed (`own_matches_alone` and `watching_port`; PF02-R54), and the five new chat cases as they stand. The passage of `production-contracts.md` is the Dev Manager's, byte for byte. The session's eight decisions stand.
+
+| What the manager ran, on a copy, in an environment that begins empty | Result |
+|---|---|
+| The API's offline tests on 3.14.11; `check`, `makemigrations --check`, Ruff and mypy | 1,182 pass; clean |
+| The proof's offline tests, Ruff and mypy | 541 pass; clean |
+| The contract: its tests in Python and in Node; `npm run generate` | 72 and 1,540 pass; nothing changes |
+| `static`, `secrets`, and the trusted classifier from `main` | Pass; 11 findings, all accepted; `"full": true` |
+| The manager's 14 changes from before C1, each made once while the bands were asked for and once while the photos were read | Both moments come out alike, as the first table of "C1" says, with two looks and the port asked once |
+| Eight breaks of its own against the three test modules that read the page | Six are caught |
+
+**The two that no offline test catches** hide nothing today:
+
+- **A database that fails at the second look, told as a refusal.** The page would then say `not_found` of a conversation that stands. The code is right: it answers as at the first look, `provider_unavailable`, or `state_conflict` for a deadlock. The tests try such a failure at the first look alone. Carried, since it is in no correction class (D-07). The delta review is asked whether that is right.
+- **The caller's probe not handed to the second look.** No case needs it (the session's first decision).
+
+**The run of record, job by job** (53213299220, event `push`, first attempt): sixteen of sixteen, "Application checks passed". From the logs: 1,182, 541 and 72 tests in Python; 1,540 and 2,413 in Node; chat 94 of 94, discovery 92 of 92, composed 57 of 57, ordering 56, 108 and 66, identity 55, profile 121; 11 secret findings. The run on the record (53214903090) is documentation alone. **Pull request 83's run** on `bb77c78`, before C1: [53205412210](https://github.com/amthorn78/glow-dating-app/actions/runs/53205412210) (event `pull_request`, first attempt), sixteen of sixteen.
+
+**The session's open question** has its home: that the hold port is asked while the photo's owner's account row is held stands in the [P11 plan](../p11-deferred-acceptance.md), "The ports' calls", with what the integration decides there.
+
+**Codex** reviewed `bb77c78` on 1 January 2027, 21:56:33 UTC, with one finding (P1, `person.py`): that nothing looks again after the calls outside. It is the review's finding 1, and C1 mends it.
+
+**Put right by the manager beside the merge:** the carried entry on two cases of the corpus named them by their numbers, which C1's six new cases moved. It names them by their names now (AM21-40).
+
+**Not checked by the manager, and the session's own word:** its 39 breaks; the runs on a local database; and the three runs that measured the case which could fail by chance.

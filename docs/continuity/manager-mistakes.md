@@ -494,8 +494,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-37 | 1 Jan 2027 | accuracy | Three sentences said more than their source, or not enough. The CI policy had the private alert name a flaw in a tool, for which no alert comes. Three guides had Explore hold "everybody else who was drawn", where it draws for itself; the manager had passed them in its verification, and had mended the other half of that very sentence. The P11 plan had the match take its time from the database's clock "before that", and did not say before what. Breaks PF02-R51 and PF02-R54, repeats | DM-159's report (CU13, CU14, CU16) |
 | AM21-38 | 1 Jan 2027 | completeness | Three states of AC3's screens had no words in revision 3 of its brief: a person's card in the list after a press without an answer (D7); a finer answer that stands alone in the set, which "at least one kind stays chosen" would have refused (D8); and the button where several things are missing (D13). Breaks PF02-R26, a repeat | DM-159's report (CU10) |
 | AM21-39 | 1 Jan 2027 | execution | Merging the report on DM-159, App Manager 21 passed the merge message to `git merge -F -` from a here-document, which git does not read ("could not read file '-'"), so nothing was merged. Caught by git's error; run again with the message in a file (`808de52`); no effect. The third time, after AM12-27 and AM16-09: the first batch after PR83's merge puts it into the manager workflow, step 5 | git, at the command |
+| AM21-40 | 2 Jan 2027 | accuracy | The carried entry on two cases of the contract's corpus named them by their numbers, 1527 and 1528, with no commit. C1's prompt, written in the same batch, puts six new cases before them, so since C1 the numbers mean two other cases. Breaks PF02-R52, a repeat | App Manager 21, while it integrated C1 |
 
 ## App Manager 21
+
+### AM21-40 — Two cases named by their numbers, which moved (accuracy)
+
+- **What happened:** finding 13 of AC3-A's review names two cases of the contract's corpus that carry three defects each, by their places in the file. The manager carried the entry with those two numbers and no commit. In the same batch it wrote C1's prompt, which puts six new cases before them. Since C1 the numbers mean two other cases.
+- **Caught by:** the manager, which looked for each place that points into the corpus when it integrated C1.
+- **Effect:** none. Nobody had taken the entry.
+- **Correction:** the entry gives the two cases' names.
+- **Prevention:** PF02-R52, a repeat. Its text asks for the commit beside a line's number. Where a thing has a name of its own, an entry that will be read later gives the name.
 
 ### AM21-38 — Three states without words (completeness)
 
