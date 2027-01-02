@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (2 January 2027; AC3-A is merged, AC3-B has its prompt)
+# Current handoff — App Manager 21 (2 January 2027; AC3-B is built, its review comes next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,13 +19,13 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | Nathan, then the session | The report on [AC3-B](../ephemeral/2027-01-02-ac3-b-prompt.md), the app's client | Look whether `claude/ac3-b` exists, and ask him |
-| Nathan | SENTINEL-1's session | New words for its contract, if he agrees to them (a page under M13's row in Notion) | Ask him with AC3-B's report |
+| App Manager 21 | GitHub, then Nathan | Codex on AC3-B's pull request; then the report of its [exact-head review](../ephemeral/2027-01-02-ac3-b-review-prompt.md) | Ask Codex once more after 60 minutes; ask him |
+| Nathan | SENTINEL-1's session | New words for its contract, if he agrees to them (a page under M13's row in Notion) | Ask him again, in a message without a prompt |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 4; DM-157: five sessions, AC3-A to AC3-E). AC3-A, the server's part, is done ([its record](../testing/evidence/2027-01-01-ac3-a-servers-part.md)). **Now: AC3-B, the app's client,** which begins with the mend of DM-152 (CN3). The Dev Manager reads the brief's revision 4 before it merges. With AC3-C's pictures Nathan is told that the bands are made up and that Recommended holds 20. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 5; DM-157: five sessions, AC3-A to AC3-E). AC3-A, the server's part, is done. **Now: AC3-B, the app's client,** built and verified ([its record](../testing/evidence/2027-01-02-ac3-b-the-client.md)), with five points for its review. Next: the review, which also attacks; DM-160, the Dev Manager's read before the merge; a correction. With AC3-C's pictures Nathan is told that the bands are made up and that Recommended holds 20. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Unified alerts** (OD-128 to OD-131) are decided: M13, right after AC3, writes them from `glow-docs` with no key (the [carried items](../planning/carried-to-later-items.md), "Carried to M13"). Nathan decides on new words for SENTINEL-1's contract (above). It covers nothing until its registry says Active.
 3. **Read the daily run** (`advisories.yml`, 05:37 UTC; passed on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`.
 4. **Manager records,** still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Not in the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, Nathan's memo, and what AC3-A's review measured: private pages under Notion's rows of SV5, AC2, AC3 and M13.
@@ -34,5 +34,5 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Branches and PRs
 
-- **Open PRs:** none. The next one opens from this branch, a draft.
-- **Remote branches, seven:** `main` (`0c79fa8`); the manager branch; `claude/dev-manager` (`60f01e9`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Open PR:** AC3-B's, from this branch, a draft.
+- **Remote branches, eight:** `main` (`0c79fa8`); the manager branch; AC3-B's, `claude/blissful-keller-m5f8gr`; `claude/dev-manager` (`60f01e9`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

@@ -158,8 +158,8 @@ GLOW_JOURNEY_ORIGIN=http://127.0.0.1:8081 GLOW_JOURNEY_CODE_PORT=8082 GLOW_JOURN
 
 `GLOW_JOURNEY_PYTHON` is the interpreter with the proof's lock; the runs start `composed-code` with
 it. The ledger holds every token, password, code and address of the run, and what its made-up members
-said of themselves: birth date, time and place, own words, name, text and area, and each photo's
-reference. Keep it in a private directory, and delete it after. The run takes about two minutes. `npm run test:journey:browser`, with the same four names, walks
+said of themselves and to each other: birth date, time and place, own words, name, text and area, each photo's
+reference, each message, and the IDs of profiles, matches and the installation. Keep it in a private directory, and delete it after. The run takes about two and a half minutes. `npm run test:journey:browser`, with the same four names, walks
 the pages in Chromium, from the welcome through the seven steps of sign-up to a profile that is ready, and then the member's own page and what hangs from it, where the note on the pinned revision below applies. The server allows one
 address 20 sign-ups a minute, so leave a minute between two runs. No step of either needs a secret,
 and `README.md` in `apps/mobile` says what each shows.

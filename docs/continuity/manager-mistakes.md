@@ -499,8 +499,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-42 | 2 Jan 2027 | completeness | C1's session reported this very cause for a case of its own that had failed by chance, and mended that case. The manager wrote it into the verification, did not ask which other cases have it, and told Nathan that pull request 83 can merge after one review. Breaks PF02-R54, a repeat | The same run |
 | AM21-43 | 2 Jan 2027 | completeness | AC3's brief names the follow-ups that its five sessions take up. It leaves out three on the chat's store that fall due with AC3-B, in the P11 plan and in the P06.2 brief. The manager had searched the carried-items file alone, and for AC3-A's files alone, and the Dev Manager read the brief twice without them. Breaks PF02-R30, a repeat | The manager's own search for AC3-B's prompt, before it was written |
 | AM21-44 | 2 Jan 2027 | accuracy | C2 added two phrases to the proof's README that say more than the code: the chat suite's likes go through the new guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself, and with exactly 20 in sight everybody is on the page. The manager's verification had counted that very case, and let both phrases pass. Breaks PF02-R54, a repeat | C2's delta review (finding 2) |
+| AM21-45 | 2 Jan 2027 | completeness | AC3-B's prompt puts the chat's store and that of the notification settings on Glow's own routes, and lists the earlier tests that change with it. It leaves out the one that takes every file of their two folders for a sample. By the prompt's letter the session had to stop there. The manager's trial had changed the chat's store and the requests, and had not joined them to the app's client. Breaks PF02-R25, a repeat | AC3-B's session, which changed the test, named it first and asked |
+| AM21-46 | 2 Jan 2027 | completeness | The same prompt says of the P11 plan's points on the chat's store which fall due and which stay. One stands in neither list: a repeat that is refused although the first attempt arrived. Its entry calls that out of reach, which was so until a pause left a conversation to be read (SV4). With AC3-B a message can go out twice that way. Breaks PF02-R30, a repeat | The manager's own verification of AC3-B |
 
 ## App Manager 21
+
+### AM21-46 — A carried entry that had come within reach (completeness)
+
+- **What happened:** AC3-B is the first to send to Glow's own chat routes. Its prompt took the points of the P11 plan that fall due with that, and named those that stay. It passed over one, on a repeat that is refused although its first attempt arrived: the words come back, and the person can send them again. The entry says "not reachable", since a version rises only when contact ends. That was so when it was written. Since SV4 a pause refuses a message, leaves the conversation to be read, and ends.
+- **Caught by:** the manager's own probe, as it verified AC3-B.
+- **Effect:** a correction more for AC3-B. Nothing is served.
+- **Correction:** the P11 plan's entry names the way. AC3-B's exact-head review judges the mend.
+- **Prevention:** PF02-R30, a repeat, which gains a sentence: where an entry says why it can wait, that reason is held against the code of the day before the entry stays.
+
+### AM21-45 — An earlier test that the trial could not show (completeness)
+
+- **What happened:** The prompt moved the chat's store and the settings' onto Glow's own routes, and so into what the app's client makes. One earlier test goes through everything that the client imports, and took the whole of both folders for samples. The prompt's table of earlier tests does not name it. The manager had tried the store and the requests on a copy, each by itself, and the two had not been joined there.
+- **Caught by:** AC3-B's session.
+- **Effect:** the session had to choose between a stop and a change that the prompt does not allow by its letter. It changed the test, named it first and asked. The manager and the exact-head review judge the change.
+- **Correction:** the record of AC3-B says what the manager found.
+- **Prevention:** PF02-R25, a repeat, whose fourth step gains a sentence: what the item joins is joined in the trial too.
 
 ### AM21-44 — Two phrases of a guide against the manager's own count (accuracy)
 

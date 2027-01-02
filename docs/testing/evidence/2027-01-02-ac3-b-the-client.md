@@ -175,3 +175,36 @@ Each in a copy of the checkout, with the suite run over it. The number is how ma
 - **No phone, and no browser here.** The rendered suite and the pinned database ran in CI alone.
 - **The harness's line that takes a message's text** has no unit test: the harness needs the run's environment. The job's scan is its check.
 - **The journey's time:** 9 minutes 29 seconds for the job, against D17's limit of 12. The nine new cases add about 35 seconds to the run without a browser.
+
+## Manager verification of AC3-B
+
+App Manager 21, 2 January 2027, in `Glow App - No Stream`, on the code head `8b30bac32c178823a9a00f3ffdf0722c0f78ad43`. The manager branch took the session's branch by a fast-forward. After the code head come two files of Markdown alone.
+
+**All nine parts are built, and the code is integrated as it came. The manager found five points that its tests do not show.** Four of them are defects in what the app does (D-07). They go to the exact-head review first, and then into one correction with what the review finds.
+
+**Read whole:** the diff of the 58 paths, but for the new files of unit tests; the journey's nine cases; each earlier test that changed beyond the prompt's table; the README's change; and this record. All 58 are owned paths, and `sessions.ts` has four added lines and no other. **Read in part:** the new unit tests, by their names and where a break led to one.
+
+| What the manager ran, on copies, in an environment that begins empty | Result |
+|---|---|
+| Types, lint and every unit test | Clean; 2,647 pass |
+| `static` and `secrets`, on the integrated branch | Pass; 11 findings, all accepted |
+| 24 breaks, none of them in the session's list, each against the tests of its folders | 20 are caught; 4 no test notices (below) |
+| Ten probes, on the tests' own stand-in for the server | The five points below. The chat's readings go on rightly after each kind of trip to the background that was tried |
+
+**The run of record, job by job** (53303919902, event `push`, first attempt): sixteen of sixteen, "Application checks passed". From the logs: 1,183, 544, 72 and 648 tests in Python; 1,540 and 2,647 in Node; the journey's 42 cases; discovery 92 of 92, chat 94 of 94, composed 57 of 57, ordering 56, 108 and 66, identity 55, profile 121; 11 secret findings.
+
+### What the manager found
+
+1. **A message can go out twice, and the app says that it was not sent although it was.** It arrives, and its answer is lost. Before the same press goes again, the other one pauses. The server then refuses the repeat: `send` looks whether both profiles are visible before it looks whether it knows the message (`services/api/glow_chat/contact.py`). The app says that it was refused, and keeps the words as text, while the history beside them shows the message. Once the other one is back, the words stand in the field again, and one more press sends them a second time. Shown on the stand-in; the server's order is read in its code. **So the third way of "sending something twice" above is so, but not for the reason given there.** A match's version moves only when contact ends, and a pause moves none. And the app can tell this case from any other refusal: it knows that what was refused was the repeat of a message that had no answer. The [P11 plan](../p11-deferred-acceptance.md) has the server's side, and called it out of reach.
+2. **Words can be lost without a word** (D11; CO-3, CO-4). A message is on its way. A list that is read meanwhile says that the conversation can only be read, or has ended. Then the message is refused. By then the store has let go of what it was sending (`setReadOnly` and `revoke` in `src/chat/store.ts`). The words stand nowhere, and nothing says that they were not sent.
+3. **After a short trip to the background an open list no longer runs out** (D6). `People.away()` stops its clock, and `front()` does not start it again. A list that was still good at the return then stays as it is for as long as its page is open: in the probe for more than two hours, with somebody on it who had gone. D6 promises about half an hour. With one call more in `front()`, `#watch()`, the probe passes, and so do the 176 tests of `people/` and `account/`. A short look at something else is enough: `account/context.tsx` takes every state but `active` for a trip, and an iPhone says `inactive` also as the notifications are opened or a call comes in (React Native's `AppState.js`).
+4. **Who paused on another phone and resumed there sees no list on this one** (D13). `people.closed` ends with a save made here, or as the person asks. After a resume elsewhere completion says that others see the profile again. Yet neither the return to the front nor the page that opens anew reads a list, and both of its values are empty (`said`, `knows`), so a page could say nothing. Either the store ends it, or AC3-C's page asks.
+5. **A nit.** A refused message waits for a list that is on its way. If somebody else signs in meanwhile, the store then reads the new person's own list once more, as if they had asked for it (`listMadeNow`). Nothing of the first person's is in it.
+
+**Four breaks that no test notices:** whoever was liked or passed may stand in a list again (`#decided`); the next people of another list are taken (`more`, the batch's ID); a second unmatch goes out while one is on its way; and older messages are asked for as the app's own. The server holds the first three by itself. The fourth changes only whether that press lifts the sessions' stop.
+
+**The session's open question, `routes.test.ts`: the change stands, and the review judges it.** By the letter of the prompt it was a stop, since the test guards what `server` mode may reach. The session named it first and asked. The manager finds it right: the rule is the same, each of the ten files is named and has to be reached, and every other file of the two folders is refused as before. The prompt should have named this test (AM21-45).
+
+**Put right by the manager beside the integration:** one sentence of the app's README, on what lifts the stop after two refreshes without an answer: the return to the front and a start do so too (`Sessions.wake`); the brief's D8, on which answer stays when none would be left (its revision 5); and the sentences of the P11 plan, the P06.2 brief, the carried items and the guide to the local run that AC3-B makes old. SV4's brief stays as it is: it says that AC1 to AC3 replace the notifications' fixture, and the samples go with AC3-E.
+
+**Not checked by the manager, and the session's own word:** the run on a local server, the session's own reversals, and that `uuid.v4()` works on a phone. No probe ran against the real server.
