@@ -2,13 +2,14 @@
 import { ANSWERS, settle, world, type Held as Session, type Reply, type Request } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
 import { GRANT_HEADER, UPLOAD_PATH } from '../api/upload.ts';
-import type { MediaLifecycle, OwnBirthInput, OwnChangeLimit, OwnCompletion, OwnFieldValue, OwnProfile, ProfileCatalog } from '../contracts/generated/gapp-api-v1.ts';
+import type { CategoryPriorities, DiscoveryCategory, MediaLifecycle, OwnBirthInput, OwnChangeLimit, OwnCompletion, OwnFieldValue, OwnProfile, ProfileCatalog } from '../contracts/generated/gapp-api-v1.ts';
 import { syntheticSelection } from '../media/policy.ts';
 import { ALL, FIELDS, NOT_STATED, PRIVATE_FIELDS, ROMANCE, type Field } from './held.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const values = (...ids: string[]) => ids.map(id => ({ id, label: `Label of ${id}` }));
-const ten = Object.fromEntries(['harmony', 'heat', 'communication', 'alignment', 'comfort', 'consistency', 'expansion', 'creativity', 'drive', 'balance'].map(name => [name, { importance: 50, level: null }])) as unknown as ProfileCatalog['looking_for_answers'][number]['priorities'];
+export const CATEGORIES = ['harmony', 'heat', 'communication', 'alignment', 'comfort', 'consistency', 'expansion', 'creativity', 'drive', 'balance'] as const satisfies readonly DiscoveryCategory[];
+const ten = Object.fromEntries(CATEGORIES.map(name => [name, { importance: 50, level: null }])) as unknown as ProfileCatalog['looking_for_answers'][number]['priorities'];
 /** The launch lists, shortened. */
 export const catalog = (): ProfileCatalog => ({
   kind: 'profile_catalog', policy_version: 'catalog-1',
@@ -40,6 +41,9 @@ export class Account {
   preferences = { version: 1, saved: false, follows: false, minimum_age: 18, maximum_age: null as number | null, distance_choice: 'anywhere' };
   limits: Record<'gender' | 'orientation' | 'relationship_status', OwnChangeLimit> = { gender: { changes_left: 2, next_change_at: null }, orientation: { changes_left: 2, next_change_at: null }, relationship_status: { changes_left: 2, next_change_at: null } };
   corrections = 1;
+  /** The member's own ten and their number one, or null while they hold none; and how many changes of them count today (`operations.py`, `set_priorities`). */
+  priorities: { ten: CategoryPriorities; number_one: DiscoveryCategory } | null = null;
+  priorityChanges = 0;
   area: string | null = null;
   photos: MediaLifecycle[] = [];
   /** Of every photo that ever was. */
@@ -65,6 +69,8 @@ export class Account {
 export class PlayGlow {
   readonly accounts = new Map<string, Account>();
   catalog = catalog();
+  /** The setting that the priorities go by (`discovery.priorities`): how many changes a day, the importance that each category starts with, and whether the order and the zero rule are on. */
+  priorities = { changes_a_day: 10, starting_importance: 50, ranking: true, zero_rule: true };
   readonly today = '2026-12-27';
   #made = 0;
   of(address = 'someone@example.invalid'): Account { const found = this.accounts.get(address) ?? new Account(); this.accounts.set(address, found); return found; }
@@ -124,7 +130,10 @@ export class PlayGlow {
       'profile/change-limits': () => ({ kind: 'own_change_limits', ...Object.fromEntries((['gender', 'orientation', 'relationship_status'] as const).map(field => [field, this.#retired(account, field) && account.limits[field].changes_left === 0 ? { changes_left: 1, next_change_at: null } : { ...account.limits[field] }])), birth_date: { corrections_left: account.corrections } }),
       'profile/preferences': () => profile && { kind: 'own_preferences', version: preferences.version, policy_version: offered.policy_version, selections: FIELDS.map(dimension => ({ dimension, accepted_option_ids: [...account.sets[dimension]] })) },
       'profile/filters': () => profile && { kind: 'own_filters', version: preferences.version, policy_version: offered.policy_version, minimum_age: preferences.minimum_age, maximum_age: preferences.maximum_age, distance_choice: preferences.distance_choice },
-      'profile/starting-point': () => profile && { kind: 'own_starting_point', version: preferences.version, show_me_saved: preferences.saved, looking_for_follows: preferences.follows, priorities_from: account.fields.looking_for?.value_ids[0] ?? null },
+      // Whoever holds none has the starting importance and no level for each, and no number one (`contract.py`, `own_priorities`).
+      'profile/priorities': () => profile && { kind: 'own_priorities', version: preferences.version, number_one: account.priorities?.number_one ?? null, priorities: structuredClone(account.priorities?.ten ?? Object.fromEntries(CATEGORIES.map(name => [name, { importance: this.priorities.starting_importance, level: null }]))),
+        changes: account.priorityChanges < this.priorities.changes_a_day ? { changes_left: this.priorities.changes_a_day - account.priorityChanges, next_change_at: null } : { changes_left: 0, next_change_at: '2026-12-28T00:00:00Z' }, ranking: this.priorities.ranking, zero_rule: this.priorities.zero_rule },
+      'profile/starting-point': () => profile && { kind: 'own_starting_point', version: preferences.version, show_me_saved: preferences.saved, looking_for_follows: preferences.follows, priorities_from: account.priorities ? null : account.fields.looking_for?.value_ids[0] ?? null },
       'profile/area': () => profile && { kind: 'own_area', version: profile.version, area_id: account.area, area_name: account.area && `Area ${account.area}` },
       media: () => ({ kind: 'media_collection', version: 1 + account.moves, items: structuredClone(account.photos.filter(({ state }) => state !== 'removed')) }),
     };
@@ -133,7 +142,7 @@ export class PlayGlow {
 
   #command(account: Account, intent: OwnIntent): { kind: string } | Refusal {
     const { idempotency_key, expected_version } = intent.meta, name = intent.operation === 'media' ? intent.action : intent.operation, slot = `${intent.operation === 'profile_field' ? intent.field : intent.operation} ${idempotency_key}`;
-    const text = JSON.stringify({ ...intent, meta: { expected_version } }), before = account.done.get(slot), answer = () => this.#read(account, ({ consent: 'consent', sensitive_consent: 'consent/sensitive', adult_check: 'eligibility/adult', birth_input: 'birth-input', profile: 'profile', profile_field: 'profile/fields', preferences: 'profile/preferences', filters: 'profile/filters', area: 'profile/area', visibility: 'profile', media: 'media' } as const)[intent.operation].replace(/^/, '/api/v1/'));
+    const text = JSON.stringify({ ...intent, meta: { expected_version } }), before = account.done.get(slot), answer = () => this.#read(account, ({ consent: 'consent', sensitive_consent: 'consent/sensitive', adult_check: 'eligibility/adult', birth_input: 'birth-input', profile: 'profile', profile_field: 'profile/fields', preferences: 'profile/preferences', filters: 'profile/filters', priorities: 'profile/priorities', area: 'profile/area', visibility: 'profile', media: 'media' } as const)[intent.operation].replace(/^/, '/api/v1/'));
     const of = (asset: string) => account.photos.find(({ asset_id }) => asset_id === asset)!, grant = (asset: string) => ({ kind: 'media_upload_grant', asset_id: asset, grant_ref: account.grants.get(asset)!, expires_at: '2026-12-27T00:01:00Z' });
     if (before) return before.text !== text ? refuse(409, 'idempotency_conflict') : name === 'request_upload' ? grant(before.asset!) : name === 'remove' ? { ...of(before.asset!) } : answer();
     const { profile, preferences } = account, stale = refuse(409, 'stale_version'), offered = this.catalog;
@@ -147,7 +156,7 @@ export class PlayGlow {
         return refuse(403, 'forbidden');
       }
     }
-    if (['preferences', 'filters', 'area', 'visibility', 'profile_field'].includes(intent.operation) && !profile) return refuse(404, 'not_found');
+    if (['preferences', 'filters', 'priorities', 'area', 'visibility', 'profile_field'].includes(intent.operation) && !profile) return refuse(404, 'not_found');
     if ('policy_version' in intent && !['consent', 'sensitive_consent'].includes(intent.operation) && intent.policy_version !== offered.policy_version) return stale;
     const sensitiveHolds = account.sensitive?.state === 'accepted' && account.sensitive.policy_version === offered.consents.sensitive_profile.policy_version;
     switch (intent.operation) {
@@ -217,6 +226,22 @@ export class PlayGlow {
         if (intent.maximum_age !== null && intent.maximum_age < intent.minimum_age) return refuse(400, 'invalid_request');
         Object.assign(preferences, { minimum_age: intent.minimum_age, maximum_age: intent.maximum_age, distance_choice: intent.distance_choice, version: preferences.version + 1 });
         break;
+      case 'priorities': {
+        // In the server's order: the version, the set's own rules, the same set again, and the day's limit last (`operations.py`, `set_priorities`).
+        if (expected_version !== preferences.version) return stale;
+        const { priorities: chosen, number_one } = intent, clears = chosen === null && number_one === null;
+        if (!clears) {
+          if (chosen === null || number_one === null || Object.keys(chosen).sort().join() !== [...CATEGORIES].sort().join()) return refuse(400, 'invalid_request');
+          const all = CATEGORIES.map(name => chosen[name]), first = chosen[number_one].importance;
+          if (all.some(({ importance, level }) => !Number.isInteger(importance) || importance < 0 || importance > 100 || (level !== null && (!Number.isInteger(level) || level < 1 || level > 100))) || first === 0 || first < Math.max(...all.map(({ importance }) => importance))) return refuse(400, 'invalid_request');
+        }
+        const held = account.priorities, unchanged = clears ? held === null : held !== null && held.number_one === number_one && CATEGORIES.every(name => held.ten[name].importance === chosen![name].importance && held.ten[name].level === chosen![name].level);
+        // The same set again is known, writes nothing and steps no version.
+        if (unchanged) { account.done.set(slot, { text }); return answer(); }
+        if (!clears) { if (account.priorityChanges >= this.priorities.changes_a_day) return refuse(429, 'rate_limited'); account.priorityChanges += 1; }
+        account.priorities = clears ? null : { ten: structuredClone(chosen!), number_one: number_one! }; preferences.version += 1;
+        break;
+      }
       case 'area':
         if (expected_version !== profile!.version) return stale;
         if (intent.area_id === '99999') return refuse(400, 'invalid_request');

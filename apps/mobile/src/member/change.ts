@@ -132,6 +132,8 @@ export function stands(intent: OwnIntent, data: CommandData[CommandName]): boole
     case 'profile_field': return data.kind === 'own_profile_fields' && (intent.field === 'looking_for' ? data.looking_for.value_ids.join('\n') === intent.value_ids.join('\n') : alike(data[intent.field].value_ids, intent.value_ids)) && data[intent.field].own_words === intent.own_words && data[intent.field].shown === intent.shown;
     case 'preferences': return data.kind === 'own_preferences' && intent.selections.every(({ dimension, accepted_option_ids }) => alike(accepted_option_ids, data.selections.find(held => held.dimension === dimension)?.accepted_option_ids ?? []));
     case 'filters': return data.kind === 'own_filters' && data.minimum_age === intent.minimum_age && data.maximum_age === intent.maximum_age && data.distance_choice === intent.distance_choice;
+    // All ten and the number one, as they were asked for. The app sends no set that clears them (AC3's brief, D9).
+    case 'priorities': { const { priorities, number_one } = intent; return data.kind === 'own_priorities' && priorities !== null && data.number_one === number_one && (Object.keys(priorities) as (keyof typeof priorities)[]).every(category => data.priorities[category].importance === priorities[category].importance && data.priorities[category].level === priorities[category].level); }
     case 'area': return data.kind === 'own_area' && data.area_id === intent.area_id;
     case 'visibility': return data.kind === 'own_profile' && data.visibility === (intent.action === 'pause' ? 'paused' : 'visible');
     case 'media':

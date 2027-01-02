@@ -3,7 +3,7 @@ import type { OwnData, OwnRoute } from '../api/glow-api.ts';
 /** What the app remembers of the server's answers, each by the name of its read. */
 export type Thing = Exclude<OwnRoute, 'access'>;
 /** To these the server answers `not_found` while nothing is held yet: then they are null, and a first command carries version 0. */
-export const NOTHING_YET = ['birth', 'profile', 'fields', 'preferences', 'filters', 'start', 'area'] as const satisfies readonly Thing[];
+export const NOTHING_YET = ['birth', 'profile', 'fields', 'preferences', 'filters', 'priorities', 'start', 'area'] as const satisfies readonly Thing[];
 type NothingYet = typeof NOTHING_YET[number];
 /** One that is not here was not read, or could not be read again after something moved it. */
 export type Held = Readonly<{ [Each in Thing]?: Each extends NothingYet ? OwnData[Each] | null : OwnData[Each] }>;
