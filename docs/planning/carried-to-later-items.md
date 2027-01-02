@@ -554,7 +554,7 @@ Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exa
   - **`stale_version` on a like or a pass** says three things, and not the two that D4 names: the list is used up, this person is not for them any more, or something of the member's own was saved since, on another phone too.
   - **Due with AC3-B, and missing from the brief's table** (the manager's search for its prompt, 2 January 2027; AM21-43). AC3-B is the first to put the chat's store on a real transport. So two points of the [P11 plan](../testing/p11-deferred-acceptance.md), "The mobile chat client, when P11 connects it to Glow's API", fall due with it: a whole list that leaves the open conversation out ends it, and a sign-out empties it (finding 3); and after an end the notice stands until the server has said that the conversation can be read (C2C2-X1). So does the test over every snapshot of that store (the [P06.2 brief](p06-2-chat-integration.md), "Carried to later changes"). "Carried to the next change to the app's sessions" stays where it is: AC3-B gives the sessions one more way in, and changes no rule of theirs.
   - **Three files more than the brief's "Owned paths"** (the manager's trial on a copy, with every unit test): `src/account/sessions.ts`, for one public method over the same private `#send` and for no other line, since its two ways in are typed for the member's own; `src/account/account.ts`, for the type of the store that it tells when the app is in front and when it is not; and `src/account/context.tsx`, for the function that draws the installation's ID, which Node cannot load. The run without a browser goes into `journey/member.test.ts`, since the workflow names the run's two files. The brief's revision 4 says all of this, with the entry above.
-- **From AC3-B's exact-head review** (2 January 2027; [the record](../testing/evidence/2027-01-02-ac3-b-the-client.md), "Exact-head review of AC3-B"), what its correction C1 leaves, by the manager's proposal. DM-160 settles that first.
+- **From AC3-B's exact-head review** (2 January 2027; [the record](../testing/evidence/2027-01-02-ac3-b-the-client.md), "Exact-head review of AC3-B"), what its correction C1 leaves (DM-160).
   - **AC3-C takes:**
     - `src/people/people.ts` (R5): a list that has run out and then fails a second time still says that it has run out (LI-7);
     - `src/api/glow-api.ts` (R8): an answer with more people than were asked for is a fault;
@@ -563,8 +563,14 @@ Homes confirmed by DM-105 (items 3 and 4). The SV4 record holds the review: "Exa
     - each command is called in the press itself, and not after a wait.
   - **AC3-D takes:**
     - `src/chat/store.ts` (point 5): whoever signs in while a refused message waits for a list has their own list read once more, as if they had asked (`listMadeNow`);
+    - `src/chat/store.ts` (DM-160, CW3): what a page holds that is not open goes as soon as its conversation can only be read. It has to stand there as the page is next opened, and only an end takes it (the brief, D11). And the text beside the field goes as the page is left, and not as another one opens over it, such as the person's: the samples' page calls `closeConversation` for both;
     - `src/chat/server.ts` (R6): after two refreshes without an answer the return to the front asks for the matches before the account has lifted that stop. So it asks once that is done, as the lists of people do;
-    - `src/notifications/store.ts` (R10): readings of the settings at one moment are one request, or the README keeps its words.
+    - `src/notifications/store.ts` (R10): readings of the settings at one moment are one request, or the README keeps its words;
+    - `src/chat/store.ts`: a page that was never told closed still counts as open for whoever signs in next (`ownerChanged`), a mend of one line;
+    - the field of a message takes U+0000 out: the shared contract lets it pass, and the server refuses the message.
+  - **AC3-E takes:**
+    - `src/chat/store.ts`: as it is cut down, its fields become private ones (`#`), as in the stores beside it, so that nothing that prints the store shows what it holds;
+    - `src/account/routes.test.ts`, the guard on the samples: it does not see an `import()` whose name is a variable, an `import type` without its semicolon, a file beside one of the same name for a phone, the alias `@/`, a comment inside `import(`, or a folder that it does not name. No file uses any of these.
 
 ## Carried to the next item that gives members a new command of their own choices (from AC3's brief, DM-157)
 

@@ -213,9 +213,9 @@ App Manager 21, 2 January 2027, in `Glow App - No Stream`, on the code head `8b3
 
 By a new session, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `8b30bac32c178823a9a00f3ffdf0722c0f78ad43` at `65768112`, by [its prompt](../../ephemeral/2027-01-02-ac3-b-review-prompt.md), revision 1, and attacked throwaway servers of its own, with made-up members. Three sub-reviewers read and ran beside it. Its model refused nothing.
 
-**Verdict: changes requested.** No page uses these stores on Glow's routes yet, so nobody is harmed today. A correction, **C1,** comes before the merge. What it takes is for DM-160 to settle.
+**Verdict: changes requested.** No page uses these stores on Glow's routes yet, so nobody is harmed today. A correction, **C1,** comes before the merge. What it takes stands below ("What DM-160 settles").
 
-**Six points more stand on a private page** under AC3's row in Notion. The review found nothing that a stranger could use. DM-160 also says where each of them goes, and what of it may stand in public.
+**Six points more stand on a private page** under AC3's row in Notion. The review found nothing that a stranger could use. DM-160 has given each its place (below).
 
 ### What it confirmed
 
@@ -232,7 +232,7 @@ By a new session, which Nathan started on 2 January 2027 and whose report he rel
 
 ### Findings, and the manager's check of each
 
-App Manager 21 read each at its lines. Where it says "tried", it was on a copy of the code head, with the tests' own stand-in for the server. Where the last column says C1, that is the manager's proposal in DM-160.
+App Manager 21 read each at its lines. Where it says "tried", it was on a copy of the code head, with the tests' own stand-in for the server. Where the last column says C1, DM-160 has agreed.
 
 | Finding | What it is | The manager's check | Where it goes |
 |---|---|---|---|
@@ -243,7 +243,7 @@ App Manager 21 read each at its lines. Where it says "tried", it was on a copy o
 | **Point 5,** a nit by its effect | So. The next person's own list is read once, with their own token | The manager's own | AC3-D |
 | **R1,** should fix | A like or a pass without an answer is let go of once its card has left the lists. Their page can still stand open. The same button then says that the list has changed and nothing was saved, although Glow has it. And where the like made a match, its page does not open | Tried: so, for both. Nobody who was liked or passed comes back in a later list, so the press is dropped just where it counted. The brief's D4 and D7 say otherwise, and this record names it as a decision of the session's (AM21-47) | **C1** |
 | **R2,** should fix, tests at a security boundary | Seven things are rightly emptied or looked at for the next person, and no test notices if one is not. The second person in the tests has no profile, and so sees nobody | Tried by breaks: so | **C1** |
-| **R3,** should fix, tests | In eight places no test holds who asks, the person or the app. And a client that kept the installation's header for later requests would pass every test | Tried by breaks: so | **C1** |
+| **R3,** should fix, tests | In eight places no test holds who asks, the person or the app. And a client that kept the installation's header for later requests would pass every test | Tried by breaks: so, and it goes further. On Glow's routes 29 places in `people.ts` and `chat/store.ts` say who asks. Turned round one at a time, 24 of them pass all of today's tests, a like, a message and an unmatch among them | **C1** |
 | **R4,** should fix | After `stale_version` the list is read without a look whether the app is in front | Tried: so, one reading while it is away | **C1** |
 | **R5,** a nit | A list that has run out says so. After a second failure it says only that it could not load | Tried: so | AC3-C |
 | **R6,** a nit | After two refreshes without an answer the return to the front asks for the matches before that stop is lifted. So they stay unread for up to 30 seconds more | Tried: so | AC3-D |
@@ -275,3 +275,18 @@ App Manager 21 read each at its lines. Where it says "tried", it was on a copy o
 ### The manager's trial of C1
 
 On copies of the code head, and not for use as it is. It holds points 1 to 4, R1, R4 and one point of the private page; DM-160 describes the form of each. **It is 57 lines by step 6's count.** Types and lint are clean. The 2,647 unit tests pass, with 14 probes of the manager's own, and the 23 rendered cases of the chat and of the corrections pass in the machine's own Chromium. Two tests state an old value and change with it: the empty state in `chat/server.test.ts`, and one case of `people/press.test.ts`, which held R1 as it was. No server and no database was used.
+
+### What DM-160 settles
+
+[Dev Manager 11's report](../../continuity/dev-manager/reviews/2027-01-02-dm-160-ac3-b-cannot-tell-and-pre-merge.md) (`6d3cf45`, a read of `3dc68ca`, 2 January 2027):
+
+- **A message that Glow may have** (CW1, CW2, CW5): the manager's form, and a case that nobody had named (AM21-48). A message has no answer, and the person does not press again: they write the next one and send it. The app then says "sent" for that one, and the first one's words are gone without a word. It is probably the most frequent of the four. So the app keeps a list of such texts, and not one.
+- **What a closed page holds** stands there as the page is next opened, and only an end takes it. AC3-D builds that, with the page (CW3). A late answer may stay as it is, and the server's order stays too (CW4, CW6).
+- **R1** in the manager's form: the same button asks again, although the card has left the list (CW7). **Point 4:** the store ends `closed`, and no page asks (CW8).
+- **C1 takes** points 1 to 4, R1 to R4 and R9, the four breaks that the manager's verification names, R12's words in the files that it changes, and two points of the private page. If it comes above 60 lines, R4 leaves first, and then point 4, both to AC3-C (CW9). Point 5 goes to AC3-D (CW10).
+- **The other four points of the private page** are in the [carried items](../../planning/carried-to-later-items.md), "Carried to AC3", two for AC3-D and two for AC3-E. One sentence on the server's order is in the [P11 plan](../p11-deferred-acceptance.md).
+- **The read before the merge is done** (CW13 to CW15). After C1 AC3-B merges with no further read of the Dev Manager's, if C1 keeps to CW1, CW2, CW5, CW7 and CW8, stays at 60 lines or under, and its delta review finds nothing in a class that its prompt names (CW11, CW12).
+
+**The manager tried that form too,** on a clone of the code head, and not for use as it is: 59 lines by step 6's count, in five files. Types and lint are clean. All 2,647 unit tests pass, two of them with a new value in the place of an old one, the same two as above, and so do 33 tests of the manager's own. Of the 31 places in the two stores that say who asks, turned round one at a time, today's tests notice 5 and the trial's 29; the other two belong to the samples' authority. Each of 34 further breaks is noticed by a test of the trial. An earlier form also passed the 23 rendered cases of the chat and of the state corrections, in the machine's own Chromium. No server was used. On the code head the fourth case is as the report has it: "sent" for the second message, and the first one's words nowhere.
+
+**The run on `3dc68ca`,** the commit that records the review: [53326757547](https://github.com/amthorn78/glow-dating-app/actions/runs/53326757547) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed". From its logs: 1,540 and 2,647 tests in Node, 116 rendered cases, the journey's 42 and the browser's 21, and 11 secret findings. The code is that of `65768112`.
