@@ -3,7 +3,7 @@ import { Transport, type Clock, type Fetch } from '../api/transport.ts';
 import { developmentUpload } from '../api/upload.ts';
 import { Member } from '../member/member.ts';
 import { People } from '../people/people.ts';
-import { Account } from './account.ts';
+import { Account, type Told } from './account.ts';
 import { Sessions } from './sessions.ts';
 import { Vault, type SecureStore } from './vault.ts';
 
@@ -19,5 +19,8 @@ export function createClient({ origin, fetch, store, clock }: { origin: string; 
   transport.onAnswered = () => sessions.answered();
   sessions.onPerson = person => { member.meet(person); people.meet(person); };
   member.onSave = (person, kind) => people.saved(person, kind);
-  return { account: new Account({ api, sessions, vault, clock, member }), sessions, member, people };
+  // What the account tells of the session and of the app being in front goes to each store, the member's own first, as it went to that one alone.
+  const stores: readonly Told[] = [member, people];
+  const told: Told = { opened: async () => { await Promise.all(stores.map(each => each.opened())); }, here: () => { for (const each of stores) each.here(); }, front: async () => { await Promise.all(stores.map(each => each.front())); }, away: () => { for (const each of stores) each.away(); } };
+  return { account: new Account({ api, sessions, vault, clock, member: told }), sessions, member, people };
 }

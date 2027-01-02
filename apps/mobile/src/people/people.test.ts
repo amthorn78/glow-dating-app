@@ -84,9 +84,9 @@ test('a list runs out after its 30 minutes: open and in front it is read again a
   // At most 50 in one request.
   await store.more('recommended'); assert.equal(names(world, 'recommended').length, 60);
   clock.move(LIST_LIFE_MS); await quiet(); assert.deepEqual([pages(world).at(-1), names(world, 'recommended').length], ['recommendations top 50', 50]);
-  // Away, nothing is asked for; back in front, the open list is read once.
-  const asked = pages(world).length; store.away(); clock.move(LIST_LIFE_MS * 3); await quiet(); assert.equal(pages(world).length, asked);
-  store.here(); await store.front(); assert.equal(pages(world).length, asked + 1);
+  // The account tells the store, as it tells the member's: away, nothing is asked for; back in front, the open list is read once.
+  const asked = pages(world).length; world.client.account.away(); clock.move(LIST_LIFE_MS * 3); await quiet(); assert.equal(pages(world).length, asked);
+  await world.client.account.front(); await quiet(); assert.equal(pages(world).length, asked + 1);
   // A list whose page is closed is not read by itself: only as it is next opened.
   store.hide('recommended'); clock.move(LIST_LIFE_MS); await quiet(); await store.front(); assert.equal(pages(world).length, asked + 1);
   store.show('recommended'); await quiet(); assert.equal(pages(world).length, asked + 2);
@@ -140,11 +140,11 @@ test('a photo\'s grant and the photos\' order make no list old; a save whose ans
   server.upset('/api/v1/profile/filters', 'lost');
   assert.deepEqual(await member.save({ do: 'filters', minimum_age: 33, maximum_age: 44 }), { kind: 'unknown' }); await quiet(); assert.equal(pages(world).length, before + 1);
   // What steps no version on the server: the list that is read after it is the same one.
-  const was = names(world, 'recommended'); store.saved(world.whose(), 'preferences'); await quiet();
-  assert.deepEqual([pages(world).length, names(world, 'recommended')], [before + 2, was]);
+  const was = names(world, 'recommended'), version = glow.of().preferences.version;
+  assert.deepEqual(await member.save({ do: 'priorities', rows: {} }), { kind: 'saved' }); await quiet();
+  assert.deepEqual([pages(world).length, names(world, 'recommended'), glow.of().preferences.version], [before + 2, was, version]);
   // Told of a save of somebody who is not there, it does nothing.
   store.saved({}, 'profile'); await quiet(); assert.equal(pages(world).length, before + 2);
-  assert.equal(glow.of().applied.at(-1), 'filters');
 });
 
 test('somebody who comes into Recommended later leaves the Explore that is held, and a list that is read again keeps its place', async () => {

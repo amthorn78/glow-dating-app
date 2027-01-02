@@ -1,6 +1,5 @@
 import type { GlowApi } from '../api/glow-api.ts';
 import type { Clock } from '../api/transport.ts';
-import type { Member } from '../member/member.ts';
 import { noticeForCodes, type NoticeKey } from './copy.ts';
 import type { Sessions } from './sessions.ts';
 import { CODE_NAME, readCode, writeCode, type CodeEntry, type Vault } from './vault.ts';
@@ -30,6 +29,12 @@ export type AccountState = Readonly<{
   welcome: 'welcome' | 'how_it_works' | null;
 }>;
 
+/**
+ * What the account tells the stores of whoever is signed in: that the server has said that the session is good, that the app is in front, that it has
+ * just come back there, and that it is away. `createClient` hands each on to every store (AC3's brief, D4).
+ */
+export type Told = Readonly<{ opened(): Promise<void>; here(): void; front(): Promise<void>; away(): void }>;
+
 /** The server sends an address one message to confirm it in ten seconds. */
 const MAIL_GAP_MS = 10_000;
 
@@ -39,7 +44,7 @@ export class Account {
   readonly #sessions: Sessions;
   readonly #vault: Vault;
   readonly #clock: Clock;
-  readonly #member: Member;
+  readonly #member: Told;
   readonly #listeners = new Set<() => void>();
   #state: AccountState = { step: 'opening', doing: null, notice: null, address: '', leaving: null, kept: false, welcome: null };
   /** The step that waits for a mailed code. Its entry goes when the step is done, given up or over. */
@@ -53,7 +58,7 @@ export class Account {
   /** Whether account entry opens on "Sign in": after an unread entry that was passed, or recovery that was left, somebody has most likely an account. Leaving a sign-up sets it back. */
   known = false;
 
-  constructor({ api, sessions, vault, clock, member }: { api: GlowApi; sessions: Sessions; vault: Vault; clock: Clock; member: Member }) {
+  constructor({ api, sessions, vault, clock, member }: { api: GlowApi; sessions: Sessions; vault: Vault; clock: Clock; member: Told }) {
     this.#api = api; this.#sessions = sessions; this.#vault = vault; this.#clock = clock; this.#member = member;
     sessions.onChanged = () => this.#show({});
     sessions.onEnded = () => this.#show({ step: 'signed_out', notice: 'sign_in_again' });
