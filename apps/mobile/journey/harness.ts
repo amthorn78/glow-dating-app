@@ -54,11 +54,13 @@ const OF_A_MEMBER: Readonly<Record<string, Kind>> = { birth_date: 'date', local_
 const isMessage = (value: object): boolean => (value as { operation?: unknown }).operation === 'message' || typeof (value as { submission_id?: unknown }).submission_id === 'string';
 /** What was picked of a list, by the names that the contract gives it: a member's own answer, and whom they want to see. What they are looking for always shows, and is no private one. */
 const PICKED = ['value_ids', 'accepted_option_ids'], LEAST = 8;
+/** What stands in a list of its own. */
+const LISTED: Readonly<Record<string, Kind>> = { media_delivery_refs: 'reference' };
 function recordMember(value: unknown, of = ''): void {
   if (typeof value !== 'object' || value === null) return;
   const { field, dimension } = value as { field?: unknown; dimension?: unknown }, list = typeof field === 'string' ? field : typeof dimension === 'string' ? dimension : of;
   if (isMessage(value)) record('message', (value as { text?: unknown }).text);
-  for (const [name, held] of Object.entries(value)) if (PICKED.includes(name) && Array.isArray(held)) { if (list !== 'looking_for') for (const id of held) if (typeof id === 'string' && id.length >= LEAST && id !== 'not-stated') record('choice', id); } else if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held, name);
+  for (const [name, held] of Object.entries(value)) if (PICKED.includes(name) && Array.isArray(held)) { if (list !== 'looking_for') for (const id of held) if (typeof id === 'string' && id.length >= LEAST && id !== 'not-stated') record('choice', id); } else if (Object.hasOwn(LISTED, name) && Array.isArray(held)) for (const each of held) record(LISTED[name]!, each); else if (Object.hasOwn(OF_A_MEMBER, name)) { record(OF_A_MEMBER[name]!, held); if (name === 'area_name' && typeof held === 'string') record('area', shownName(held)); } else recordMember(held, name);
 }
 function parsed(text: string | null | undefined): Record<string, unknown> {
   try { const value = JSON.parse(text ?? '') as unknown; return typeof value === 'object' && value ? value as Record<string, unknown> : {}; } catch { return {}; }

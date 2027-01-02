@@ -428,6 +428,8 @@ const listWith = (person: Person, other: Person) => (['recommended', 'explore'] 
 const went = (person: Person, route: string) => person.phone.asked.filter(({ route: to, method }) => method === 'POST' && to.endsWith(route)).map(({ body }) => body as string);
 const texts = (person: Person) => talk(person).conversation.messages.map(({ text }) => text);
 const opened = async (person: Person) => { chat(person).showList(); chat(person).select(matchId); chat(person).openConversation(); await eventually(() => talk(person).conversation.status === 'ready' && talk(person).list.status === 'ready', 'the conversation'); };
+/** Whether a request that goes out to this route from here on has had its answer. */
+function answered(person: Person, route: string): () => boolean { let here = false; person.phone.upset(route, async response => { here = response.status === 200; return response; }); return () => here; }
 const theirPage = (person: Person) => people(person).getSnapshot().open as { status: string; person: { profile_id: string; display_name: string } | null } | null;
 /** A member who looks for friendship, from sign-up to a profile that shows. */
 async function shown(): Promise<Person> {
@@ -459,13 +461,13 @@ test('a like whose answer is lost is the same command as the same button is pres
   one.phone.upset('POST /api/v1/discovery/interaction', 'lost');
   assert.deepEqual(await people(one).like(from, profileOf(two)), { kind: 'unknown' });
   holds(listWith(one, two) === from, 'the card stays while nothing is known');
-  assert.deepEqual(await people(one).like(from, profileOf(two)), { kind: 'liked', match_id: null });
+  const taken = await people(one).like(from, profileOf(two)); assert.equal(taken.kind, 'liked'); holds((taken as { match_id: string | null }).match_id === null, 'no match yet');
   const [first, second, ...more] = went(one, '/discovery/interaction').slice(before);
   holds(first === second && more.length === 0 && (JSON.parse(first!) as { meta: { expected_version: number } }).meta.expected_version === 0, 'the same command, byte for byte, and no third');
   holds(listWith(one, two) === undefined && listed(one, from).after?.what === 'liked', 'whoever was liked has left both lists, and one line stands in the card\'s place');
   // The second phone starts the app again: it holds nothing of the lists, and reads them anew.
   await again(two);
-  assert.deepEqual(people(two).getSnapshot().recommended, { said: null, knows: null, people: [], more: false, after: null });
+  const { people: shown, ...rest } = people(two).getSnapshot().recommended; assert.deepEqual([shown.length, rest], [0, { said: null, knows: null, more: false, after: null }]);
   await people(two).ask('explore');
   const list = listWith(two, one)!;
   two.phone.upset('POST /api/v1/discovery/interaction', 'never');
@@ -486,7 +488,7 @@ test('the match stands in each member\'s one list, by the other one\'s name, as 
     await eventually(() => talk(person).list.status === 'ready', 'the matches');
     const { matches, dot } = talk(person), [match] = matches;
     holds(matches.length === 1 && match!.match_id === matchId && match!.display_name === other.answers.display_name, 'one match, by the other one\'s name');
-    assert.deepEqual([match!.state, match!.unread_count, match!.latest, match!.version >= 1, dot], ['open', 0, null, true, true]);
+    assert.deepEqual([match!.state, match!.unread_count, match!.latest === null, match!.version >= 1, dot], ['open', 0, true, true, true]);
     person.phone.upset('GET /api/v1/chat/matches', 'lost'); chat(person).refreshList();
     await eventually(() => talk(person).list.status === 'error', 'a list that could not be brought up to date');
     holds(talk(person).matches.length === 1, 'its rows stay');
@@ -499,17 +501,17 @@ test('the match stands in each member\'s one list, by the other one\'s name, as 
     await people(person).askMatched();
     holds(theirPage(person)!.status === 'shown' && theirPage(person)!.person!.profile_id === profileOf(other) && theirPage(person)!.person!.display_name === other.answers.display_name, 'the other one\'s card');
     people(person).close();
-    assert.equal(people(person).getSnapshot().open, null);
+    holds(people(person).getSnapshot().open === null, 'the page is closed, and holds nobody');
   }
 });
 
 test('they write and read: a message whose answer is lost goes again as the same command and stands once; the other one reads it, and the read position, whose answer is lost, is sent again by the app itself', async () => {
   const words = newAnswers().summary, reply = newAnswers().summary;
   await opened(one);
-  assert.deepEqual(texts(one), []);
+  assert.equal(texts(one).length, 0);
   one.phone.upset('POST /api/v1/chat/messages', 'lost');
   chat(one).setDraft(words); await chat(one).send();
-  assert.deepEqual([talk(one).send, talk(one).draft], [{ status: 'error', error: 'offline', canRetry: true }, '']);
+  assert.deepEqual([talk(one).send, talk(one).draft === ''], [{ status: 'error', error: 'offline', canRetry: true }, true]);
   await chat(one).retrySend();
   const sent = went(one, '/chat/messages');
   holds(talk(one).send.status === 'sent' && sent.length === 2 && sent[0] === sent[1] && (JSON.parse(sent[0]!) as { meta: { expected_version: number } }).meta.expected_version === talk(one).matches[0]!.version, 'the same command, byte for byte, with the match\'s own version');
@@ -519,12 +521,13 @@ test('they write and read: a message whose answer is lost goes again as the same
   await eventually(() => talk(two).matches[0]?.unread_count === 1 && talk(two).dot, 'the unread message', () => chat(two).refreshList());
   await opened(two);
   holds(texts(two).length === 1 && texts(two)[0] === words && talk(two).conversation.messages[0]!.author === 'other', 'what was written, and whose it is');
-  two.phone.upset('POST /api/v1/chat/read-cursor', 'lost');
+  // Glow has taken the read position, and its answer is lost. The next one is held back here, so that what stands until then can be looked at.
+  let lost = false, go = () => undefined as void; const gate = new Promise<void>(resolve => { go = resolve; });
+  two.phone.upset('POST /api/v1/chat/read-cursor', async response => { lost = response.status === 200; throw new TypeError('the connection closed'); }, gate);
   chat(two).viewed(talk(two).conversation.messages.map(({ submission_id }) => submission_id));
-  await eventually(() => two.phone.count('/chat/read-cursor') === 1, 'the read position');
-  await new Promise(resolve => { setTimeout(resolve, 300); });
-  assert.equal(talk(two).matches[0]!.unread_count, 1, 'its answer was lost, so the list still says one');
-  chat(two).retryRead();
+  await eventually(() => lost, 'the read position, and the loss of its answer');
+  assert.deepEqual([talk(two).matches[0]!.unread_count, talk(two).dot], [1, true], 'its answer was lost, so the list still says one');
+  go(); chat(two).retryRead();
   await eventually(() => two.phone.count('/chat/read-cursor') === 2 && talk(two).matches[0]!.unread_count === 0 && !talk(two).dot, 'the read position, sent again after the next reading');
   // An answer, which the first one reads in turn.
   chat(two).setDraft(reply); await chat(two).send();
@@ -533,19 +536,41 @@ test('they write and read: a message whose answer is lost goes again as the same
   holds(texts(one)[1] === reply && talk(one).conversation.messages[1]!.author === 'other', 'in its order');
 });
 
+test('a message whose answer was lost before a pause, and the same button during it: Glow refuses the repeat, the app cannot tell, and its words stand as text and in no field; after the resume the history holds them once', async () => {
+  const words = newAnswers().summary, before = went(one, '/chat/messages').length, stood = texts(one).length;
+  one.phone.upset('POST /api/v1/chat/messages', 'lost');
+  chat(one).setDraft(words); await chat(one).send();
+  // It has arrived, and the history shows it once Glow has taken it in. What was pressed still had no answer.
+  await eventually(() => texts(one).length === stood + 1 && talk(one).conversation.messages.at(-1)!.delivery === 'accepted', 'the message whose answer was lost', () => chat(one).retryRead());
+  assert.deepEqual([talk(one).send, talk(one).unsure.length], [{ status: 'error', error: 'offline', canRetry: true }, 0]);
+  assert.deepEqual(await save(two, { do: 'visibility', action: 'pause' }), SAVED);
+  await chat(one).retrySend();
+  const sent = went(one, '/chat/messages').slice(before), cannotTell = () => talk(one).unsure.length === 1 && talk(one).unsure[0] === words && talk(one).draft === '' && talk(one).kept === null;
+  holds(sent.length === 2 && sent[0] === sent[1], 'the same command, byte for byte');
+  assert.deepEqual([talk(one).send, talk(one).conversation.readOnly, talk(one).conversation.status], [{ status: 'idle', error: null, canRetry: false }, true, 'ready']);
+  holds(cannotTell(), 'its words stand as text, and nowhere else');
+  assert.deepEqual(await save(two, { do: 'visibility', action: 'resume' }), SAVED);
+  await eventually(() => talk(one).matches[0]?.state === 'open' && !talk(one).conversation.readOnly, 'a conversation that is open again', () => chat(one).refreshList());
+  const read = answered(one, 'POST /api/v1/chat/history'); await eventually(read, 'the history after the resume', () => chat(one).retryRead());
+  holds(cannotTell() && texts(one).filter(text => text === words).length === 1 && texts(one).length === stood + 1, 'the history has it once, and the field is open and empty');
+  assert.equal(went(one, '/chat/messages').length, before + 2, 'nothing goes again by itself');
+  // The text goes as the page is left.
+  chat(one).closeConversation(); holds(talk(one).unsure.length === 0, 'nothing of it stands beside the history'); await opened(one);
+});
+
 test('a pause in the middle: while one of the two is paused the conversation can only be read; a message is refused, the list says so, the history stays and what was typed stands beside the field; the other one\'s page is not given; after the resume they write again', async () => {
-  const late = newAnswers().summary, before = went(one, '/chat/messages').length;
+  const late = newAnswers().summary, before = went(one, '/chat/messages').length, stood = texts(one).length;
   assert.deepEqual(await save(two, { do: 'visibility', action: 'pause' }), SAVED);
   // The first one's app has not read the list since: it takes the conversation for open, and sends.
   chat(one).setDraft(late); await chat(one).send();
-  assert.deepEqual([talk(one).send, talk(one).conversation.readOnly, talk(one).conversation.status, talk(one).draft, talk(one).matches[0]?.state, went(one, '/chat/messages').length - before],
-    [{ status: 'error', error: 'unavailable', canRetry: false }, true, 'ready', '', 'read_only', 1]);
-  holds(talk(one).kept === late && texts(one).length === 2, 'the history stays, and the words stand as text');
+  assert.deepEqual([talk(one).send, talk(one).conversation.readOnly, talk(one).conversation.status, talk(one).matches[0]?.state, went(one, '/chat/messages').length - before],
+    [{ status: 'error', error: 'unavailable', canRetry: false }, true, 'ready', 'read_only', 1]);
+  holds(talk(one).draft === '' && talk(one).kept === late && talk(one).unsure.length === 0 && stood === 3 && texts(one).length === stood, 'the history stays, and the words stand as text');
   // Nothing more can be written or sent from here.
   chat(one).setDraft('more'); await chat(one).send();
-  assert.deepEqual([talk(one).draft, went(one, '/chat/messages').length - before], ['', 1]);
+  assert.deepEqual([talk(one).draft === '', went(one, '/chat/messages').length - before], [true, 1]);
   await people(one).openMatched(matchId);
-  assert.deepEqual([theirPage(one)!.status, theirPage(one)!.person], ['not_given', null]);
+  assert.deepEqual([theirPage(one)!.status, theirPage(one)!.person === null], ['not_given', true]);
   people(one).close();
   // Whoever is paused sees nobody, and Glow says so of the lists: completion agrees, and the page goes by it.
   await people(two).ask('recommended');
@@ -556,12 +581,14 @@ test('a pause in the middle: while one of the two is paused the conversation can
   holds(talk(one).draft === late && talk(one).kept === null, 'the words are back in the field');
   await chat(one).send();
   assert.equal(talk(one).send.status, 'sent');
-  await eventually(() => texts(one).length === 3, 'the message after the resume', () => chat(one).retryRead());
-  holds(texts(one)[2] === late, 'as it was typed');
+  await eventually(() => texts(one).length === stood + 1, 'the message after the resume', () => chat(one).retryRead());
+  holds(texts(one)[stood] === late, 'as it was typed');
 });
 
 test('a third person reaches nothing of theirs, by any of the requests: not the conversation, not a message into it, not the read position, not the person, not the end of the match, and no like from a list that is not theirs', async () => {
-  const [match] = talk(one).matches, message = talk(one).conversation.messages[0]!.submission_id, meta = () => ({ idempotency_key: newKey(Date.now()), expected_version: match!.version });
+  // Another member, whose profile shows: so nothing is in the way of a like of theirs but the list, which is not theirs.
+  const stranger = await shown();
+  const [match] = talk(one).matches, message = talk(one).conversation.messages[0]!.submission_id, stood = texts(one).length, meta = () => ({ idempotency_key: newKey(Date.now()), expected_version: match!.version });
   const theirLike = JSON.parse(went(one, '/discovery/interaction')[0]!) as { batch_id: string; batch_version: number };
   const probes: [string, Parameters<typeof asks>[1], string[]][] = [
     ['the conversation', (api, token) => api.history({ match_id: matchId, cursor: null, limit: 20 }, token), ['not_found']],
@@ -569,21 +596,21 @@ test('a third person reaches nothing of theirs, by any of the requests: not the 
     ['the read position', (api, token) => api.readCursor({ operation: 'read_cursor', match_id: matchId, submission_id: message }, token), ['not_found']],
     ['the person', (api, token) => api.person(matchId, token), ['not_found']],
     ['the end of the match', (api, token) => api.unmatch({ operation: 'unmatch', meta: meta(), match_id: matchId }, token), ['not_found']],
-    ['a like from their list', (api, token) => api.interact({ operation: 'interaction', meta: { idempotency_key: newKey(Date.now()), expected_version: 0 }, target_profile_id: profileOf(two), batch_id: theirLike.batch_id, batch_version: theirLike.batch_version, action: 'like' }, token), ['stale_version', 'forbidden']],
-    ['a pass from their list', (api, token) => api.interact({ operation: 'interaction', meta: { idempotency_key: newKey(Date.now()), expected_version: 0 }, target_profile_id: profileOf(one), batch_id: theirLike.batch_id, batch_version: theirLike.batch_version + 1, action: 'pass' }, token), ['stale_version', 'forbidden']],
+    ['a like from their list', (api, token) => api.interact({ operation: 'interaction', meta: { idempotency_key: newKey(Date.now()), expected_version: 0 }, target_profile_id: profileOf(two), batch_id: theirLike.batch_id, batch_version: theirLike.batch_version, action: 'like' }, token), ['stale_version']],
+    ['a pass from their list', (api, token) => api.interact({ operation: 'interaction', meta: { idempotency_key: newKey(Date.now()), expected_version: 0 }, target_profile_id: profileOf(one), batch_id: theirLike.batch_id, batch_version: theirLike.batch_version + 1, action: 'pass' }, token), ['stale_version']],
   ];
-  for (const [name, send, codes] of probes) { const said = await asks(third, send); assert.ok(codes.includes(said), `${name}: ${said}`); }
+  for (const [name, send, codes] of probes) { const said = await asks(stranger, send); assert.ok(codes.includes(said), `${name}: ${said}`); }
   // Their own list of matches is theirs, and empty; by the stores, the conversation and the person are refused alike.
-  chat(third).showList(); await eventually(() => talk(third).list.status === 'ready', 'the third one\'s matches');
-  chat(third).select(matchId); chat(third).openConversation();
-  await eventually(() => talk(third).conversation.status === 'revoked', 'the refusal');
-  await people(third).openMatched(matchId);
-  assert.deepEqual([talk(third).matches, talk(third).conversation.messages, talk(third).dot, theirPage(third)!.status, theirPage(third)!.person], [[], [], false, 'not_given', null]);
-  chat(third).closeConversation(); chat(third).hideList(); people(third).close();
-  // Nothing of the two has moved by it.
-  chat(one).retryRead(); chat(one).refreshList();
-  await eventually(() => talk(one).list.status === 'ready' && talk(one).conversation.status === 'ready' && texts(one).length === 3, 'their conversation', () => chat(one).retryRead());
-  assert.deepEqual([texts(one).length, talk(one).matches.length, talk(one).matches[0]!.version, talk(one).matches[0]!.state], [3, 1, match!.version, 'open']);
+  chat(stranger).showList(); await eventually(() => talk(stranger).list.status === 'ready', 'the third one\'s matches');
+  chat(stranger).select(matchId); chat(stranger).openConversation();
+  await eventually(() => talk(stranger).conversation.status === 'revoked', 'the refusal');
+  await people(stranger).openMatched(matchId);
+  assert.deepEqual([talk(stranger).matches.length, talk(stranger).conversation.messages.length, talk(stranger).dot, theirPage(stranger)!.status, theirPage(stranger)!.person === null], [0, 0, false, 'not_given', true]);
+  chat(stranger).closeConversation(); chat(stranger).hideList(); people(stranger).close();
+  // Nothing of the two has moved by it, by what is asked for and answered from here on.
+  const list = answered(one, 'GET /api/v1/chat/matches'), history = answered(one, 'POST /api/v1/chat/history');
+  await eventually(() => list() && history(), 'their list and their conversation, read after that', () => { if (!list()) chat(one).refreshList(); if (!history()) chat(one).retryRead(); });
+  assert.deepEqual([stood, texts(one).length, talk(one).list.status, talk(one).conversation.status, talk(one).matches.length, talk(one).matches[0]!.version, talk(one).matches[0]!.state], [4, 4, 'ready', 'ready', 1, match!.version, 'open']);
 });
 
 test('the notification settings on the real routes, for this installation: the stand-in for a phone\'s permission and token registers it, a kind is turned on and off, a save whose answer was lost is the same command, and a new start reads the same settings by the ID that the phone holds', async () => {
@@ -640,27 +667,27 @@ test('the resonance and another kind of connection on the real server: all ten a
 });
 
 test('the end: an unmatch whose answer was lost is the same command as the same button is pressed again, and ends the conversation for both; its history and the person are given to neither any more, and a start of the app shows no match', async () => {
-  await opened(two);
+  // Both have the conversation open.
+  await opened(one); await opened(two);
   two.phone.upset('POST /api/v1/matches/unmatch', 'lost');
   await chat(two).unmatch();
-  assert.deepEqual([talk(two).unmatch, talk(two).conversation.status, texts(two).length], [{ status: 'unknown', error: 'offline' }, 'ready', 3]);
+  assert.deepEqual([talk(two).unmatch, talk(two).conversation.status, texts(two).length], [{ status: 'unknown', error: 'offline' }, 'ready', 4]);
   await chat(two).unmatch();
   const sent = went(two, '/matches/unmatch');
   holds(sent.length === 2 && sent[0] === sent[1], 'the same command, byte for byte');
-  assert.deepEqual([talk(two).unmatch, talk(two).conversation.status, talk(two).conversation.messages, talk(two).matches], [{ status: 'done', error: null }, 'revoked', [], []]);
-  // The other one's app learns it from the list, and lets go of the conversation at once.
-  await opened(one).catch(() => undefined);
+  assert.deepEqual([talk(two).unmatch, talk(two).conversation.status, talk(two).conversation.messages.length, talk(two).matches.length], [{ status: 'done', error: null }, 'revoked', 0, 0]);
+  // The other one's app learns it from its next reading, and lets go of the conversation at once.
   await eventually(() => talk(one).conversation.status === 'revoked' && talk(one).matches.length === 0, 'the end, on the other phone', () => chat(one).refreshList());
-  assert.deepEqual([talk(one).conversation.messages, talk(one).dot], [[], false]);
+  assert.deepEqual([talk(one).conversation.messages.length, talk(one).dot], [0, false]);
   for (const person of [one, two]) {
     assert.equal(await asks(person, (api, token) => api.history({ match_id: matchId, cursor: null, limit: 20 }, token)), 'not_found');
     await people(person).openMatched(matchId);
-    assert.deepEqual([theirPage(person)!.status, theirPage(person)!.person], ['not_given', null]);
+    assert.deepEqual([theirPage(person)!.status, theirPage(person)!.person === null], ['not_given', true]);
     people(person).close();
   }
   await again(one);
   chat(one).showList(); await eventually(() => talk(one).list.status === 'ready', 'the matches after a start');
-  assert.deepEqual([talk(one).matches, talk(one).dot], [[], false]);
+  assert.deepEqual([talk(one).matches.length, talk(one).dot], [0, false]);
 });
 
 test('secure storage has never held anything but sign-ins and the installation\'s ID: on every phone of the run, each entry is whole in the form that the app writes, with nothing beside its fields', () => {
