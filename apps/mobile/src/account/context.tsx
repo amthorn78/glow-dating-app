@@ -1,3 +1,4 @@
+import { uuid } from 'expo';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, BackHandler } from 'react-native';
 import { getDevelopmentConfig } from '../config/development';
@@ -19,6 +20,8 @@ function theClient(): Client {
   only = createClient({
     origin: apiOrigin, fetch: (input, init) => fetch(input, init), store: secureStore,
     clock: { now: () => Date.now(), after: (milliseconds, then) => { const timer = setTimeout(then, milliseconds); return () => clearTimeout(timer); } },
+    // The phone's own source of a random ID, for this installation's (AC3's brief, D12). An iPhone writes one in capitals, and the server takes small letters alone.
+    installation: () => uuid.v4().toLowerCase(),
   });
   return only;
 }

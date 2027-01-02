@@ -1,4 +1,5 @@
 /** Test doubles for the client's own tests. No screen and no root imports this module. */
+import { randomUUID } from 'node:crypto';
 import type { Clock, Fetch } from '../api/transport.ts';
 import { createClient } from './client.ts';
 import type { SecureStore } from './vault.ts';
@@ -130,7 +131,7 @@ export class PlayServer {
 export function world() {
   const server = new PlayServer(), store = new LastingStore(), clock = new TestClock();
   /** Opens the app: a new client over the same secure storage. */
-  const open = async () => { const client = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock }); await client.account.start(); return client; };
+  const open = async () => { const client = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock, installation: randomUUID }); await client.account.start(); return client; };
   const signedIn = async () => { const client = await open(); await client.account.signIn('someone@example.invalid', 'a long password'); return client; };
   const entries = () => Object.fromEntries([...store.entries].map(([name, value]) => [name, JSON.parse(value) as Record<string, unknown>]));
   return { server, store, clock, open, signedIn, entries };

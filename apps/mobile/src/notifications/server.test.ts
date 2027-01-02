@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inspect } from 'node:util';
-import { ANSWERS, ORIGIN, TestClock } from '../account/testing.ts';
+import { createClient } from '../account/client.ts';
+import { ANSWERS, ORIGIN, TestClock, world as plainWorld } from '../account/testing.ts';
 import { GlowApi, NOTIFICATION_ROUTES } from '../api/glow-api.ts';
 import { Transport } from '../api/transport.ts';
 import type { DeviceIntent, NotificationIntent } from '../contracts/generated/gapp-api-v1.ts';
@@ -136,6 +137,27 @@ test('a reading that the app makes by itself lifts nothing: after two refreshes 
   assert.deepEqual([server.count('tokens/refresh') - refreshed, world.sent().length - sent, world.handed.slice(1)], [2, 0, Array(5).fill('app')]);
   await notifications.ask();
   assert.deepEqual([notifications.getSnapshot(), server.count('tokens/refresh') - refreshed, world.sent().length - sent, world.handed.at(-1)], [READY, 3, 1, 'person']);
+});
+
+test('`createClient` makes the store and has the sessions tell it: a sign-in and a sign-out reach it, and a client that is given no way to draw an ID draws none', async () => {
+  const { server, store, clock, signedIn } = plainWorld(), client = await signedIn();
+  await client.notifications.load();
+  assert.deepEqual([client.notifications.getSnapshot(), store.entries.has(INSTALLATION_NAME), server.count(READ.path)], [READY, true, 1]);
+  const leaving = client.account.signOut();
+  assert.deepEqual(client.notifications.getSnapshot(), IDLE);
+  await leaving;
+  // No drawing function: the one that the phone holds already is used, and where it holds none, nothing is drawn, written or asked.
+  const bare = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock });
+  await bare.account.start(); await bare.account.signIn('someone@example.invalid', 'a long password'); await bare.notifications.load();
+  assert.deepEqual([bare.notifications.getSnapshot(), server.count(READ.path)], [READY, 2]);
+  await bare.account.signOut(); store.entries.delete(INSTALLATION_NAME);
+  const none = createClient({ origin: ORIGIN, fetch: server.fetch, store, clock });
+  await none.account.start(); await none.account.signIn('someone@example.invalid', 'a long password'); await none.notifications.load();
+  assert.deepEqual([none.notifications.getSnapshot(), server.count(READ.path), store.entries.has(INSTALLATION_NAME)], [{ ...IDLE, status: 'error', cannot: 'no_installation' }, 2, false]);
+  // And no stand-in: this version cannot.
+  store.entries.set(INSTALLATION_NAME, '6f12d000-0000-4000-8000-000000000009');
+  await none.notifications.ask(); await none.notifications.setKind('match', true);
+  assert.deepEqual([none.notifications.getSnapshot(), server.count(DEVICE.path)], [{ ...READY, cannot: 'this_version' }, 0]);
 });
 
 test('the transport of Glow\'s own routes gives the client what it reads: the data, each refusal by its code, an answer that is none, and no answer', async () => {

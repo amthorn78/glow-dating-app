@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { LastingStore } from '../src/account/testing.ts';
 import { createClient } from '../src/account/client.ts';
 import type { Clock, Fetch } from '../src/api/transport.ts';
@@ -41,5 +42,5 @@ export class Phone {
     const answer = new Response(text, { status: response.status, headers: response.headers });
     return typeof upset === 'function' ? upset(answer) : answer;
   };
-  async open() { const client = createClient({ origin: SERVER, fetch: this.fetch, store: this.store, clock: this.clock }); await client.account.start(); return client; }
+  async open() { const client = createClient({ origin: SERVER, fetch: this.fetch, store: this.store, clock: this.clock, installation: randomUUID }); await client.account.start(); return client; }
 }

@@ -1,10 +1,9 @@
 /** A stand-in for F12 on Glow's own server, and the world of the server composition's tests. No screen and no root imports this module. */
+import { createClient } from '../account/client.ts';
 import { ANSWERS, ORIGIN, settle, world, type Held as Session, type Reply, type Request } from '../account/testing.ts';
-import { GlowApi, INSTALLATION_HEADER, isIdentifier, NOTIFICATION_ROUTES } from '../api/glow-api.ts';
-import { Transport } from '../api/transport.ts';
+import { INSTALLATION_HEADER, isIdentifier, NOTIFICATION_ROUTES } from '../api/glow-api.ts';
 import type { DeviceIntent, NotificationIntent } from '../contracts/generated/gapp-api-v1.ts';
 import { INSTALLATION_NAME } from './installation.ts';
-import { serverNotifications } from './server.ts';
 import { standInDevice } from './stand-in.ts';
 import type { By, Device } from './store.ts';
 
@@ -103,22 +102,21 @@ export class PlayNotifications {
 export type Sent = Readonly<{ route: keyof typeof NOTIFICATION_ROUTES; body: string | undefined; named: boolean; bearer: string | undefined }>;
 
 /**
- * The world of the account's tests, with F12's three routes, and the notification settings composed on it as `createClient`
- * composes them. `device` is the stand-in for the permission and the token, or null for a phone that has none; `draw` draws
+ * The world of the account's tests, with F12's three routes, and the whole client on it, as `createClient` makes it.
+ * `device` is the stand-in for the permission and the token, or null for a phone that has none; `draw` draws
  * the installation's ID, and counts how often.
  */
 export function notificationWorld({ device = standInDevice() as Device | null, draw = () => crypto.randomUUID() as string }: { device?: Device | null; draw?: () => string } = {}) {
   const base = world(), glow = new PlayNotifications(), drawn: string[] = [], handed: By[] = [];
   base.server.own = glow.own;
+  /** Opens the app: the whole client over the same secure storage, as a phone makes it, with this world's stand-in and its own drawing. */
   const open = async () => {
-    const client = await base.open(), api = new GlowApi(new Transport(ORIGIN, base.server.fetch, base.clock));
+    const client = createClient({ origin: ORIGIN, fetch: base.server.fetch, store: base.store, clock: base.clock, device, installation: () => { const id = draw(); drawn.push(id); return id; } });
     // Each request that is handed to the sessions, with who asks: also one that they then send for nobody.
     const other = client.sessions.other.bind(client.sessions);
     client.sessions.other = (send, by, person) => { handed.push(by); return other(send, by, person); };
-    const composed = serverNotifications({ api, sessions: client.sessions, store: base.store, clock: base.clock, device, draw: () => { const id = draw(); drawn.push(id); return id; } });
-    // As `createClient` wires it: the sessions tell each store, before anything is stored or sent.
-    client.sessions.onPerson = person => { client.member.meet(person); composed.meet(person); };
-    return { ...client, notifications: composed.store };
+    await client.account.start();
+    return client;
   };
   const signedIn = async (address = 'someone@example.invalid') => { const client = await open(); await client.account.signIn(address, 'a long password'); return client; };
   /** What went to the three routes. */

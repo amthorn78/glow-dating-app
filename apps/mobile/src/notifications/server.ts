@@ -45,11 +45,11 @@ export const serverTransport = (api: GlowApi, sessions: Pick<Sessions, 'other'>)
  * The notification settings on Glow's own server: P06.3's client and store, on the transport above. `store` is the phone's secure
  * storage and `draw` the phone's own way to a random ID, for this installation's (`installation.ts`). `device` is the named stand-in
  * for the platform's permission and the push token, which a run against the server gives; a phone has none until P09.2, and then
- * turning a kind on says that this version cannot. `meet` is for the sessions: whoever is there now, or null.
+ * turning a kind on says that this version cannot. With no `draw` no ID is drawn. `meet` is for the sessions: whoever is there now, or null.
  */
-export function serverNotifications({ api, sessions, store, draw, clock, device = null }: { api: GlowApi; sessions: Pick<Sessions, 'other'>; store: SecureStore; draw: () => string; clock: Clock; device?: Device | null }) {
-  const installation = new Installation(store, draw), client = new NotificationClient(serverTransport(api, sessions));
+export function serverNotifications({ api, sessions, store, draw, clock, device }: { api: GlowApi; sessions: Pick<Sessions, 'other'>; store: SecureStore; draw?: (() => string) | undefined; clock: Clock; device?: Device | null | undefined }) {
+  const installation = new Installation(store, draw ?? null), client = new NotificationClient(serverTransport(api, sessions));
   // A command's key is the time and random characters, as the member's own commands have it: no two starts of the app make the same one (C-14).
-  const settings = new NotificationStore({ client, device, installation: () => installation.get(), key: () => newKey(clock.now()) });
+  const settings = new NotificationStore({ client, device: device ?? null, installation: () => installation.get(), key: () => newKey(clock.now()) });
   return { store: settings, meet: (person: object | null): void => settings.meet(person && asksOf(client, by => ({ person, by }))) };
 }
