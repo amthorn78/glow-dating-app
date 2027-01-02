@@ -22,17 +22,19 @@ const clockTimers = (clock: Clock): ChatTimers => ({
  */
 export function serverChat({ api, sessions, clock }: { api: GlowApi; sessions: Sessions; clock: Clock }) {
   let person: object | null = null, inFront = true, good = false;
+  /** What the store knows a person by, another one for each who comes and after each sign-out: it is never given the session, which is for the transport alone. */
+  let number = 0;
   const owners = new Set<() => void>(), activities = new Set<(state: string) => void>();
   const activity = () => inFront && good ? 'active' : 'background', tell = () => { const state = activity(); for (const listener of [...activities]) listener(state); };
   const store = new ChatStore({
-    owner: { key: () => person, present: () => person !== null, subscribe: listener => { owners.add(listener); return () => { owners.delete(listener); }; } },
+    owner: { key: () => number, present: () => person !== null, subscribe: listener => { owners.add(listener); return () => { owners.delete(listener); }; } },
     authority: null, client: new ChatClient(glowChatTransport({ api, sessions, whose: () => person })), timers: clockTimers(clock), elsewhereMs: MATCHES_ELSEWHERE_MS,
     activity: { current: activity, subscribe: listener => { activities.add(listener); return () => { activities.delete(listener); }; } },
   });
   return {
     store,
     /** Told by the sessions, before anything is stored or sent, that the open one has gone or that another has come: everything of the earlier one goes. */
-    meet(next: object | null): void { person = next; good = false; for (const listener of [...owners]) listener(); tell(); },
+    meet(next: object | null): void { person = next; number += 1; good = false; for (const listener of [...owners]) listener(); tell(); },
     /** The server has said that the session is good. */
     opened(): Promise<void> { good = true; tell(); return Promise.resolve(); },
     here(): void { inFront = true; tell(); },

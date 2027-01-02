@@ -248,6 +248,29 @@ test('a sign-out empties everything at once, before anything is sent: the matche
   listens();
 });
 
+/** Whether something that can be reached from here, by any property, entry or element, is this very object. */
+function reaches(from: unknown, what: object, seen = new Set<unknown>()): boolean {
+  if (from === what) return true;
+  if ((typeof from !== 'object' && typeof from !== 'function') || from === null || seen.has(from)) return false;
+  seen.add(from);
+  const inside = [...(from instanceof Map ? [...from].flat() : from instanceof Set ? [...from] : []), ...Reflect.ownKeys(from).map(key => Reflect.getOwnPropertyDescriptor(from, key)?.value as unknown)];
+  return inside.some(each => reaches(each, what, seen));
+}
+
+test('the chat\'s store knows a person by a number of its own, another one for each who comes and after each sign-out, and never holds the session', async () => {
+  const { world, match } = await talking(), { client: { account }, glow } = world, store = chat(world), key = () => (store as unknown as { ownerKey: unknown }).ownerKey, keys: unknown[] = [key()];
+  const first = world.whose(), held = (what: object) => assert.equal(reaches(store, what), false, `the session, after ${keys.length - 1} changes`);
+  // The walk goes through all that the store holds: it finds what is there.
+  assert.ok(reaches(store, state(world).conversation.messages[0]!) && reaches({ a: new Map([[1, [first]]]) }, first));
+  store.setDraft('Typed.'); world.server.upset(MESSAGES, 'never'); await store.send(); store.setDraft('Typed.'); held(first);
+  await account.signOut(); await quiet(); keys.push(key()); held(first);
+  glow.settled('another@example.invalid'); world.people.match(1, { address: 'another@example.invalid' }); await account.signIn('another@example.invalid', 'a long password'); await quiet(); keys.push(key());
+  const second = world.whose(); assert.notEqual(second, first); await open(world, match); held(first); held(second);
+  // The same person comes again, and is another number.
+  await account.signOut(); keys.push(key()); await account.signIn('someone@example.invalid', 'a long password'); await quiet(); keys.push(key()); held(world.whose());
+  assert.deepEqual([keys.every(each => typeof each === 'number'), new Set(keys).size], [true, 5]);
+});
+
 // -- What the app asks by itself (D4; part 7) ------------------------------------------------------
 
 test('what the app asks by itself: the open conversation every 3 seconds, the matches every 30 while they are open and every 60 elsewhere, and all that is open once on the return; nothing while it is away', async () => {
@@ -292,7 +315,7 @@ test('one at a time of each kind: while a reading of the matches or of the conve
 });
 
 test('each reading that the app makes by itself goes out as the app\'s: after two refreshes of the token without an answer nothing more does, and no third refresh, until the person asks', async () => {
-  const world = await peopleWorld(), { people, server, clock, client: { account } } = world, match = people.match(1);
+  const world = await peopleWorld(), { people, server, clock, client: { account } } = world, match = people.match(1); people.theyWrite(match, 'History.');
   const stop = chat(world).subscribe(() => undefined); chat(world).showList(); await open(world, match);
   // The token runs out while the app is away. At the return its renewal has no answer, twice.
   account.away(); clock.move(300_000);
@@ -303,7 +326,7 @@ test('each reading that the app makes by itself goes out as the app\'s: after tw
   for (let turn = 0; turn < 40; turn++) { clock.move(CONVERSATION_POLL_MS); await quiet(); }
   assert.deepEqual([server.count('tokens/refresh') - refreshed, everyChat(world) - asked], [2, 0]);
   // The conversation that is shown stays, and says that it could not be brought up to date.
-  assert.deepEqual([state(world).conversation.status, texts(world).length, state(world).list.status], ['error', 0, 'error']);
+  assert.deepEqual([state(world).conversation.status, texts(world), state(world).list.status], ['error', ['History.'], 'error']);
   chat(world).retryRead(); await quiet();
   assert.deepEqual([server.count('tokens/refresh') - refreshed, state(world).conversation.status], [3, 'ready']);
   stop();
