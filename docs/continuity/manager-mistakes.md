@@ -498,8 +498,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-41 | 2 Jan 2027 | completeness | AC3-A's prompt cut Recommended from up to 100 people to 20. It named the cases that the new number turns round, and not the helper that likes somebody out of that list for three suites. The composed suite never hides its earlier members, so one of its cases has more than 20 in sight, and fails by chance in about one run of six. Breaks PF02-R25, a repeat | Run 53222726203, and C1's delta review (finding 1) |
 | AM21-42 | 2 Jan 2027 | completeness | C1's session reported this very cause for a case of its own that had failed by chance, and mended that case. The manager wrote it into the verification, did not ask which other cases have it, and told Nathan that pull request 83 can merge after one review. Breaks PF02-R54, a repeat | The same run |
 | AM21-43 | 2 Jan 2027 | completeness | AC3's brief names the follow-ups that its five sessions take up. It leaves out three on the chat's store that fall due with AC3-B, in the P11 plan and in the P06.2 brief. The manager had searched the carried-items file alone, and for AC3-A's files alone, and the Dev Manager read the brief twice without them. Breaks PF02-R30, a repeat | The manager's own search for AC3-B's prompt, before it was written |
+| AM21-44 | 2 Jan 2027 | accuracy | C2 added two phrases to the proof's README that say more than the code: the chat suite's likes go through the new guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself, and with exactly 20 in sight everybody is on the page. The manager's verification had counted that very case, and let both phrases pass. Breaks PF02-R54, a repeat | C2's delta review (finding 2) |
 
 ## App Manager 21
+
+### AM21-44 — Two phrases of a guide against the manager's own count (accuracy)
+
+- **What happened:** C2 describes its guard in the proof's README. By it the chat suite's likes go through the guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself and likes out of it, and with exactly 20 in sight everybody is on the page. The manager's verification says that it read the change whole, and its own count of the cases names that one. It did not hold the README against that count.
+- **Caught by:** C2's delta review.
+- **Effect:** none on code, and no decision rested on the phrases.
+- **Correction:** both phrases, with the record of that review.
+- **Prevention:** PF02-R54, a repeat: each sentence that a session adds to a guide is read against the code line it speaks of, and so against what the manager itself has counted there.
 
 ### AM21-43 — Three follow-ups that the brief did not name (completeness)
 

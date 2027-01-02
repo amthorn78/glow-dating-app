@@ -533,3 +533,43 @@ App Manager 21, 2 January 2027, in `Glow App - No Stream`, on C2's code head `94
 **Codex** reviewed `693f09e` on 2 January 2027, 01:17:29 UTC: "Didn't find any major issues".
 
 **Not checked by the manager, and the session's own word:** how many were in sight, before and after; the four runs of the composed suite with the call taken out; and its whole runs on a local database.
+
+## Delta review of C2
+
+By a new session that built nothing of AC3-A, C1 or C2, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `94a8ab37feabb8239b054d9b98b4be1c4d5edffe` at `50aa3309c6c734cd63c1a3bcc519b49d9a0ef861`, by [its prompt](../../ephemeral/2027-01-02-ac3-a-c2-review-prompt.md), revision 1. Its model refused nothing.
+
+**Verdict: approve with nits. Nothing has to be mended before the merge.** C2 removes the failure by chance. Its two nits are in no correction class, and it had nothing for the manager in private.
+
+### What it confirmed
+
+- **Chance** (its point 1). It logged every like and pass in the three suites, with a size of 20 in force each time. A page that `_act` takes held 3 cards at most in the composed suite, 17 in the chat suite (`ac3a.person.one_refusal_whatever_the_cause`) and 9 in the discovery suite. Where a case takes its page itself, 13 people at most are in sight, in the concurrency run too. Where more are, the case takes its person from that page, as `ac3a.explore.keeps_its_order_through_ten_likes_and_passes` does with 45. It found no other test that can fail by chance because of the 20.
+- **The measurement once more,** the pair of `lanes.all_delivery_types_and_a_later_commit`, where that case stands in the suite:
+
+  | | Pairs | Failed | In sight |
+  |---|---|---|---|
+  | With C2 | 40 | 0 | 1, at each of the 80 likes |
+  | Without C2, the control | 60 | 8 | 22: 20 on the page, 2 left out |
+
+  Each of the 8 was 409 `stale_version`, with the person not on the page. So the code that the log of run 53222726203 does not give is known now.
+- **What the composed suite shows** (point 2): no less than before. It compared 55 cases before and after, by events, notices, matches, messages and profiles. 48 are the same in every count, and six differ in times or process numbers alone. In one the worker sends one push fewer: `retention.settled_events_go_and_history_reads_the_same` leaves a notice for a member who is paused now, so it settles without a push. No case reads it.
+- **The guard** (point 3) is right at its edge, on real pages at 5, 20, 21 and 50, for a like and for a pass. It can end a case that is right in one situation alone: as many people in sight as the list holds, where nobody is left out. No case is there.
+- **The failing database** (point 4): each of the five failures is tried in both moments and held to the first look's answer. The test rests on a stand-in for the transaction, and not on a connection that is really lost.
+- **Nothing weaker** (point 5): no earlier assertion is changed or gone, and the three counts of cases are the same.
+- **The claims** (point 6): all that it checked hold but the two phrases of finding 2, the manager's count of 93 among them.
+- **The re-runs pass:** 1,183 and 544 offline tests, Ruff and mypy, `static`; on PostgreSQL 16.16 the composed suite whole, twice, 57 of 57, chat 94 of 94, discovery 92 of 92. The wait of M11 did not occur. The record's three breaks fail as the record says, and of its own 14 eleven are caught offline. The other three are finding 1, a `hide_everyone` that does nothing (the same as the record's first break, on a database), and the one beside the findings.
+
+### Findings, and where each goes
+
+| Finding | What it is | The manager's check | Where it goes |
+|---|---|---|---|
+| **1,** nit, tests | `FullPageTests` tries a like alone. With a guard that holds likes and lets a pass go on, all 544 offline tests pass. The code is right for a pass | Tried: so. With one that holds passes alone that test fails | The [carried items](../../planning/carried-to-later-items.md), "The proof's likes" |
+| **2,** nit, words | The proof's README: a like can miss "with 20 or more people in sight", and "the chat suite's likes" go through the guard. It begins at 21, and one chat case takes its page itself (`ar12.like_while_a_block_waits_and_a_match_after_unblock`) | Read: so. The manager's own verification had counted that case, and let the sentence pass (AM21-44) | Put right with this section |
+| **Beside them** | A guard that counts 50 at most passes every offline test too. It would be a mend of one line for a size above 50 | Tried: so | The same entry |
+
+### The runs on the head that it read, and Codex
+
+- **Pull request 83's run** on `50aa330`: [53280638379](https://github.com/amthorn78/glow-dating-app/actions/runs/53280638379) (event `pull_request`, first attempt): sixteen of sixteen, "Application checks passed". From the logs, read by the manager: 1,183, 544 and 72 tests in Python; 1,540 and 2,413 in Node; composed 57 of 57, chat 94 of 94, discovery 92 of 92, ordering 56, 108 and 66, identity 55, profile 121; 11 secret findings.
+- **The push run** on the same commit: [53280632548](https://github.com/amthorn78/glow-dating-app/actions/runs/53280632548) (event `push`, first attempt): sixteen of sixteen, "Application checks passed".
+- **Codex** reviewed `50aa330` on 2 January 2027, 09:54:14 UTC: "Didn't find any major issues".
+
+**Not read or run by the review:** PostgreSQL 17, and the contract's, the app's, the ordering, identity and profile suites, for which it took CI's results; the two concurrency cases in its comparison; and each line of the long case files. **Not tried again by the manager:** its measurement, its logs of who was in sight, its comparison, and its runs on a database.
