@@ -1,9 +1,13 @@
-import type { Change } from './change.ts';
+import { theTen, type Change } from './change.ts';
 import { ALL, FIELDS, type Held } from './held.ts';
 import type { InTheWay } from './show-me.ts';
 
 /** What the app can tell of an `invalid_request`: the server names nothing. */
-export type Wrong = 'no_such_date' | 'future_date' | 'place_blank' | 'time_missing' | 'area_gone' | 'name_blank' | 'too_long' | 'ages_crossed' | 'photo';
+export type Wrong = 'no_such_date' | 'future_date' | 'place_blank' | 'time_missing' | 'area_gone' | 'name_blank' | 'too_long' | 'ages_crossed' | 'photo'
+  /** Of the priorities: no category is their number one; their number one is at 0; or another category stands above it (`priorities.py`, `set_refusal`). */
+  | 'no_number_one' | 'number_one_at_zero' | 'number_one_below'
+  /** Of the sheet for another kind: nothing would stay chosen. It is not sent (AC3's brief, D8). */
+  | 'none_chosen';
 /** What a `forbidden` means, by what the server says after it. */
 export type NotAllowed = 'under_age' | 'no_pass' | 'no_consent' | 'no_private_consent' | 'something_missing';
 
@@ -42,6 +46,13 @@ export type Outcome =
   /** Whoever asked is no longer signed in. Nothing of the answer is kept. */
   | Readonly<{ kind: 'signed_out' }>;
 
+/**
+ * What a press of the sheet for another kind came to (AC3's brief, D8). `outcome` is `saved` once all that the sheet asks for is held, and else what became of the
+ * save that ended the press: the set's, which goes first, or the answer's. `holds` says which of the two Glow holds as the sheet asks for, by what the app read
+ * last. The set alone is the case in which their profile does not show the new kind yet: the next press sends the answer, and that alone (PP-14).
+ */
+export type KindsOutcome = Readonly<{ outcome: Outcome; holds: Readonly<{ set: boolean; answers: boolean }> }>;
+
 const today = (now: number) => new Date(now).toISOString().slice(0, 10);
 const isDate = (text: string) => { const at = new Date(`${text}T00:00:00Z`); return /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === text; };
 const blank = (text: string) => !text.trim();
@@ -59,6 +70,10 @@ export function whatIsWrong(change: Change, held: Held, now: number): Wrong | nu
     case 'profile': return change.display_name !== undefined && blank(change.display_name) ? 'name_blank' : longer(change.display_name, 80) || longer(change.summary, 500) ? 'too_long' : null;
     case 'profile_field': return longer(change.own_words, 40) ? 'too_long' : null;
     case 'filters': return typeof change.maximum_age === 'number' && change.minimum_age !== undefined && change.maximum_age < change.minimum_age ? 'ages_crossed' : null;
+    case 'priorities': {
+      const first = change.number_one ?? held.priorities?.number_one ?? null, ten = theTen(change, held.priorities);
+      return first === null ? 'no_number_one' : ten[first].importance === 0 ? 'number_one_at_zero' : ten[first].importance < Math.max(...Object.values(ten).map(({ importance }) => importance)) ? 'number_one_below' : null;
+    }
     default: return null;
   }
 }

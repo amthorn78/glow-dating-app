@@ -115,6 +115,14 @@ export class PlayGlow {
   /** Whether a value that is held is offered to nobody anew: it is asked for again, and to replace it is free (`contract.py`, `own_field`; `change_limits.py`, `left`). */
   #retired(account: Account, field: Field): boolean { return !!account.fields[field]?.value_ids.some(value => this.catalog[field].retired_values.some(({ id }) => id === value)); }
 
+  /** The first main answer among these: the one whose starting points a member has while they have set none of their own (`profile_fields.py`, `main_answers`). */
+  #first(answers: readonly string[] = []): string | null { return answers.find(value => this.catalog.looking_for_answers.some(({ id }) => id === value)) ?? null; }
+  /** The ten that a member holds: their own, or those that their first main answer starts with, or, before any answer, the starting importance for each and no number one. */
+  #ten(account: Account): { ten: CategoryPriorities; number_one: DiscoveryCategory | null } {
+    const start = this.catalog.looking_for_answers.find(({ id }) => id === this.#first(account.fields.looking_for?.value_ids));
+    return account.priorities ?? (start ? { ten: start.priorities, number_one: start.number_one } : { ten: Object.fromEntries(CATEGORIES.map(name => [name, { importance: this.priorities.starting_importance, level: null }])) as unknown as CategoryPriorities, number_one: null });
+  }
+
   #read(account: Account, path: string): { kind: string } | Refusal {
     const { catalog: offered } = this, { profile, preferences } = account, missing = account.missing(offered);
     const read = (latest: Consent) => ({ version: (latest?.version ?? 0) + 1, policy_version: latest?.policy_version ?? null });
@@ -131,9 +139,9 @@ export class PlayGlow {
       'profile/preferences': () => profile && { kind: 'own_preferences', version: preferences.version, policy_version: offered.policy_version, selections: FIELDS.map(dimension => ({ dimension, accepted_option_ids: [...account.sets[dimension]] })) },
       'profile/filters': () => profile && { kind: 'own_filters', version: preferences.version, policy_version: offered.policy_version, minimum_age: preferences.minimum_age, maximum_age: preferences.maximum_age, distance_choice: preferences.distance_choice },
       // Whoever holds none has the starting importance and no level for each, and no number one (`contract.py`, `own_priorities`).
-      'profile/priorities': () => profile && { kind: 'own_priorities', version: preferences.version, number_one: account.priorities?.number_one ?? null, priorities: structuredClone(account.priorities?.ten ?? Object.fromEntries(CATEGORIES.map(name => [name, { importance: this.priorities.starting_importance, level: null }]))),
+      'profile/priorities': () => profile && { kind: 'own_priorities', version: preferences.version, number_one: this.#ten(account).number_one, priorities: structuredClone(this.#ten(account).ten),
         changes: account.priorityChanges < this.priorities.changes_a_day ? { changes_left: this.priorities.changes_a_day - account.priorityChanges, next_change_at: null } : { changes_left: 0, next_change_at: '2026-12-28T00:00:00Z' }, ranking: this.priorities.ranking, zero_rule: this.priorities.zero_rule },
-      'profile/starting-point': () => profile && { kind: 'own_starting_point', version: preferences.version, show_me_saved: preferences.saved, looking_for_follows: preferences.follows, priorities_from: account.priorities ? null : account.fields.looking_for?.value_ids[0] ?? null },
+      'profile/starting-point': () => profile && { kind: 'own_starting_point', version: preferences.version, show_me_saved: preferences.saved, looking_for_follows: preferences.follows, priorities_from: account.priorities ? null : this.#first(account.fields.looking_for?.value_ids) },
       'profile/area': () => profile && { kind: 'own_area', version: profile.version, area_id: account.area, area_name: account.area && `Area ${account.area}` },
       media: () => ({ kind: 'media_collection', version: 1 + account.moves, items: structuredClone(account.photos.filter(({ state }) => state !== 'removed')) }),
     };
@@ -207,16 +215,23 @@ export class PlayGlow {
           account.limits[field] = { changes_left: changes_left - 1, next_change_at: changes_left === 1 ? '2027-01-26T10:00:00Z' : null };
         }
         account.fields[field] = { version: (held?.version ?? 0) + 1, value_ids: [...value_ids], own_words, shown, choose_again: false };
-        if (field === 'looking_for' && (held ? preferences.follows : !preferences.saved)) { account.sets.looking_for = [...value_ids]; preferences.follows = true; preferences.version += 1; }
+        if (field === 'looking_for') {
+          // Each of the two by its own rule, and one step for both, or none where neither moved (`operations.py`, `_start_preferences`): the set while it goes with the answers, and not for the same answers in another order; the priorities while they are not the member's own, where another main answer comes first.
+          const setMoves = (held ? preferences.follows : !preferences.saved) && [...account.sets.looking_for].sort().join() !== [...value_ids].sort().join(), tenMove = !account.priorities && (!held || this.#first(held.value_ids) !== this.#first(value_ids));
+          if (setMoves) { account.sets.looking_for = [...value_ids]; preferences.follows = true; }
+          if (setMoves || tenMove) preferences.version += 1;
+        }
         break;
       }
       case 'preferences': {
         if (expected_version !== preferences.version) return stale;
         const sets = Object.fromEntries(intent.selections.map(({ dimension, accepted_option_ids }) => [dimension, accepted_option_ids])) as Record<Field, string[]>, own = [...account.fields.looking_for?.value_ids ?? []].sort().join();
         const narrowed = FIELDS.filter(field => sets[field].join() !== ALL);
-        if (narrowed.some(field => !(field === 'looking_for' && [...sets[field]].sort().join() === own) && (!offered[field].narrowable || sets[field].some(value => !offered[field].values.some(({ id }) => id === value))))) return refuse(400, 'invalid_request');
+        // A set that is exactly their answers is always taken, but never with no answer; an empty one, and one that names a choice twice, never (`profile_fields.py`, `follows`, `show_me_refusal`).
+        if (narrowed.some(field => !(field === 'looking_for' && own !== '' && [...sets[field]].sort().join() === own) && (sets[field].length === 0 || new Set(sets[field]).size !== sets[field].length || !offered[field].narrowable || sets[field].some(value => !offered[field].values.some(({ id }) => id === value))))) return refuse(400, 'invalid_request');
         if (narrowed.some(field => field === 'orientation' || field === 'relationship_status') && !sensitiveHolds) return refuse(403, 'forbidden');
-        if (sets.looking_for.join() !== account.sets.looking_for.join()) preferences.follows = [...sets.looking_for].sort().join() === own;
+        // Whose the set is: one that differs from the set held goes with the answers if it is exactly them. The set held, sent back in any order, stays whose it was.
+        if ([...sets.looking_for].sort().join() !== [...account.sets.looking_for].sort().join()) preferences.follows = own !== '' && [...sets.looking_for].sort().join() === own;
         account.sets = structuredClone(sets); preferences.saved = true; preferences.version += 1;
         break;
       }
@@ -235,7 +250,8 @@ export class PlayGlow {
           const all = CATEGORIES.map(name => chosen[name]), first = chosen[number_one].importance;
           if (all.some(({ importance, level }) => !Number.isInteger(importance) || importance < 0 || importance > 100 || (level !== null && (!Number.isInteger(level) || level < 1 || level > 100))) || first === 0 || first < Math.max(...all.map(({ importance }) => importance))) return refuse(400, 'invalid_request');
         }
-        const held = account.priorities, unchanged = clears ? held === null : held !== null && held.number_one === number_one && CATEGORIES.every(name => held.ten[name].importance === chosen![name].importance && held.ten[name].level === chosen![name].level);
+        // The same set again leaves it as it was, Glow's where it was Glow's: it is compared with the ten that they hold, whoever gave them.
+        const held = this.#ten(account), unchanged = clears ? account.priorities === null && held.number_one === null : held.number_one === number_one && CATEGORIES.every(name => held.ten[name].importance === chosen![name].importance && held.ten[name].level === chosen![name].level);
         // The same set again is known, writes nothing and steps no version.
         if (unchanged) { account.done.set(slot, { text }); return answer(); }
         if (!clears) { if (account.priorityChanges >= this.priorities.changes_a_day) return refuse(429, 'rate_limited'); account.priorityChanges += 1; }

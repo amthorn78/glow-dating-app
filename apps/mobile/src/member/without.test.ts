@@ -76,12 +76,13 @@ for (const [name, way] of Object.entries(WAYS)) {
 test('for each kind of change, the command made without a thing that it needs is another one, but for what it names, and for the two that are looked at before a "show me" save', async () => {
   const { visible, glow } = memberWorld(), { member } = await visible();
   await member.savePrivateAnswers({ policy_version: PRIVATE, orientation: ['queer'], relationship_status: ['single'] });
-  await member.read('age', 'consent', 'sensitive', 'birth', 'profile', 'fields', 'preferences', 'filters', 'start', 'area', 'photos', 'limits', 'catalog', 'completion'); await quiet();
+  await member.read('age', 'consent', 'sensitive', 'birth', 'profile', 'fields', 'preferences', 'filters', 'priorities', 'start', 'area', 'photos', 'limits', 'catalog', 'completion'); await quiet();
   const { held } = member.getSnapshot(), asset_id = glow.of().photos[0]!.asset_id;
   const kinds: { readonly [Kind in Change['do']]: readonly (Change & { do: Kind })[] } = {
     consent: [{ do: 'consent', decision: 'accepted', policy_version: 'v' }, { do: 'consent', decision: 'withdrawn', policy_version: 'v' }], sensitive_consent: [{ do: 'sensitive_consent', decision: 'accepted', policy_version: 'v' }, { do: 'sensitive_consent', decision: 'withdrawn', policy_version: 'v' }],
     adult_check: [{ do: 'adult_check', birth_date: PASSES }], birth_input: [{ do: 'birth_input', local_time: '05:06:07' }], profile: [{ do: 'profile', display_name: 'Another Name' }],
     profile_field: FIELDS.map(field => ({ do: 'profile_field', field, value_ids: ['any'] })), preferences: [{ do: 'preferences', sets: { gender: ['man'] } }], filters: [{ do: 'filters', minimum_age: 30, maximum_age: null }], area: [{ do: 'area', area_id: '10100' }],
+    priorities: [{ do: 'priorities', rows: { heat: { importance: 60 } } }, { do: 'priorities', number_one: 'heat', rows: {} }],
     visibility: [{ do: 'visibility', action: 'pause' }, { do: 'visibility', action: 'resume' }], request_upload: [{ do: 'request_upload', selection: 'one' }], remove: [{ do: 'remove', asset_id }], reorder: [{ do: 'reorder', ordered_asset_ids: [asset_id] }],
   };
   const made = (change: Change, from: Held) => JSON.stringify(ruleFor(change).intent(from, 'k')), idle: string[] = [];
