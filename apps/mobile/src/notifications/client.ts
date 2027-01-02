@@ -41,10 +41,11 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
  * refused whole as `invalid_response`. A settings read answered with `not_found` is the explicit
  * absence of a registration for this installation. Every intent passes `parseAppIntent` before
  * the transport takes it, as chat's client does. No token is ever kept, shown or logged here.
+ * It is the same over either transport: the samples' fixture, and Glow's own routes (`server.ts`).
  */
-export class NotificationClient {
-  private readonly transport: NotificationTransport;
-  constructor(transport: NotificationTransport) { this.transport = transport; }
+export class NotificationClient<Session = SessionHandle> {
+  private readonly transport: NotificationTransport<Session>;
+  constructor(transport: NotificationTransport<Session>) { this.transport = transport; }
   private async call(request: () => Promise<unknown>): Promise<unknown> {
     try { return await request(); } catch { throw new NotificationFailure('offline', true); }
   }
@@ -58,7 +59,7 @@ export class NotificationClient {
     if ((data as { kind?: unknown }).kind !== 'notifications' || !validateNotificationSettings(data)) throw new NotificationFailure('invalid_response', true);
     return freeze(clone(data as NotificationSettings));
   }
-  async read(session: SessionHandle, deviceId: string): Promise<SettingsRead> {
+  async read(session: Session, deviceId: string): Promise<SettingsRead> {
     const body = await this.call(() => this.transport.settings(session, deviceId));
     try { return freeze({ status: 'present', settings: this.settingsFrom(body) }); } catch (failure) {
       if (failure instanceof NotificationFailure && failure.code === 'unavailable' && parseApiError(body).code === 'not_found') return freeze({ status: 'absent' });
@@ -77,11 +78,11 @@ export class NotificationClient {
     try { parseAppIntent(intent); } catch { throw new NotificationFailure('invalid_request'); }
     return freeze(intent);
   }
-  async device(session: SessionHandle, deviceId: string, intent: DeviceIntent): Promise<NotificationSettings> {
+  async device(session: Session, deviceId: string, intent: DeviceIntent): Promise<NotificationSettings> {
     try { parseAppIntent(intent); } catch { throw new NotificationFailure('invalid_request'); }
     return this.settingsFrom(await this.call(() => this.transport.device(session, deviceId, intent)));
   }
-  async save(session: SessionHandle, deviceId: string, intent: NotificationIntent): Promise<NotificationSettings> {
+  async save(session: Session, deviceId: string, intent: NotificationIntent): Promise<NotificationSettings> {
     try { parseAppIntent(intent); } catch { throw new NotificationFailure('invalid_request'); }
     return this.settingsFrom(await this.call(() => this.transport.notifications(session, deviceId, intent)));
   }

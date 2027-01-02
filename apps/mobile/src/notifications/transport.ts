@@ -3,7 +3,7 @@ import type { DeviceIntent, NotificationIntent } from '../contracts/generated/ga
 /**
  * The request's context: the member's current session and this installation. On Glow's API they
  * travel as the request's authentication and installation headers, never as intent fields (F12:
- * the actor is the session's account). In this fixture the session is the onboarding fixture's.
+ * the actor is the session's account). In the samples the session is the onboarding fixture's.
  */
 export type SessionHandle = Readonly<{ accountId: string; sessionId: string }>;
 
@@ -11,14 +11,17 @@ export type SessionHandle = Readonly<{ accountId: string; sessionId: string }>;
  * The interface the notification settings screen reads and writes through (P06.3, Outcome 3).
  * Each method sends one request to Glow's API and resolves with the untrusted response body: an
  * `AppResponse` envelope or an `Error`. The client boundary (`client.ts`) validates every body.
+ * `Session` is whatever names the one who asks: the samples' `SessionHandle`, and on Glow's own
+ * server the person and who asks for them (`server.ts`).
  *
- * The only implementation is the in-process fixture (`fixture-adapter.ts`). There is no network
- * client, API URL, provider or native module here: SV4 serves F12 and P11 connects the app to it.
+ * It has two implementations: the samples' in-process fixture (`fixture-adapter.ts`), and the
+ * transport of Glow's own routes (`server.ts`; AC3's brief, D12), which sends each request through
+ * the app's one client and the sessions. There is no API URL, provider or native module here.
  */
-export interface NotificationTransport {
-  settings(session: SessionHandle, deviceId: string): Promise<unknown>;
-  device(session: SessionHandle, deviceId: string, intent: DeviceIntent): Promise<unknown>;
-  notifications(session: SessionHandle, deviceId: string, intent: NotificationIntent): Promise<unknown>;
+export interface NotificationTransport<Session = SessionHandle> {
+  settings(session: Session, deviceId: string): Promise<unknown>;
+  device(session: Session, deviceId: string, intent: DeviceIntent): Promise<unknown>;
+  notifications(session: Session, deviceId: string, intent: NotificationIntent): Promise<unknown>;
 }
 
 /** Glow's API learning that a session ended: the stand-in for the sign-out request reaching it. */
