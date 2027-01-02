@@ -54,14 +54,16 @@ const PHOTO_READER = ['media/picker.ts', 'media/picker.web.ts', 'media/picker-co
  * Nothing else of that folder: its fixture, its samples' own composition and context and its screens stay out, and so does anything that these five would come to import from a sample.
  */
 const CONVERSATIONS = ['chat/server.ts', 'chat/server-transport.ts', 'chat/client.ts', 'chat/store.ts', 'chat/transport.ts'];
-const GLOWS_OWN = [...PHOTO_READER, ...CONVERSATIONS];
+/** The notification settings' client and store, the transport of Glow's own routes and the installation's ID, which `server` mode uses too since AC3-B (AC3's brief, D12). Nothing else of that folder: its fixture, its samples' context and its screen stay out, and so does anything that these five would come to import from a sample. */
+const SETTINGS = ['notifications/server.ts', 'notifications/client.ts', 'notifications/installation.ts', 'notifications/store.ts', 'notifications/transport.ts'];
+const GLOWS_OWN = [...PHOTO_READER, ...CONVERSATIONS, ...SETTINGS];
 const SAMPLE = /^(?:onboarding|profiles|media|discovery|interactions|chat|notifications|eligibility|data|app)\/|fixture|testing|\.test\./;
 
 test('no sample back-end can be reached from the second root or its screens, and the test\'s own way finds one from the first', () => {
   const second = [...new Set([...reached('account/root.tsx'), ...reached('account/screens.tsx')])];
   assert.ok(second.includes('account/client.ts') && second.includes('account/secure-store.ts') && second.includes('account/secure-store.web.ts') && second.includes('api/transport.ts') && second.length > 15, second.join(' '));
   assert.deepEqual(second.filter(file => SAMPLE.test(file) && !GLOWS_OWN.includes(file)), []);
-  assert.deepEqual(CONVERSATIONS.filter(file => !second.includes(file)), [], 'each of them is named because the second root reaches it');
+  assert.deepEqual([...CONVERSATIONS, ...SETTINGS].filter(file => !second.includes(file)), [], 'each of them is named because the second root reaches it');
   const first = [...reached('onboarding/context.tsx')];
   for (const file of ['onboarding/fixture-adapter.ts', 'profiles/fixture-adapter.ts', 'media/fixture-adapter.ts']) assert.ok(first.includes(file), file);
 });
