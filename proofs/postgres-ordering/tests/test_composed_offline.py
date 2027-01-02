@@ -870,6 +870,38 @@ class CommandTests(ComposedCase):
         ):
             self.assertIn(played, source)
 
+    def test_every_case_begins_alone(self) -> None:
+        # AC3-A's C2: the members of earlier cases are out of sight before the case runs, whatever
+        # becomes of it, so no like of its own can miss the person it means among them.
+        from glow_ordering_proof import composed_cases
+        from glow_ordering_proof.identity_support import CaseFailed
+
+        def ends(error: Exception | None) -> tuple[list[str], tuple[bool, str]]:
+            steps: list[str] = []
+            ctx = mock.Mock()
+            ctx.discovery.hide_everyone.side_effect = lambda: steps.append("hidden")
+
+            def body(given: Any) -> str:
+                self.assertIs(given, ctx)
+                steps.append("case")
+                if error is not None:
+                    raise error
+                return "done"
+
+            with mock.patch.object(
+                composed_cases, "_clear_limits", lambda: steps.append("limits cleared")
+            ):
+                found = composed_cases.run_case(ctx, composed_cases.Case("a.case", ("D2",), body))
+            return steps, found
+
+        for error, found in (
+            (None, (True, "done")),
+            (CaseFailed("a reason"), (False, "FAILED: a reason")),
+            (ValueError("a value"), (False, "ERROR: ValueError")),
+        ):
+            with self.subTest(error=type(error).__name__):
+                self.assertEqual(ends(error), (["limits cleared", "hidden", "case"], found))
+
     def test_the_suite_calls_the_server_over_http_and_never_djangos_test_client(self) -> None:
         for name in (
             "composed_cases.py",

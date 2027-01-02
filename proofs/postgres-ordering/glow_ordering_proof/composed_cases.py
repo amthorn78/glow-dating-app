@@ -52,8 +52,11 @@ events waiting, last of all.
 **AC1's two commands** (``serve.``) run as real processes, and **the concurrency run** (``storm.``)
 on several servers and threads (``composed_support.Crowd``).
 
-Every case makes what it needs; none depends on another's members. A case returns a short detail
-line, or raises ``CaseFailed``.
+Every case makes what it needs; none depends on another's members. Since AC3-A's C2 each begins
+with the members of the earlier ones out of sight (``run_case``), as the discovery and the chat
+suites' do: a member's first page of Recommended holds the best 20 of whoever fits, so with more in
+sight a like could miss the one that its case means. A case returns a short detail line, or raises
+``CaseFailed``.
 """
 
 from __future__ import annotations
@@ -5090,9 +5093,12 @@ def storm_control(ctx: ComposedContext) -> str:
 
 
 def run_case(ctx: ComposedContext, entry: Case) -> tuple[bool, str]:
-    """One case, begun with the limits of the earlier ones' sign-ups and sign-ins cleared."""
+    """One case, begun alone: with the limits of the earlier ones' sign-ups and sign-ins cleared,
+    and with every member that they left out of sight (AC3-A's C2), so that whoever this case makes
+    is on the first page of whoever they fit."""
     ctx.profiles.identity.case_id = entry.case_id
     _clear_limits()
+    ctx.discovery.hide_everyone()
     try:
         return True, entry.run(ctx)
     except CaseFailed as failed:
