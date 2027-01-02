@@ -208,3 +208,70 @@ App Manager 21, 2 January 2027, in `Glow App - No Stream`, on the code head `8b3
 **Put right by the manager beside the integration:** one sentence of the app's README, on what lifts the stop after two refreshes without an answer: the return to the front and a start do so too (`Sessions.wake`); the brief's D8, on which answer stays when none would be left (its revision 5); and the sentences of the P11 plan, the P06.2 brief, the carried items and the guide to the local run that AC3-B makes old. SV4's brief stays as it is: it says that AC1 to AC3 replace the notifications' fixture, and the samples go with AC3-E.
 
 **Not checked by the manager, and the session's own word:** the run on a local server, the session's own reversals, and that `uuid.v4()` works on a phone. No probe ran against the real server.
+
+## Exact-head review of AC3-B
+
+By a new session, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `8b30bac32c178823a9a00f3ffdf0722c0f78ad43` at `65768112`, by [its prompt](../../ephemeral/2027-01-02-ac3-b-review-prompt.md), revision 1, and attacked throwaway servers of its own, with made-up members. Three sub-reviewers read and ran beside it. Its model refused nothing.
+
+**Verdict: changes requested.** No page uses these stores on Glow's routes yet, so nobody is harmed today. A correction, **C1,** comes before the merge. What it takes is for DM-160 to settle.
+
+**Six points more stand on a private page** under AC3's row in Notion. The review found nothing that a stranger could use. DM-160 also says where each of them goes, and what of it may stand in public.
+
+### What it confirmed
+
+- **Nothing of one person's reached the next one.** Somebody else signed in 34 times, over twelve kinds of request: with one that went out late, with one that was lost, and with an answer that came late. Beside that, two and three answers came at one moment, a listener signed the person out in the middle of a snapshot, and the server ended a session. No request went with the first one's token afterwards, and no store took anything. Two small effects are left: point 5, and one point of the private page.
+- **The app ends no session by itself:** two refreshes in an hour without an answer, and then no request until a press or a return to the front.
+- **Presses at one moment,** on one phone and on two, a message with an unmatch, the sheet beside the member's own page: nothing went out twice.
+- **Each other command tells the truth after a lost answer,** with the same bytes: a like and a pass as long as their card stands (R1), an unmatch, the priorities, the sheet, a registration and a save of the settings.
+- **Answers that do not fit change nothing:** twelve bent lists; a like that is answered about somebody else; a person, a history and a read position of another match; a late history. But R8.
+- **The limits:** 199 and 200 matches are taken, and 201 are refused. With some 190 people Recommended holds 20 and Explore up to 100, and nobody stands twice or in both. Messages of 4,000 letters and of 4,000 emoji come back as they went, and 52 messages come in three pages, each once.
+- **After a sign-out** every store and every snapshot is empty, and no error holds anything. Secure storage holds the installation's ID alone.
+- **The run without a browser** passes on its own server too: 42 of 42, on PostgreSQL 16.16, with its scan clean. A phone's build reaches no sample.
+- **What goes out by itself** is as the record's table says, but for point 3, R4, R6 and R10.
+- **The tests:** each of this record's 25 reversals is caught, in at least one form. The 2,647 unit tests, the Expo check, the export and `static` pass, and 65 repeated runs brought no chance failure. Of 19 breaks of its own 11 are caught by no test. Most of them are R2's and R3's.
+
+### Findings, and the manager's check of each
+
+App Manager 21 read each at its lines. Where it says "tried", it was on a copy of the code head, with the tests' own stand-in for the server. Where the last column says C1, that is the manager's proposal in DM-160.
+
+| Finding | What it is | The manager's check | Where it goes |
+|---|---|---|---|
+| **Point 1,** should fix, the gravest | So, on the server. After a pause that is over the history holds the same words twice. So it does after a pause of the sender's own on a second phone. And where the other one reads the message and then unmatches, the app calls it not sent | The manager's own finding | **C1** (DM-160, question 1) |
+| **Point 2,** should fix | So. The words of a message that never arrived are lost in the same way | The manager's own | **C1,** in one form with point 1 |
+| **Point 3,** should fix | So. Without a trip there is one reading in 31 minutes; after a short trip there is none in two and a half hours | The manager's own | **C1** |
+| **Point 4,** should fix | So. A restriction that staff lift is the same case | The manager's own | **C1:** the store ends it (DM-160, question 2) |
+| **Point 5,** a nit by its effect | So. The next person's own list is read once, with their own token | The manager's own | AC3-D |
+| **R1,** should fix | A like or a pass without an answer is let go of once its card has left the lists. Their page can still stand open. The same button then says that the list has changed and nothing was saved, although Glow has it. And where the like made a match, its page does not open | Tried: so, for both. Nobody who was liked or passed comes back in a later list, so the press is dropped just where it counted. The brief's D4 and D7 say otherwise, and this record names it as a decision of the session's (AM21-47) | **C1** |
+| **R2,** should fix, tests at a security boundary | Seven things are rightly emptied or looked at for the next person, and no test notices if one is not. The second person in the tests has no profile, and so sees nobody | Tried by breaks: so | **C1** |
+| **R3,** should fix, tests | In eight places no test holds who asks, the person or the app. And a client that kept the installation's header for later requests would pass every test | Tried by breaks: so | **C1** |
+| **R4,** should fix | After `stale_version` the list is read without a look whether the app is in front | Tried: so, one reading while it is away | **C1** |
+| **R5,** a nit | A list that has run out says so. After a second failure it says only that it could not load | Tried: so | AC3-C |
+| **R6,** a nit | After two refreshes without an answer the return to the front asks for the matches before that stop is lifted. So they stay unread for up to 30 seconds more | Tried: so | AC3-D |
+| **R7,** a nit for now | A list of fewer than 200 matches counts as whole. The server says that it need not be (`glow_chat/route_reads.py`) | Read: so. A match whose other member has no usable name is left out at any number, while its conversation stands | The P11 plan, finding 3's entry |
+| **R8,** a nit | An answer with more people than were asked for is taken, up to 50 | Tried: 50 are taken where 20 were asked for | AC3-C |
+| **R9,** a nit, tests | The run of two people has four weak places: a wait of 20 seconds for what cannot come; a comparison of a thing with itself; a fixed wait of 300 milliseconds; and a third person whose profile does not show, so that another refusal passes for the right one | Read: so | **C1** |
+| **R10,** a nit | Three readings of the settings at once are three requests | Tried: so | The README says so now; AC3-D |
+| **R11,** a nit | Each like and pass expects version 0. Once people come again or a pass can be taken back, a second decision about the same person is refused each time | Read: so | "Carried to P07" |
+| **R12,** nits, words | Sentences of the README, docstrings, a comment, and names of tests that say more than they show | Each sentence and docstring read: so. The names of the tests are the review's word | The README is mended with this section, but for what C1 makes true: that a list is read "at the moment it runs out", and that nothing is asked for in the background. C1 takes the docstrings and the names in the files that it changes, AC3-C the comment in `account/context.tsx` |
+
+**What its focus on the pages adds,** for AC3-C and AC3-D: states for which a page has no value of its own yet. They are in the [carried items](../../planning/carried-to-later-items.md), "Carried to AC3".
+
+### Its answers to the manager's three questions
+
+1. **A message that may have arrived.** The app says that it cannot tell, now, and in the client. To look for the same words in the history would add a guess. To have the server answer first what it knows is the cure at the root. But it turns round an order that P06.DB settled, so it is an item of the server's own.
+2. **The guard on the samples** (`src/account/routes.test.ts`) proves less than before, narrowly: made-up answers written into one of the ten files that it names would pass. No sample is reached today.
+3. **The list that a resume elsewhere does not bring back.** The store ends that state. The member's store reads completion at each return, and so knows first. A page would have to compare two stores and ask as if the person had.
+
+### Words of this record that it corrects
+
+- **"What this session decided by itself":** that a like without an answer is dropped once its person stands in no list goes against the brief (R1).
+- **"The reversals":** six of the counts came out otherwise in the review's own forms of them. Each break is caught either way.
+- **"What goes out by itself":** nothing while the app is away, but for R4.
+
+**Runs on `65768112`,** the commit that holds the review's prompt: [53308097167](https://github.com/amthorn78/glow-dating-app/actions/runs/53308097167) (event `pull_request`, first attempt) and 53308057821 (event `push`, first attempt), each sixteen of sixteen, "Application checks passed". From the logs of the first: 1,183, 544, 72 and 648 tests in Python; 1,540 and 2,647 in Node; the journey's 42 cases; discovery 92 of 92, chat 94 of 94, composed 57 of 57, ordering 56, 108 and 66, identity 55, profile 121; 11 secret findings. **Codex** was asked for its review of that commit on 2 January 2027, and refused at 14:06:36 and 14:06:40 UTC, for its usage limits. That does not block (OD-100).
+
+**Not read or run by the review:** the rendered suite and the journey in a browser, for which it took CI's results; PostgreSQL 17; the suspension or the deletion of a member in the middle of a conversation; bent answers for the settings; and a trip to the background at every wait.
+
+### The manager's trial of C1
+
+On copies of the code head, and not for use as it is. It holds points 1 to 4, R1, R4 and one point of the private page; DM-160 describes the form of each. **It is 57 lines by step 6's count.** Types and lint are clean. The 2,647 unit tests pass, with 14 probes of the manager's own, and the 23 rendered cases of the chat and of the corrections pass in the machine's own Chromium. Two tests state an old value and change with it: the empty state in `chat/server.test.ts`, and one case of `people/press.test.ts`, which held R1 as it was. No server and no database was used.

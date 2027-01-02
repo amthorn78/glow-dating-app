@@ -501,8 +501,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-44 | 2 Jan 2027 | accuracy | C2 added two phrases to the proof's README that say more than the code: the chat suite's likes go through the new guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself, and with exactly 20 in sight everybody is on the page. The manager's verification had counted that very case, and let both phrases pass. Breaks PF02-R54, a repeat | C2's delta review (finding 2) |
 | AM21-45 | 2 Jan 2027 | completeness | AC3-B's prompt puts the chat's store and that of the notification settings on Glow's own routes, and lists the earlier tests that change with it. It leaves out the one that takes every file of their two folders for a sample. By the prompt's letter the session had to stop there. The manager's trial had changed the chat's store and the requests, and had not joined them to the app's client. Breaks PF02-R25, a repeat | AC3-B's session, which changed the test, named it first and asked |
 | AM21-46 | 2 Jan 2027 | completeness | The same prompt says of the P11 plan's points on the chat's store which fall due and which stay. One stands in neither list: a repeat that is refused although the first attempt arrived. Its entry calls that out of reach, which was so until a pause left a conversation to be read (SV4). With AC3-B a message can go out twice that way. Breaks PF02-R30, a repeat | The manager's own verification of AC3-B |
+| AM21-47 | 2 Jan 2027 | accuracy | AC3-B's session wrote a chapter of the app's README, and its record lists what it decided by itself. The manager's verification corrected one sentence of the chapter. It let five stand that say more than the code, one of them against its own point 3, and one decision that goes against the brief's D4 and D7: a like or a pass without an answer is dropped once its card has gone. Nor did it say that it had not held them against the code. Breaks PF02-R54, a repeat | AC3-B's exact-head review (R1, R12) |
 
 ## App Manager 21
+
+### AM21-47 — Five sentences and a decision that the verification let pass (accuracy)
+
+- **What happened:** PF02-R54 asks for each sentence that a session adds to a guide, and each row of its own list, to be read against the code, and for the ones that were not to be named. The manager read AC3-B's chapter of the README as a whole, and mended the sentence that caught its eye. It did not go through the chapter line by line, as it had not with C2's two phrases that same morning (AM21-44). In the record's list of the session's own decisions one says that a press without an answer is dropped once its card has gone. The brief says that only the server's answer tells what became of a press.
+- **Caught by:** AC3-B's exact-head review.
+- **Effect:** the prompt of that review named five points, and not this one. Nothing is served, and the correction comes before the merge either way.
+- **Correction:** three sentences of the README, with the record of the review. The other two become true with C1, which also mends the press.
+- **Prevention:** PF02-R54, a repeat. The rule alone has not been enough twice on one day, so the rule gains a step that does not rest on care: a script lists the sentences that a guide gained or changed, and the session's own decisions, and each gets the line of code or the rule of the brief that it was held against.
 
 ### AM21-46 — A carried entry that had come within reach (completeness)
 

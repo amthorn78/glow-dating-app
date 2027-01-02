@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (2 January 2027; AC3-B is built, its review comes next)
+# Current handoff — App Manager 21 (2 January 2027; AC3-B's review asks for a correction)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -13,22 +13,22 @@ This file only routes: the current item, what happens next and who waits on whom
 - **Standing context:** OD-77 (no cost now), OD-78 (the whole system first), OD-79 (HDE's PostgreSQL; Railway to analyze), OD-80 and OD-104 (no HDE design decision), OD-81 and OD-110 (both old repositories deprecated), **OD-115 (Glow is a connection system, not only a dating app)**; the repository public (OD-51).
 - **The order** (PF01 1.28): stage 1: AC3; M13 (unified alerts); M11 (why commands wait for locks; DM-134); then P07.2, P07.3, P08.1, P08.2, P09.1, P09.4a (exploit testing); stage 2, integration (Nathan starts it); stage 3, business set-up and release. The Railway analysis and M09-R may run beside a code item.
 - **Done:** P00 to P05, M01 to M09, A01-R, P06.1, P06.DB, P06.2, P09.3a, P06.2-F, P06.3, SV1 to SV5, SV2-R, SV2-L, SV3-P, SV2-L2, AC1, SV2-S, M10, AC2, M12.
-- **Owner directions:** OD-01 to OD-131. **Review log:** DM-01 to DM-159. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
+- **Owner directions:** OD-01 to OD-131. **Review log:** DM-01 to DM-160. **Linear (OD-29).** Prompts name the environment (OD-36) and glow-docs (OD-74).
 
 ## Waiting checkpoint (2 January 2027)
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | GitHub, then Nathan | Codex on AC3-B's pull request; then the report of its [exact-head review](../ephemeral/2027-01-02-ac3-b-review-prompt.md) | Ask Codex once more after 60 minutes; ask him |
-| Nathan | SENTINEL-1's session | New words for its contract, if he agrees to them (a page under M13's row in Notion) | Ask him again, in a message without a prompt |
+| App Manager 21 | Dev Manager 11, by Nathan | The answer to [DM-160](../ephemeral/2027-01-02-dm-160-ac3-b-cannot-tell-and-pre-merge.md); C1's prompt waits for it | Ask him |
+| Nathan | SENTINEL-1's session | The new words in its contract, which he agreed to on 2 January 2027 (a page under M13's row in Notion) | Read the contract, and tell him |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 5; DM-157: five sessions, AC3-A to AC3-E). AC3-A, the server's part, is done. **Now: AC3-B, the app's client,** built and verified ([its record](../testing/evidence/2027-01-02-ac3-b-the-client.md)), with five points for its review. Next: the review, which also attacks; DM-160, the Dev Manager's read before the merge; a correction. With AC3-C's pictures Nathan is told that the bands are made up and that Recommended holds 20. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
-2. **Unified alerts** (OD-128 to OD-131) are decided: M13, right after AC3, writes them from `glow-docs` with no key (the [carried items](../planning/carried-to-later-items.md), "Carried to M13"). Nathan decides on new words for SENTINEL-1's contract (above). It covers nothing until its registry says Active.
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 5; DM-157: five sessions, AC3-A to AC3-E). AC3-A, the server's part, is done. **Now: AC3-B, the app's client,** built, verified and reviewed ([its record](../testing/evidence/2027-01-02-ac3-b-the-client.md)): changes requested. Next: DM-160's answer, with the read before the merge; the correction C1, and its review. With AC3-C's pictures Nathan is told that the bands are made up and that Recommended holds 20. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+2. **Unified alerts** (OD-128 to OD-131) are decided: M13, right after AC3, writes them from `glow-docs` with no key (the [carried items](../planning/carried-to-later-items.md), "Carried to M13"). Nathan has agreed to new words for SENTINEL-1's contract (above). It covers nothing until its registry says Active.
 3. **Read the daily run** (`advisories.yml`, 05:37 UTC; passed on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`.
-4. **Manager records,** still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Not in the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, Nathan's memo, and what AC3-A's review measured: private pages under Notion's rows of SV5, AC2, AC3 and M13.
+4. **Manager records,** still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Not in the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, Nathan's memo, and parts of AC3-A's and AC3-B's reviews: private pages under Notion's rows of SV5, AC2, AC3 and M13.
 
 **Carried follow-ups:** the carried items, the P11 plan, the review log's "Deferred conditions".
 
