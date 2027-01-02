@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (2 January 2027; AC3-B's correction can start)
+# Current handoff — App Manager 21 (2 January 2027; AC3-B's correction is in, its review next)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -19,13 +19,13 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | C1's session, by Nathan | Its report, by [C1's prompt](../ephemeral/2027-01-02-ac3-b-c1-prompt.md) | Ask him |
+| App Manager 21 | C1's delta review, by Nathan | Its report, by [its prompt](../ephemeral/2027-01-02-ac3-b-c1-review-prompt.md) | Ask him |
 | Nathan | SENTINEL-1's session | The new words in its contract, which he agreed to on 2 January 2027 (a page under M13's row in Notion) | Read the contract, and tell him |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 6; five sessions, AC3-A to AC3-E). AC3-A is done. **Now: AC3-B, the app's client,** built and reviewed ([its record](../testing/evidence/2027-01-02-ac3-b-the-client.md)): changes requested. DM-160 is answered, with the read before the merge. Next: the correction C1, its delta review (CW11), the merge (CW12); then PF02-R54 and R69 gain the words of AM21-48 and AM21-49. With AC3-C's pictures Nathan is told that the bands are made up and that Recommended holds 20. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 6; five sessions, AC3-A to AC3-E). AC3-A is done. **Now: AC3-B, the app's client** ([its record](../testing/evidence/2027-01-02-ac3-b-the-client.md)), with its correction C1, built and verified. The Dev Manager's read is done (DM-160). Next: C1's delta review, the merge (CW12); then PF02-R54 and R69 gain the words of AM21-48 to AM21-50. With AC3-C's pictures Nathan is told that the bands are made up and that Recommended holds 20. **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Unified alerts** (OD-128 to OD-131) are decided: M13, right after AC3, writes them from `glow-docs` with no key (the [carried items](../planning/carried-to-later-items.md), "Carried to M13"). Nathan has agreed to new words for SENTINEL-1's contract (above). It covers nothing until its registry says Active.
 3. **Read the daily run** (`advisories.yml`, 05:37 UTC; passed on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`.
 4. **Manager records,** still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **Not in the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, Nathan's memo, and parts of AC3-A's and AC3-B's reviews: private pages under Notion's rows of SV5, AC2, AC3 and M13.
@@ -35,4 +35,4 @@ This file only routes: the current item, what happens next and who waits on whom
 ## Branches and PRs
 
 - **Open PR:** AC3-B's, from this branch, a draft.
-- **Remote branches, eight:** `main` (`0c79fa8`); the manager branch; AC3-B's, `claude/blissful-keller-m5f8gr`; `claude/dev-manager` (`6d3cf45`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Remote branches, nine:** `main` (`0c79fa8`); the manager branch; AC3-B's, `claude/blissful-keller-m5f8gr`, and C1's, `claude/cool-franklin-gam8hx`; `claude/dev-manager` (`6d3cf45`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

@@ -365,3 +365,34 @@ Those of the prompt's list: `EMPTY` in `chat/server.test.ts`; the case of `press
 5. **The samples' page shows nothing of `unsure` yet,** since C1 changes no screen: after a refused repeat it is silent until AC3-D.
 
 **Limits:** D11's four cases ran on the real server for the first one alone, and on the stand-in for the others. No rendered suite ran here, no phone, and no PostgreSQL 17 but CI's.
+
+### Manager verification of C1
+
+App Manager 21, 2 January 2027, in `Glow App - No Stream`, on the code head `f8479b7df0c40ba26d7f66b7dc199cc3dfa09595`. The manager branch took the session's branch by a fast-forward, and after the code head it holds Markdown alone. The trusted classifier of `main` (`0c79fa8`): `"full": true`. The 18 paths outside Markdown are the prompt's. **The size is 59 lines by step 6's count,** so a delta review reads it (DM-160, CW11).
+
+**Run, on a fresh clone:**
+- types; the linter on each file that changed; all 2,701 unit tests;
+- 33 tests of the manager's own, from its trial. They all pass, and 24 of them fail on the code that was reviewed;
+- **who asks:** each of the 31 places in `people.ts` and `chat/store.ts` turned round, one at a time. The two tables alone notice 29. The other two are the samples' authority;
+- **32 breaks of the manager's own choice** in the five files: the session's tests catch every one;
+- **random orders,** 3,000 around messages in two conversations and 2,400 around the two lists and their presses, drawn with the walks' own generator and no two alike. They play what the member, the other one, the network and the phone can do, and ask after each step whether every text that was sent arrived once, is called what it is, and stands somewhere as long as its page is open. On the code that was reviewed they ring for points 1 to 4, R1, R4 and the fourth case. On C1 they ring for what is known, and for points 1 and 2 below. They never play a start of the app, a block, a deletion, or older messages.
+
+**Read:** the change outside the tests, whole; every test that it adds or changes, against what stood there before; the eleven sentences that the README gained or changed, by a script's list, each against its line of code; and each of the session's eight decisions against the brief.
+
+**The run of record is as the session says,** read by its own conclusion and job by job, with the counts from its logs. The records commit's own run, [53350345674](https://github.com/amthorn78/glow-dating-app/actions/runs/53350345674) (documents alone), passed too.
+
+**The assertion beyond the prompt's list is right, and stricter than before.** The prompt names the second person of `person.test.ts`. Their like was refused, since they saw nobody. Now it is taken, and the case also holds that its key and its list are their own, and that Glow has it for them alone.
+
+**The eight decisions stand.** The first is better than the manager's trial: there the list was read after a refused repeat on a closed page too, and that reading let go of the message.
+
+**What the manager found:**
+
+1. **One request in the background,** of R4's kind. Explore is read only after a Recommended that is good. Where Explore alone is open, and the app goes to the background while Recommended is read for it, Explore's own request still goes out. Tried: one. C1 mends R4 in the one place that the prompt named (AM21-51). It is the member's own list, and nobody sees it, so it goes to AC3-C with R5. The README says so meanwhile.
+2. **A like's repeat that waits for its turn while the lists are refused** is told `refused`, although Glow has it: the refusal has let go of the command by then. Its page closes in that moment, so nothing shows it. AC3-C.
+3. **A first attempt that is refused while the next message is typed already** is called not sent, rightly, and its words stand nowhere. So it has been since P06.2, which gives them back to an empty field alone. AC3-D.
+
+**What the session found and did not build,** each tried or read by the manager: the first two are so, and the first also with a text that is too long; AC3-D takes them. The third is CW3's. The fourth is so in the server's code; AC3-C takes it with point 2. A message's key is kept with the message (`MessageSubmission`), so no repeat doubles one, also after a day. The fifth is as the prompt has it.
+
+**Not checked by the manager:** the run on a local server with its two breaks, and the session's 103 breaks as its own list.
+
+**The run on `ef3ed96`,** the commit that holds C1's prompt: [53343119802](https://github.com/amthorn78/glow-dating-app/actions/runs/53343119802) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed". "App journey checks" took 15 minutes there, five of them the system packages for the browser from Ubuntu's mirror, which take 25 seconds as a rule. **Codex** read that commit on 2 January 2027 (19:02:56 UTC) and named five points, all known: points 1 to 3 and R1, which C1 mends, and point 5. Each has its answer.
