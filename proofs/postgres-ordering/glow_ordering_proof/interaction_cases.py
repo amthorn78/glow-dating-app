@@ -128,8 +128,23 @@ def _act(
     action: str,
     page: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """A like or pass through the route, on a fresh page unless one is given."""
-    body = _intent(ctx, actor, target, action, page or ctx.page(actor))
+    """A like or pass through the route, on a fresh page unless one is given.
+
+    A fresh page that is full ends the case here, before anything is sent (AC3-A's C2). Recommended
+    holds the best of whoever fits, as many as ``discovery.recommended`` says now, so with more
+    people in sight than it holds the one that the case means may be left out, by a fit made up for
+    each pair. So such a case fails each time and names its cause, and not by chance."""
+    from glow_domain import profile_settings as ps
+
+    if page is None:
+        page = ctx.page(actor)
+        shown, size = len(page["items"]), int(ctx.current(ps.RECOMMENDED)["size"])
+        expect(
+            shown < size,
+            f"the {action}: the member's first page is full, {shown} cards of {size}: more people"
+            " are in sight than the case means, so the one it means may be left out",
+        )
+    body = _intent(ctx, actor, target, action, page)
     reply = ctx.profiles.command(actor, INTERACTION, body)
     return ctx.profiles.data(reply, "interaction", f"the {action}")
 

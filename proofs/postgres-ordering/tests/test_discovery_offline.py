@@ -31,6 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from glow_ordering_proof import __main__ as commands
 from glow_ordering_proof import account_lock_scan, discovery_cases, discovery_scan, environment
+from glow_ordering_proof.identity_support import CaseFailed
 from tests.test_identity_offline import (
     KeyFiles,
     credentials_prelude,
@@ -1154,6 +1155,68 @@ class ClientVersionTests(unittest.TestCase):
         ledger.check("device:a", "actor", "interaction", {"meta": {}}, True, "")
         ledger.check("device:a", "actor", "interaction", body(True), True, "")
         self.assertEqual(len(ledger.failures), len(cases))
+
+
+class FullPageTests(unittest.TestCase):
+    """AC3-A's C2: a like or a pass on a page that ``_act`` takes itself never rests on chance. A
+    page that is full ends the case before anything is sent, and says why."""
+
+    def setUp(self) -> None:
+        # The API on the path for these tests only: run alone, no settings import has added it.
+        path = mock.patch.object(sys, "path", [str(API_ROOT), *sys.path])
+        path.start()
+        self.addCleanup(path.stop)
+
+    def act(self, cards: int, size: int, *, given: bool = False) -> tuple[str | None, list[str]]:
+        """One like with stand-ins: what ended it, if anything did, and the calls it made."""
+        from glow_domain import profile_settings as ps
+
+        from glow_ordering_proof import interaction_cases
+
+        page = {"items": [{}] * cards, "batch_id": str(uuid4()), "version": 1}
+        made: list[str] = []
+        ctx = mock.Mock()
+
+        def current(name: str) -> dict[str, int]:
+            self.assertEqual(name, ps.RECOMMENDED)
+            return {"size": size}
+
+        def taken(member: object) -> dict[str, Any]:
+            made.append("page")
+            return page
+
+        def sent(member: object, path: str, body: dict[str, Any]) -> mock.Mock:
+            self.assertEqual(path, interaction_cases.INTERACTION)
+            self.assertEqual(body["batch_id"], page["batch_id"])
+            made.append("like")
+            return mock.Mock()
+
+        ctx.current.side_effect = current
+        ctx.page.side_effect = taken
+        ctx.profiles.command.side_effect = sent
+        actor, target = mock.Mock(), mock.Mock()
+        with mock.patch.object(interaction_cases, "_version", lambda *of: 0):
+            try:
+                interaction_cases._act(ctx, actor, target, "like", page if given else None)
+            except CaseFailed as failed:
+                return str(failed), made
+        return None, made
+
+    def test_a_full_page_ends_the_case_before_the_like_is_sent(self) -> None:
+        # By the setting in force at that moment, at the launch value and at others.
+        for size in (5, 20, 50):
+            for cards in (1, size - 1):
+                with self.subTest(size=size, cards=cards):
+                    self.assertEqual(self.act(cards, size), (None, ["page", "like"]))
+            with self.subTest(size=size, cards=size):
+                ended, made = self.act(size, size)
+                self.assertEqual(made, ["page"])
+                assert ended is not None
+                self.assertIn(f"the like: the member's first page is full, {size} cards", ended)
+                self.assertIn("more people are in sight than the case means", ended)
+
+    def test_a_page_that_the_case_gives_is_its_own_business(self) -> None:
+        self.assertEqual(self.act(20, 20, given=True), (None, ["like"]))
 
 
 class DiscoveryCommandTests(unittest.TestCase):
