@@ -3,7 +3,7 @@ import { createClient } from '../account/client.ts';
 import { ANSWERS, ORIGIN, settle, world, type Held as Session, type Reply, type Request } from '../account/testing.ts';
 import { INSTALLATION_HEADER, isIdentifier, NOTIFICATION_ROUTES } from '../api/glow-api.ts';
 import type { DeviceIntent, NotificationIntent } from '../contracts/generated/gapp-api-v1.ts';
-import { INSTALLATION_NAME } from './installation.ts';
+import { INSTALLATION_NAME, readInstallation } from './installation.ts';
 import { standInDevice } from './stand-in.ts';
 import type { By, Device } from './store.ts';
 
@@ -125,7 +125,7 @@ export function notificationWorld({ device = standInDevice() as Device | null, d
     return route ? [{ route, body: init.body as string | undefined, named: isIdentifier(headers[INSTALLATION_HEADER]), bearer: headers.Authorization }] : [];
   });
   /** The installation's ID as the phone's secure storage holds it, for a test to look for where it must not be. */
-  const installation = () => base.store.entries.get(INSTALLATION_NAME) ?? null;
+  const installation = () => { const entry = base.store.entries.get(INSTALLATION_NAME); return entry === undefined ? null : readInstallation(entry); };
   return { ...base, glow, open, signedIn, sent, drawn, handed, installation };
 }
 export const quiet = async (turns = 8) => { for (let turn = 0; turn < turns; turn++) await settle(); };

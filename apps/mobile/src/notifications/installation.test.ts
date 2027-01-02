@@ -3,7 +3,7 @@ import test from 'node:test';
 import { inspect } from 'node:util';
 import { LastingStore } from '../account/testing.ts';
 import { CODE_NAME, SESSION_NAMES } from '../account/vault.ts';
-import { Installation, INSTALLATION_NAME } from './installation.ts';
+import { Installation, INSTALLATION_NAME, readInstallation, writeInstallation } from './installation.ts';
 
 /**
  * This installation's ID (AC3's brief, D12; DM-101, AM7): drawn once, at its first use, kept in the phone's secure storage under
@@ -22,7 +22,7 @@ test('it is drawn once, at its first use, and stands in secure storage under its
   const { store, drawn, start } = phone(), installation = start();
   assert.deepEqual([drawn.length, store.log.length], [0, 0], 'nothing is drawn or written before its first use');
   const first = await installation.get();
-  assert.deepEqual([first === ID(1), drawn.length, store.entries.get(INSTALLATION_NAME) === first, store.log.map(({ act, name }) => [act, name])], [true, 1, true, [['write', INSTALLATION_NAME]]]);
+  assert.deepEqual([first === ID(1), drawn.length, store.entries.get(INSTALLATION_NAME) === JSON.stringify({ v: 1, id: ID(1) }), store.log.map(({ act, name }) => [act, name])], [true, 1, true, [['write', INSTALLATION_NAME]]]);
   assert.ok(!([...SESSION_NAMES, CODE_NAME] as string[]).includes(INSTALLATION_NAME), 'a name that is none of the sessions\' or the code\'s');
   assert.deepEqual([await installation.get() === first, await start().get() === first, await start().get() === first, drawn.length, store.log.length], [true, true, true, 1, 1]);
 });
@@ -43,7 +43,7 @@ test('where secure storage cannot be read, none is drawn and none is given; once
   store.refuses = act => act === 'read';
   assert.deepEqual([await installation.get(), await installation.get(), drawn.length, store.log.length], [null, null, 0, 0]);
   // A locked phone that holds one from before: it is not drawn anew over it.
-  store.entries.set(INSTALLATION_NAME, ID(7));
+  store.entries.set(INSTALLATION_NAME, writeInstallation(ID(7)));
   assert.deepEqual([await installation.get(), drawn.length], [null, 0]);
   store.refuses = () => false;
   assert.deepEqual([await installation.get() === ID(7), drawn.length, store.log.length], [true, 0, 0]);
@@ -57,11 +57,12 @@ test('where secure storage does not take it, the one that was drawn is let go: n
   assert.deepEqual([await installation.get(), store.entries.size], [null, 0]);
   store.refuses = () => false;
   const kept = await installation.get();
-  assert.deepEqual([kept === store.entries.get(INSTALLATION_NAME), kept !== null && !drawn.slice(0, -1).includes(kept), await start().get() === kept], [true, true, true]);
+  assert.deepEqual([kept === readInstallation(store.entries.get(INSTALLATION_NAME)!), kept !== null && !drawn.slice(0, -1).includes(kept), await start().get() === kept], [true, true, true]);
 });
 
 test('an entry that is no ID of this form, and a drawing that gives none, are as a storage that failed: nothing is drawn over it, written or given', async () => {
-  for (const stored of ['', 'x', ID(1).toUpperCase().replace(/0/g, 'A'), ` ${ID(1)}`, `${ID(1)}\n`, `${ID(1)}/../x`, JSON.stringify({ v: 1, id: ID(1) })]) {
+  const entry = (id: unknown, v: unknown = 1) => JSON.stringify({ v, id });
+  for (const stored of ['', 'x', ID(1), entry(ID(1).toUpperCase().replace(/0/g, 'A')), entry(` ${ID(1)}`), entry(`${ID(1)}\n`), entry(`${ID(1)}/../x`), entry(ID(1), 2), entry(ID(1), '1'), entry(null), entry([ID(1)]), JSON.stringify({ id: ID(1) }), JSON.stringify([1, ID(1)]), 'null']) {
     const { store, drawn, start } = phone();
     store.entries.set(INSTALLATION_NAME, stored);
     assert.deepEqual([await start().get(), drawn.length, store.log.length, store.entries.get(INSTALLATION_NAME) === stored], [null, 0, 0, true], JSON.stringify(stored));

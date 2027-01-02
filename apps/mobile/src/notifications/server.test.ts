@@ -7,7 +7,7 @@ import { GlowApi, NOTIFICATION_ROUTES } from '../api/glow-api.ts';
 import { Transport } from '../api/transport.ts';
 import type { DeviceIntent, NotificationIntent } from '../contracts/generated/gapp-api-v1.ts';
 import { NotificationClient } from './client.ts';
-import { INSTALLATION_NAME } from './installation.ts';
+import { INSTALLATION_NAME, writeInstallation } from './installation.ts';
 import { serverTransport } from './server.ts';
 import { STAND_IN_TOKEN_PREFIX, standInDevice } from './stand-in.ts';
 import type { NotificationState } from './store.ts';
@@ -155,7 +155,7 @@ test('`createClient` makes the store and has the sessions tell it: a sign-in and
   await none.account.start(); await none.account.signIn('someone@example.invalid', 'a long password'); await none.notifications.load();
   assert.deepEqual([none.notifications.getSnapshot(), server.count(READ.path), store.entries.has(INSTALLATION_NAME)], [{ ...IDLE, status: 'error', cannot: 'no_installation' }, 2, false]);
   // And no stand-in: this version cannot.
-  store.entries.set(INSTALLATION_NAME, '6f12d000-0000-4000-8000-000000000009');
+  store.entries.set(INSTALLATION_NAME, writeInstallation('6f12d000-0000-4000-8000-000000000009'));
   await none.notifications.ask(); await none.notifications.setKind('match', true);
   assert.deepEqual([none.notifications.getSnapshot(), server.count(DEVICE.path)], [{ ...READY, cannot: 'this_version' }, 0]);
 });
