@@ -103,6 +103,11 @@ export class Member {
   readonly #last = new Map<string, Readonly<{ change: string; run: Promise<Done> }>>();
   readonly #adding = new Map<string, Promise<Outcome>>();
   #waiting: { since: number; turn: number; stop: () => void } | null = null;
+  /**
+   * Told of each save that Glow took, a repeat that it knew among them, and of each whose answer did not tell: for whom, which kind, and which of the two.
+   * What a list of people goes by can have moved with it (AC3's brief, D6; DM-159, CU11). It is told before anything is read again, and must not throw.
+   */
+  onSave: (person: object, kind: Change['do'], how: 'taken' | 'untold') => void = () => undefined;
 
   constructor({ sessions, clock, upload }: { sessions: Sessions; clock: Clock; upload: Upload }) { this.#sessions = sessions; this.#clock = clock; this.#upload = upload; }
 
@@ -329,6 +334,8 @@ export class Member {
       if ((answer.kind === 'data' && (rule.fits?.(answer.data) === false || this.#another(rule.answers, answer.data))) || (answer.kind !== 'data' && (answer.kind !== 'refused' || answer.code === 'provider_unavailable'))) {
         this.#unanswered.set(slot, { ...command, unsure: true });
         for (const thing of [...(rule.answers ? [rule.answers] : rule.needs), ...rule.moves]) this.#unsure.add(thing);
+        this.onSave(person, change.do, 'untold');
+        if (left()) return { outcome: SIGNED_OUT };
         await this.#ask(person, rule);
         return { outcome: left() ? SIGNED_OUT : { kind: answer.kind === 'no_answer' ? 'unknown' : answer.kind === 'refused' ? 'unavailable' : 'fault' } };
       }
@@ -336,6 +343,8 @@ export class Member {
       if (answer.kind === 'refused' && answer.code === 'policy_unresolved') return { outcome: { kind: 'unavailable' } };
       this.#unanswered.delete(slot);
       if (answer.kind === 'data') {
+        this.onSave(person, change.do, 'taken');
+        if (left()) return { outcome: SIGNED_OUT };
         await this.#read(person, rule.moves, 'person', { moved: true, also: rule.answers ? { [rule.answers]: answer.data } : {} });
         if (left()) return { outcome: SIGNED_OUT };
         // To a command that it knows the server answers with what is held now, and something may have moved that since, also back to what stood there before. The app cannot tell which, so that is news, always, and the page names it (D5).
