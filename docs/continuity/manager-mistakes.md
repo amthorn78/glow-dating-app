@@ -495,8 +495,26 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-38 | 1 Jan 2027 | completeness | Three states of AC3's screens had no words in revision 3 of its brief: a person's card in the list after a press without an answer (D7); a finer answer that stands alone in the set, which "at least one kind stays chosen" would have refused (D8); and the button where several things are missing (D13). Breaks PF02-R26, a repeat | DM-159's report (CU10) |
 | AM21-39 | 1 Jan 2027 | execution | Merging the report on DM-159, App Manager 21 passed the merge message to `git merge -F -` from a here-document, which git does not read ("could not read file '-'"), so nothing was merged. Caught by git's error; run again with the message in a file (`808de52`); no effect. The third time, after AM12-27 and AM16-09: the first batch after PR83's merge puts it into the manager workflow, step 5 | git, at the command |
 | AM21-40 | 2 Jan 2027 | accuracy | The carried entry on two cases of the contract's corpus named them by their numbers, 1527 and 1528, with no commit. C1's prompt, written in the same batch, puts six new cases before them, so since C1 the numbers mean two other cases. Breaks PF02-R52, a repeat | App Manager 21, while it integrated C1 |
+| AM21-41 | 2 Jan 2027 | completeness | AC3-A's prompt cut Recommended from up to 100 people to 20. It named the cases that the new number turns round, and not the helper that likes somebody out of that list for three suites. The composed suite never hides its earlier members, so one of its cases has more than 20 in sight, and fails by chance in about one run of six. Breaks PF02-R25, a repeat | Run 53222726203, and C1's delta review (finding 1) |
+| AM21-42 | 2 Jan 2027 | completeness | C1's session reported this very cause for a case of its own that had failed by chance, and mended that case. The manager wrote it into the verification, did not ask which other cases have it, and told Nathan that pull request 83 can merge after one review. Breaks PF02-R54, a repeat | The same run |
 
 ## App Manager 21
+
+### AM21-42 — A cause that was named, and not looked for elsewhere (completeness)
+
+- **What happened:** C1's report has a section "One mistake of mine, mended". Members match through Recommended, which holds 20, and its new case left 30 people in sight, so that one pair could not always be made. The manager's verification listed the sentence as the session's own word. It did not ask which other cases make a match with that many in sight. One does, in the composed suite, and the run on the next commit failed by it. By then the manager had told Nathan that pull request 83 could merge after one short review.
+- **Caught by:** the push run 53222726203. The delta review found it by itself.
+- **Effect:** one correction and one review more, and a sentence to Nathan that had to be taken back.
+- **Correction:** C2; the manager's message of 2 January 2027, 00:55 UTC.
+- **Prevention:** PF02-R54, a repeat. It says that a fault found on one page is looked for on every other page that does the same. A fault found in one case is looked for in every other case, before its correction is called whole. The rule's words gain the case with the first batch after pull request 83's merge.
+
+### AM21-41 — A list cut to 20, and the helper that likes out of it (completeness)
+
+- **What happened:** by AC3-A's brief Recommended holds 20 people and no longer up to 100. The manager's sweep for the prompt listed the cases that say how many it holds. It did not list `interaction_cases._act`, by which three suites make their matches over the routes: a like out of the member's own first page. Two of the suites hide the members of earlier cases. The composed one does not, and has 22 others in sight at its last match but the concurrency run's.
+- **Caught by:** run 53222726203, and C1's delta review, which measured it: 11 of 70 pairs.
+- **Effect:** about one run in six fails with nothing wrong. Eleven runs hold AC3-A's case, and one of them failed. AC3-A's session, its review and the manager's verification did not see it.
+- **Correction:** C2: each case of the composed suite begins alone, and a like out of a full page ends its case every time.
+- **Prevention:** PF02-R25, a repeat. Its first step asks for just this: where a count comes to hold less than before, each place that reads it is listed with what it now does, one whose code does not change included.
 
 ### AM21-40 — Two cases named by their numbers, which moved (accuracy)
 

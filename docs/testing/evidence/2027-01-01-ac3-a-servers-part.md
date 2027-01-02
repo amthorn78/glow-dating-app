@@ -4,7 +4,7 @@
 - **The prompt:** [`docs/ephemeral/2027-01-01-ac3-a-prompt.md`](../../ephemeral/2027-01-01-ac3-a-prompt.md), revision 1, at `95cd746af15f35c6e06cb56218f5d91c83509342` of `claude/practical-maxwell-nw906f`. `main` was `e170b3e4f45fb77de62a1459aa9a6d1d3a275062`, and still is at the push.
 - **The branch:** `claude/gracious-edison-6lavyk`, the name this session was given; the handoff expects `claude/ac3-a`, which does not exist. **Code head:** `8d9df9e3ff99ad9ca3b99adf79107898ae0426eb`. The records commit that adds this file changes Markdown alone.
 - **Outcome:** all seven parts built; every check below green; the run of record on the code head passed, sixteen of sixteen jobs. Nothing stopped the work. What a reviewer may weigh differently is under "What the review must know".
-- **Since then:** its exact-head review (below) and the correction C1, whose code head is `07af124fc3e29f1d629d1c5fe618c93560df18ca` ("C1").
+- **Since then:** its exact-head review (below); the correction C1, whose code head is `07af124fc3e29f1d629d1c5fe618c93560df18ca` ("C1"); and its delta review, after which a correction C2 of tests alone mends a case that fails by chance ("Delta review of C1").
 
 ## The session
 
@@ -425,3 +425,44 @@ App Manager 21, 2 January 2027, in `Glow App - No Stream`, on C1's code head `07
 **Put right by the manager beside the merge:** the carried entry on two cases of the corpus named them by their numbers, which C1's six new cases moved. It names them by their names now (AM21-40).
 
 **Not checked by the manager, and the session's own word:** its 39 breaks; the runs on a local database; and the three runs that measured the case which could fail by chance.
+
+## Delta review of C1
+
+By a new session, which Nathan started on 2 January 2027 and whose report he relayed the same day. It read the code head `07af124fc3e29f1d629d1c5fe618c93560df18ca` at `3d5b6b5`, by [its prompt](../../ephemeral/2027-01-02-ac3-a-c1-review-prompt.md), revision 1, and attacked servers of its own on one throwaway database, with made-up members. Its model refused nothing.
+
+**Verdict: changes requested, for one line in a test file.** In its words C1 itself holds, and nothing in the server's code needs mending. Its one finding to mend is a case of the composed suite that fails by chance since AC3-A. It is in none of D-07's classes. By OD-21 it is mended in the item that causes it, so a last small correction, **C2,** comes before the merge: tests alone.
+
+### What it confirmed
+
+- **The form** (its point 1): the second look is the whole first one, with the same locks in the same order, in its own transaction, and nothing outside is waited for after it.
+- **Nobody gets a page who should not,** in any way that it tried: 14 ends in each of the two moments; four ends, each beside a changed chart, photo or setting; eight writers still under way, each committing and each rolling back; a pause or a switch that is taken back.
+- **The answers tell nothing more:** 47 refusals of both looks were one form, and all 12 `state_conflict` answers another. An end beside something changed is 404 and never 409, so the 409 reaches only somebody whose conversation is open.
+- **Many pages at once:** 566 on four servers against 462 changes in 45 seconds. Each given card was one state from after the port's answer. No deadlock, and no answer of 500 or more.
+- **What fails:** a connection lost at three points, a port that raises, a lock past its limit, a deadlock, and a session that runs out. Each answer is the right one, and each line in the log is a code.
+- **The re-runs pass:** 1,182, 541 and 72 tests in Python and 1,540 in Node; the chat and discovery suites whole, twice, 94 and 92; the composed suite whole, with a mend of the finding below in its copy, 57 of 57; `static`.
+- **The breaks:** 21 of the record's 39, all caught, CU5's four among them on the database; and 10 of its own, of which the same two passed that the manager names above.
+
+### Findings, and where each goes
+
+| Finding | What it is | The manager's check | Where it goes |
+|---|---|---|---|
+| **1,** should fix, tests | `lanes.all_delivery_types_and_a_later_commit` of the composed suite fails by chance, in about one run of six (below) | The same, from the code, before the report came | **C2** |
+| **2,** nit, tests | `ac3a.person.one_refusal_whatever_the_cause` comes to 17 of the 20 places in Recommended. A few causes more, and it would fail by chance too | Read: so | C2, whose guard makes such a case fail each time |
+| **3,** nit, tests | No test has the database fail at the second look. Carrying it is right, in the review's answer to the manager's question | Tried: the test takes some 25 lines, and fails on that break alone | C2, since a commit is made anyway |
+| **Beside them** | A photo whose read fails counts as one that may not be delivered: the card goes out with fewer photos, as a whole answer, and the log says nothing of it. It fails closed, and no stranger can use it. It is older than C1 | Read: so | The [P11 plan](../p11-deferred-acceptance.md), "SV5 B carryforward", the entry on a page's photo reads |
+| **Beside them** | Several waits in one request can pass the request's own time limit, and the second look adds to them | Known (`glow_server/connections.py`) | The same entry |
+
+### The run that failed, and why (OD-21)
+
+- **[53222726203](https://github.com/amthorn78/glow-dating-app/actions/runs/53222726203)** (event `push`, on `3d5b6b5`, 2 January 2027, first attempt): **failure.** In "Database proof checks (composed)" 56 of 57 cases passed, and `lanes.all_delivery_types_and_a_later_commit` ended with "the like: answers 200". Every other suite and check passed.
+- **[53222728451](https://github.com/amthorn78/glow-dating-app/actions/runs/53222728451)** (event `pull_request`, the same commit, first attempt): sixteen of sixteen, "Application checks passed".
+
+**The cause.** Three suites make a match by likes out of the member's own first page of Recommended (`interaction_cases._act`). Since AC3-A that list holds the best 20 of whoever fits, and up to 100 before. The discovery and the chat suite put the members of earlier cases out of sight at the start of each case. The composed suite does not. Its earlier cases leave 21 people in sight, two of them from AC3-A's own, so each of this case's two members has 22 to choose from. Two are left out, by a fit that is made up for each pair. So each like misses its person with a chance of 2 in 22, and is refused as `stale_version`.
+
+**How sure.** The manager read it from the code; the log does not say with which code the like was refused. The review measured it on a database: with 22 others in sight 11 of 70 pairs failed, with the same words, and with the earlier members hidden none of 25. It is the first failure in the eleven runs that hold AC3-A's case. Nothing of the app is wrong, and `main` does not have it.
+
+**It should have been found sooner.** AC3-A's prompt did not ask which cases rest on the longer list (AM21-41). And C1's session had named this very cause for a case of its own, and the manager did not look for it in others (AM21-42).
+
+**Codex** reviewed `3d5b6b5` on 2 January 2027, 00:28:48 UTC: "Didn't find any major issues".
+
+**Not read or run by the review:** the long test files beyond what C1 changed there; the ordering, identity and profile suites and the app's, for which it took CI's results; PostgreSQL 17; and 18 of the record's 39 breaks.
