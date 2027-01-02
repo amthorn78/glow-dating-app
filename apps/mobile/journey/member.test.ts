@@ -11,7 +11,7 @@ import type { MediaUploadGrant } from '../src/contracts/generated/gapp-api-v1.ts
 import type { MediaSelection } from '../src/media/policy.ts';
 import { newKey, type Change } from '../src/member/change.ts';
 import { ALL, NOT_STATED, ROMANCE, type Field, type Thing } from '../src/member/held.ts';
-import { kindsShown } from '../src/member/kinds.ts';
+import { kindsShown } from '../src/member/show-me.ts';
 import { mailedCode, newAddress, newAnswers, newPassword, room, SERVER } from './harness.ts';
 import { asks, eventually } from './people.ts';
 import { Phone, PHONES } from './phone.ts';

@@ -4,7 +4,7 @@ import { ANSWERS, type Reply } from '../account/testing.ts';
 import type { OwnIntent } from '../api/glow-api.ts';
 import type { Change } from './change.ts';
 import { ALL, ROMANCE } from './held.ts';
-import { kindsPlan, kindsRow, kindsSheet, kindsShown, ticksOf, type KindsShown } from './kinds.ts';
+import { kindsPlan, kindsRow, kindsSheet, kindsShown, ticksOf, type KindsShown } from './show-me.ts';
 import { memberWorld, quiet, type Account, type PlayGlow } from './testing.ts';
 import { meddledWorld } from './walking.ts';
 

@@ -6,9 +6,8 @@ import type { MediaLifecycle, MediaUploadGrant, OwnProfile } from '../contracts/
 import { inspectSelection, type MediaSelection } from '../media/policy.ts';
 import { newKey, ruleFor, slotOf, stands, textOf, type Change, type Rule, type Slot } from './change.ts';
 import { ALL, FINDINGS, mayBeNothing, privateConsentHolds, type Field, type Held, type Thing } from './held.ts';
-import { changedElsewhere, heldAs, kindsPlan, kindsShown, sameSet, type KindsShown } from './kinds.ts';
 import { choicesGone, whatIsWrong, whyNotAllowed, type KindsOutcome, type Outcome } from './outcome.ts';
-import { anyOrder, heldSets, inTheWay, type Sets } from './show-me.ts';
+import { anyOrder, changedElsewhere, heldAs, heldSets, inTheWay, kindsPlan, kindsShown, sameSet, type KindsShown, type Sets } from './show-me.ts';
 import { follow, newWay, SWITCHES, unasked, unshown, type StepView, type Way } from './way.ts';
 import { whereIs, type Page, type Where } from './where.ts';
 
