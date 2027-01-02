@@ -86,6 +86,9 @@ test('a matched person\'s page is read anew each time that it opens, and is held
   let go = () => undefined as void; server.upset(`/${match.match_id}/person`, answer => new Promise(resolve => { go = () => resolve(answer); }));
   const late = store.openMatched(match.match_id); await quiet(); store.close(); go(); await late;
   assert.equal(store.getSnapshot().open, null);
+  const second = people.match(4); server.upset(`/${match.match_id}/person`, answer => new Promise(resolve => { go = () => resolve(answer); }));
+  const earlier = store.openMatched(match.match_id); await quiet(); await store.openMatched(second.match_id); go(); await earlier;
+  assert.deepEqual([page()!.match_id, page()!.status, page()!.person!.display_name], [second.match_id, 'shown', 'Person 4']);
 });
 
 test('a matched person who is not given: one value whatever the cause, and not a word of why; an answer that is to be tried again is no such refusal', async () => {

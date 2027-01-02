@@ -70,13 +70,13 @@ for (const lost of ['lost', 'never'] as const) test(`a like whose answer is ${lo
 });
 
 test('a like that Glow knows already is answered with what it holds, also after its list was used up: it is taken, once', async () => {
-  const world = await opened(), { store, server, people } = world;
+  const world = await opened(), { store, server } = world;
   server.upset(LIKE, 'lost'); assert.deepEqual(await store.like('explore', idOf(25)), { kind: 'unknown' });
   // Another press on the same list meanwhile reads it again, and the first one's person has left it on the server.
   assert.deepEqual(await store.pass('explore', idOf(26)), { kind: 'changed' });
-  assert.deepEqual([names(world, 'explore').includes(25), press(world, 25), rows(world)], [false, null, ['25 liked']]);
-  // With its person gone from the list, nothing is left to press: the command is over, and was taken once.
-  assert.deepEqual([sent(world).length, people.of().rows.size], [2, 1]);
+  assert.deepEqual([names(world, 'explore').includes(25), press(world, 25), rows(world)], [false, { action: 'like', state: 'unanswered' }, ['25 liked']]);
+  // Their page can still stand open. The same button is the same command, and its answer says what became of it.
+  assert.deepEqual([await store.like('explore', idOf(25)), sent(world).length, sent(world)[0] === sent(world)[2], press(world, 25), rows(world)], [{ kind: 'liked', match_id: null }, 3, true, null, ['25 liked']]);
 });
 
 test('`stale_version`: nothing was saved, the list is read again and says that it has changed, and the like is never sent again by the app itself', async () => {
@@ -154,4 +154,44 @@ test('Glow refuses a like of somebody who cannot meet people now, and completion
   const world = await opened(), { store, server, glow } = world;
   server.upset(LIKE, ANSWERS.error(403, 'forbidden')); glow.of().profile!.visibility = 'paused';
   assert.deepEqual([await store.like('recommended', idOf(3)), store.getSnapshot().closed, names(world, 'recommended'), names(world, 'explore'), rows(world)], [{ kind: 'refused' }, true, [], [], []]);
+});
+
+for (const action of ['like', 'pass'] as const) for (const back of action === 'like' ? [true, false] : [false])
+  test(`a ${action} whose answer was lost, and whose card has left the lists by then, with the person's page still open: the same button sends the same bytes, and says what became of it${back ? '; the match that it made opens by their name' : ''}`, async () => {
+    const world = await opened(), { store, server, people } = world; if (back) people.likesBack.add(idOf(9));
+    store.open('recommended', idOf(9)); server.upset(LIKE, 'lost'); assert.deepEqual(await store[action]('recommended', idOf(9)), { kind: 'unknown' });
+    await store.ask('recommended'); await store.ask('explore');
+    assert.deepEqual([names(world, 'recommended').includes(9), names(world, 'explore').includes(9), press(world, 9), store.getSnapshot().open?.from], [false, false, { action, state: 'unanswered' }, 'recommended']);
+    // The other button still waits.
+    assert.deepEqual(await store[action === 'like' ? 'pass' : 'like']('recommended', idOf(9)), { kind: 'waits' });
+    const outcome = await store[action]('recommended', idOf(9)), { matched, open } = store.getSnapshot();
+    assert.deepEqual([outcome.kind, sent(world).length, sent(world)[0] === sent(world)[1], rows(world), press(world, 9), open], [action === 'like' ? 'liked' : 'passed', 2, true, [`9 ${action === 'like' ? 'liked' : 'passed'}`], null, null]);
+    assert.deepEqual([matched?.person.display_name ?? null, matched?.match_id ?? null, people.of().matches.length], back ? ['Person 9', (outcome as { match_id: string }).match_id, 1] : [null, null, 0]);
+  });
+
+test('the page of somebody else that stands open gives a match no name', async () => {
+  const world = await opened(), { store, server, people } = world; people.likesBack.add(idOf(9));
+  server.upset(LIKE, 'lost'); await store.like('recommended', idOf(9)); await store.ask('recommended'); store.open('recommended', idOf(3));
+  const outcome = await store.like('recommended', idOf(9)), { matched, open } = store.getSnapshot();
+  assert.deepEqual([outcome.kind, matched, (open as { person: { display_name: string } }).person.display_name], ['liked', null, 'Person 3']);
+});
+
+test('a press without an answer goes with a refusal of the lists: after it the next press is a command of its own', async () => {
+  const world = await opened(), { store, server, glow } = world; server.upset(LIKE, 'never'); await store.like('recommended', idOf(6));
+  glow.of().profile!.visibility = 'paused'; await store.ask('recommended'); assert.deepEqual([store.getSnapshot().closed, press(world, 6)], [true, null]);
+  glow.of().profile!.visibility = 'visible'; await store.ask('recommended');
+  assert.deepEqual([await store.like('recommended', idOf(6)), new Set(intents(world).map(({ meta }) => meta.idempotency_key)).size, rows(world)], [{ kind: 'liked', match_id: null }, 2, ['6 liked']]);
+});
+
+test('the app goes to the background while a like is on its way, and it is `stale_version`: the page says that the list has changed, and the list is read at the return, and not before', async () => {
+  const world = await opened(), { store, server, people, glow, client: { account } } = world, pages = people.pages.length;
+  // Another phone has saved something: the server takes no like from the list that is held.
+  glow.of().preferences.version += 1; server.upset(LIKE, answer => { account.away(); return answer; });
+  assert.deepEqual([await store.like('recommended', idOf(3)), store.getSnapshot().recommended.knows], [{ kind: 'changed' }, 'changed']); await quiet();
+  assert.equal(people.pages.length, pages, 'nothing is asked for while it is away');
+  await account.front(); await quiet();
+  assert.deepEqual([people.pages.slice(pages).map(({ collection }) => collection), store.getSnapshot().recommended.knows], [['recommendations', 'discovery'], 'changed']);
+  // So it is after a like that was taken.
+  server.upset(LIKE, answer => { account.away(); return answer; }); const from = people.pages.length;
+  assert.deepEqual(await store.like('recommended', idOf(3)), { kind: 'liked', match_id: null }); await quiet(); assert.equal(people.pages.length, from);
 });

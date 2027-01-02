@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS } from '../account/testing.ts';
+import { syntheticSelection } from '../media/policy.ts';
 import { quiet } from '../member/testing.ts';
 import { LIST_LIFE_MS, RUN_OUT_EARLY_MS, type ListName } from './people.ts';
 import { card, idOf, peopleWorld } from './testing.ts';
@@ -74,7 +75,7 @@ test('a list that could not load keeps its people and says so, until the person 
   assert.deepEqual([state(none, 'explore'), none.server.count(PAGE)], [[null, 'unread', false], 2]);
 });
 
-test('a list runs out after its 30 minutes: open and in front it is read again at that moment, with as many people as stood there; away, it waits for the return', async () => {
+test('a list runs out after its 30 minutes: open and in front it is read again at that moment, with as many people as stood there; away for longer than that, it waits for the return', async () => {
   const world = await peopleWorld(), { store, people, clock } = world; people.pool = range(1, 80).map(n => card(n)); people.size = 70;
   store.show('recommended'); await quiet(); await store.more('recommended');
   const before = pages(world).length;
@@ -137,6 +138,8 @@ test('after a save of the member\'s own both lists are old: the open one is read
 test('a photo\'s grant and the photos\' order make no list old; a save whose answer did not tell does, and a set of priorities saved unchanged costs one reading and nothing else', async () => {
   const world = await opened('recommended'), { store, client: { member }, server, glow } = world, before = pages(world).length, asset = member.getSnapshot().held.photos!.items[0]!.asset_id;
   assert.deepEqual(await member.save({ do: 'reorder', ordered_asset_ids: [asset] }), { kind: 'saved' }); await quiet(); assert.equal(pages(world).length, before);
+  assert.deepEqual(await member.addPhoto(syntheticSelection()), { kind: 'saved' }); await quiet();
+  assert.deepEqual([pages(world).length, member.getSnapshot().held.photos!.items.length], [before, 2], 'a second photo was granted and has gone up');
   server.upset('/api/v1/profile/filters', 'lost');
   assert.deepEqual(await member.save({ do: 'filters', minimum_age: 33, maximum_age: 44 }), { kind: 'unknown' }); await quiet(); assert.equal(pages(world).length, before + 1);
   // What steps no version on the server: the list that is read after it is the same one.
@@ -147,13 +150,12 @@ test('a photo\'s grant and the photos\' order make no list old; a save whose ans
   store.saved({}, 'profile'); await quiet(); assert.equal(pages(world).length, before + 2);
 });
 
-test('somebody who comes into Recommended later leaves the Explore that is held, and a list that is read again keeps its place', async () => {
+test('somebody who comes into Recommended later leaves the Explore that is held, and an Explore that is read again holds whoever stands in neither', async () => {
   const world = await opened('recommended', 'explore'), { store, people } = world;
   // Another fit: somebody of Explore now stands among the first 20.
   people.pool = [card(25), ...people.pool.filter(each => each.profile_id !== idOf(25))];
   await store.ask('recommended');
   assert.deepEqual([names(world, 'recommended'), names(world, 'explore')], [[25, ...range(1, 19)], [21, 22, 23, 24, 26, 27, 28, 29, 30]]);
-  // Read again, Explore holds whoever stands in neither.
   await store.ask('explore'); assert.deepEqual([names(world, 'explore'), new Set(both(world)).size], [[20, 21, 22, 23, 24, 26, 27, 28, 29, 30], 30]);
 });
 
@@ -208,4 +210,72 @@ test('what the app asks by itself goes out as the app\'s: after two refreshes of
   assert.deepEqual([server.count('tokens/refresh') - refreshed, server.count(PAGE) - pagesBefore], [2, 0]);
   await store.ask('recommended');
   assert.deepEqual([server.count('tokens/refresh') - refreshed, server.count(PAGE) - pagesBefore, names(world, 'recommended')], [3, 1, range(1, 20)]);
+});
+
+// -- A trip to the background, and a resume on another phone (DM-160, CW8) --------------------------
+
+test('after a short trip to the background an open list that is still good runs out at its moment all the same: one reading, then', async () => {
+  const world = await opened('recommended'), { clock, client: { account } } = world, before = pages(world).length;
+  clock.move(5 * 60_000); account.away(); clock.move(60_000); await account.front(); await quiet();
+  assert.equal(pages(world).length, before, 'the list is good, and the return asks for nothing');
+  clock.move(LIST_LIFE_MS - RUN_OUT_EARLY_MS - 6 * 60_000 - 1); await quiet(); assert.equal(pages(world).length, before);
+  clock.move(1); await quiet(); assert.deepEqual(pages(world, before), ['recommendations top 20']);
+  // Away again with the new one, and nothing while it is away.
+  account.away(); clock.move(LIST_LIFE_MS * 2); await quiet(); assert.equal(pages(world).length, before + 1);
+});
+
+test('two open lists after a short trip: each runs out at its own moment, and is read once', async () => {
+  const world = await opened('recommended'), { store, clock, client: { account } } = world;
+  clock.move(10 * 60_000); store.show('explore'); await quiet();
+  const before = pages(world).length; account.away(); clock.move(30_000); await account.front(); await quiet(); assert.equal(pages(world).length, before);
+  clock.move(LIST_LIFE_MS - RUN_OUT_EARLY_MS - 10 * 60_000 - 30_000); await quiet(); assert.deepEqual(pages(world, before), ['recommendations top 20']);
+  clock.move(10 * 60_000 - 1); await quiet(); assert.equal(pages(world).length, before + 1);
+  clock.move(1); await quiet(); assert.deepEqual(pages(world, before), ['recommendations top 20', 'discovery top 20']);
+});
+
+test('a trip that begins right before the end of a list: back before it, the list is read at its moment; back after it, at the return; each time once', async () => {
+  for (const away of [0, 5_000]) {
+    const world = await opened('recommended'), { clock, client: { account } } = world, before = pages(world).length;
+    clock.move(LIST_LIFE_MS - RUN_OUT_EARLY_MS - 1); account.away(); clock.move(away); await quiet(); assert.equal(pages(world).length, before);
+    await account.front(); await quiet(); assert.equal(pages(world).length, before + (away ? 1 : 0), String(away));
+    clock.move(1); await quiet(); clock.move(60_000); await quiet(); assert.deepEqual(pages(world, before), ['recommendations top 20'], String(away));
+  }
+});
+
+/** Another phone of theirs pauses the profile, or resumes it. */
+const elsewhere = ({ glow }: World, visibility: 'paused' | 'visible') => { const profile = glow.of().profile!; profile.visibility = visibility; profile.version += 1; };
+const back = async ({ client: { account } }: World) => { account.away(); await account.front(); await quiet(); };
+async function paused(...lists: ListName[]) { const world = await opened(...lists); elsewhere(world, 'paused'); await world.store.ask('recommended'); assert.deepEqual([world.store.getSnapshot().closed, both(world)], [true, []]); return world; }
+
+test('paused and resumed on another phone: no return asks for a list while the pause stands; the first one after the resume has the open list read, and no page has to ask', async () => {
+  const world = await paused('recommended'), { store } = world, before = pages(world).length;
+  for (let turn = 0; turn < 3; turn++) await back(world);
+  assert.deepEqual([pages(world).length - before, store.getSnapshot().closed], [0, true]);
+  elsewhere(world, 'visible'); await back(world);
+  assert.deepEqual([pages(world, before), store.getSnapshot().closed, state(world, 'recommended'), names(world, 'recommended')], [['recommendations top 20'], false, ['ready', null, false], range(1, 20)]);
+  // And no more than once: the list is good.
+  await back(world); assert.equal(pages(world).length, before + 1);
+  // Any reading of completion can be the first that says it, and with both lists open both are read, Recommended first.
+  const two = await paused('recommended', 'explore'), from = pages(two).length; elsewhere(two, 'visible'); await two.client.member.refresh(); await quiet();
+  assert.deepEqual([pages(two, from), new Set(both(two)).size], [['recommendations top 20', 'discovery top 20'], 30]);
+});
+
+test('resumed on another phone while no page is open: nothing is read until one opens', async () => {
+  const world = await paused('recommended'), { store } = world, before = pages(world).length; store.hide('recommended');
+  elsewhere(world, 'visible'); await back(world); assert.deepEqual([pages(world).length - before, store.getSnapshot().closed], [0, false]);
+  store.show('recommended'); await quiet(); assert.deepEqual([pages(world, before), names(world, 'recommended')], [['recommendations top 20'], range(1, 20)]);
+});
+
+test('completion says that all is well, and Glow still refuses the list: each return makes one reading, and the page says that it could not load', async () => {
+  const world = await paused('recommended'), { store, server } = world; elsewhere(world, 'visible');
+  for (let turn = 0; turn < 4; turn++) {
+    const before = server.count(PAGE); server.upset(PAGE, ANSWERS.error(403, 'forbidden')); await back(world);
+    assert.deepEqual([server.count(PAGE) - before, store.getSnapshot().closed, state(world, 'recommended')], [1, false, [null, 'unread', false]], String(turn));
+  }
+  await back(world); assert.deepEqual(names(world, 'recommended'), range(1, 20));
+});
+
+test('that others see the profile is said again and again, and where Glow had refused no list it makes none old', async () => {
+  const world = await opened('recommended', 'explore'), { client: { member } } = world, before = pages(world).length;
+  await member.refresh(); await member.read('profile', 'photos'); await back(world); assert.equal(pages(world).length, before);
 });

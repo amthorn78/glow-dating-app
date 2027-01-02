@@ -161,9 +161,9 @@ export class People {
     this.#state = EMPTY;
     this.#show();
   }
-  /** The app is in front, and has just come back: each list that is open and no longer good is read, once. */
+  /** The app is in front, and has just come back: each list that is open and no longer good is read, once, and one that is still good runs out at its moment. */
   here(): void { this.#inFront = true; }
-  async front(): Promise<void> { if (this.#inFront) await Promise.all([...this.#shown].map(list => this.#byItself(list))); }
+  async front(): Promise<void> { if (this.#inFront) { this.#watch(); await Promise.all([...this.#shown].map(list => this.#byItself(list))); } }
   away(): void { this.#inFront = false; this.#timer?.(); this.#timer = null; }
   /** The server has said that the session is good. Nothing of other people is asked for until a page of theirs opens. */
   opened(): Promise<void> { return Promise.resolve(); }
@@ -179,6 +179,9 @@ export class People {
     this.#show();
     for (const list of this.#shown) void this.#byItself(list);
   }
+
+  /** Completion says that others see the profile (`Member.onShown`). Where Glow had refused them the lists, something has changed elsewhere, such as a resume on another phone: that counts as a save of it here (D13; DM-160). */
+  seen(person: object): void { if (this.#closed) this.saved(person, 'visibility'); }
 
   // -- The lists ---------------------------------------------------------------------------------
 
@@ -284,9 +287,6 @@ export class People {
     held.people = people.filter(({ profile_id }, at) => !this.#decided.has(profile_id) && !inRecommended.has(profile_id) && people.findIndex(each => each.profile_id === profile_id) === at);
     const explore = this.#lists.explore;
     if (list === 'recommended' && explore) { const here = ids('recommended'); explore.people = explore.people.filter(({ profile_id }) => !here.has(profile_id)); }
-    // A press without an answer is over once its person stands in no list: nothing is left to press.
-    const standing = new Set([...ids('recommended'), ...ids('explore')]);
-    for (const id of [...this.#unanswered.keys()]) if (!standing.has(id) && !this.#running.has(id)) this.#unanswered.delete(id);
   }
   /** It could not be read. What is held stays, but for a list that has run out: that one loses its cards, and the page says so, and not that there is nobody. It is asked for again as it is next opened, at the return to the front, or by the person. */
   #failed(list: ListName): void {
@@ -356,7 +356,8 @@ export class People {
     if (answer.kind === 'fault' || answer.kind === 'unauthenticated' || (answer.kind === 'data' && answer.data.state !== (action === 'like' ? 'liked' : 'passed'))) return { kind: 'fault' };
     this.#unanswered.delete(profileId);
     if (answer.kind === 'data') {
-      const card = LISTS.flatMap(each => this.#lists[each]?.people ?? []).find(each => each.profile_id === profileId), { open } = this.#state, { match_id } = answer.data;
+      // After a lost answer the card can have left the lists by now, and the page that it opened still holds it.
+      const { open } = this.#state, { match_id } = answer.data, card = [...LISTS.flatMap(each => this.#lists[each]?.people ?? []), ...(open && open.from !== 'match' ? [open.person] : [])].find(each => each.profile_id === profileId);
       const held = this.#lists[from], at = held?.people.findIndex(each => each.profile_id === profileId) ?? -1;
       if (held && at >= 0) this.#after.set(from, { what: answer.data.state, before: held.people.slice(0, at).map(each => each.profile_id) });
       // Whoever was liked or passed leaves both lists at once, and their page closes.
@@ -373,7 +374,7 @@ export class People {
       // The list is used up, this person is not for them any more, or something of the member's own was saved since, on another phone too: so both are old.
       for (const each of LISTS) this.#old.add(each);
       this.#changed.add(from);
-      await this.#read(person, from, 'app');
+      if (this.#inFront) await this.#read(person, from, 'app');
       if (left()) return SIGNED_OUT;
       for (const each of this.#shown) if (each !== from) void this.#byItself(each);
       return { kind: 'changed' };

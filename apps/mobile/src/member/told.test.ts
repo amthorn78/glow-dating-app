@@ -6,7 +6,8 @@ import { memberWorld } from './testing.ts';
 
 /**
  * The member's store tells of each save that Glow took, and of each whose answer did not tell (AC3's brief, D6; DM-159, CU11):
- * what a list of people goes by can have moved with it. A refusal that tells moved nothing, and is not told.
+ * what a list of people goes by can have moved with it. A refusal that tells moved nothing, and is not told. And it tells each time that it
+ * has shown that others see the profile (D13; DM-160, CW8).
  */
 type Told = [kind: Change['do'], how: 'taken' | 'untold'];
 async function listening() {
@@ -43,13 +44,32 @@ test('a save that went by itself once more after `stale_version` is told once, a
   assert.deepEqual([await member.save({ do: 'reorder', ordered_asset_ids: [asset] }), told.splice(0)], [{ kind: 'saved' }, [['reorder', 'taken']]]);
 });
 
-test('whoever is told is the person whose save it was: for somebody who has gone by then, nothing more is read or saved', async () => {
-  const { member, client, told, server } = await listening();
-  const before = member.getSnapshot().held.profile!.display_name;
-  client.member.onSave = (_, kind, how) => { told.push([kind, how]); void client.account.signOut(); };
+test('whoever is told is the person whose save it was: for somebody who has gone by then, nothing more is read, and nothing is held', async () => {
+  const { member, client, told, whose, server, glow } = await listening();
+  assert.deepEqual(await member.save({ do: 'profile', summary: 'Before.' }), { kind: 'saved' }); told.splice(0);
+  client.member.onSave = (person, kind, how) => { told.push([kind, how]); whose.add(person); void client.account.signOut(); };
   const asked = server.asked.length;
   assert.deepEqual([await member.save({ do: 'profile', display_name: 'Gone By Then' }), told], [{ kind: 'signed_out' }, [['profile', 'taken']]]);
-  assert.deepEqual([member.getSnapshot().held, before === 'Gone By Then'], [{}, false]);
+  // Glow has the save. Told of both was one and the same person, and the app holds nothing of them any more.
+  assert.deepEqual([glow.of().profile!.display_name, whose.size, member.getSnapshot().held], ['Gone By Then', 1, {}]);
   // The command itself, and nothing of theirs after it: what follows is the sign-out's own.
   assert.ok(server.asked.slice(asked + 1).every(({ path }) => !path.startsWith('/api/')));
+});
+
+test('that others see the profile is told each time that it is shown, for whoever is there, and never while it is paused, unsaid or nobody\'s', async () => {
+  const { member, client, glow, server } = await listening(), shown = new Set<object>(); let times = 0;
+  client.member.onShown = person => { times += 1; shown.add(person); };
+  const since = async (work: () => Promise<unknown>) => { const before = times; await work(); return times - before; };
+  assert.ok(await since(() => member.refresh()) > 0); assert.equal(shown.size, 1);
+  glow.of().profile!.visibility = 'paused'; assert.ok(await since(() => member.read('completion')) <= 1, 'until it is read, what was held is shown once more');
+  assert.equal(await since(() => member.refresh()), 0);
+  glow.of().profile!.visibility = 'visible'; assert.ok(await since(() => member.refresh()) > 0);
+  // A pause whose answer was lost, and completion does not answer either: nobody can say who sees them.
+  await member.read('profile'); server.upset('/api/v1/profile/visibility', 'lost'); server.upset('/api/v1/profile/completion', 'never');
+  await member.save({ do: 'visibility', action: 'pause' }); assert.equal(member.getSnapshot().where!.shown, 'unsaid');
+  assert.equal(await since(() => member.read('profile')), 0);
+  assert.equal(await since(() => client.account.signOut()), 0);
+  // The next person is told of as themselves.
+  glow.settled('another@example.invalid'); assert.ok(await since(async () => { await client.account.signIn('another@example.invalid', 'a long password'); await member.refresh(); }) > 0);
+  assert.equal(shown.size, 2);
 });

@@ -109,6 +109,8 @@ export class Member {
    * What a list of people goes by can have moved with it (AC3's brief, D6; DM-159, CU11). It is told before anything is read again, and must not throw.
    */
   onSave: (person: object, kind: Change['do'], how: 'taken' | 'untold') => void = () => undefined;
+  /** Told each time that the store has shown that others see the profile, and for whom: a resume on another phone is first seen here (D13; DM-160). It must not throw. */
+  onShown: (person: object) => void = () => undefined;
 
   constructor({ sessions, clock, upload }: { sessions: Sessions; clock: Clock; upload: Upload }) { this.#sessions = sessions; this.#clock = clock; this.#upload = upload; }
 
@@ -121,6 +123,7 @@ export class Member {
     const state = { ...this.#state, untold: this.#untold }; this.#seen = { ...state, way: follow({ ...state, way }) };
     // A listener that throws must not keep a sign-out from emptying the rest: its error is raised by itself.
     for (const listener of this.#listeners) try { listener(); } catch (error) { queueMicrotask(() => { throw error; }); }
+    if (this.#person && this.#state.where?.shown === 'shown') this.onShown(this.#person);
   }
 
   // -- Whoever is there, and whoever comes next --------------------------------------------------

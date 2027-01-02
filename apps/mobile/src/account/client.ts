@@ -30,6 +30,7 @@ export function createClient({ origin, fetch, store, clock, installation, device
   transport.onAnswered = () => sessions.answered();
   sessions.onPerson = person => { member.meet(person); people.meet(person); chat.meet(person); notifications.meet(person); };
   member.onSave = (person, kind) => people.saved(person, kind);
+  member.onShown = person => people.seen(person);
   // What the account tells of the session and of the app being in front goes to each store, the member's own first, as it went to that one alone.
   const stores: readonly Told[] = [member, people, chat];
   const told: Told = { opened: async () => { await Promise.all(stores.map(each => each.opened())); }, here: () => { for (const each of stores) each.here(); }, front: async () => { await Promise.all(stores.map(each => each.front())); }, away: () => { for (const each of stores) each.away(); } };
