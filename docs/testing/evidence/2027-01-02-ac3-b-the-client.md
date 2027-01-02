@@ -290,3 +290,78 @@ On copies of the code head, and not for use as it is. It holds points 1 to 4, R1
 **The manager tried that form too,** on a clone of the code head, and not for use as it is: 59 lines by step 6's count, in five files. Types and lint are clean. All 2,647 unit tests pass, two of them with a new value in the place of an old one, the same two as above, and so do 33 tests of the manager's own. Of the 31 places in the two stores that say who asks, turned round one at a time, today's tests notice 5 and the trial's 29; the other two belong to the samples' authority. Each of 34 further breaks is noticed by a test of the trial. An earlier form also passed the 23 rendered cases of the chat and of the state corrections, in the machine's own Chromium. No server was used. On the code head the fourth case is as the report has it: "sent" for the second message, and the first one's words nowhere.
 
 **The run on `3dc68ca`,** the commit that records the review: [53326757547](https://github.com/amthorn78/glow-dating-app/actions/runs/53326757547) (event `pull_request`, first attempt), sixteen of sixteen, "Application checks passed". From its logs: 1,540 and 2,647 tests in Node, 116 rendered cases, the journey's 42 and the browser's 21, and 11 secret findings. The code is that of `65768112`.
+
+## C1 (2 January 2027)
+
+**What it is:** AC3-B's correction, by [its prompt](../../ephemeral/2027-01-02-ac3-b-c1-prompt.md), revision 1, at `ef3ed96f7777d0d842c041d8d65408e61a6a002b`, and sections 1 to 3 of [DM-160](../../continuity/dev-manager/reviews/2027-01-02-dm-160-ac3-b-cannot-tell-and-pre-merge.md). **All of it is built, R4 and point 4 too, in 59 lines.** Nothing served, no provider and no HDE called, every person made up.
+
+- **Branch and code head:** `claude/cool-franklin-gam8hx`, a new session's own; `f8479b7df0c40ba26d7f66b7dc199cc3dfa09595`. The commit after it changes this file and the app's `README.md` alone.
+- **Where:** `Glow App - No Stream`. Python 3.14.11, Node 24.19.0, npm 11.9.0. None of the names that stop a session was there. Present, values never read: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_CA_BUNDLE`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_NO_UPDATE_NOTIFIER`. Each command of the repository ran in an environment that began empty; GitHub was read by `gh api`.
+
+### What the app says now of a message
+
+| What happens, with its page open | `send` | Its words |
+|---|---|---|
+| No answer | Without an answer, and the same button sends the same one | Nowhere, as before: the button stands for them |
+| Its repeat is refused | Nothing | `unsure`. The field is empty, also after a resume |
+| On its way or without an answer, as the conversation can only be read from then on, or ends | Nothing | `unsure`; what was typed beside it stands in `kept` |
+| Without an answer, and another one is sent in its place | What becomes of the new one | `unsure`, in the order in which they were sent |
+| A first attempt is refused | Not sent, as before | In the field or in `kept`, by the list |
+| Its repeat is refused while its page is not open | As before the repeat | It stays one without an answer |
+| The page is left, another one opens, the session goes | Nothing | Nowhere, in the same snapshot |
+
+### Each finding, its test and its break
+
+Every break ran in a copy, beside a control without one. Of 103 on the unit tests 100 are caught; the other three are named under the table.
+
+| Finding | Held by | Breaks that it fails on |
+|---|---|---|
+| Points 1 and 2, CW1, CW2, CW5 | `chat/unsure.test.ts`, 28 cases, each with every snapshot; `chat/kept.test.ts`, the session that is over | 26: a refused repeat called not sent, back in the field, in both, or nowhere; a first refusal taken for a repeat; read-only, an end and the next message, each letting go; the last text kept alone, or the other order; the words outliving their page, or going along; a closed page that gains words; a late answer that acts |
+| Point 3 | `people/people.test.ts`: a short trip, two lists, a trip right before the end | `#watch` left out of `front` |
+| Point 4, CW8 | The same: paused, resumed, with no page open, still refused, never refused; `member/told.test.ts` | The hook not wired, never told, told although nobody sees the profile or nobody can say; acted on where no list was refused; no reading after it |
+| R1, CW7 | `people/press.test.ts`: a like with and without the other one's, a pass, somebody else's page, a refusal of the lists | A press dropped with its card; a match without its person, or with whoever's page is open; a press that outlives a refusal |
+| R4 | The same: to the background while a like is on its way | The reading without its look |
+| The chat's store and the session | `chat/server.test.ts`, a walk through all that the store holds | The session given; no new number after a sign-out, for whoever comes, or ever |
+| R2 | `people/person.test.ts`, three cases with a second person who sees everybody; `chat/server.test.ts`, the dot | Each thing of `meet` kept in turn; `#refused` that does not look whose it is; `shownMatches` kept |
+| R3, who asks | `people/asks.test.ts`, 25 rows, and `chat/asks.test.ts`, 22 | Each of 32 places turned round, and the four that pass it on |
+| R3, the header | `api/glow-api.test.ts`, one client, in three orders | A client that remembers it |
+| The manager's four | `people/people.test.ts`, `chat/asks.test.ts` | `#decided` and `batch_id` not looked at; a second unmatch sent; the fourth is a row of the table |
+| R9 | `journey/member.test.ts`, on a local server | The repeat called not sent: the new case fails. A third person whose profile does not show: their case fails |
+
+**Three breaks that no test notices:** the two places of the samples' authority, which goes with AC3-E, and `#old` kept for the next person, which changes nothing that can be seen: with no list held none is good.
+
+**R12:** the seven names and comments of the prompt's table show what they say, or say less. In the two stores the descriptions say what C1 made of them. **The scan's list is longer.**
+
+### What this session decided by itself, each held against the brief
+
+1. **A refused repeat whose page is not open reads no list.** D11 has a refused message read it, for what the page then says. Here no page is open, and that very reading would take the message away while the pause stands, against CW2. The store's own readings still do, as before (CW3, AC3-D).
+2. **Every final refusal of a repeat counts,** such as a key that was used, and not only `not_found`. D11 says "refused". The list is read only after the one that it can explain, as before.
+3. **The member's own unmatch is an end too:** a message without an answer then stands as text. D11: "The conversation ends".
+4. **Where the conversation can only be read by then and its page is not open, `send` says nothing.** Before, it said that the message could not be sent again, which a page can only show as not sent (AC3-B's check 3). What the page holds goes as before.
+5. **A repeat that is answered "signed out" puts its words nowhere,** not in the field or beside it either (D4). Only the samples' transport can answer so.
+6. **A resume elsewhere counts as a save made here:** both lists are old by it (D6: "each resume, whatever it changes").
+7. **A match whose person has neither a card nor an open page is named by nobody:** the outcome holds its ID. Nobody can press there.
+8. **In the journey** the pause gains a case of its own, and the third person is a new member.
+
+### Earlier tests changed
+
+Those of the prompt's list: `EMPTY` in `chat/server.test.ts`; the case of `press.test.ts` that held R1; the second person of `person.test.ts` and `chat/server.test.ts`; the journey's cases. **One assertion more moved with the second person,** in `person.test.ts`, "the sessions tell the store whose it is": their like was `refused`, since they saw nobody, and is now `liked`. The case also says that it is a command and a list of their own. The names of the table, with what each needed. No assertion about custody, authorization or privacy is weaker. In the journey the history holds one message more, so 2, 3 and 3 are 3, 4 and 4.
+
+### The checks
+
+- **On the code head:** types and lint clean; 2,701 unit tests, all passed (2,647 before); `check:expo`, `export:development` and `static` passed; `secrets` 11 findings, all accepted; the trusted classifier of `0c79fa8` `"full": true`.
+- **Size,** by `git diff --numstat` from `ef3ed96` without Markdown and tests: `store.ts` 26 and 8, `people.ts` 8 and 7, `server.ts` 4 and 2, `member.ts` 3 and 0, `client.ts` 1 and 0. **59.**
+- **A local run, iteration and not evidence:** `test:journey`, 43 of 43, both scans clean, on PostgreSQL 16.16 from the machine's own binary, on loopback, with generated values, migrated by the job's own command, and removed with all its files. Two further runs of it held the two breaks above.
+- **The run of record:** [53348935492](https://github.com/amthorn78/glow-dating-app/actions/runs/53348935492) on the code head (event `push`, first attempt), sixteen of sixteen, "Application checks passed". From its logs: 1,540 and 2,701 tests in Node, 116 rendered cases, the journey's 43 and the browser's 21, each scan clean, and 11 secret findings. **"App journey checks" took 8 minutes 25 seconds** (D17's limit is 12 minutes), so it stays one job.
+
+### What the review must know
+
+**Looked for, on the stand-in:** a message twice, by a repeat after a pause and after an end, three presses at one moment, and a listener that sends in the very snapshot of the refusal: one message each time. Words lost, and a press called what it was not: the table above, and these, **found and not built:**
+
+1. **"Send message" with an empty field, after a message that had no answer.** The app then says that this one cannot be sent, and no longer offers to try the first one again, and its words stand nowhere. They are not lost: the next message, a pause or an end puts them into `unsure`. But until then nothing speaks of them. So it was before C1. For AC3-D: an empty field sends nothing, or the line of the first one stays.
+2. **What was typed is let go of by a second end.** A conversation ends, its words stand as text, Glow gives it again while the page is still open, and then it can only be read: `kept` is emptied. It needs a conversation that comes back.
+3. **What a closed page holds** goes as before, also a first attempt that is refused after the page was left (CW3, AC3-D).
+4. **A like's repeat is known to the server for 24 hours** (`RECORD_LIFETIME`). After that the same button meets `stale_version`, and the app says that the list has changed and nothing was saved. And where the member's own account was restricted meanwhile, the server refuses before it looks, and the outcome is `refused`. The one needs a page that stands open for a day, the other staff. Both are read in the code, and not tried.
+5. **The samples' page shows nothing of `unsure` yet,** since C1 changes no screen: after a refused repeat it is silent until AC3-D.
+
+**Limits:** D11's four cases ran on the real server for the first one alone, and on the stand-in for the others. No rendered suite ran here, no phone, and no PostgreSQL 17 but CI's.
