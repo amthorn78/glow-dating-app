@@ -182,6 +182,15 @@ export class Member {
   /** Reads again what another phone has moved by what was just read: one that cannot be read goes, since what is held of it is old. */
   moved(...things: Thing[]): Promise<Reading> { return this.#inTurn(this.#person, person => this.#told(person, () => this.#read(person, things, 'person', { moved: true })), 'signed_out'); }
 
+  /**
+   * Completion, read once more for whoever asked, as the app's own question or as theirs: whether it says that others see the profile, or null where it
+   * could not be read. It is for a list of people that Glow has refused them, where what is held says that all is well (AC3's brief, D13).
+   */
+  async shows(person: object, by: 'app' | 'person'): Promise<boolean | null> {
+    const read = await this.#inTurn<Reading>(person, each => this.#read(each, ['completion'], by), 'signed_out');
+    return this.#person !== person || read !== 'read' ? null : this.#state.where ? this.#state.where.shown === 'shown' : this.#state.held.completion?.visibility === 'visible' && this.#state.held.completion.missing.length === 0;
+  }
+
   /** Whether any of these can be older than what Glow holds, since a change whose answer did not tell. */
   doubts(...things: Thing[]): boolean { return things.some(thing => this.#unsure.has(thing)); }
   /** Whether any of these could not be read when it was last asked for. */
