@@ -322,6 +322,27 @@
       },
       "OwnStartingPoint": {
         "$ref": "./gapp-api-v1.schema.json#/$defs/OwnStartingPoint"
+      },
+      "CategoryBands": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/CategoryBands"
+      },
+      "PairCompatibility": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/PairCompatibility"
+      },
+      "PersonCard": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/PersonCard"
+      },
+      "PersonCardPage": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/PersonCardPage"
+      },
+      "MatchedPerson": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/MatchedPerson"
+      },
+      "OwnMatch": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/OwnMatch"
+      },
+      "OwnMatches": {
+        "$ref": "./gapp-api-v1.schema.json#/$defs/OwnMatches"
       }
     }
   },

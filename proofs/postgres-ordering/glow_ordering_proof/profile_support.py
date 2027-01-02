@@ -46,7 +46,7 @@ import json
 import re
 import secrets
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
@@ -1041,6 +1041,21 @@ class RecordingHold:
     def held(self, asset_id: UUID) -> bool:
         self.asked.append(asset_id)
         return asset_id in self.held_assets
+
+
+class WaitingHold(RecordingHold):
+    """AC3-A C1: the test's hold port, which holds no asset and calls ``during`` each time that it
+    is asked, before it answers: so a read of a photo can wait there. ``delivery_reference`` asks
+    it inside its own transaction, which holds the photo's owner's account ``FOR SHARE``."""
+
+    def __init__(self, during: Callable[[], None]) -> None:
+        super().__init__()
+        self.during = during
+
+    def held(self, asset_id: UUID) -> bool:
+        answer = super().held(asset_id)
+        self.during()
+        return answer
 
 
 class RecordingDetector:

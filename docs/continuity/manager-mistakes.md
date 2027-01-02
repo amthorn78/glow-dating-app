@@ -454,6 +454,7 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM20-31 | 31 Dec 2026 | accuracy | The handover said that Part 1 of M12 was not pushed, and listed seven remote branches, in the handoff, M12's brief and Notion. `claude/m12` had stood on the remote at `229d4b4` for about 13 minutes by the handover commit, and its Foundation run had passed. Breaks PF02-R05 | App Manager 21, at its start, by listing the remote |
 | AM20-32 | 31 Dec 2026 | completeness | M12's prompt said that its sweep had read every test that reads the workflow. It had not named the database proof's test of the gate, which holds the gate's list of jobs, and M12 adds two. That test reads the workflow through a helper of another module, and does not name the file. Breaks PF02-R25 | M12's session, which stopped as told |
 | AM20-33 | 31 Dec 2026 | process | M12's prompt let the session run in Nathan's Codex environment, and M12 changes the workflow. Nobody had asked whether that environment's sign-in may push a workflow file. DM-41 had named that risk on 8 November 2026. GitHub refused the push. Breaks PF02-R20 | M12's session |
+| AM20-34 | 31 Dec 2026 | process | Two public files said more of a point that had to stay private until M12's merge than its private page allows: M12's brief and this log's entry AM20-30 named, at `ceb658e8`, the kind of request and that the fault is one of time; and the handoff linked the private page. Two places more have hinted at the point since `053a411c`. Breaks PF02-R17 | App Manager 21, at its start; recorded after the merge |
 | AM21-01 | 31 Dec 2026 | accuracy | DM-154, and the message to Nathan with it, said that M12's session waited for the answer. It had gone on with Parts 2 to 5 by his word. The manager had taken its state from the handover, which it had just found wrong on the same session. Breaks PF02-R44 | M12's report, relayed by Nathan |
 | AM21-02 | 1 Jan 2027 | accuracy | PR82's description called the four packages that stay on the security list "the app's build tools". Two of them, css-what and domutils, come with `react-native-svg`, a package of the app itself, as M12's brief says (D8). Breaks PF02-R51 | M12's exact-head review (F8) |
 | AM21-03 | 1 Jan 2027 | accuracy | The manager put DM-153's words for the CI policy into the pull request without holding each against the code. Two say more than the code does: that every push is searched, and that the script alone runs every search. PF02-R17 gains a sentence | M12's exact-head review (F8) |
@@ -468,8 +469,276 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-12 | 1 Jan 2027 | accuracy | The manager verified C1, and wrote in M12's record and to Nathan that it holds. Of "in code", where the brief says that each kind of secret rings, it had tried one way of writing, `NAME = "…"`. A typed constant, which is Glow's own style, passes unseen, and so do more. Breaks PF02-R54 | C1's exact-head review (C1R-1) |
 | AM21-13 | 1 Jan 2027 | accuracy | C1's prompt asked for 200 runs of the scanner's samples, "none may" miss, as the proof that chance cannot miss one, and the manager ran its own trial 300 times and wrote that none missed. Such a count does not show a miss rarer than about one in a hundred. One kind is missed in one run of 5,121: the prompt had it drawn as it comes, and Gitleaks's own rule for it has a line for randomness. Breaks PF02-R56 | DM-156's report (CR2) |
 | AM21-14 | 1 Jan 2027 | accuracy | The manager told Nathan, and wrote into the text of pull request 82, that with C2 a secret is seen however it is written, up to 20 characters behind its name. The Dev Manager's sentence speaks of the kinds of secret that Glow has. A value with `/` in it, such as base64, still passes in some ways of writing. Breaks PF02-R51 | C2's session, which tried base64 |
+| AM21-15 | 31 Dec 2026 | process | The manager reworded AM20-34's two files at `e2f7eaa6`, and left the private page's address in the handoff. Breaks PF02-R17 | DM-154's message; recorded after the merge |
+| AM21-16 | 31 Dec 2026 | completeness | The manager wrote M12's regression test with a limit of 0.1 s, and tried it with both packages old and with both raised. It had not tried each alone: with djangorestframework's fix alone gone the test passed. So it did not hold the one fix that it is for. Breaks PF02-R16 | M12's exact-head review; recorded after the merge |
+| AM21-17 | 1 Jan 2027 | completeness | AC3's brief, in its first revision, left out seven entries that wait for the next change to a file of AC3-A's. PF02-R30's check, a search by each owned file's name, finds them, and had not been run. The same brief gave most of D14, and a restricted member's way to their matches, to no session and to no check. Breaks PF02-R30; PF02-R26 gains a sentence | DM-157's report (CS6, CS14) |
+| AM21-18 | 1 Jan 2027 | process | The brief's D3 sent made-up bands to the app with "no word on who made them". PF01 §5 and SV3-P's D6 say that such bands are marked as made up. The brief did not say that it turned a reviewed rule round. Breaks PF02-R14 | DM-157's report (CS1) |
+| AM21-19 | 1 Jan 2027 | accuracy | Six sentences of the same brief were contradicted by the code or by another sentence of its own. So one said that "nobody sees a change" where a list changes what it says and whom it holds. Breaks PF02-R14 and R51 | DM-157's report (CS4, CS5, CS7 to CS9, CS13) |
+| AM21-20 | 1 Jan 2027 | completeness | D16 of AC3's brief asks the brand "once" for nine points, and left out four: the lines that AC2-C's sessions wrote and left for the brand; that the drawings of November are approved only tentatively, and in one theme; what a card and a person's page lack; and the button at the end of sign-up, which leads elsewhere with AC3. Breaks PF02-R30, which gains a few words | App Manager 21, while writing the request |
+| AM21-21 | 1 Jan 2027 | completeness | AC3's brief names four states of a connection view (D3), and asked the brand for no words for two of them (D16). And D8 does not say what a box of the sheet does that is emptied and ticked again, so nobody could tell how a kind that stands only in whom a member sees gets onto their profile. Breaks PF02-R26, whose check gains a sentence | The brand's session, while it drew |
+| AM21-22 | 1 Jan 2027 | currency | The register's copy in Notion gained OD-127 on 31 December 2026, and its line "Matched to" went on naming OD-126 and its commit until 1 January. Breaks PF02-R11, whose check gains that line | App Manager 21, while it added OD-128 to OD-130 |
+| AM21-23 | 1 Jan 2027 | accuracy | AC3-A's prompt asked for the carried entry F2 only if the reach of that test changes. The brief's table asks for it wherever the file changes, and the brief wins. The file changed for other tests, so the session had to choose, and asked. Breaks PF02-R30, whose check gains a sentence | AC3-A's session, in its report |
+| AM21-24 | 1 Jan 2027 | accuracy | The handoff and the review log waited for a branch called `claude/ac3-a`, a name that AC3-A's prompt suggests and does not fix. The session's had another one. Breaks PF02-R42, a repeat of AM12-10, which gains a few words | App Manager 21, while it listed the branches |
+| AM21-25 | 1 Jan 2027 | currency | In Notion, the "Main" bullet of Implementation Control went on saying "Open pull requests: none since PR63's merge on 21 December 2026" through PR64 to PR82. The comparison of standing lines asked that bullet for the commit of `main` alone. Breaks PF02-R11, whose check gains the open pull request | App Manager 21, while it wrote PR83 into that page |
+| AM21-26 | 1 Jan 2027 | accuracy | PF01's words on unified alerts (1.28, P09) gave the way of M13 as settled, which Nathan has still to choose, and said that SENTINEL-1 looks at the daily run and the list once a day, which it does not do yet. Breaks PF02-R18, whose check gains a few words | DM-158's report (CT6) |
+| AM21-27 | 1 Jan 2027 | completeness | DM-158 recommended a key in this repository for the app's alerts, and a form in which each day's alerts follow from two things alone. The manager had not gone through three days that will come: the repository goes private again, and the key stops working; Nathan closes an alert himself, and it comes back the next morning; a flaw stands in a tool that only builds, and he gets mail that never needs him. Breaks PF02-R46, which gains a sentence | DM-158's report (CT7, CT9) |
+| AM21-28 | 1 Jan 2027 | accuracy | Two answers that the manager wrote for the next revision of AC3's brief, to mend AM21-21, did not fit their case. One took words that guess at a wrong reason. The other, after a change on another phone, had the sheet show one choice and save another. Breaks PF02-R26, whose check gains a few words | DM-158's report (CT16) |
+| AM21-29 | 1 Jan 2027 | accuracy | The CI policy says that a "high or critical" advisory in what is served is mended before the next merge. M12's brief (D2) counts one without a rating as high, and the policy left it out. The words were the Dev Manager's (DM-153); the manager put them in without holding them against the brief. Breaks PF02-R17, a repeat of AM21-03, which gains a few words | DM-158's report (CT15) |
+| AM21-30 | 1 Jan 2027 | accuracy | ADR 0005 said two things that the code does not: that distance holds each way, where it goes by the looking member alone; and that Explore is empty for whoever has 20 people or fewer, which holds only while Recommended's list is good. The second stood in AC3's brief too (D2), against its own D6. Breaks PF02-R51 | AC3-A's exact-head review (finding 2) |
+| AM21-31 | 1 Jan 2027 | accuracy | The manager wrote into AC3-A's record that no earlier rule had become weaker. One check had: a helper asks a second route now, and the check after it reads that route's header. The manager had read the changed assertions and helpers, and not each earlier call of a changed helper. Breaks PF02-R54, whose check gains a few words | AC3-A's exact-head review (finding 4) |
+| AM21-32 | 1 Jan 2027 | completeness | AC3's brief and AC3-A's prompt put the port's call after the page's transaction, and did not say that the page looks again after it. The history read does, for the same reason. So a person's card could leave after a block, for as long as the port takes. Breaks PF02-R14, which gains a sentence | AC3-A's exact-head review (finding 1) |
+| AM21-33 | 1 Jan 2027 | process | DM-159 asked for one answer "on the private page alone". The Dev Manager's charter says that it does not edit Notion. Breaks PF02-R21, a repeat | App Manager 21, while it wrote the relay message, which says so |
+| AM21-34 | 1 Jan 2027 | completeness | DM-159 recommended a second look "after the port has answered", and did not say where the photos stand. They are read in transactions of their own, each of which asks the hold port, so one wait would have stayed behind the look. The rule that names just this had gone into PF02 in the same batch (AM21-32). Breaks PF02-R14, whose new sentence gains its second half, in the Dev Manager's words | DM-159's report (CU1) |
+| AM21-35 | 1 Jan 2027 | accuracy | AC3's brief (D6) had the app read a list again after a save of the member's own "that changes whom they see". In the code nearly every such save makes both lists old, a changed name too. By the brief the next like would have been refused once, and Recommended's people would have stood in both lists. Breaks PF02-R14, a repeat | DM-159's report (CU11) |
+| AM21-36 | 1 Jan 2027 | accuracy | The comparison that PF02-R11 gained after AM21-25 asks Notion's "Main" bullet for the open pull request. It reads a bullet up to its first "Before it", and the sentence on open pull requests stands behind that. So it could never find one. The manager had written the command and not run it. Breaks PF02-R20, a repeat; R11's comparison has the Dev Manager's words | DM-159's report (CU15) |
+| AM21-37 | 1 Jan 2027 | accuracy | Three sentences said more than their source, or not enough. The CI policy had the private alert name a flaw in a tool, for which no alert comes. Three guides had Explore hold "everybody else who was drawn", where it draws for itself; the manager had passed them in its verification, and had mended the other half of that very sentence. The P11 plan had the match take its time from the database's clock "before that", and did not say before what. Breaks PF02-R51 and PF02-R54, repeats | DM-159's report (CU13, CU14, CU16) |
+| AM21-38 | 1 Jan 2027 | completeness | Three states of AC3's screens had no words in revision 3 of its brief: a person's card in the list after a press without an answer (D7); a finer answer that stands alone in the set, which "at least one kind stays chosen" would have refused (D8); and the button where several things are missing (D13). Breaks PF02-R26, a repeat | DM-159's report (CU10) |
+| AM21-39 | 1 Jan 2027 | execution | Merging the report on DM-159, App Manager 21 passed the merge message to `git merge -F -` from a here-document, which git does not read ("could not read file '-'"), so nothing was merged. Caught by git's error; run again with the message in a file (`808de52`); no effect. The third time, after AM12-27 and AM16-09: the first batch after PR83's merge puts it into the manager workflow, step 5 | git, at the command |
+| AM21-40 | 2 Jan 2027 | accuracy | The carried entry on two cases of the contract's corpus named them by their numbers, 1527 and 1528, with no commit. C1's prompt, written in the same batch, puts six new cases before them, so since C1 the numbers mean two other cases. Breaks PF02-R52, a repeat | App Manager 21, while it integrated C1 |
+| AM21-41 | 2 Jan 2027 | completeness | AC3-A's prompt cut Recommended from up to 100 people to 20. It named the cases that the new number turns round, and not the helper that likes somebody out of that list for three suites. The composed suite never hides its earlier members, so one of its cases has more than 20 in sight, and fails by chance in about one run of six. Breaks PF02-R25, a repeat | Run 53222726203, and C1's delta review (finding 1) |
+| AM21-42 | 2 Jan 2027 | completeness | C1's session reported this very cause for a case of its own that had failed by chance, and mended that case. The manager wrote it into the verification, did not ask which other cases have it, and told Nathan that pull request 83 can merge after one review. Breaks PF02-R54, a repeat | The same run |
+| AM21-43 | 2 Jan 2027 | completeness | AC3's brief names the follow-ups that its five sessions take up. It leaves out three on the chat's store that fall due with AC3-B, in the P11 plan and in the P06.2 brief. The manager had searched the carried-items file alone, and for AC3-A's files alone, and the Dev Manager read the brief twice without them. Breaks PF02-R30, a repeat | The manager's own search for AC3-B's prompt, before it was written |
+| AM21-44 | 2 Jan 2027 | accuracy | C2 added two phrases to the proof's README that say more than the code: the chat suite's likes go through the new guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself, and with exactly 20 in sight everybody is on the page. The manager's verification had counted that very case, and let both phrases pass. Breaks PF02-R54, a repeat | C2's delta review (finding 2) |
 
 ## App Manager 21
+
+### AM21-44 — Two phrases of a guide against the manager's own count (accuracy)
+
+- **What happened:** C2 describes its guard in the proof's README. By it the chat suite's likes go through the guard, and a like can miss with 20 or more people in sight. One chat case takes its page itself and likes out of it, and with exactly 20 in sight everybody is on the page. The manager's verification says that it read the change whole, and its own count of the cases names that one. It did not hold the README against that count.
+- **Caught by:** C2's delta review.
+- **Effect:** none on code, and no decision rested on the phrases.
+- **Correction:** both phrases, with the record of that review.
+- **Prevention:** PF02-R54, a repeat: each sentence that a session adds to a guide is read against the code line it speaks of, and so against what the manager itself has counted there.
+
+### AM21-43 — Three follow-ups that the brief did not name (completeness)
+
+- **What happened:** The table of carried entries in AC3's brief says at its end what was searched for: the files that AC3-A may change, in the carried-items file. PF02-R30 names the P11 plan beside that file, and asks for every owned file. AC3-B puts the chat's store on a real transport for the first time, and the P11 plan has two points that are due before that. The P06.2 brief has one for the next change of the same file.
+- **Caught by:** the manager's search by file name for AC3-B's prompt, on the day before it can go out.
+- **Effect:** none on code. The brief went to the Dev Manager twice without them.
+- **Correction:** the carried items name all three under "For AC3-B's prompt". That prompt and the brief's next revision take them, for the Dev Manager's read before AC3-B merges.
+- **Prevention:** PF02-R30, a repeat. Its first sentence names the P11 plan, and its check does not: that is a search of the carried-items file alone. With the first batch after pull request 83's merge the check also reads the P11 plan and what the briefs themselves carry to later changes.
+
+### AM21-42 — A cause that was named, and not looked for elsewhere (completeness)
+
+- **What happened:** C1's report has a section "One mistake of mine, mended". Members match through Recommended, which holds 20, and its new case left 30 people in sight, so that one pair could not always be made. The manager's verification listed the sentence as the session's own word. It did not ask which other cases make a match with that many in sight. One does, in the composed suite, and the run on the next commit failed by it. By then the manager had told Nathan that pull request 83 could merge after one short review.
+- **Caught by:** the push run 53222726203. The delta review found it by itself.
+- **Effect:** one correction and one review more, and a sentence to Nathan that had to be taken back.
+- **Correction:** C2; the manager's message of 2 January 2027, 00:55 UTC.
+- **Prevention:** PF02-R54, a repeat. It says that a fault found on one page is looked for on every other page that does the same. A fault found in one case is looked for in every other case, before its correction is called whole. The rule's words gain the case with the first batch after pull request 83's merge.
+
+### AM21-41 — A list cut to 20, and the helper that likes out of it (completeness)
+
+- **What happened:** by AC3-A's brief Recommended holds 20 people and no longer up to 100. The manager's sweep for the prompt listed the cases that say how many it holds. It did not list `interaction_cases._act`, by which three suites make their matches over the routes: a like out of the member's own first page. Two of the suites hide the members of earlier cases. The composed one does not, and has 22 others in sight at its last match but the concurrency run's.
+- **Caught by:** run 53222726203, and C1's delta review, which measured it: 11 of 70 pairs.
+- **Effect:** about one run in six fails with nothing wrong. Eleven runs hold AC3-A's case, and one of them failed. AC3-A's session, its review and the manager's verification did not see it.
+- **Correction:** C2: each case of the composed suite begins alone, and a like out of a full page ends its case every time.
+- **Prevention:** PF02-R25, a repeat. Its first step asks for just this: where a count comes to hold less than before, each place that reads it is listed with what it now does, one whose code does not change included.
+
+### AM21-40 — Two cases named by their numbers, which moved (accuracy)
+
+- **What happened:** finding 13 of AC3-A's review names two cases of the contract's corpus that carry three defects each, by their places in the file. The manager carried the entry with those two numbers and no commit. In the same batch it wrote C1's prompt, which puts six new cases before them. Since C1 the numbers mean two other cases.
+- **Caught by:** the manager, which looked for each place that points into the corpus when it integrated C1.
+- **Effect:** none. Nobody had taken the entry.
+- **Correction:** the entry gives the two cases' names.
+- **Prevention:** PF02-R52, a repeat. Its text asks for the commit beside a line's number. Where a thing has a name of its own, an entry that will be read later gives the name.
+
+### AM21-38 — Three states without words (completeness)
+
+- **What happened:** revision 3 of AC3's brief says what each control does, by the brand's rules. For three states it did not. Whoever goes back to the list after a press that had no answer: what does that person's card say? Somebody whose "looking for" set holds one finer answer and no kind: the sheet would have refused to save as soon as it opened. And somebody who lacks several things: one button cannot lead to all of them.
+- **Caught by:** DM-159's report (CU10).
+- **Effect:** none. No prompt had taken them.
+- **Correction:** the brief, in the Dev Manager's words.
+- **Prevention:** PF02-R26's check, a repeat. It stands: it asks for each state that a control can stand in, and the manager had gone through the states that the brand draws, and not through those that the server allows.
+
+### AM21-37 — Three sentences that said more than their source, or not enough (accuracy)
+
+- **What happened:** for OD-131 the manager wrote into the CI policy that the private alert names a flaw once M13's alerts work. An alert comes only for what is served or shipped ("Carried to M13"), so for a flaw in a tool nothing would have been named there. AC3-A's guides say that Explore holds "everybody else who was drawn". It draws for itself, up to 100 of everybody else who fits. The manager had read those sentences for its verification. After the review's finding 2 it mended their second half, and did not look at the first. And a line of the P11 plan said "before that" of a moment that no word names.
+- **Caught by:** DM-159's report (CU13, CU14, CU16).
+- **Effect:** none. The two lists differ only for whoever has more than 100 people.
+- **Correction:** the CI policy, the P11 plan and the three guides, in the Dev Manager's words; one docstring in C1.
+- **Prevention:** PF02-R51 and PF02-R54, repeats. A sentence that is found false in one half is read whole against the code.
+
+### AM21-36 — A comparison that could not find what it asks for (accuracy)
+
+- **What happened:** after AM21-25 the manager added "the open pull request" to the "Main" part of PF02-R11's comparison. The command cuts a bullet at its first "Before it", and the sentence on open pull requests comes long after that. The manager's own script of each sync reads that bullet whole, so nobody noticed.
+- **Caught by:** DM-159's report (CU15). Dev Manager 11 ran the command as it is written.
+- **Effect:** none on the page, which named PR83 in "Branches" too. Whoever had run the command would have been told that the page was stale.
+- **Correction:** the comparison asks the "Branches" bullet, whose first words name the pull request. The manager ran both forms on the page as it stood: the old one prints STALE, the new one does not.
+- **Prevention:** PF02-R20, a repeat. A command that a rule prescribes is run as it is written, before it goes in.
+
+### AM21-35 — A rule on saves that the code does not bear out (accuracy)
+
+- **What happened:** AC3's brief (D6) listed when the app reads a list again, and named among the reasons "a save of the member's own that changes whom they see". The manager had read that a list goes by the versions of the member's account, and not which saves step them. A name, a few words and a field's switch do so too.
+- **Caught by:** DM-159's report (CU11). It had passed the Dev Manager's first read (DM-157), as the report says.
+- **Effect:** none. AC3-B builds it.
+- **Correction:** D6 and AC3-B's check 3, in the Dev Manager's words. The manager then read every writer of a version, and found two saves that step none; they go to AC3-B's prompt ("Carried to AC3").
+- **Prevention:** PF02-R14, a repeat. Its text asks for "the writers that compare its version", and the writers that step it belong to them.
+
+### AM21-34 — A second look with one wait left behind it (completeness)
+
+- **What happened:** for the gap that AC3-A's review found, the manager recommended in DM-159 that the whole look runs again "after the port has answered". Its trial read the photos after that look, as the code did before. Each photo is read in a transaction of its own that asks the hold port, which is a call to somebody outside once P11 has one. So a block in that moment would still have given the page.
+- **Caught by:** DM-159's report (CU1), which tried both orders.
+- **Effect:** none: a proposal, whose place in the question said that it was open.
+- **Correction:** the second look is the last step (the brief, D2; C1's prompt).
+- **Prevention:** PF02-R14. Its sentence on a wait outside a transaction now ends: "and waits for nothing more once that last look is taken".
+
+### AM21-33 — An answer asked for in a place where the Dev Manager does not write (process)
+
+- **What happened:** the last section of DM-159 asked for question 5's answer "on the private page alone where it says more than the public text may". That page is in Notion, and the charter says that the Dev Manager does not edit Notion. DM-156 had it right: in the message to Nathan.
+- **Caught by:** the manager, which held the relay message against the charter.
+- **Effect:** none. The relay message said how to answer.
+- **Correction:** the relay message. The manager writes the answer onto the page.
+- **Prevention:** PF02-R21, a repeat: a text is read as its receiver will read it, before the push.
+
+### AM21-32 — A wait outside the transaction, and no second look (completeness)
+
+- **What happened:** AC3's brief (D2, D3) and AC3-A's prompt have the port asked once the page's transaction has ended, so that no lock waits for a provider. Neither says what holds of the person by the time that the port has answered. The history read makes its checks again after its provider call, in a new transaction (DM-22, 3.2). The manager had read that code for the same brief, for its refusals alone.
+- **Caught by:** AC3-A's exact-head review, which held the port and committed a block meanwhile.
+- **Effect:** none today: the stand-in answers at once, and nothing is served. With HDE the gap would have been as long as HDE takes.
+- **Correction:** C1, for the person's page; the P11 plan's line on the port, for the lists (DM-159).
+- **Prevention:** PF02-R14. A design that waits for something outside a transaction says what is looked at again afterwards.
+
+### AM21-31 — "No earlier rule became weaker", and one check had (accuracy)
+
+- **What happened:** the chat suite's helper `conversations` asks the new list as well since AC3-A, and holds the two together. An earlier case calls it and then reads the header of the last answer, which is the new list's by now. So that case no longer holds the header of the older list. The manager's verification said that every changed assertion and helper was read, and drew the sum from that.
+- **Caught by:** AC3-A's exact-head review.
+- **Effect:** small. The older list does send the header, and its route goes with AC3-E.
+- **Correction:** C1. The record's sentence names the check.
+- **Prevention:** PF02-R54's check. For a changed helper of the tests, each earlier call of it is read for what it shows now.
+
+### AM21-30 — Two sentences of ADR 0005 that the code does not bear out (accuracy)
+
+- **What happened:** the manager wrote in ADR 0005 that both members' rules hold "each way", and named distance among them. `predicates.py` asks distance of the looking member alone. It also wrote that Explore is empty with 20 people or fewer, without the condition that AC3's brief gives in D6: only while Recommended's list is good. The brief's D2 left it out as well, and three guides and a docstring of AC3-A's repeat it.
+- **Caught by:** AC3-A's exact-head review.
+- **Effect:** none. The Dev Manager had not read the ADR yet.
+- **Correction:** the ADR, the brief and the guides, with the review's record; the docstring in C1.
+- **Prevention:** PF02-R51, a repeat. A rule that is said of both sides is read in the code for each side.
+
+### AM21-29 — An advisory without a rating, left out of the CI policy (accuracy)
+
+- **What happened:** M12's D2 says that an advisory without a number counts as high. The CI policy's sentence on times speaks of "high or critical" alone. It came with the Dev Manager's words for the policy (DM-153, CO10), which the manager put in at `51163450`. It passed the reads of both until DM-158, and is on `main` since PR82.
+- **Caught by:** Dev Manager 11, as it read the same section for DM-158 (CT15).
+- **Effect:** none known.
+- **Correction:** the policy names one without a rating.
+- **Prevention:** PF02-R17. Words for a governing file are held against the item's brief too, and for what they leave out.
+
+### AM21-28 — Two answers that did not fit their case (accuracy)
+
+- **What happened:** after AM21-21 the manager wrote two answers for the next revision of AC3's brief. For a whole Recommended that the server calls `unavailable` it took the words of a list that could not load: they guess at a reason, and it is not this one. For the sheet it wrote that the save goes by how each box stood when the sheet opened, and did not say what holds after a change on another phone.
+- **Caught by:** DM-158's report (CT16).
+- **Effect:** none. Both stood in the carried items alone, and no prompt had taken them.
+- **Correction:** "Carried to AC3", in the Dev Manager's words. The brand is asked for its line with the next request.
+- **Prevention:** PF02-R26's check. The words of a state are true of its cause, and a control is gone through after a change on another phone too.
+
+### AM21-27 — Three days that a proposal did not go through (completeness)
+
+- **What happened:** for the app's alerts the manager recommended a second key of the engine's GitHub App, kept in an environment of this repository, and wrote that each day's alerts follow from two things alone. It had set out what each way costs on the day it is built, and not what comes later. OD-51 says that the repository will be private again, and GitHub's free plan then ignores the environment. An alert that Nathan closes himself would have come back the next morning. And the 15 advisories on the list today are all in tools that only build or test, so each of their like would have brought him mail that never needs him.
+- **Caught by:** DM-158's report (CT7, CT9), which also found a form with no key.
+- **Effect:** none on a decision: nothing had gone to Nathan. The manager's recommendation changed.
+- **Correction:** "Carried to M13", in the Dev Manager's words.
+- **Prevention:** PF02-R46. An option is gone through each change that a recorded direction already announces, and through what Nathan can do to it himself.
+
+### AM21-26 — An open choice written as settled, and a watch as running (accuracy)
+
+- **What happened:** PF01's P09 said what M13 does in the words of way A, and that "before M13's brief Nathan chooses the way". It also said that SENTINEL-1 "looks at both once a day". The register and the manager workflow, of the same commit, say that he has still to choose, and that the Sentinel covers nothing until its registry says Active.
+- **Caught by:** DM-158's report (CT6).
+- **Effect:** none. Whoever read PF01 alone would have taken both as settled.
+- **Correction:** PF01, in the Dev Manager's words.
+- **Prevention:** PF02-R18, a repeat: a rule that awaits Nathan is not written as in force. Its check names what is not running yet, too.
+
+### AM21-25 — A sentence on open pull requests that stood for eleven days (currency)
+
+- **What happened:** in Notion, the "Main" bullet of Implementation Control ends with the open pull requests. That sentence named PR63's merge as the last one from 21 December 2026 on, while PR64 to PR82 were opened and merged.
+- **Caught by:** the manager, which read the whole bullet as it wrote PR83 into the page.
+- **Effect:** none known.
+- **Correction:** the sentence names PR83 and the time at which it was opened.
+- **Prevention:** PF02-R11's check. The comparison asks the "Main" bullet for the open pull request too.
+
+### AM21-24 — A branch awaited by a name that nobody had fixed (accuracy)
+
+- **What happened:** the handoff's waiting checkpoint and a condition in the review log both said "once `claude/ac3-a` exists". The prompt allows that name or "your session's own `claude/**` branch", and a session's harness often gives the other. The draft of DM-158 said so too.
+- **Caught by:** the manager, which listed every branch before it wrote them into Notion, and found `claude/gracious-edison-6lavyk` with AC3-A's commits.
+- **Effect:** none. DM-158 had not gone out. Without that listing, the CI policy's words on SENTINEL-1 would have waited for a branch that never comes.
+- **Correction:** the handoff, the review log and DM-158, at `1503a3ee`.
+- **Prevention:** PF02-R42. A session's branch is found by the commit that it starts from, and not by the name that its prompt suggests.
+
+### AM21-23 — A prompt that asks for less than its brief (accuracy)
+
+- **What happened:** the brief's table of carried entries gives F2 to AC3-A "if it changes the file". The prompt says "if you change ... the reach of `test_chat_routes_offline.py`'s completeness test". The file changed for other tests. By the prompt's own rule the brief wins where the prompt summarizes it, so the two did not agree on whether F2 was due.
+- **Caught by:** AC3-A's session, which went by the prompt, said so in its record, and asked.
+- **Effect:** small. F2 is the reach of a test, and stays carried (D-07). Nathan had an open question to relay.
+- **Correction:** the carried entry says why AC3-A left it.
+- **Prevention:** PF02-R30's check. A prompt gives each carried entry the condition that the brief's table has, in its words.
+
+### AM21-22 — A line of the register's copy that stood still (currency)
+
+- **What happened:** the register's copy in Notion says at its top which commit it is matched to, and which direction came last. When OD-127 joined its rows, that line was left as it was. The read-back compared the rows, and the control page's range line, and was right about both.
+- **Caught by:** the manager, which read the line when it added three more rows.
+- **Effect:** none. The copy held every row.
+- **Correction:** the line names OD-127's commit and the newest one.
+- **Prevention:** PF02-R11's check. The register page's "Matched to" line names the last direction that its rows hold.
+
+### AM21-21 — Two states without words, and a box that is ticked again (completeness)
+
+- **What happened:** by D3 a card's view is ready, pending, unavailable or unsupported. The brand's standard had words for one that is pending, and they are untrue of the last two. D16 asked for none, and neither did the manager's request. D8 says what the sheet does with a kind that somebody ticks, and with one that they take away. It does not say what it does with one that is emptied and ticked again. That matters where a kind stands only in whom the member sees: its box is ticked already, so nothing in the sheet puts it on their profile.
+- **Caught by:** the brand's session, which drew each state (its notes, section 5, points 1 and 2).
+- **Effect:** none. The brand gave the words, and Nathan approved them. The brief had been read and approved without either.
+- **Correction:** the carried items ("Carried to AC3") hold both answers for the brief's next revision.
+- **Prevention:** PF02-R26's check. For a screen, each state that a decision names has its words, in the standard or in what the brand is asked; and each control has what it does in each state that it can stand in.
+
+### AM21-20 — Nine points for the brand, and four more (completeness)
+
+- **What happened:** AC3's brief lists in D16 what the screens still lack, for one request to the brand. The manager had put the list together from the carried items and from the decisions D5 to D14. It had not read what AC2-C's record leaves "for the brand", 51 new lines of the app and 11 changed ones. Nor had it held the November drawings against the brand's own log, which calls them tentatively approved, or the drawn card and the drawn page of a person against what the server gives.
+- **Caught by:** App Manager 21, while it checked each fact of the request.
+- **Effect:** none. The request holds all of it. The brief had been read and approved without.
+- **Correction:** points 1, 3, 6 and 11 of the request. D16 follows in the brief's next revision, once AC3-A's session has started.
+- **Prevention:** PF02-R30: what the record of the item before leaves for somebody is a recorded follow-up too, and is read before a brief asks them. For a page that "is drawn", the drawing is opened and held against what the page has to show.
+
+### AM21-19 — Six sentences that the code or the brief itself contradicts (accuracy)
+
+- **What happened:** the brief's first revision said, each time without a hedge:
+  - Recommended is read first, "so the two stay apart" (D6). The server leaves out of Explore only whoever stands in a Recommended that is still good, and the next person moves up after a like;
+  - a read-only conversation gives "the name alone" (D2). The contract gives its unread count and its time too;
+  - after a half-saved sheet "nobody sees a change" (D8). The row on the lists goes by the set, and so do the people in them;
+  - the dot stands for a match that this run has not shown, and an old match gives none after a restart (D10). Both cannot hold;
+  - the chat's store stays as it is (D11), beside "what is typed in each" conversation (D4). The store holds one draft;
+  - completion "is read again" (D13), with no end if the two answers go on differing.
+- **Caught by:** Dev Manager 11, by reading the code that each sentence speaks of (DM-157).
+- **Effect:** none yet, since nothing was built from it. Nathan had carried the brief to the Dev Manager with them.
+- **Correction:** the Dev Manager's pairs, in revision 2.
+- **Prevention:** PF02-R14 and R51 as they stand: a sentence with "nobody", "alone" or "the same" is traced through the code that decides it, and held against every other sentence of the brief that names the same thing. The manager had read all six places, and had written each sentence from the side of the one page that it describes.
+
+### AM21-18 — A reviewed rule turned round without a word (process)
+
+- **What happened:** D3 proposed that the app's own stand-in gives the ten bands, and that the contract carries "no word on who made them". PF01 §5 says that such labels "are marked as fixtures in development/test contexts". SV3-P's D6, which the manager cited in the same decision for something else, keeps it so. The brief named neither rule.
+- **Caught by:** Dev Manager 11 (DM-157, CS1).
+- **Effect:** none built. As proposed, Nathan would have seen made-up bands on the product's main screen with nothing to say so.
+- **Correction:** a ready answer names its source, and each place with a band says in one line that they are made up (the brief, D3, checks 3 of AC3-A and of AC3-C).
+- **Prevention:** PF02-R14 says already that a design which changes a reviewed rule says so. Its check asked for the files and lines of mechanisms, and not for rules. Now it asks for both.
+
+### AM21-17 — What waited for these files, and a decision that no session builds (completeness)
+
+- **What happened:** the brief's table of carried entries took the section "Carried to AC3" and what the design's own words found. It did not take what waits elsewhere for "the next change to" a file that AC3-A changes. One of those counts: unless a route says that it is about one conversation, a refused read tells an ended session from a hidden conversation, and AC3-A adds such a route (A2-C1's F6). Apart from that, the third tab's rows, the first photo, the help's page and a restricted member's way to their matches stood in decisions, and in no session's description and no check.
+- **Caught by:** Dev Manager 11 (DM-157, CS6, CS14).
+- **Effect:** none built. AC3-A's prompt would have gone out without the first, and nobody would have built the second.
+- **Correction:** revision 2 has both. The manager then ran the search by every owned file's name, and found one entry more.
+- **Prevention:** PF02-R30's check is that search, and nothing in the brief showed whether it had been run. The table now ends with the search and its number of hits. PF02-R26 gains a sentence: each part of a decision stands with the session that builds it and with the check that shows it.
+
+### AM21-16 — A test that passed with its fix gone (completeness)
+
+- **What happened:** the advisory that reaches Glow's own code is mended by djangorestframework 3.18.2 (M12's record, "The advisory that reaches Glow's own code"). Django 5.2.20, raised beside it, makes the same request quicker as well. The manager's test failed with both old, at 0.26 s, and passed with both raised. With djangorestframework alone old it took 0.062 to 0.088 s, under the limit of 0.1 s.
+- **Caught by:** M12's exact-head review, which built the two mixed pairs.
+- **Effect:** none on the packages, which were raised. Until C1 the test would not have noticed that fix going away.
+- **Correction:** C1: the quickest of three answers counts, and the limit is 0.02 s. The manager, C1's review and the Dev Manager then ran the file on all four pairs.
+- **Prevention:** PF02-R16 as it stands: a proposed check is confirmed by a reversal of what it covers. Where two things move together, each is taken back alone.
+
+### AM21-15 — The private page's address, left in the handoff (process)
+
+- **What happened:** DM-153's message asked that the specifics of one advisory stay out of the public repository until the merge. App Manager 20 kept them on a private page, and linked it in the handoff at `ceb658e8`. App Manager 21 reworded two files that said too much (AM20-34), and did not take the link out.
+- **Caught by:** Dev Manager 11 (DM-154). It opened the address once without a sign-in, and got an empty page.
+- **Effect:** none known. The address says nothing by itself.
+- **Correction:** taken out with DM-154's answer.
+- **Prevention:** PF02-R17 as it stands: each requirement of a report's message is carried, and the disposition says where. "Private until the merge" holds the page's address too.
 
 ### AM21-14 — "A secret", where the source says which kinds (accuracy)
 
@@ -584,6 +853,14 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 - **Prevention:** PF02-R44 as it stands: a session's state comes from Nathan's words or its pushed branch. Where the manager has neither, it says so.
 
 ## App Manager 20
+
+### AM20-34 — More in public than the private page allows (process)
+
+- **What happened:** the advisory that reaches Glow's own code had to stay private until the merge (DM-153's message; M12's brief, D7). At the handover, `ceb658e8`, M12's brief and the log's AM20-30 named the kind of request and that the fault is one of time, and the handoff linked the private page. Two places have hinted at it since `053a411c`: the last sentence of "What happened" in AM20-29, and "route by route" at the end of DM-153's disposition. C1's review found more, which only join up with the record's table of packages: the brief's D8 and "Sessions", DM-154's report, and this log.
+- **Caught by:** App Manager 21, at its start; C1's exact-head review.
+- **Effect:** none known. The advisories are public, and nothing of Glow's is served.
+- **Correction:** the two files were reworded at `e2f7eaa6`. The others were left as they were, since a change would have pointed at them. This entry waited for the merge for the same reason.
+- **Prevention:** PF02-R17 as it stands: a requirement that a report's message names is carried into each text that touches its subject, and a public text is held against it before the push.
 
 ### AM20-33 — An environment that may not push what the prompt asks for (process)
 

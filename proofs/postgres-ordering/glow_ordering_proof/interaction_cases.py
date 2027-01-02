@@ -128,8 +128,23 @@ def _act(
     action: str,
     page: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """A like or pass through the route, on a fresh page unless one is given."""
-    body = _intent(ctx, actor, target, action, page or ctx.page(actor))
+    """A like or pass through the route, on a fresh page unless one is given.
+
+    A fresh page that is full ends the case here, before anything is sent (AC3-A's C2). Recommended
+    holds the best of whoever fits, as many as ``discovery.recommended`` says now, so with more
+    people in sight than it holds the one that the case means may be left out, by a fit made up for
+    each pair. So such a case fails each time and names its cause, and not by chance."""
+    from glow_domain import profile_settings as ps
+
+    if page is None:
+        page = ctx.page(actor)
+        shown, size = len(page["items"]), int(ctx.current(ps.RECOMMENDED)["size"])
+        expect(
+            shown < size,
+            f"the {action}: the member's first page is full, {shown} cards of {size}: more people"
+            " are in sight than the case means, so the one it means may be left out",
+        )
+    body = _intent(ctx, actor, target, action, page)
     reply = ctx.profiles.command(actor, INTERACTION, body)
     return ctx.profiles.data(reply, "interaction", f"the {action}")
 
@@ -634,9 +649,10 @@ def reciprocal_likes_make_one_match(ctx: DiscoveryContext) -> str:
 def no_route_creates_a_match(ctx: DiscoveryContext) -> str:
     """No route takes a match intent (F09): the suite serves exactly SV1's identity routes, SV2's
     member routes, Stage A's page route, Stage B's five action routes, correction B-C1's
-    own-versions read (DM-74) and SV4 A2's match list, a read (its brief's D9), each with its view,
-    and no other (so no route at any path can create a match); Stage B's request DTOs are the four
-    commands; an interaction's action is only like or pass; and no path makes a match."""
+    own-versions read (DM-74), SV4 A2's match list, a read (its brief's D9), and AC3-A's matched
+    person's page, a read too (its brief's D2), each with its view, and no other (so no route at
+    any path can create a match); Stage B's request DTOs are the four commands; an interaction's
+    action is only like or pass; and no path makes a match."""
     from django.urls import get_resolver
     from glow_identity.urls import urlpatterns as identity_routes
     from glow_persistence.models import Match
@@ -666,6 +682,8 @@ def no_route_creates_a_match(ctx: DiscoveryContext) -> str:
         ("api/v1/interactions/<uuid:profile_id>", "OwnVersionsView"),
         # SV4 A2 (its brief's D9): the member's match list, a read.
         ("api/v1/matches", "MatchListView"),
+        # AC3-A (its brief's D2): a matched person's page, a read.
+        ("api/v1/matches/<uuid:match_id>/person", "MatchedPersonView"),
     }
     everything = served(get_resolver().url_patterns)
     expected = served(identity_routes) | served(profile_routes) | stage_b
@@ -693,7 +711,8 @@ def no_route_creates_a_match(ctx: DiscoveryContext) -> str:
     expect(reply.status == 405, "the matches path takes no POST")
     expect(Match.objects.count() == before, "no match written")
     return (
-        f"exactly {len(expected)} routes served ({len(stage_b)} of SV3's and SV4 A2's), none"
+        f"exactly {len(expected)} routes served ({len(stage_b)} of SV3's, SV4 A2's and AC3-A's),"
+        " none"
         " taking a match intent; matches come only from reciprocal likes"
     )
 

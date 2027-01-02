@@ -771,7 +771,8 @@ class CommandTests(ComposedCase):
 
         plan = composed_cases.plan()
         self.assertEqual(len(plan), composed_cases.CASE_COUNT)
-        self.assertEqual(len(plan), 56)
+        # Re-pinned by AC3-A: its one case, named below, after the suite's two journeys.
+        self.assertEqual(len(plan), 57)
         self.assertEqual(len(set(plan)), len(plan))
         covered = {check for entry in composed_cases.CASES for check in entry.checks}
         self.assertEqual(
@@ -784,8 +785,16 @@ class CommandTests(ComposedCase):
             # SV2-L2's own check, its brief's 11: the worker's step, with the port's calls counted.
             | {"SV2-L2 11"}
             # SV2-S's own, its brief's 12 and 13: two sign-ups, each with their own start.
-            | {"SV2-S 12", "SV2-S 13"},
+            | {"SV2-S 12", "SV2-S 13"}
+            # AC3-A's own, its brief's 1 to 3 and 7: the two new reads, walked through a journey.
+            | {"AC3-A 1", "AC3-A 2", "AC3-A 3", "AC3-A 7"},
         )
+        # AC3-A's case waits for the worker to finish what is queued, as the journey does, so it
+        # stands right after the two journeys and before the concurrency run, which leaves a queue.
+        own = "ac3a.journey.the_one_list_and_the_other_persons_page"
+        self.assertEqual([case_id for case_id in plan if case_id.startswith("ac3a.")], [own])
+        self.assertEqual(plan[plan.index(own) - 1], "sv2s.two_sign_ups_each_with_their_own_start")
+        self.assertLess(plan.index(own), plan.index("storm.every_writer_at_once_and_no_deadlock"))
         for case_id in (
             "routes.every_route_of_the_slices_answers",
             "database.identity_on_every_new_connection",
@@ -861,8 +870,46 @@ class CommandTests(ComposedCase):
         ):
             self.assertIn(played, source)
 
+    def test_every_case_begins_alone(self) -> None:
+        # AC3-A's C2: the members of earlier cases are out of sight before the case runs, whatever
+        # becomes of it, so no like of its own can miss the person it means among them.
+        from glow_ordering_proof import composed_cases
+        from glow_ordering_proof.identity_support import CaseFailed
+
+        def ends(error: Exception | None) -> tuple[list[str], tuple[bool, str]]:
+            steps: list[str] = []
+            ctx = mock.Mock()
+            ctx.discovery.hide_everyone.side_effect = lambda: steps.append("hidden")
+
+            def body(given: Any) -> str:
+                self.assertIs(given, ctx)
+                steps.append("case")
+                if error is not None:
+                    raise error
+                return "done"
+
+            with mock.patch.object(
+                composed_cases, "_clear_limits", lambda: steps.append("limits cleared")
+            ):
+                found = composed_cases.run_case(ctx, composed_cases.Case("a.case", ("D2",), body))
+            return steps, found
+
+        for error, found in (
+            (None, (True, "done")),
+            (CaseFailed("a reason"), (False, "FAILED: a reason")),
+            (ValueError("a value"), (False, "ERROR: ValueError")),
+        ):
+            with self.subTest(error=type(error).__name__):
+                self.assertEqual(ends(error), (["limits cleared", "hidden", "case"], found))
+
     def test_the_suite_calls_the_server_over_http_and_never_djangos_test_client(self) -> None:
-        for name in ("composed_cases.py", "composed_suite.py", "composed_support.py"):
+        for name in (
+            "composed_cases.py",
+            "composed_suite.py",
+            "composed_support.py",
+            # AC3-A's own case module.
+            "ac3a_composed_cases.py",
+        ):
             source = (PROOF_ROOT / "glow_ordering_proof" / name).read_text(encoding="utf-8")
             with self.subTest(module=name):
                 self.assertNotIn("django.test", source)

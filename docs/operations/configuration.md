@@ -324,7 +324,8 @@ it, so every session stops verifying: every pending sign-up, verification and
 reset ends, and every signed-in member signs in again. Every discovery cursor
 issued before stops being accepted, and recommendations get another order among the people who fit a
 member alike, on their next fresh page (SV3-P; `glow_discovery/keys.py`): the order of the day
-changes once more that day, and nothing stored does. The count of every limit that the shared cache
+changes once more that day, and nothing stored does. Broader discovery's order of the day changes
+with it (AC3-A; the same file's `explore_order`), on the next fresh page. The count of every limit that the shared cache
 holds, which are allauth's (sign-in, sign-up and the rest), starts again, because the cache stores
 each key as a digest keyed with it (below). The change limits' counts are rows of
 their own and stay (`ProfileChange`; SV2-L). Passwords
@@ -615,6 +616,30 @@ count in the order.
   at least one live main answer in the list:** with none, nobody can save "looking for", and no fixed
   limit refuses that yet. **And give that list no pick limit of 1:** no finer and no second answer
   could then be saved, and no fixed limit refuses that either.
+
+## Recommended's size (AC3-A)
+
+How many people Recommended holds (the [AC3 brief](../planning/ac3-discovery-to-conversation.md),
+D2; DM-157) is a setting too: `discovery.recommended`, in the same store. Migration 0021 seeds its
+version 1, with the reason `DM-157`, and refuses to be reversed once a later version exists: it
+looks before it changes anything, and again after it has waited for the pointer. A publication
+applies to the next page. It is one of the settings a batch depends on, so it also makes every
+member's batches stale, of both collections, and each asks for a fresh page. It makes no catalog
+stale. A like and a pass read it with the selection's other settings, under both accounts' rows.
+
+| Value | At launch | Fixed limits | The refusal's name |
+|---|---|---|---|
+| `size`: how many of the people drawn a batch of recommendations keeps, the best by the member's fit | 20 | 5 to 100, a whole number and never `true` or `false` | `recommended_holds_5_to_100` |
+
+- **The cut comes after the sort.** A batch draws 100 eligible people at most, asks the
+  compatibility port for each pair and keeps the first `size` in the order of the fit. So a smaller
+  size asks for no fewer pairs.
+- **Broader discovery draws for itself:** up to 100 of everybody else who fits, whether they were
+  drawn for Recommended or not. For whoever has `size` people or
+  fewer it is empty while that batch is good: everybody who fits them is recommended.
+- **A size of 100** is the draw itself: Recommended then holds everybody drawn, as before AC3-A.
+- The draw's 100, the page's 50 and the order's key are code, and no setting is taken for them.
+  Nothing else is in the setting: another key is refused by the schema.
 
 ## Reproduce and later activation
 

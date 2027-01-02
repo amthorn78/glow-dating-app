@@ -2,13 +2,19 @@
 Stage C1; the brief's "Stage C under OD-45", point f; DM-21 2.3; DM-22 6.1 to 6.4).
 
 Each function turns a ``glow_domain.chat_reads`` result into a DTO of
-``packages/contracts/production/gapp-api-v1.schema.json``: ``ConversationList``,
-``ConversationSummary``, ``MessagePage``, and an ``Error`` for a refusal. They read only
+``packages/contracts/production/gapp-api-v1.schema.json``: ``MessagePage``, the latest-message
+marker, and an ``Error`` for a refusal. They read only
 the domain types' fields, which hold Glow's identifiers, Glow's times and the text Glow
 sent; no provider ID, timestamp or field exists in them to project, and each DTO is
 built from an allowlist of its keys. "Unavailable" is one state with no reason (6.2). A
 refusal tells the member no more than the match's projection shows (F10, F13): every
 reason about the conversation or the other member is ``not_found``.
+
+**A conversation and a list of them are ``glow_chat.contract``'s** (``conversation_summary``,
+``conversation_list`` and, since AC3-A, ``own_matches``): each takes the mark of the read that
+judged the conversation, ``open`` or ``read_only``. The projections that stood here, and said
+``open`` for every entry, went with AC3-A (A2's exact-head review, A2R-10): nothing served used
+them, and a later caller could have served a read-only conversation ``open`` through them.
 
 The requests go the other way: ``page_request`` and ``read_cursor_command`` turn a
 validated ``MessagePageRequest`` or ``ReadCursorIntent`` and the authenticated session
@@ -29,12 +35,10 @@ from . import chat
 from .chat_provider import ERROR_CODES, RETRYABLE
 from .chat_reads import (
     CURSOR_INVALID,
-    ConversationEntry,
     HistoryMessage,
     HistoryPage,
     HistoryRequest,
     LatestMarker,
-    ListResult,
     PageCursor,
     ReadCursorCommand,
 )
@@ -72,29 +76,6 @@ def latest_marker(marker: LatestMarker | None) -> dict[str, Any] | None:
     if marker is None:
         return None
     return {"submission_id": str(marker.submission_id), "at": instant(marker.at)}
-
-
-def conversation_summary(entry: ConversationEntry) -> dict[str, Any]:
-    """A conversation the member may see: always ``open``. ``closed`` carries no count
-    and no marker, and only a later push or the app's own state uses it."""
-    if entry.unread < 0:
-        raise ValueError("an unread count is never negative")
-    return {
-        "kind": "conversation",
-        "match_id": str(entry.match_id),
-        "state": "open",
-        "unread_count": entry.unread,
-        "latest": latest_marker(entry.latest),
-    }
-
-
-def conversation_list(result: ListResult) -> dict[str, Any]:
-    if result.outcome != "listed":
-        raise ValueError("only a listed result has conversations")
-    return {
-        "kind": "conversation_list",
-        "conversations": [conversation_summary(entry) for entry in result.conversations],
-    }
 
 
 def conversation_message(message: HistoryMessage) -> dict[str, Any]:

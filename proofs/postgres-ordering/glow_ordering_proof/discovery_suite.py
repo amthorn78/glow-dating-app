@@ -4,8 +4,9 @@ On its own job's disposable database, after ``migrate`` and ``makemigrations --c
 refuses a database an earlier run used, records the server and the migration ledger, runs every
 case in ``discovery_cases`` in order, then checks that no secret the run handled (the identity
 suite's ``SecretLedger``: passwords, codes, tokens, session keys, the run's keys, the cursors'
-derived key, that of SV3-P's order within one fit, and the derived keys and pads the keyed
-tie-break DM-61 removed would have used) and no member value it sent (``ValueLedger``: coordinates,
+derived key, that of SV3-P's order within one fit, that of broader discovery's order for the day
+(AC3-A), and the derived keys and pads the keyed tie-break DM-61 removed would have used) and no
+member value it sent (``ValueLedger``: coordinates,
 the areas' internal points, distances, birth dates, times and places, own words, sensitive field
 values, the photos' keys and references, and the digests of the values members left) appears in any
 log record (captured at DEBUG), in anything the process wrote, or in the results JSON it would write
@@ -78,8 +79,8 @@ class DiscoveryReport:
 def _file_secrets() -> list[str]:
     """The run's keys, and every value derived from ``SECRET_KEY`` the order's check looks for
     (``discovery_support.derived_from_secret_key``: the cursors' derived key, D7; that of the order
-    within one fit, SV3-P's D5; and the keyed tie-break's derived key and pads DM-61 removed), which
-    no statement may carry."""
+    within one fit, SV3-P's D5; that of broader discovery's order for the day, AC3's D2; and the
+    keyed tie-break's derived key and pads DM-61 removed), which no statement may carry."""
     from django.conf import settings
 
     from glow_ordering_proof import identity_environment

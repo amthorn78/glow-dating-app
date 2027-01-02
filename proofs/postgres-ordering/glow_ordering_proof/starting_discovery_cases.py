@@ -179,7 +179,7 @@ def card_without_words(ctx: DiscoveryContext) -> str:
     for collection in ("recommendations", "discovery"):
         found = card(collection)
         expect(found["profile_id"] == ctx.profile_id(silent), "the profile without words is shown")
-        expect(found["profile"]["summary"] == "", "with an empty summary in its place")
+        expect(found["summary"] == "", "with an empty summary in its place")
         expect(found["details"]["looking_for"] == [ROMANCE], "and its answer")
     match = _matched(ctx, viewer, silent)
     listed = ctx.profiles.get(viewer, MATCHES, "match_list")["matches"]
@@ -231,3 +231,8 @@ def refused_move(ctx: DiscoveryContext) -> str:
             pairs += 1
         expect(_each_sees(ctx, friend, late) == BOTH, "two who look for the same thing do")
     return f"two moves refused; {pairs} pairs with different main answers stay apart, both ways"
+
+
+# AC3-A's cases register after these. Imported last, so that every name they take from here is
+# defined.
+from glow_ordering_proof import ac3a_discovery_cases  # noqa: E402, F401

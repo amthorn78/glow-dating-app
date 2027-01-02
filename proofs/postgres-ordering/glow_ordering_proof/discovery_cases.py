@@ -31,7 +31,9 @@ from glow_ordering_proof.discovery_support import (
     PAGE,
     PHILADELPHIA,
     DiscoveryContext,
+    expected_card,
     expected_details,
+    expected_pair,
     expected_refs,
     explain,
     seed_population,
@@ -61,8 +63,9 @@ CASES: list[Case] = []
 # registered after the rest: D14's reach, its item 2, and 18 interaction cases), correction
 # B-C1's 7 (``interaction_cases``' ``own_versions.*``, after Stage B's; DM-74), and SV4 A1's 4
 # (``interaction_cases``' ``sv4.a1.*``, after B-C1's: D3's two, D4's and D6's), and SV3-P's 6
-# (``priority_cases``, after them all), and SV2-S's 5 (``starting_discovery_cases``, the last).
-CASE_COUNT = 82
+# (``priority_cases``, after them all), and SV2-S's 6 (``starting_discovery_cases``), and AC3-A's 9
+# with its correction C1's one (``ac3a_discovery_cases``, the last).
+CASE_COUNT = 92
 
 
 def case(
@@ -693,7 +696,7 @@ def leap_days_and_age_state(ctx: DiscoveryContext) -> str:
     page = ctx.page(viewer)
     cards = [card for card in page["items"] if card["profile_id"] == ctx.profile_id(candidate)]
     expect(len(cards) == 1, "the age state's age decides the range, not the birth input's")
-    expect(cards[0]["profile"]["age"] == 30, "and the card's age is the age state's")
+    expect(cards[0]["age"] == 30, "and the card's age is the age state's")
     for body in ctx.pages:
         expect("birth" not in json.dumps(body), "no page carries a birth field")
     return f"{pairs} leap-day pairs agree; the age state's date is used, never the birth input's"
@@ -739,7 +742,7 @@ def ceiling_150_shown_151_excluded(ctx: DiscoveryContext) -> str:
     expect(("candidate", "adult") in _rules(viewer, at_151), "the pair read excludes 151 by ADULT")
     expect(("candidate", "adult") not in _rules(viewer, at_150), "and passes 150")
     ages = [
-        card["profile"]["age"]
+        card["age"]
         for card in ctx.pages[-1]["items"]
         if card["profile_id"] in {ctx.profile_id(at_150), ctx.profile_id(turning)}
     ]
@@ -937,28 +940,45 @@ def recommended_then_broader(ctx: DiscoveryContext) -> str:
         expect(recommended == ids, "every eligible ready pair is recommended")
         expect(calls[0] == 4, "the port is asked once for each selected pair")
         expect(ctx.sees(viewer, "discovery") == set(), "broader leaves the recommended out")
-        expect(calls[0] == 4, "broader asks the port nothing")
+        expect(calls[0] == 4, "an empty broader page asks the port nothing")
     with ctx.counting_port("unsupported-contract") as calls:
         expect(ctx.sees(viewer) == set(), "unsupported pairs are left out of recommendations")
         expect(calls[0] == 4, "after asking the port")
-        expect(ctx.sees(viewer, "discovery") == ids, "broader still serves them")
-    with ctx.counting_port():
+        broader = ctx.pages_of(viewer, "discovery")
+        expect(set(ctx.all_ids(broader)) == ids, "broader still serves them")
+        # AC3-A (its brief's D3): broader asks for the pairs that it shows, and each card says
+        # what came back, in its place.
+        expect(calls[0] == 8, "broader asks for the four pairs that it shows, once each")
+        said = {card["compatibility"]["status"] for page in broader for card in page["items"]}
+        expect(said == {"unsupported"}, "and each card says that its pair is unsupported")
+    with ctx.counting_port() as calls:
         expect(ctx.sees(viewer) == ids, "recommended again")
         late = ctx.visible()
-        expect(ctx.sees(viewer, "discovery") == {ctx.profile_id(late)}, "broader: the rest only")
-    return "recommended first; broader serves the eligible not in the current recommendations"
+        before = calls[0]
+        rest = ctx.page(viewer, "discovery")
+        expect(ctx.ids(rest) == [ctx.profile_id(late)], "broader: the rest only")
+        expect(calls[0] == before + 1, "and it asks for that one pair alone")
+        expect(
+            rest["items"][0]["compatibility"] == expected_pair(viewer.account_id, late.account_id),
+            "whose ten bands its card names",
+        )
+    return (
+        "recommended first; broader serves the eligible not in the current recommendations, and"
+        " asks for the pairs that it shows"
+    )
 
 
 @case("pages.random_stable_order", "5", "D6", "DM-61", "SV3-P 4")
 def random_stable_order(ctx: DiscoveryContext) -> str:
     """The order within a batch, for each collection over the same 12 candidates. It is stable
     across the batch's pages, as the entries' positions keep it, and is no order computable from the
-    batch's and the profiles' IDs. **Broader discovery** has the random tie-break (D6; DM-61 K2;
-    check 5, K4): two batches are ordered differently. **Recommendations,** in one fit, have since
-    SV3-P (its brief's D5) one keyed order for the day: two batches have the same. No executed
-    statement or parameter, nor any statement's text as the client-side binding cursor sends it,
-    carries a value derived from ``SECRET_KEY`` (Codex's CX2): the derived keys, the cursors' MACs,
-    and the digests of these people's places."""
+    batch's and the profiles' IDs. **Recommendations,** in one fit, have since SV3-P (its brief's
+    D5) one keyed order for the day: two batches have the same. **Broader discovery** has one too
+    since AC3-A (its brief's D2), with a key of its own: two batches have the same, and it is not
+    the order of recommendations. Until then it had the draw's own order, new with each batch (D6;
+    DM-61 K2). No executed statement or parameter, nor any statement's text as the client-side
+    binding cursor sends it, carries a value derived from ``SECRET_KEY`` (Codex's CX2): the derived
+    keys, the cursors' MACs, and the digests of these people's places in either order."""
     from django.conf import settings
     from glow_discovery import keys, predicates
     from glow_persistence.models import RecommendationEntry
@@ -981,6 +1001,13 @@ def random_stable_order(ctx: DiscoveryContext) -> str:
         """Each of these people's places on ``day``, for a viewer who has set nothing."""
         return {
             ctx.profile_id(m): keys.order(viewer.account_id, day, True, {}, m.account_id)
+            for m in members
+        }
+
+    def explored(day: date) -> dict[str, str]:
+        """Each of these people's places in broader discovery on ``day`` (AC3's D2)."""
+        return {
+            ctx.profile_id(m): keys.explore_order(viewer.account_id, day, m.account_id)
             for m in members
         }
 
@@ -1012,24 +1039,30 @@ def random_stable_order(ctx: DiscoveryContext) -> str:
     days = [db_today()]
     with record_statements() as sent:
         # Broader first, while the viewer has no recommendations for it to leave out.
-        orders, issued = two_batches("discovery")
-        expect(
-            orders[0] != orders[1], "two batches over the same candidates are ordered differently"
-        )
+        broader, issued = two_batches("discovery")
         days.append(db_today())
         orders, more = two_batches("recommendations")
     days.append(db_today())
     issued += more
+    if days[0] == days[1]:
+        # AC3-A (its brief's D2): the UTC day did not turn, so both batches have that day's one
+        # order, which is broader discovery's own.
+        places = explored(days[0])
+        expect(broader[0] == broader[1], "broader: two batches have one order in a day")
+        expect(broader[0] == sorted(everyone, key=lambda p: places[p]), "the keyed one, its own")
     if days[1] == days[2]:
         # The UTC day did not turn between the two, so each has that day's one order.
         places = digests(days[1])
         expect(orders[0] == orders[1], "recommendations: two batches have one order in a day")
         expect(orders[0] == sorted(everyone, key=lambda p: places[p]), "the keyed one, in one fit")
+    if days[0] == days[2]:
+        expect(broader[0] != orders[0], "and the two lists' orders are not one order")
     stored = [f.name for f in RecommendationEntry._meta.get_fields() if "tie" in f.name]
     expect(stored == [], "the tie-break is stored nowhere")
     ledger = [str(settings.SECRET_KEY), *derived_from_secret_key()]
     ledger += [cursor.split(".")[2] for cursor in issued]
     ledger += [digest for day in sorted(set(days)) for digest in digests(day).values()]
+    ledger += [digest for day in sorted(set(days)) for digest in explored(day).values()]
     for value in ledger:
         ctx.profiles.ledger.add(value)
     expect(sent.client_side and sent.as_sent > 0, "the statements were read as they were sent")
@@ -1038,10 +1071,10 @@ def random_stable_order(ctx: DiscoveryContext) -> str:
         sent.holds(ledger) == 0, "no statement or parameter carries a value derived from the key"
     )
     return (
-        f"12 candidates in one band: stable within each of four batches; broader's two ordered"
-        f" differently, recommendations' two alike; none of {len(ledger)} values derived from"
-        f" SECRET_KEY in {sent.statements} statements ({sent.as_sent} read as sent, client-side"
-        f" binding)"
+        f"12 candidates in one band: stable within each of four batches; broader's two alike, in"
+        f" its own order for the day, and recommendations' two alike in theirs; none of"
+        f" {len(ledger)} values derived from SECRET_KEY in {sent.statements} statements"
+        f" ({sent.as_sent} read as sent, client-side binding)"
     )
 
 
@@ -1934,7 +1967,11 @@ def no_private_value(ctx: DiscoveryContext) -> str:
     expect(
         card["details"] == expected_details(candidate.account_id), "exactly the displayed fields"
     )
-    expect(card["profile"] == _expected_profile(candidate.account_id), "exactly the profile's own")
+    # AC3-A (its brief's D2 and D3): the card in one piece, with the pair's ten bands.
+    whole = expected_card(
+        candidate.account_id, expected_pair(viewer.account_id, candidate.account_id)
+    )
+    expect(card == whole, "exactly the card's own, and the pair's bands")
     text = json.dumps(card)
     for hidden in ("casual", RELATIONSHIP_VALUE, ORIENTATION_VALUES[2], "Synthetic hidden"):
         expect(hidden not in text, "no set, hidden field or filter value on the card")
@@ -1960,23 +1997,6 @@ def no_private_value(ctx: DiscoveryContext) -> str:
     one, other = ctx.page(viewer), ctx.page(candidate)
     expect(_empty_shape(one) == _empty_shape(other), "neither page shows who blocked")
     return "the card shows its displayed fields only; no count, reason, set, filter or direction"
-
-
-def _expected_profile(account_id: UUID) -> dict[str, Any]:
-    """What ``CandidateProfile`` must hold of the candidate, from their own rows."""
-    from glow_domain.identity import whole_years
-    from glow_persistence.models import AccountAgeState, Profile
-
-    profile = Profile.objects.get(account_id=account_id)
-    born = AccountAgeState.objects.get(account_id=account_id).birth_date
-    return {
-        "profile_id": str(profile.id),
-        "display_name": profile.display_name,
-        "age": whole_years(born, db_today()),
-        "summary": profile.bio,
-        "media_delivery_refs": expected_refs(account_id),
-        "compatibility": {"status": "pending"},
-    }
 
 
 # -- the card (D13) ---------------------------------------------------------------------------
@@ -2010,12 +2030,18 @@ def card_fields_area_and_photos(ctx: DiscoveryContext) -> str:
         expected = expected_refs(candidate.account_id)
     card = next(c for c in page["items"] if c["profile_id"] == ctx.profile_id(candidate))
     expect(card["details"] == expected_details(candidate.account_id), "the shown fields, exactly")
+    # AC3-A (its brief's D2 and D3): the card in one piece, each field by the rule it had, with
+    # the pair's ten bands, by name, and their source.
+    whole = expected_card(
+        candidate.account_id, expected_pair(viewer.account_id, candidate.account_id)
+    )
     for name in ("display_name", "summary", "age", "compatibility"):
-        expect(card["profile"][name] == _expected_profile(candidate.account_id)[name], name)
+        expect(card[name] == whole[name], name)
+    expect(card["compatibility"]["status"] == "ready", "the pair is ready, and says so")
     expect(card["details"]["gender"]["own_words"] is not None, "with the own words")
     expect(card["details"]["relationship_status"] is not None, "relationship status shown")
     expect(card["details"]["area_name"], "the area's name")
-    expect(card["profile"]["media_delivery_refs"] == expected, "approved, deliverable photos only")
+    expect(card["media_delivery_refs"] == expected, "approved, deliverable photos only")
     expect(len(expected) == 1, "the held, removed and unapproved photos have no reference")
     expect(UUID(held) in hold.asked, "the hold port was asked")
     ctx.set_field(candidate, "gender", ["non-binary"], own_words="Synthetic own words", shown=False)
@@ -2352,20 +2378,35 @@ def plans_population_and_bounds(ctx: DiscoveryContext) -> str:
         "the viewer's priorities",
     )
     counts: dict[str, int] = {}
+    # AC3-A (its brief's D2): a batch of recommendations draws 100 and keeps the setting's 20, so
+    # one page of 50 holds all of it.
+    size = int(ctx.current(ps.RECOMMENDED)["size"])
     with ctx.count_statements() as counted:
-        first = ctx.page(viewer, limit=50)
-    counts["recommendations page 1 (creates the batch)"] = counted[0]
-    expect(len(first["items"]) == 50 and first["next_cursor"], "a page holds 50, with a cursor")
+        whole = ctx.page(viewer, limit=50)
+    counts["recommendations page 1 (creates the batch; draws 100, keeps 20)"] = counted[0]
+    expect(size == 20 and len(whole["items"]) == size, "Recommended holds 20")
+    expect(whole["next_cursor"] is None, "on one page, with no cursor")
+    kept = RecommendationEntry.objects.filter(batch_id=UUID(whole["batch_id"])).count()
+    expect(kept == size, "and its batch holds those 20 alone")
+    first = ctx.page(viewer, limit=10)
+    expect(len(first["items"]) == 10 and first["next_cursor"], "a page of 10, with a cursor")
     batch = UUID(first["batch_id"])
-    expect(RecommendationEntry.objects.filter(batch_id=batch).count() == policy.BATCH_LIMIT, "100")
     with ctx.count_statements() as counted:
-        second = ctx.page(viewer, "recommendations", first["next_cursor"], 50)
+        second = ctx.page(viewer, "recommendations", first["next_cursor"], 10)
     counts["recommendations page 2 (cursor)"] = counted[0]
-    expect(len(second["items"]) == 50 and second["next_cursor"] is None, "the batch ends at 100")
+    expect(len(second["items"]) == 10 and second["next_cursor"] is None, "the batch ends at 20")
     with ctx.count_statements() as counted:
         broader = ctx.page(viewer, "discovery", None, 50)
     counts["discovery page 1 (creates the batch)"] = counted[0]
+    expect(len(broader["items"]) == 50 and broader["next_cursor"], "broader: 50, with a cursor")
     expect(not set(ctx.ids(broader)) & set(ctx.ids(first) + ctx.ids(second)), "broader: the rest")
+    explore = UUID(broader["batch_id"])
+    drawn = RecommendationEntry.objects.filter(batch_id=explore).count()
+    expect(drawn == policy.BATCH_LIMIT, "broader's batch holds the 100 that it drew")
+    with ctx.count_statements() as counted:
+        rest = ctx.page(viewer, "discovery", broader["next_cursor"], 50)
+    counts["discovery page 2 (cursor)"] = counted[0]
+    expect(len(rest["items"]) == 50 and rest["next_cursor"] is None, "broader's batch ends at 100")
     ctx.statements = counts
     # D7's bound: a fixed number for the page's transaction and the actor, and four for each card's
     # photo (SV2's delivery_reference: its owner, then its own transaction), each card with one.
@@ -2380,20 +2421,36 @@ def plans_population_and_bounds(ctx: DiscoveryContext) -> str:
         predicates.SELECTION, values
     )
     recheck = parameters(selection, viewer.account_id)
-    recheck.update(batch_id=batch, offset=0, limit=51)
+    recheck.update(batch_id=explore, offset=0, limit=51)
     ctx.plans["recheck (a page of 50)"] = explain(predicates.RECHECK, recheck)
     pair = parameters(selection, viewer.account_id)
     pair.update(candidate=seeded[0])
     ctx.plans["pair (the trusted adapter)"] = explain(predicates.PAIR, pair)
     ctx.plans["viewer"] = explain(predicates.VIEWER, parameters(selection, viewer.account_id))
+    # AC3-A (its brief's D2): a matched person's card, the one person by their key.
+    person = parameters(selection, viewer.account_id)
+    person.update(person=seeded[0])
+    ctx.plans["person (a matched person's card)"] = explain(predicates.PERSON, person)
     # SV3-P: how each plan that applies the zero rule reads its table.
+    without_the_rule = ("viewer", "person (a matched person's card)")
     for name, found in ctx.plans.items():
         reads = [line.strip() for line in found["plan"] if "discoverypriority" in line]
-        expect(bool(reads) == (name != "viewer"), f"{name}: the plan reads the priorities, or not")
+        expect(
+            bool(reads) == (name not in without_the_rule),
+            f"{name}: the plan reads the priorities, or not",
+        )
         found["priorities"] = reads
+        # AC3-A (its brief's D3): which plans read a chart mapping. The recheck does since then,
+        # for the bands of the people on its page.
+        charts = [line.strip() for line in found["plan"] if "engineidentity" in line]
+        expect(
+            bool(charts) == (name != "pair (the trusted adapter)"),
+            f"{name}: the plan reads the charts, or not",
+        )
+        found["charts"] = charts
     return (
-        f"1,000 seeded complete members; batches of 100, pages of 50; statements per page "
-        f"{sorted(counts.values())}; {len(ctx.plans)} plans recorded"
+        f"1,000 seeded complete members; a draw of 100, Recommended's 20 and broader's 100, pages"
+        f" of 50; statements per page {sorted(counts.values())}; {len(ctx.plans)} plans recorded"
     )
 
 

@@ -632,11 +632,14 @@ from uuid import uuid4
 from glow_discovery import pages
 from glow_profiles.tx import Result
 
-row = {"media_ids": [uuid4(), uuid4()]}
+row = {"media_ids": [uuid4(), uuid4()], "account_id": uuid4(),
+       "chart": ("resolved", "fixture:chart", 1, 1)}
 seen = {}
-with mock.patch.object(pages.contract, "card", lambda row, refs: {"refs": refs}), \\
+with mock.patch.object(pages.contract, "card",
+                       lambda row, refs, pair: {"refs": refs, "pair": pair}), \\
         mock.patch.object(pages.contract, "page", lambda items, **page: {"items": items}):
-    result = pages._with_photos(Result("read", data={"page": {}, "rows": [row]}))
+    result = pages._with_photos_and_bands(Result("read", data={
+        "page": {}, "rows": [row], "viewer": None, "policy": "discovery.1.1.1.1.1.1.1"}))
 print(json.dumps([result.outcome, result.data]))
 """
 
@@ -728,8 +731,12 @@ class NoDefaultTests(unittest.TestCase):
         self.assertFalse(seen["fixtures"])
 
     def test_a_discovery_page_shows_no_photo_where_no_port_is_named(self) -> None:
+        # Since AC3-A the step that adds the photos adds the pair's bands too, and the same holds
+        # of them: where no compatibility port is named, a card says ``unavailable``, and no
+        # sample stands in.
         self.assertEqual(
-            last_json(under_discovery_settings(PAGE)), ["read", {"items": [{"refs": []}]}]
+            last_json(under_discovery_settings(PAGE)),
+            ["read", {"items": [{"refs": [], "pair": {"status": "unavailable"}}]}],
         )
 
     def test_a_named_factory_is_asked_at_each_operation_and_makes_one_store(self) -> None:

@@ -1,6 +1,6 @@
 # Manager workflow — manual relay
 
-Nathan remains product and account owner. This is a high-trust AI implementation experiment run from the codebase, repository Markdown and Notion. Do not import Nathan's prompt libraries, HDE workflows or a new orchestration framework as governing authority.
+Nathan remains product and account owner. This is a high-trust AI implementation experiment run from the codebase, repository Markdown and Notion. Do not import Nathan's prompt libraries, HDE workflows or a new orchestration framework as governing authority. One narrow exception, for Sentinels alone, is under "Sentinels" below (OD-130).
 
 ## The process: Nathan relays every session by hand
 
@@ -149,6 +149,37 @@ Nathan's direction, 24 September 2026:
 - Name what clears a stuck state.
 - Fetch a whole Notion page, write a property and the body together, and read both back, and read back the whole status section, not only what changed.
 - After an edit, read back every whole bullet or line it touched, and check each count and status word in it ("three", "now", "next", "pending") against the edit (AM11-02, AM11-08).
+
+## Sentinels
+
+A Sentinel is a scheduled agent of Nathan's for a duty that goes on after a work item has ended. It watches something, looks at it again or does it later, and reports to him. It reads and reports, and does nothing more unless he gives it a named right. One subject has one Sentinel for the whole of Glow, so the app has none of its own (Nathan, 1 January 2027; OD-130).
+
+- **The exception.** For Sentinels, and for nothing else, two sources from outside hold here too: HDE's Build Notes, entry 2.29 (`amthorn78/glow-docs`, `docs/hde/pfcanon/`, the highest version; once its text has moved on from there, the place in HDE's canon that holds it), and the skill `glow-sentinel-setup`. The rest of HDE's process does not come with them: not its change lanes, its prompts or its receipts. **Who does what among the app's sessions is said here, and not by the skill.** It can load by itself in any session, and it then offers to write a contract. An item's session proposes (below), and goes no further.
+- **SENTINEL-1, "Known flaws in Glow",** looks at the engine and at the app ([its contract](https://app.notion.com/p/4484590a05eb81d18c5fcbbb516affcf); [the registry](https://app.notion.com/p/4484590a05eb817c8c55ff96cba266de)). Once a day it reads whether `advisories.yml` ran and what it said, `security/accepted.toml`, the Python in the `Dockerfile`, and a count of its own by `security_scan.py daily`. **It covers nothing until the registry says Active.** After that, too, the manager looks at the daily run itself (step 1). **What a Sentinel reports is an observation.** No acceptance check, review or receipt of ours rests on it.
+
+**When a session meets a duty that outlasts its item,**
+
+1. it reads the acceptance checks of the item's brief. If one of them asks for that duty, or if that is not clear, the duty stays in the item. A defect that makes the item unsafe stays in it too, and what PF01 asks for before a release stays in the plan. A Sentinel never takes the place of an acceptance check, a review, a run or the manager's own look, and it never hides a defect that is open;
+2. if none asks for it, the session's report proposes it: what to watch and why, how often, what it reads, and which check is met without it. The item goes on meanwhile. If it closes before Nathan has answered, its record says that the point is open and that nobody watches it;
+3. the manager looks in the registry whether a Sentinel there can take it, and brings the proposal to Nathan;
+4. on his word a session of its own, with a prompt of the manager's, prepares and rehearses it with the skill. In Notion it writes in the registry alone, and into this repository nothing. He agrees to the contract, and he alone starts it. It counts as running only once the registry shows its four proofs. The item's record and the registry then name each other.
+
+**What has to be built is no duty for a Sentinel.** It stays in the plan.
+
+**When SENTINEL-1 finds something in the app,** Nathan gives the manager the link of that run. The app's sessions mend it or list it, by the CI policy's rules and times. Nobody here touches the finding: the Sentinel sees the change the next day and closes it itself.
+
+**Nathan is told before one of these changes,** since SENTINEL-1's checks rest on them, and a prompt that changes one says so:
+
+- the name or the schedule of `advisories.yml`;
+- the command `security_scan.py daily`, or its lines "OSV read … locks", "Review due for acceptance …", "Scan failed: …" and "Unlisted advisory …";
+- the place or the fields of `security/accepted.toml`;
+- the three locks that the server and the phone app are built from (`services/api/requirements.lock`, `services/api/requirements-server.lock`, `apps/mobile/package-lock.json`), by their names, or one more such lock;
+- an address that the command downloads from or asks, since the Sentinel's network opens only a few;
+- the CI policy's times for a known flaw, which its contract repeats;
+- the line `FROM python:` in the `Dockerfile`;
+- and before anything of the app is served for the first time.
+
+**App sessions leave alone** the engine's repository, its alerts in `glow-docs` and the GitHub App that writes them; SENTINEL-1's contract, prompt and task; and the environment "Glow Sentinels". What the app needs changed there, the manager names to Nathan. Nothing from those alerts goes into this repository, and no flaw of the engine's that he has not decided.
 
 ## Branches and pushes
 

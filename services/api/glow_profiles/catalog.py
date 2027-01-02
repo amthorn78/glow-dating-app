@@ -57,8 +57,9 @@ def load(tx: Tx) -> Catalog:
 
 
 def offered(catalog: Catalog) -> list[tuple[ps.StartingPoint, list[str]]]:
-    """The main answers a member can give now, in the list's order, each with the finer ones they
-    can give beside it, in that order too: of both kinds, the live ones alone (SV2-S's D1)."""
+    """The main answers that the list offers now, in the list's order, each with its own finer
+    ones, in that order too: of both kinds, the live ones alone (SV2-S's D1). How many of them a
+    member can give together is the list's pick limit, and not this function's to say."""
     listed = catalog.lists[pf.LOOKING_FOR]
     live = [value.value_id for value in listed.values if not value.retired]
     return [

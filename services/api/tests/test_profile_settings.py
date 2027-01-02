@@ -99,6 +99,9 @@ class LaunchDefaultTests(unittest.TestCase):
         self.assertEqual(ps.LAUNCH_REASONS[ps.PRIORITIES], "OD-87")
         # SV2-S (OD-114): the starting points are seeded with the reason OD-114.
         self.assertEqual(ps.LAUNCH_REASONS[ps.STARTING_POINTS], "OD-114")
+        # AC3-A (DM-157): Recommended holds 20, seeded with the reason DM-157.
+        self.assertEqual(ps.LAUNCH_REASONS[ps.RECOMMENDED], "DM-157")
+        self.assertEqual(ps.LAUNCH_DEFAULTS[ps.RECOMMENDED], {"size": 20})
         self.assertEqual(
             {
                 ps.LAUNCH_REASONS[name]
@@ -111,6 +114,7 @@ class LaunchDefaultTests(unittest.TestCase):
                     ps.CHANGE_LIMITS,
                     ps.PRIORITIES,
                     ps.STARTING_POINTS,
+                    ps.RECOMMENDED,
                 )
             },
             {"OD-60"},
@@ -498,6 +502,58 @@ class FixedLimitTests(unittest.TestCase):
         self.assertLess(ps.PRIORITIES, ps.RESURFACING)
         self.assertNotIn(ps.PRIORITIES, ps.CATALOG_SETTINGS)
         self.assertNotIn(ps.PRIORITIES, ps.SEEDED_BY_0007)
+
+    def test_recommended_holds_from_5_to_100_by_the_limits_own_name(self) -> None:
+        # AC3-A (its brief's D2; DM-157): the size at both ends of its range publishes; a whole
+        # number beyond either end is refused by the limit's own name alone, which names no value.
+        limit = "recommended_holds_5_to_100"
+        self.assertEqual(ps.RECOMMENDED_5_TO_100, limit)
+        self.assertIn(limit, ps.FIXED_LIMITS)
+        self.assertEqual(ps.RECOMMENDED_SIZE, (5, 100))
+        for size, refused in (
+            (5, ()),
+            (20, ()),
+            (100, ()),
+            (4, (limit,)),
+            (101, (limit,)),
+            (0, (limit,)),
+            (-20, (limit,)),
+            (10**12, (limit,)),
+        ):
+            with self.subTest(size=size):
+                self.assertEqual(
+                    crossing(ps.RECOMMENDED, lambda c, n=size: c.update(size=n)), refused
+                )
+
+    def test_recommended_has_a_closed_schema_and_a_boolean_is_no_size(self) -> None:
+        # One whole number and nothing else. ``True`` is an ``int`` to Python, and would read as a
+        # size of 1: it is refused as no number at all, and so is ``False``.
+        for change in (
+            lambda c: c.pop("size"),
+            *(
+                lambda c, v=value: c.update(size=v)
+                for value in (True, False, None, "20", 20.0, 20.5, [20], {"size": 20})
+            ),
+            lambda c: c.update(minimum=5),
+            lambda c: c.update(draw=100),
+            lambda c: c.update(enabled=True),
+        ):
+            with self.subTest():
+                self.assertEqual(crossing(ps.RECOMMENDED, change), (ps.SCHEMA,))
+        for content in (None, True, 20, [], {}, {"sizes": 20}):
+            with self.subTest(content=content):
+                self.assertEqual(ps.publication_refusals(ps.RECOMMENDED, content), (ps.SCHEMA,))
+
+    def test_recommendeds_pointer_sorts_where_d19_needs_it(self) -> None:
+        # AC3-A (D19): the selection takes it in its one call, in name order, between the
+        # priorities and resurfacing. It is not one of the catalog's, so a publication makes no
+        # member's catalog stale; 0021 seeds it, and 0007 does not.
+        self.assertLess(ps.PRIORITIES, ps.RECOMMENDED)
+        self.assertLess(ps.RECOMMENDED, ps.REMATCH)
+        self.assertLess(ps.RECOMMENDED, ps.RESURFACING)
+        self.assertNotIn(ps.RECOMMENDED, ps.CATALOG_SETTINGS)
+        self.assertNotIn(ps.RECOMMENDED, ps.SEEDED_BY_0007)
+        self.assertEqual(ps.ALL_SETTINGS[-1], ps.RECOMMENDED)
 
     def test_closed_schemas_refuse_unknown_keys_and_types(self) -> None:
         for name in ps.ALL_SETTINGS:

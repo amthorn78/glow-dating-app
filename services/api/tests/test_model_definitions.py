@@ -327,9 +327,10 @@ for name, previous in (('0006_area_table', '0005_profiles_settings'),
 # (test_sv2l_migrations_follow_0014), and SV3-P's 0017 and 0018, the discovery priorities and their
 # setting's seed, follow 0016 (test_sv3p_migrations_follow_0016), and SV2-S's 0019 and 0020, the
 # preferences' three columns and sign-up's answers, follow 0018 (test_sv2s_migrations_follow_0018),
-# each pinned as written.
+# and AC3-A's 0021, the seed of Recommended's size, follows 0020
+# (test_ac3a_migration_follows_0020), each pinned as written.
 leaves = loader.graph.leaf_nodes('glow_persistence')
-assert leaves == [('glow_persistence', '0020_sign_up_seed')], leaves
+assert leaves == [('glow_persistence', '0021_recommended_seed')], leaves
 migrations = Path.cwd() / 'glow_persistence' / 'migrations'
 for name in ('0005_profiles_settings', '0006_area_table', '0007_settings_launch_defaults'):
     source = (migrations / f'{name}.py').read_text()
@@ -344,11 +345,12 @@ spec = importlib.util.spec_from_file_location(
 seed = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed)
 # Stage B seeds the media policy in 0009, SV2-R the photo check's toggle in 0012, SV2-L the change
-# limits in 0016, SV3-P the discovery priorities in 0018 and SV2-S the starting points in 0020, so
-# 0007 holds every setting but those five.
+# limits in 0016, SV3-P the discovery priorities in 0018, SV2-S the starting points in 0020 and
+# AC3-A the size of Recommended in 0021, so 0007 holds every setting but those six.
 assert seed.SEED == {name: ps.LAUNCH_DEFAULTS[name] for name in ps.SEEDED_BY_0007}
 assert set(seed.SEED) == set(ps.ALL_SETTINGS) - {
-    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS, ps.PRIORITIES, ps.STARTING_POINTS}
+    ps.MEDIA_POLICY, ps.PHOTO_CHECK, ps.CHANGE_LIMITS, ps.PRIORITIES, ps.STARTING_POINTS,
+    ps.RECOMMENDED}
 """)
 
     def test_sv2_stage_b_migrations_follow_0007(self):
@@ -1128,6 +1130,122 @@ for change in (answered('looking_for', 1), answered('gender', 7), narrowed('look
     change(held)
 run(seed.remove_sign_up, held)
 assert pointers(held) == before
+""")
+
+    def test_ac3a_migration_follows_0020(self):
+        # AC3-A (its brief's D2; DM-157): 0021 seeds ``discovery.recommended``'s version 1 with the
+        # reason DM-157, as 0018 seeded the priorities' setting, and nothing else: no schema
+        # changes, and 0001 to 0020 are unchanged (above). It is pinned as written.
+        import hashlib
+
+        migrations = API_ROOT / "glow_persistence" / "migrations"
+        content = (migrations / "0021_recommended_seed.py").read_bytes()
+        self.assertEqual(
+            hashlib.sha256(content).hexdigest(),
+            "21b59ad029a11b50c7d97bd4cf9db7a03128f21b27dbc0088d4fab01794bffe4",
+        )
+        self.check_script("""
+from django.db.migrations.operations.special import RunPython
+loader = MigrationLoader(None)
+data = loader.disk_migrations[('glow_persistence', '0021_recommended_seed')]
+assert data.dependencies == [('glow_persistence', '0020_sign_up_seed')]
+assert [type(op) for op in data.operations] == [RunPython]
+assert data.operations[0].reversible
+# The reversal rolls back whole only inside the migration's own transaction.
+assert data.atomic is True
+source = (Path.cwd() / 'glow_persistence' / 'migrations' / '0021_recommended_seed.py').read_text()
+assert 'RunSQL' not in source and 'OutboxEvent' not in source
+for word in ('seed_launch_default', 'scope="settings"', 'policy_version=f"{NAME}.v1"',
+             'number=1', 'after_version=1', 'before_version=None'):
+    assert word in source, word
+import importlib.util
+from glow_domain import profile_settings as ps
+spec = importlib.util.spec_from_file_location(
+    'seed_0021', Path.cwd() / 'glow_persistence' / 'migrations' / '0021_recommended_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+assert seed.NAME == ps.RECOMMENDED == 'discovery.recommended'
+assert seed.SEED == ps.LAUNCH_DEFAULTS[ps.RECOMMENDED] == {'size': 20}
+assert seed.REASON == ps.LAUNCH_REASONS[ps.RECOMMENDED] == 'DM-157'
+assert seed.LAUNCH_SUBJECT == ps.LAUNCH_SUBJECT
+# What it seeds is what the store would publish: the schema and the limits take it.
+assert ps.publication_refusals(seed.NAME, seed.SEED) == ()
+""")
+
+    def test_ac3a_the_seeds_reversal_looks_again_after_the_pointers_delete(self):
+        # AC3-A (DM-121, BH1; as 0018's): refused before anything changes once a later version
+        # exists, and refused again when one appears while the pointer's delete waits for the
+        # publication that holds it. There, raising is what rolls the whole reversal back.
+        self.check_script("""
+import importlib.util
+from types import SimpleNamespace
+from django.db.migrations.exceptions import IrreversibleError
+spec = importlib.util.spec_from_file_location('seed_0021',
+    Path.cwd() / 'glow_persistence' / 'migrations' / '0021_recommended_seed.py')
+seed = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(seed)
+other = 'discovery.priorities'
+def reverse(numbers, published_while_waiting=False):
+    # The three tables in memory, with another setting's rows beside this one's.
+    versions = [{'id': f'{name}.{n}', 'name': name, 'number': n}
+                for name, held in ((seed.NAME, numbers), (other, (1, 2))) for n in held]
+    tables = {
+        'SettingVersion': versions,
+        'PolicyRevision': [{'id': name, 'name': name} for name in (seed.NAME, other)],
+        'StaffAudit': [{'id': row['id'], 'object_id': row['id'], 'action': 'seed_launch_default'}
+                       for row in versions],
+    }
+    before = {name: list(rows) for name, rows in tables.items()}
+    deleted, looks = [], []
+    class Rows:
+        def __init__(self, table, where=None): self.table, self.where = table, where or {}
+        def using(self, alias): return self
+        def filter(self, **where): return Rows(self.table, {**self.where, **where})
+        def found(self):
+            tests = {'__gt': lambda held, asked: held > asked, '__in': lambda h, a: h in a}
+            def fits(row):
+                for key, asked in self.where.items():
+                    name, mark, how = key.partition('__')
+                    if not tests.get(mark + how, lambda h, a: h == a)(row[name], asked):
+                        return False
+                return True
+            return [row for row in tables[self.table] if fits(row)]
+        def exists(self):
+            looks.append(len(deleted))
+            return bool(self.found())
+        def values_list(self, name, flat): return [row[name] for row in self.found()]
+        def delete(self):
+            gone = self.found()
+            deleted.append(self.table)
+            if self.table == 'PolicyRevision' and published_while_waiting:
+                tables['SettingVersion'].append(
+                    {'id': f'{seed.NAME}.2', 'name': seed.NAME, 'number': 2})
+            tables[self.table] = [r for r in tables[self.table] if r not in gone]
+    apps = SimpleNamespace(get_model=lambda app, name: SimpleNamespace(objects=Rows(name)))
+    editor = SimpleNamespace(connection=SimpleNamespace(alias='default'))
+    try:
+        seed.remove_recommended(apps, editor)
+        raised = False
+    except IrreversibleError:
+        raised = True
+    changed = {name for name in tables if tables[name] != before[name]}
+    return raised, changed, tables, deleted, looks
+for numbers in ((1, 2), (1, 2, 3)):
+    raised, changed, _, deleted, looks = reverse(numbers)
+    assert raised and changed == set() and deleted == [], (numbers, raised, changed)
+    assert looks == [0], looks
+raised, changed, tables, deleted, looks = reverse((1,))
+assert not raised and changed == {'SettingVersion', 'PolicyRevision', 'StaffAudit'}, changed
+assert deleted == ['StaffAudit', 'PolicyRevision', 'SettingVersion'], deleted
+# It looked twice: before anything went, and after the pointer's delete.
+assert looks == [0, 2], looks
+assert {row['name'] for row in tables['SettingVersion']} == {other}
+assert [row['name'] for row in tables['PolicyRevision']] == [other]
+assert {row['object_id'] for row in tables['StaffAudit']} == {f'{other}.1', f'{other}.2'}
+# The first look finds nothing; the publication commits while the pointer's delete waits for it.
+raised, _, _, deleted, looks = reverse((1,), published_while_waiting=True)
+assert raised and deleted == ['StaffAudit', 'PolicyRevision'], (raised, deleted)
+assert looks == [0, 2], looks
 """)
 
     def test_sv3p_the_priorities_hold_only_what_d1_and_d7_name(self):

@@ -788,9 +788,12 @@ class StructureTests(unittest.TestCase):
             ast.unparse(first),
             "found = settings_store.read_shared(tx, policy.SELECTION_SETTINGS)",
         )
+        # AC3-A (its brief's D2): a matched person's page takes the selection's settings too, by
+        # the same one call, after chat's read rule has decided (``test_matched_person_offline``).
+        self.assertEqual(settings_reads(parsed(DISCOVERY / "person.py")), ["pages._selection"])
         # No other module of the slice reads a setting.
         for path in sorted(DISCOVERY.glob("*.py")):
-            if path.name in ("pages.py", "interactions.py"):
+            if path.name in ("pages.py", "interactions.py", "person.py"):
                 continue
             with self.subTest(module=path.name):
                 self.assertEqual(settings_reads(parsed(path)), [])

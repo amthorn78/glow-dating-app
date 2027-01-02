@@ -1,6 +1,6 @@
 # Glow Dating App — A-to-Z Implementation Plan
 
-**Document identity:** GAPP-PF01 · **Revision:** 1.27 · **Date:** 30 December 2026
+**Document identity:** GAPP-PF01 · **Revision:** 1.28 · **Date:** 1 January 2027
 **Purpose:** governing implementation sequence, acceptance criteria and continuity baseline for the application.
 **Current direction:** Nathan's standing directions, including which feature work is paused or resumed, are in the [owner-direction register](../continuity/owner-directions.md). Current status and routing are in the [current handoff](../continuity/current-handoff.md). This plan no longer restates status; it changes only when a rule does (DM-01 P3).
 **Execution model:** Nathan's manual relay. A Claude manager session prepares bounded briefs and prompts; Nathan starts each implementation or review session himself and relays its report. A Dev Manager session, which the manager creates and relays to, reviews consequential decisions (D10). App Planner 1 prepared the transition; it and App Builder 1 are historical roles. Use repository Markdown, code and Notion as primary context, without importing prompt libraries or automatic phase-approval machinery (D09).
@@ -45,7 +45,7 @@ Voice/video, public feeds, consumer web parity, custom chat infrastructure, spec
 | Working material | `docs/ephemeral/` | Prunable single-use Markdown prompts and temporary handoffs after promotion of unique evidence |
 | Application repository | `amthorn78/glow-dating-app`, default branch `main`; public for now, to be made private again (OD-51) | All durable implementation documentation and code; no operational Drive dependency |
 | Proof harnesses | `proofs/` | Provider and database proof harnesses (P06.1, P06.DB); outside the app runtime, checked in CI |
-| HDE canon and brand design system, as read-only reference | `amthorn78/glow-docs`, attached to every session (Nathan, 18 November 2026) | HDE's own PF canon under `docs/hde/pfcanon/`, and the brand's design system and interface standard under `docs/brand/`. HDE and the brand govern their own text. No app session writes there. Reading it authorizes no call to HDE and no change to it (D08), and its prompt libraries are not this application's workflow (D09) |
+| HDE canon and brand design system, as read-only reference | `amthorn78/glow-docs`, attached to every session (Nathan, 18 November 2026) | HDE's own PF canon under `docs/hde/pfcanon/`, and the brand's design system and interface standard under `docs/brand/`. HDE and the brand govern their own text. No app session writes there. Reading it authorizes no call to HDE and no change to it (D08), and its prompt libraries are not this application's workflow (D09). One narrow exception from 1.28: for Sentinels alone, entry 2.29 of HDE's Build Notes holds here too (OD-130) |
 
 **Three documentation layers remain distinct.** Repository implementation documents describe the actual code, contracts, configuration, testing and operation. The **GAPP-PF** canon owns application-level governing rules and durable architectural constraints. Ephemeral files are noncanonical. These are logical layers: the application canon may live in a clearly separated `docs/pf-canon/` directory inside the application repository. It never joins or renumbers the HDE PF canon.
 
@@ -313,6 +313,7 @@ Each is accepted when the rendered suite runs its journey against the composed s
   - AC1 to AC3;
   - M11, why commands wait for an account's row on a slow machine (OD-21; DM-134), after M10 and before the next item that adds a command to the server;
   - M12, automated security scans in CI (1.27; OD-121), right after AC2 and before AC3's session, so that everything after it is scanned as it is built (P09, "Security testing");
+  - M13, security alerts unified with the engine's (1.28; OD-128, OD-129), right after AC3 and before M11, so that it interrupts nothing and stands for every item after it (P09, "Security testing");
   - P07.2 (block, report, cases and appeals) and P07.3 (staff sign-in, the staff API and the WordPress plugin, against a disposable WordPress in CI), each with its policy values as stored settings whose launch values P07.1 sets later;
   - P08.1 (retention, export and the legal hold) and P08.2 (account deletion, with HDE's part left as the port's unresolved obligation);
   - P09.1 (security and abuse controls);
@@ -466,10 +467,11 @@ Logical parallel work is possible: P03 operations preparation can overlap P04 UI
 
   What it finds is mended and tried again. **It does not take the place of an experienced person from outside,** and what Nathan decides on at release says so in plain words. The first money for security goes to a small professional test of the server alone (A04).
 
-Two things run all along, and cost nothing (OD-123):
+Three things run all along, and cost nothing (OD-123; the third from 1.28):
 
 - **Each review attacks too.** From M12 on, the exact-head review of an item that adds or changes a route, or that handles something private, also tries to break it, on a throwaway server with made-up members, and does not only read it. Its report says what it tried, and what its model refused. P09.4a then begins from what those reviews tried.
 - **The accounts that can reach Glow.** Whoever gets into one needs no flaw in the code. Before stage 2 deploys anything, each account that can change Glow's code, its server, its data, its domain or its mail has a sign-in in two steps, and stands in a list in Notion, without any secret, with the day it was looked at. It is not in the public repository, where it would tell an attacker where to begin.
+- **Known flaws reach Nathan in one place, the engine's and the app's** (1.28; Nathan, 1 January 2027: *"I don't want silos in my apps."*; OD-129). M13 brings him the app's as he gets the engine's, by the way that he chose the same day (OD-131): M12's check stays, the app's sessions go on mending a flaw or listing it, and each one in what is served or shipped that nobody has decided becomes one private issue where the engine's stand, with its owner, its date and a reminder. The job that writes them stands there too, in `glow-docs`, and needs no key. **One pair of rules holds for the engine and the app:** a serious flaw has seven days at the latest, and from the day the app's alerts work no public log names a flaw that nobody has decided. The two kinds of alert can be told apart from the first one on, and the engine changes only by HDE's own process (D08). Beside it a Sentinel, SENTINEL-1, is to look at both once a day (OD-130; the manager workflow, "Sentinels"). It counts only once the registry says Active, and it takes the place of no check, and of nobody's look.
 
 Its rules:
 
@@ -563,7 +565,7 @@ On 24 September 2026 Nathan directed migration from ChatGPT web to Claude Code a
 | D06 | Expo/RN + modular Django/DRF baseline, managed capabilities behind adapters | Selected planning design from research; exact pins and bounded reuse ADR in P01 |
 | D07 | Stream preferred only if permissions and economics pass; paid services/billing conditional | Architecture safeguard, not purchase approval |
 | D08 | App Builder 1 has full create/modify authority for the application across GitHub/Railway/Drive/Notion, excluding all HDE-affecting changes; App Planner 1 coordinates and receives progress | Owner's explicit session authorization, 23 September 2026; the controlling app-only permission, which governs the manual relay's sessions (`AGENTS.md`; OD-01; the named sessions are historical) |
-| D09 | Repository Markdown operational authority; Claude manager with bounded implementation sessions run as Nathan's manual relay; feature pause and setup optimization first | Owner direction, 24 September 2026 |
+| D09 | Repository Markdown operational authority; Claude manager with bounded implementation sessions run as Nathan's manual relay; feature pause and setup optimization first. From 1.28, one narrow exception to the rule that no external prompt library governs here: for Sentinels alone, HDE's Build Notes, entry 2.29, and the skill `glow-sentinel-setup` (the manager workflow, "Sentinels") | Owner direction, 24 September 2026; the exception, 1 January 2027 (OD-130) |
 | D10 | Dev Manager: a persistent second-layer management and review session that the manager creates and consults by manual relay. It reviews, challenges and approves consequential architectural, implementation, workflow and process decisions and keeps documentation chains traceable; no scoring. The primary manager keeps coordination; Nathan decides disagreements. See the [Dev Manager charter](../planning/dev-manager.md) | Owner direction, 25 September 2026; the outgoing Dev Manager creates its successor at Nathan's direction (OD-35; the charter) |
 | D11 | Glow is a connection system, and not only a dating app: romance, friendship, professional connections and creative collaboration in one app, with one profile and one interface. Local networking and meetup events are a later use | Owner direction, 26 December 2026 (OD-115) |
 
@@ -804,3 +806,11 @@ Affected tasks: M07, SV4, P06.2-T, P07, P08, P09, P10 and P11; new items A01-R, 
 - P09: "Security testing" describes the four parts and their rules, and two things that run all along: each review attacks too, and the accounts that can reach Glow. P12: P09.4c is part of what has to be there, and a professional's test is not. §10: A04's list gains that one, for later.
 
 **The acceptance of P09 and P12 changes, by Nathan's direction:** neither is complete with a critical or high finding open. No cost comes before launch. No product scope, D08 authority, source or contract, or HDE boundary changes: HDE is never a target. Affected tasks: M12 and P09.4 (new), M11, P09, P12 and A04.
+
+1.28 — known flaws of the engine and of the app reach Nathan in one place, after his directions of 1 January 2027: *"I also think we should expand all of this to the glow-dating-app repo."* (OD-128); *"I want to make sure that security alerts are set up in the same way. And that they are unified. I don't want silos in my apps."* (OD-129); and that Sentinels cover the whole of Glow (OD-130). Written by App Manager 21, and approved in DM-158 with words that are in it. Nathan then chose the way of M13, and the two rules (OD-131).
+
+- §8, "The prototype first", stage 1: M13, security alerts unified with the engine's, is new, and comes right after AC3 and before M11.
+- P09, "Security testing": a third thing runs all along. It says what M13 does, what Nathan has decided for it, and what SENTINEL-1 is for.
+- §2 and D09: one narrow exception to the rule that no outside workflow governs here, for Sentinels alone.
+
+**No phase's acceptance changes,** and no cost comes with it. No product scope, D08 authority, source or contract, or HDE boundary changes: the engine, its alerts and the GitHub App that writes them change only by HDE's own process. Affected tasks: M13 (new), M11 and P09.1.

@@ -1,5 +1,5 @@
-"""The cursor's binding (the SV3 brief's D7; DM-60 Q4), and the order of recommendations within one
-fit (SV3-P's D5).
+"""The cursor's binding (the SV3 brief's D7; DM-60 Q4), the order of recommendations within one
+fit (SV3-P's D5), and broader discovery's order for the day (AC3's D2).
 
 **A cursor** names the batch and an offset, with a MAC over the viewer's account, the collection,
 the batch and the offset, ``salted_hmac`` under the settings' ``SECRET_KEY`` with a salt of its own
@@ -30,9 +30,25 @@ change a fit through HDE. That is the viewer's own chart, and HDE's bands and mi
 follows them. Neither changes today. Two pages in one order, with different fits, show where the
 fits end, so something stands for both here before a real band orders a real member's page.
 
+**Broader discovery's order for the day** (AC3's D2; DM-157, CS3). ``explore_order`` gives a
+candidate's place in the collection ``discovery``, which the app calls Explore: a MAC under
+``SECRET_KEY`` over the list's name, the viewer, the UTC day and the candidate. So the people a
+member has not yet decided on keep their places through every like and pass of a day, each of
+which uses its batch up, where a new draw for each batch moved them all. Another day has another
+order, and so has another viewer.
+
+- **It has a salt of its own, which names the list,** and its message names the list too. So this
+  order and the one of recommendations share no key and no value: in one order, two lists with
+  different fits would show where a fit ends (DM-123).
+- **It takes nothing of the viewer's priorities,** by which this list does not go: with them in
+  it, each save of theirs would move everybody for nothing.
+
+Like the order above, it is worked out in Python after the selection, and neither its key nor a
+digest made with it enters a statement, a parameter or a log.
+
 **The selection's own draw** has no key (D6; DM-61 K2): a random value PostgreSQL gives each
-candidate (``predicates.TIE_BREAK``). It decides which 100 a batch holds, and broader discovery's
-order.
+candidate (``predicates.TIE_BREAK``). It decides which 100 a batch holds, and nothing else since
+AC3-A: with more than 100 people left for a member, each new batch draws others.
 """
 
 from __future__ import annotations
@@ -49,6 +65,11 @@ from glow_domain.priorities import CATEGORIES, Priority
 
 CURSOR_SALT = "glow_discovery.cursor"
 ORDER_SALT = "glow_discovery.order"
+# AC3's D2: broader discovery's own, which names the list. It does not begin with the salt above,
+# so no reading of salt and key together makes the two one.
+EXPLORE_SALT = "glow_discovery.discovery_order"
+# The list's name, as the collection has it (``policy.DISCOVERY``), at the head of the message.
+EXPLORE_LIST = "discovery"
 # What stands for the ten of a member who has set nothing: no list of ten can read as it.
 NOTHING_SET = "nothing-set"
 # A cursor: the batch's 32 hexadecimal digits, the two-digit offset and the 64-digit MAC, joined
@@ -98,3 +119,13 @@ def order(
         [str(viewer), day.isoformat(), ranking, _held(own), str(candidate)], separators=(",", ":")
     )
     return str(salted_hmac(ORDER_SALT, message, algorithm="sha256").hexdigest())
+
+
+def explore_order(viewer: UUID, day: date, candidate: UUID) -> str:
+    """A candidate's place in broader discovery, for this viewer, on this UTC day (AC3's D2). The
+    message is one JSON list, whose parts mark their own ends, as ``order``'s is: the list's name,
+    the viewer, the day and the candidate, and nothing of the viewer's priorities."""
+    message = json.dumps(
+        [EXPLORE_LIST, str(viewer), day.isoformat(), str(candidate)], separators=(",", ":")
+    )
+    return str(salted_hmac(EXPLORE_SALT, message, algorithm="sha256").hexdigest())

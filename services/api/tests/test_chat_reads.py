@@ -33,13 +33,11 @@ from glow_domain.chat_reads import (
     CURSOR_INVALID,
     PAGE_LIMIT,
     AcceptedRow,
-    ConversationEntry,
     CursorError,
     HistoryMessage,
     HistoryPage,
     HistoryRequest,
     LatestMarker,
-    ListResult,
     PageCursor,
     Reconciliation,
     UnsentRow,
@@ -345,25 +343,18 @@ class ProjectionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 projections.conversation_message(HistoryMessage(uuid4(), False, NOW, state, "x"))  # type: ignore[arg-type]
 
-    def test_the_list_and_a_summary_validate(self) -> None:
-        marker = LatestMarker(uuid4(), NOW)
-        result = ListResult(
-            "listed",
-            conversations=(
-                ConversationEntry(MATCH, 3, marker),
-                ConversationEntry(uuid4(), 0, None),
-            ),
-        )
-        dto = projections.conversation_list(result)
-        self.assertTrue(valid("ConversationList", dto))
-        self.assertTrue(valid("AppResponse", projections.response(dto, uuid4())))
-        self.assertEqual({c["state"] for c in dto["conversations"]}, {"open"})
-        self.assertEqual(set(dto["conversations"][0]["latest"]), {"submission_id", "at"})
-        self.assertFalse(keys(dto) & PROVIDER_KEYS)
-        summary = projections.conversation_summary(ConversationEntry(MATCH, 1, None))
-        self.assertTrue(valid("ConversationSummary", summary))
-        with self.assertRaises(ValueError):
-            projections.conversation_list(ListResult("refused", "blocked"))
+    def test_no_projection_here_serves_a_conversation_without_its_mark(self) -> None:
+        # AC3-A (A2's exact-head review, A2R-10): the two projections that stood here said
+        # ``open`` for every entry, whatever the read rule had found. They are gone; a
+        # conversation and a list are ``glow_chat.contract``'s, which take the read's mark
+        # (``tests/test_chat_routes_offline.py``). The marker's projection stays, with no text.
+        for gone in ("conversation_summary", "conversation_list"):
+            with self.subTest(gone=gone):
+                self.assertFalse(hasattr(projections, gone))
+        marker = projections.latest_marker(LatestMarker(MATCH, NOW))
+        assert marker is not None
+        self.assertEqual(set(marker), {"submission_id", "at"})
+        self.assertIsNone(projections.latest_marker(None))
 
     def test_refusals_map_to_glows_generic_codes(self) -> None:
         cases = {
