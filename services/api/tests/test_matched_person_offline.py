@@ -10,7 +10,8 @@ acceptance check 2).
   photos after the transaction, and a port that raises answered by its type alone.
 - **It looks twice** (C1; DM-159): whatever changes while the bands are asked for or the photos are
   read is refused, shown as it is now, or ``state_conflict`` where what was asked for no longer
-  fits; with two looks, and the port asked once.
+  fits; with two looks, and the port asked once. A database that fails at the second look is
+  answered as at the first, and never as a refusal (C2).
 - **The route:** its actor from SV1's authentication only, its session handed to the rule, ``GET``
   alone, no query string and no body, JSON whatever ``Accept`` says, nothing cached, codes only in
   its log lines, and never inside a caller's transaction.
@@ -277,9 +278,10 @@ for reason in REASONS:
         list(chat_contract.read_error("refused", reason, conversation=True)), found.reason,
         len(asked), len(photographed)]
 cases["failures"] = {}
-for outcome, reason in (("deadlock", "DeadlockDetected"), ("error", "OperationalError"),
-                        ("error", "InterfaceError"), ("error", "transaction_open"),
-                        ("error", "PointerOrderError")):
+FAILURES = (("deadlock", "DeadlockDetected"), ("error", "OperationalError"),
+            ("error", "InterfaceError"), ("error", "transaction_open"),
+            ("error", "PointerOrderError"))
+for outcome, reason in FAILURES:
     found = read(outcome=outcome, reason=reason)
     cases["failures"][reason] = [
         [found.code, found.retryable],
@@ -289,7 +291,8 @@ for outcome, reason in (("deadlock", "DeadlockDetected"), ("error", "Operational
 # Everything that a look reads, as it stands now: a change is made to it at one of the two moments.
 PHOTOS = [UUID(int=11), UUID(int=12)]
 def twice(moment, change, *, port="explicitly-synthetic-ready", error=None):
-    now = {"rule": None, "row": {"media_ids": list(PHOTOS)}, "selection": selection}
+    now = {"rule": None, "row": {"media_ids": list(PHOTOS)}, "selection": selection,
+           "failure": None}
     steps = []
     def rule(*given):
         steps.append("look")
@@ -306,6 +309,9 @@ def twice(moment, change, *, port="explicitly-synthetic-ready", error=None):
             at("bands")
             return answer
     def run(body, probe):
+        if now["failure"] is not None:
+            steps.append("look")
+            return None, *now["failure"], None
         try:
             return body(Cursor(row(**now["row"]), []), probe), "ok", "", None
         except _Refused as refused:
@@ -329,10 +335,13 @@ def sets(**changed):
     return lambda now: now["row"].update(changed)
 def refuses(reason):
     return lambda now: now.update(rule=reason)
+def fails(outcome, reason):
+    return lambda now: now.update(failure=(outcome, reason))
 off = {**FIELDS, "orientation": {**FIELDS["orientation"], "shown": False}}
 CHANGES = {
     **{f"refused:{reason}": refuses(reason) for reason in REASONS
        if reason != person.PERSON_UNAVAILABLE},
+    **{f"failed:{reason}": fails(outcome, reason) for outcome, reason in FAILURES},
     "not shown:adult": sets(adult=False), "not shown:age": sets(age=151),
     "nothing": lambda now: None,
     "shown:name": sets(display_name="Another Synthetic Name"),
@@ -620,6 +629,22 @@ class MatchedPersonTests(unittest.TestCase):
                     (answer["code"], answer["retryable"], answer["reason"]),
                     ("not_found", False, "person_unavailable"),
                 )
+
+    def test_a_database_that_fails_at_the_second_look_answers_as_at_the_first(self) -> None:
+        # C2: every failure that is tried at the first look, in both moments. None of them is a
+        # refusal: the person may still be there, so it is never ``not_found``.
+        first = self.seen["failures"]
+        found = self.after("failed:")
+        self.assertEqual(
+            sorted(name.partition(":")[2] for name, _ in found), sorted([*first, *first])
+        )
+        for name, answer in found:
+            with self.subTest(change=name):
+                reason = name.partition(":")[2]
+                self.assertEqual([answer["code"], answer["retryable"]], first[reason][0])
+                self.assertNotEqual(answer["code"], "not_found")
+                # Its own reason, and nothing of the person whom the first look had found.
+                self.assertEqual((answer["data"], answer["reason"]), (None, reason))
 
     def test_what_is_shown_is_the_second_looks(self) -> None:
         before = self.seen["twice"]["bands"]["nothing"]["data"]["person"]
