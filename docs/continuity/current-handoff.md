@@ -1,4 +1,4 @@
-# Current handoff — App Manager 21 (2 January 2027; AC3-A's C1 is reviewed, C2 has its prompt)
+# Current handoff — App Manager 21 (2 January 2027; AC3-A's C2 is in, its review has its prompt)
 
 This file only routes: the current item, what happens next and who waits on whom. Each fact lives in one home, listed in the [documentation map](../README.md); earlier handoffs are in `docs/continuity/history/`.
 
@@ -6,7 +6,7 @@ This file only routes: the current item, what happens next and who waits on whom
 
 ## Now
 
-- **Manager: App Manager 21** (`session_01Q789tytPgLyEadvxjUtFt3`; OD-126). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 20 created it (OD-126) and is finished: send it no message.
+- **Manager: App Manager 21** (`session_01Q789tytPgLyEadvxjUtFt3`; OD-126). It pushes `claude/practical-maxwell-nw906f`, on `KEEP`. App Manager 20 is finished: send it no message.
 - **Dev Manager 11** (`session_01Q789tzwbSAruwxbcFZZx28`; OD-124) holds `claude/dev-manager`; Nathan carries each consultation. Labels from CW.
 - **Never ask Nathan to perform a GitHub operation** (OD-58); a seeming re-run goes to the Dev Manager first.
 - **`main`** is at `e170b3e` (PR82: M12); its run passed. D-07: the Dev Manager reads a code item at its brief and before its merge; D-06: one Markdown-only item may run beside a code item.
@@ -19,19 +19,19 @@ This file only routes: the current item, what happens next and who waits on whom
 
 | Who waits | On whom | For what | If nothing arrives |
 |---|---|---|---|
-| App Manager 21 | Nathan, then the session | The report on [C2](../ephemeral/2027-01-02-ac3-a-c2-prompt.md) (tests alone); he gets its prompt once Codex has read it | Ask him; look for a branch from that commit |
+| App Manager 21 | Nathan, then C1's reviewer | The report on [C2's review](../ephemeral/2027-01-02-ac3-a-c2-review-prompt.md); he gets its prompt once Codex has read it | Ask him |
 | Nathan | Anthropic | Its answer to his application (OD-123) | He says so |
 
 ## Next actions
 
-1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 3; DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part,** built ([its record](../testing/evidence/2027-01-01-ac3-a-servers-part.md)). The pre-merge read is done (DM-159); C1 is in and reviewed. **One case fails by chance** (OD-21). Next: C2, which mends it; its delta review; the merge. AC3-B begins with the mend of DM-152 (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
+1. **AC3, discovery to conversation in the app** ([the brief](../planning/ac3-discovery-to-conversation.md), revision 3; DM-157: five sessions, AC3-A to AC3-E). **Now: AC3-A, the server's part,** built ([its record](../testing/evidence/2027-01-01-ac3-a-servers-part.md)). The pre-merge read is done (DM-159); C1 is in and reviewed; C2, which mends a failure by chance (OD-21), is in. Next: its review; the merge. AC3-B begins with the mend of DM-152 (CN3). **Binding:** no environment serves sign-in to a person before allauth's upgrade (DM-108, DM-111).
 2. **Unified alerts** (OD-128 to OD-131) are decided: M13, right after AC3, writes them from `glow-docs` with no key (the [carried items](../planning/carried-to-later-items.md), "Carried to M13"). **When PR83 merges, Nathan gets new words for SENTINEL-1's contract** (a page under M13's row in Notion). It covers nothing until its registry says Active.
-3. **Read the daily run** (`advisories.yml`, 05:37 UTC, first on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`.
-4. **Manager records:** PF02 is at revision 1.10. Still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **After PR83's merge** the workflow's step 5 says that a merge message comes from a file (AM21-39), and PF02-R54 names cases beside pages (AM21-42). **Not in the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, Nathan's memo, and what AC3-A's review measured: private pages under Notion's rows of SV5, AC2, AC3 and M13.
+3. **Read the daily run** (`advisories.yml`, 05:37 UTC; passed on 2 January 2027) at each start and before each prompt: its date, coverage and result. **Search before each push:** `python3 scripts/security_scan.py secrets`.
+4. **Manager records,** still to do: the status log's move (M09 (b)); R-07, R-10, R-26, R-28. **After PR83's merge** the workflow's step 5 says that a merge message comes from a file (AM21-39), PF02-R54 names cases beside pages (AM21-42), and R30's check reads the P11 plan too (AM21-43). **Not in the public repository:** what DM-109, DM-110, DM-126 and AC1-B's review withheld, Nathan's memo, and what AC3-A's review measured: private pages under Notion's rows of SV5, AC2, AC3 and M13.
 
 **Carried follow-ups:** the carried items, the P11 plan, the review log's "Deferred conditions".
 
 ## Branches and PRs
 
 - **Open PR:** AC3-A's, from this branch, a draft.
-- **Remote branches, nine:** `main` (`e170b3e`); the manager branch; AC3-A's, `claude/gracious-edison-6lavyk`, and C1's, `claude/zen-mccarthy-ll67cj`; `claude/dev-manager` (`60f01e9`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).
+- **Remote branches, ten:** `main` (`e170b3e`); the manager branch; AC3-A's, `claude/gracious-edison-6lavyk`, C1's, `claude/zen-mccarthy-ll67cj`, and C2's, `claude/hopeful-dijkstra-7xpgom`; `claude/dev-manager` (`60f01e9`, merged); two frozen on `KEEP`, `claude/fervent-cannon-68k6t6` (`7096b40`) and `claude/magical-wozniak-yfmmx2` (`73f50f5`); and two unmerged, `revert-62-claude/fervent-cannon-68k6t6` (`8c9a264`) and `claude/nifty-faraday-q762nj` (`ea33a43`).

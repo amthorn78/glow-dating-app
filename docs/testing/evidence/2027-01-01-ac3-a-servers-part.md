@@ -504,3 +504,32 @@ The correction of tests alone that C1's delta review asks for, by [its prompt](.
 **Found, and not built:** a page that `_act` takes holds 50 cards at most, so with `discovery.recommended` above 50 the guard could not see a full list. No case calls `_act` under such a setting. A few cases take their page by themselves and like out of it, such as the second like of `timeouts.the_matches_held_against_a_like_that_matches_answers_retryable`. They are not held to the guard, as the prompt has it.
 
 **Limits:** the chance itself was not measured again. That no like can miss its person follows from a page that is not full, and was seen in one whole run of each suite. Nothing stopped the work.
+
+## Manager verification of C2
+
+App Manager 21, 2 January 2027, in `Glow App - No Stream`, on C2's code head `94a8ab37feabb8239b054d9b98b4be1c4d5edffe`. The manager branch took the session's branch by fast-forward (`ffe334f`), so each path is the session's, byte for byte. Between its code head and its last commit this record alone changes.
+
+**C2 holds, and no line outside tests and Markdown changes.** The trusted classifier calls it full scope, since tests are code, so a delta review reads it before the merge.
+
+**Read whole:** the change in all its files, and the session's report, which Nathan relayed on 2 January 2027. It says what the record says, with no stop and no open question. The session's six decisions stand.
+
+| What the manager ran, on a copy, in an environment that begins empty | Result |
+|---|---|
+| The API's offline tests on 3.14.11; Ruff and mypy | 1,183 pass; clean |
+| The proof's offline tests, Ruff and mypy | 544 pass; clean |
+| `static`, `secrets`, and the trusted classifier from `main` | Pass; 11 findings, all accepted; `"full": true` |
+| The record's three breaks | Each fails in the test that the record names, and in no other of the modules that hold them |
+| Nine of its own: the call after the case; a full page that goes on; 20 whatever the setting; the launch value in place of today's; the guard after the like is sent; a given page held to it too; and the failure at the second look not to be tried again, answered with the first look's page, or without its reason | Each is caught |
+
+**No other case has the cause** (PF02-R54). The manager went through the three suites' 243 cases, each with every helper that it calls. 93 like or pass:
+- **The guard holds each like for which `_act` takes the page.** The others are made from a page that the case took itself: in the composed suite by two cases and the concurrency run, in the chat suite by one, and in the discovery suite by many. Each of those cases begins alone now. But for the three below, none makes 15 people or more in a loop, or seeds them. The concurrency run has 14 members, so nobody has more than 13 in sight.
+- **Three seed more.** In two of them whoever is liked is taken from the page itself (`ac3a.explore.keeps_its_order_through_ten_likes_and_passes`, and the case of the size's limits). In the third the match is made before they are there (`list.bounded_locks`).
+- **No case likes through `_act` under a size above 50,** as the session says.
+
+**What C2 found and did not build** stands in the [carried items](../../planning/carried-to-later-items.md), "From AC3-A's exact-head review".
+
+**The run of record, job by job** (53245968952, event `push`, first attempt): sixteen of sixteen, "Application checks passed". From the logs: 1,183, 544 and 72 tests in Python; 1,540 and 2,413 in Node; chat 94 of 94, discovery 92 of 92, composed 57 of 57, ordering 56, 108 and 66, identity 55, profile 121; 11 secret findings. The run on the record (53247083224) is documentation alone. **Pull request 83's run** on `693f09e`, before C2: [53228230520](https://github.com/amthorn78/glow-dating-app/actions/runs/53228230520) (event `pull_request`, first attempt), sixteen of sixteen. The case that fails by chance passed in it, which settles nothing (OD-21).
+
+**Codex** reviewed `693f09e` on 2 January 2027, 01:17:29 UTC: "Didn't find any major issues".
+
+**Not checked by the manager, and the session's own word:** how many were in sight, before and after; the four runs of the composed suite with the call taken out; and its whole runs on a local database.

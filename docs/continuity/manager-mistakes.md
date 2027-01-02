@@ -497,8 +497,17 @@ Each Claude manager records its own mistakes here when they are found. A mistake
 | AM21-40 | 2 Jan 2027 | accuracy | The carried entry on two cases of the contract's corpus named them by their numbers, 1527 and 1528, with no commit. C1's prompt, written in the same batch, puts six new cases before them, so since C1 the numbers mean two other cases. Breaks PF02-R52, a repeat | App Manager 21, while it integrated C1 |
 | AM21-41 | 2 Jan 2027 | completeness | AC3-A's prompt cut Recommended from up to 100 people to 20. It named the cases that the new number turns round, and not the helper that likes somebody out of that list for three suites. The composed suite never hides its earlier members, so one of its cases has more than 20 in sight, and fails by chance in about one run of six. Breaks PF02-R25, a repeat | Run 53222726203, and C1's delta review (finding 1) |
 | AM21-42 | 2 Jan 2027 | completeness | C1's session reported this very cause for a case of its own that had failed by chance, and mended that case. The manager wrote it into the verification, did not ask which other cases have it, and told Nathan that pull request 83 can merge after one review. Breaks PF02-R54, a repeat | The same run |
+| AM21-43 | 2 Jan 2027 | completeness | AC3's brief names the follow-ups that its five sessions take up. It leaves out three on the chat's store that fall due with AC3-B, in the P11 plan and in the P06.2 brief. The manager had searched the carried-items file alone, and for AC3-A's files alone, and the Dev Manager read the brief twice without them. Breaks PF02-R30, a repeat | The manager's own search for AC3-B's prompt, before it was written |
 
 ## App Manager 21
+
+### AM21-43 — Three follow-ups that the brief did not name (completeness)
+
+- **What happened:** The table of carried entries in AC3's brief says at its end what was searched for: the files that AC3-A may change, in the carried-items file. PF02-R30 names the P11 plan beside that file, and asks for every owned file. AC3-B puts the chat's store on a real transport for the first time, and the P11 plan has two points that are due before that. The P06.2 brief has one for the next change of the same file.
+- **Caught by:** the manager's search by file name for AC3-B's prompt, on the day before it can go out.
+- **Effect:** none on code. The brief went to the Dev Manager twice without them.
+- **Correction:** the carried items name all three under "For AC3-B's prompt". That prompt and the brief's next revision take them, for the Dev Manager's read before AC3-B merges.
+- **Prevention:** PF02-R30, a repeat. Its first sentence names the P11 plan, and its check does not: that is a search of the carried-items file alone. With the first batch after pull request 83's merge the check also reads the P11 plan and what the briefs themselves carry to later changes.
 
 ### AM21-42 — A cause that was named, and not looked for elsewhere (completeness)
 
